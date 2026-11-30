@@ -19,6 +19,8 @@ import { CliDispatcherService } from './dispatcher/cli-dispatcher.service.js';
 import { ManifestService } from './services/manifest.service.js';
 import { ModuleScaffolderService } from './services/module-scaffolder.service.js';
 import { ArchitectureLinterService } from './services/architecture-linter.service.js';
+import { ProjectScaffolderService } from './services/project-scaffolder.service.js';
+import { RuntimeBenchmarkService } from './services/runtime-benchmark.service.js';
 
 // Commands
 import { SystemCommand } from './commands/system/system.command.js';
@@ -31,6 +33,7 @@ import { BackupCommand } from './commands/database/backup.command.js';
 import { DrCommand } from './commands/system/dr.command.js';
 import { ArchitectureCommand } from './commands/architecture/architecture.command.js';
 import { OpenApiCommand } from './commands/architecture/openapi.command.js';
+import { ProjectCommand } from './commands/project/project.command.js';
 
 @Module({
   imports: [
@@ -54,6 +57,8 @@ import { OpenApiCommand } from './commands/architecture/openapi.command.js';
     ManifestService,
     ModuleScaffolderService,
     ArchitectureLinterService,
+    ProjectScaffolderService,
+    RuntimeBenchmarkService,
     SystemCommand,
     ModuleCommand,
     DoctorCommand,
@@ -64,12 +69,15 @@ import { OpenApiCommand } from './commands/architecture/openapi.command.js';
     DrCommand,
     ArchitectureCommand,
     OpenApiCommand,
+    ProjectCommand,
   ],
   exports: [
     CliDispatcherService,
     ManifestService,
     ModuleScaffolderService,
     ArchitectureLinterService,
+    ProjectScaffolderService,
+    RuntimeBenchmarkService,
     SystemCommand,
     ModuleCommand,
     DoctorCommand,
@@ -80,6 +88,7 @@ import { OpenApiCommand } from './commands/architecture/openapi.command.js';
     DrCommand,
     ArchitectureCommand,
     OpenApiCommand,
+    ProjectCommand,
   ],
 })
 export class CliModule implements OnApplicationBootstrap {
@@ -95,6 +104,7 @@ export class CliModule implements OnApplicationBootstrap {
     private readonly drCommand: DrCommand,
     private readonly architectureCommand: ArchitectureCommand,
     private readonly openApiCommand: OpenApiCommand,
+    private readonly projectCommand: ProjectCommand,
   ) {}
 
   /** Đăng ký toàn bộ các command providers vào dispatcher khi ứng dụng khởi chạy */
@@ -110,5 +120,6 @@ export class CliModule implements OnApplicationBootstrap {
     this.dispatcher.registerProvider(this.drCommand);
     this.dispatcher.registerProvider(this.architectureCommand);
     this.dispatcher.registerProvider(this.openApiCommand);
+    this.dispatcher.registerProvider(this.projectCommand);
   }
 }

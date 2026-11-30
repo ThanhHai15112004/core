@@ -63,5 +63,6 @@
   "ops.versioning.releaseNotFound": "Release {target} was not found in the release catalog.",
   "ops.versioning.moduleNotFound": "Module [{name}] was not found.",
   "ops.versioning.incompatible": "Upgrade blocked due to compatibility check: {reason}",
-  "ops.versioning.breakingBlocked": "Upgrade {target} contains breaking changes; pass allowBreaking=true after reviewing preview."
+  "ops.versioning.breakingBlocked": "Upgrade {target} contains breaking changes; pass allowBreaking=true after reviewing preview.",
+  "ops.versioning.feedbackNotFound": "Pilot feedback [{ref}] was not found."
 }

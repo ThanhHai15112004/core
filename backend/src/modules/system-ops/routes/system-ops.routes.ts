@@ -34,4 +34,7 @@ export const SYSTEM_VERSIONING_ROUTES = {
   HISTORY: 'history',
   PROJECTS: 'projects',
   PROJECTS_REPORT: 'projects/report',
+  RELEASE_READINESS: 'release-readiness',
+  PILOT_FEEDBACK: 'pilot-feedback',
+  PILOT_FEEDBACK_BY_ID: 'pilot-feedback/:id',
 } as const;

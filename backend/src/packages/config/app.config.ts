@@ -31,6 +31,10 @@ export const appConfig = () => ({
   jsonBodyLimitBytes: Math.max(1024, numberOr('API_JSON_BODY_LIMIT_BYTES', 16 * 1024 * 1024)),
   /** Độ dài tối đa của tham số URL route tại Fastify. */
   maxParamLength: Math.max(64, numberOr('API_MAX_PARAM_LENGTH', 1024)),
+  /** Đường dẫn tùy chọn tới project.manifest.json (dùng cho dự án mẫu / Pilot / selective loading). */
+  projectManifestPath: env('CORE_PROJECT_MANIFEST_PATH', false) || null,
+  /** Danh sách module kích hoạt ghi đè (CSV, ví dụ: "health,auth,users,roles") phục vụ chạy gọn hoặc benchmark. */
+  enabledModulesOverride: env('CORE_ENABLED_MODULES', false) || null,
   /** Metadata bản build / deployment do CI/CD hoặc Docker image truyền qua env. */
   deployment: {
     commit: env('APP_GIT_COMMIT', false) || env('GIT_COMMIT', false) || null,

@@ -49,8 +49,8 @@ export class ModuleCommand implements ICliCommandProvider {
       {
         name: 'module:add',
         domain: 'Module Management',
-        description: 'Kích hoạt và đăng ký module vào project manifest',
-        usage: 'npm run cli -- module:add <name>',
+        description: 'Kích hoạt và đăng ký module vào project manifest (hỗ trợ --with-deps)',
+        usage: 'npm run cli -- module:add <name> [--with-deps]',
         execute: (args) => this.addModule(args),
       },
       {
@@ -175,11 +175,14 @@ export class ModuleCommand implements ICliCommandProvider {
   public async addModule(args: string[]): Promise<void> {
     const name = args.find((a) => !a.startsWith('--'));
     if (!name) {
-      throw new Error('Module name is required. Usage: npm run cli -- module:add <module-name>');
+      throw new Error(
+        'Module name is required. Usage: npm run cli -- module:add <module-name> [--with-deps]',
+      );
     }
 
-    console.log(`\nEnabling module "${name}"...`);
-    const result = await this.manifestService.enableModule(name);
+    const withDeps = args.includes('--with-deps');
+    console.log(`\nEnabling module "${name}"${withDeps ? ' (with dependencies)' : ''}...`);
+    const result = await this.manifestService.enableModule(name, { withDeps });
 
     if (!result.success) {
       this.logger.error(result.message);
@@ -195,7 +198,7 @@ export class ModuleCommand implements ICliCommandProvider {
         console.log(`  - ${dep}`);
       }
       console.log(
-        `Please make sure to also enable them if needed: npm run cli -- module:add <dependency>\n`,
+        `Run "npm run cli -- module:add ${name} --with-deps" to auto-enable missing dependencies.\n`,
       );
     }
   }

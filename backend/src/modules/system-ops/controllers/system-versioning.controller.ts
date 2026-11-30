@@ -1,9 +1,21 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { z } from 'zod';
 import { Public } from '@packages/http/index.js';
 import { BadRequestAppException, type ProjectUpgradePriority } from '@packages/kernel/index.js';
 import { SYSTEM_VERSIONING_ROUTES as R } from '../routes/system-ops.routes.js';
+import { PilotFeedbackService } from '../services/pilot-feedback.service.js';
 import { ProjectFleetService } from '../services/project-fleet.service.js';
+import { ReleaseReadinessService } from '../services/release-readiness.service.js';
 import { UpgradeOrchestratorService } from '../services/upgrade-orchestrator.service.js';
 import { VersionCatalogService } from '../services/version-catalog.service.js';
 
@@ -42,6 +54,29 @@ const reportProjectSchema = z.object({
   notes: z.string().trim().max(1000).nullable().optional(),
 });
 
+const pilotFeedbackQuerySchema = z.object({
+  projectCode: z.string().trim().max(80).optional(),
+  moduleName: z.string().trim().max(80).optional(),
+  severity: z.enum(['blocker', 'major', 'minor', 'enhancement']).optional(),
+  status: z.enum(['OPEN', 'IN_PROGRESS', 'RESOLVED', 'WONT_FIX']).optional(),
+});
+
+const submitPilotFeedbackSchema = z.object({
+  projectCode: z.string().trim().min(1).max(80),
+  moduleName: z.string().trim().max(80).nullable().optional(),
+  severity: z.enum(['blocker', 'major', 'minor', 'enhancement']).default('minor'),
+  category: z.enum(['bug', 'rbac', 'integration', 'performance', 'ux', 'ops', 'docs']).default('ux'),
+  reporter: z.string().trim().min(1).max(120),
+  title: z.string().trim().min(3).max(200),
+  description: z.string().trim().max(4000).nullable().optional(),
+});
+
+const updatePilotFeedbackSchema = z.object({
+  status: z.enum(['OPEN', 'IN_PROGRESS', 'RESOLVED', 'WONT_FIX']),
+  resolutionNote: z.string().trim().max(2000).nullable().optional(),
+  resolvedBy: z.string().trim().max(120).nullable().optional(),
+});
+
 function parseOrThrowValidation<T>(schema: z.ZodType<T>, value: unknown): T {
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
@@ -56,6 +91,8 @@ export class SystemVersioningController {
     private readonly catalogService: VersionCatalogService,
     private readonly upgradeService: UpgradeOrchestratorService,
     private readonly fleetService: ProjectFleetService,
+    private readonly pilotFeedbackService: PilotFeedbackService,
+    private readonly releaseReadinessService: ReleaseReadinessService,
   ) {}
 
   /** Bảng tương thích giữa phiên bản Core và các Module đang cài đặt */
@@ -131,5 +168,37 @@ export class SystemVersioningController {
   public reportProject(@Body() body?: unknown) {
     const payload = parseOrThrowValidation(reportProjectSchema, body ?? {});
     return this.fleetService.reportProject(payload);
+  }
+
+  /** Đánh giá cổng sẵn sàng phát hành Core V1 Stable và phạm vi module Stable/Optional/Excluded */
+  @Public()
+  @Get(R.RELEASE_READINESS)
+  public getReleaseReadiness() {
+    return this.releaseReadinessService.evaluateCoreV1Readiness();
+  }
+
+  /** Liệt kê danh sách phản hồi từ dự án Pilot */
+  @Public()
+  @Get(R.PILOT_FEEDBACK)
+  public listPilotFeedback(@Query() q: Record<string, string>) {
+    const params = parseOrThrowValidation(pilotFeedbackQuerySchema, q);
+    return this.pilotFeedbackService.listFeedbacks(params);
+  }
+
+  /** Ghi nhận phản hồi mới từ người dùng dự án Pilot */
+  @Public()
+  @Post(R.PILOT_FEEDBACK)
+  @HttpCode(HttpStatus.CREATED)
+  public submitPilotFeedback(@Body() body?: unknown) {
+    const payload = parseOrThrowValidation(submitPilotFeedbackSchema, body ?? {});
+    return this.pilotFeedbackService.submitFeedback(payload);
+  }
+
+  /** Cập nhật trạng thái xử lý một phản hồi Pilot */
+  @Public()
+  @Patch(R.PILOT_FEEDBACK_BY_ID)
+  public updatePilotFeedback(@Param('id') id: string, @Body() body?: unknown) {
+    const payload = parseOrThrowValidation(updatePilotFeedbackSchema, body ?? {});
+    return this.pilotFeedbackService.updateStatus(id, payload);
   }
 }

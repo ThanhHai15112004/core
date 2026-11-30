@@ -2,10 +2,13 @@ import { fetchApi } from '../../../core/services/api';
 import { API_ROUTES } from '../../../routes/index';
 import type {
   CompatibilityMatrixReport,
+  CoreV1ReleaseReadinessReport,
   DeprecationStatusItem,
   InstalledModulesResponse,
   PackageActionResult,
   PackageSummary,
+  PilotFeedbackItem,
+  PilotFeedbackSummary,
   ProjectFleetSummary,
   UpdatesCheckReport,
   UpgradePreviewReport,
@@ -72,4 +75,41 @@ export function fetchDeprecations(): Promise<DeprecationStatusItem[]> {
 
 export function fetchProjectFleet(): Promise<ProjectFleetSummary> {
   return fetchApi<ProjectFleetSummary>(V('projects'));
+}
+
+export function fetchReleaseReadiness(): Promise<CoreV1ReleaseReadinessReport> {
+  return fetchApi<CoreV1ReleaseReadinessReport>(V('release-readiness'));
+}
+
+export function fetchPilotFeedbacks(): Promise<PilotFeedbackSummary> {
+  return fetchApi<PilotFeedbackSummary>(V('pilot-feedback'));
+}
+
+export function submitPilotFeedback(payload: {
+  projectCode: string;
+  moduleName?: string | null;
+  severity: PilotFeedbackItem['severity'];
+  category: PilotFeedbackItem['category'];
+  reporter: string;
+  title: string;
+  description?: string | null;
+}): Promise<PilotFeedbackItem> {
+  return fetchApi<PilotFeedbackItem>(V('pilot-feedback'), {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updatePilotFeedbackStatus(
+  id: number | string,
+  payload: {
+    status: PilotFeedbackItem['status'];
+    resolutionNote?: string | null;
+    resolvedBy?: string | null;
+  },
+): Promise<PilotFeedbackItem> {
+  return fetchApi<PilotFeedbackItem>(V(`pilot-feedback/${id}`), {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
 }

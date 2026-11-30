@@ -30,6 +30,9 @@ Chào mừng đến với cổng tài liệu chính thức của **Core Framewor
 | :--- | :--- | :--- |
 | [Phân công trách nhiệm từng Module (Ownership)](./governance/module-ownership.md) | Tech Lead / Dev | Chủ sở hữu & reviewer cho 4 apps, 16 packages và 60 modules; đồng bộ `.github/CODEOWNERS`, SLA review và quy trình chuyển giao. |
 | [Quy trình đề xuất Module mới vào Core (RFC)](./governance/core-module-proposal.md) | Architect / Lead | Tiêu chí quyết định đặt ở `project-modules/` hay đưa vào Core (`modules/`), nguyên tắc "Rule of 2+ dự án", cổng duyệt và vòng đời module. |
+| [Phạm vi phát hành Unified Backend Core V1](./releases/core-v1-scope.md) | Architect / Lead | Chốt phạm vi Core V1.0.0 Stable (49 Stable / 11 Optional / cơ chế loại trừ), 7 Release Gates và tổng hợp các lỗi tích hợp đã xử lý. |
+| [Kế hoạch & Runbook triển khai Pilot](./releases/pilot-rollout-plan.md) | Tech Lead / QA / DevOps | Dựng dự án mẫu qua CLI `project:init`, kiểm thử toàn tuyến, triển khai Pilot có người dùng thật & thu phản hồi `pilot:feedback`. |
+| [Báo cáo Benchmark Khởi động & Bộ nhớ Core V1](./releases/core-v1-benchmark.md) | SRE / Architect | Kết quả đo thực tế `benchmark:runtime` so sánh dự án nhỏ (`minimal`), dự án mẫu (`admin-sample`) và toàn bộ Core (`full`). |
 | [Kiến trúc & Quy chuẩn Test](../backend/test/README.md) | QA / Dev | Cấu trúc `backend/test/` (`unit/`, `feature/`, `concerns/`, `fixtures/`), chính sách coverage và lệnh kiểm thử. |
 
 ---

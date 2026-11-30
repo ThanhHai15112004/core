@@ -30,6 +30,7 @@ import {
   Server,
   Inbox,
   Scale,
+  ClipboardCheck,
   Sun,
   Moon,
 } from 'lucide-react';
@@ -131,6 +132,8 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange }) => {
         return <ShieldCheck size={15} />;
       case 'reconciliation':
         return <Scale size={15} />;
+      case 'internal-requests':
+        return <ClipboardCheck size={15} />;
       case 'home':
       default:
         return <Home size={15} />;

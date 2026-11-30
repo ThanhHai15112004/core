@@ -4,7 +4,9 @@ import {
   fetchDeprecations,
   fetchInstalledModules,
   fetchPackages,
+  fetchPilotFeedbacks,
   fetchProjectFleet,
+  fetchReleaseReadiness,
   fetchVersionMatrix,
   fetchVersionUpdates,
 } from '../../services/packages.api';
@@ -35,4 +37,16 @@ export function useDeprecationsQuery() {
 
 export function useProjectFleetQuery() {
   return useLiveQuery(['console', 'versioning', 'fleet'], fetchProjectFleet, { tier: 'slow' });
+}
+
+export function useReleaseReadinessQuery() {
+  return useLiveQuery(['console', 'versioning', 'release-readiness'], fetchReleaseReadiness, {
+    tier: 'slow',
+  });
+}
+
+export function usePilotFeedbacksQuery() {
+  return useLiveQuery(['console', 'versioning', 'pilot-feedback'], fetchPilotFeedbacks, {
+    tier: 'slow',
+  });
 }

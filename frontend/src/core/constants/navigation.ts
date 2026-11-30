@@ -18,7 +18,8 @@ export type NavigationTabId =
   | 'provider-registry'
   | 'outbox'
   | 'idempotency'
-  | 'reconciliation';
+  | 'reconciliation'
+  | 'internal-requests';
 
 export interface NavigationItem {
   id: NavigationTabId;
@@ -136,6 +137,12 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
     labelKey: 'header.reconciliation',
     icon: 'scale',
     route: ROUTES.RECONCILIATION,
+  },
+  {
+    id: 'internal-requests',
+    labelKey: 'header.internalRequests',
+    icon: 'clipboard-check',
+    route: ROUTES.INTERNAL_REQUESTS,
   },
 ] as const;
 

@@ -73,6 +73,33 @@ export interface ModuleCatalogPackage {
   readonly releases: readonly ModuleReleaseEntry[];
 }
 
+export type CoreV1ModuleTrack = 'stable' | 'optional-enterprise' | 'excluded';
+
+export interface CoreV1ModuleReleasePolicy {
+  readonly track: CoreV1ModuleTrack;
+  readonly rationale?: string | undefined;
+  readonly requiredForV1?: boolean | undefined;
+}
+
+export interface CoreV1ReleaseScopePolicy {
+  readonly targetVersion: string;
+  readonly releaseChannel: 'stable' | 'rc' | 'lts';
+  readonly freezeDate?: string | undefined;
+  readonly summary?: string | undefined;
+  readonly modules: Readonly<Record<string, CoreV1ModuleReleasePolicy>>;
+}
+
+export type PilotFeedbackSeverity = 'blocker' | 'major' | 'minor' | 'enhancement';
+export type PilotFeedbackStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'WONT_FIX';
+export type PilotFeedbackCategory =
+  | 'bug'
+  | 'rbac'
+  | 'integration'
+  | 'performance'
+  | 'ux'
+  | 'ops'
+  | 'docs';
+
 export interface CoreReleaseCatalog {
   readonly schemaVersion: string;
   readonly generatedAt: string;
@@ -81,6 +108,7 @@ export interface CoreReleaseCatalog {
   readonly compatibilityMatrix: readonly CompatibilityMatrixEntry[];
   readonly modules: Readonly<Record<string, ModuleCatalogPackage>>;
   readonly securityAdvisories: readonly SecurityAdvisoryEntry[];
+  readonly v1ReleaseScope?: CoreV1ReleaseScopePolicy | undefined;
 }
 
 export interface RollbackGuideStep {

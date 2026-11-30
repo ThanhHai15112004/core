@@ -86,6 +86,10 @@ const ReconciliationManagementPage = loadPage(
   () => import('./modules/reconciliation/ReconciliationManagementPage'),
   'ReconciliationManagementPage',
 );
+const InternalRequestsPage = loadPage(
+  () => import('./project-modules/internal-requests/InternalRequestsPage'),
+  'InternalRequestsPage',
+);
 
 // Tải riêng: CSS/JS của System Console (Tailwind, ECharts…) chỉ nạp khi vào console.
 // Link cũ dạng `/#system-console/...` → đường dẫn thật.
@@ -169,6 +173,8 @@ function App() {
               <IdempotencyManagementPage />
             ) : activeTab === 'reconciliation' ? (
               <ReconciliationManagementPage />
+            ) : activeTab === 'internal-requests' ? (
+              <InternalRequestsPage />
             ) : (
               <HomePage onNavigateTab={handleNavigateTab} />
             )}

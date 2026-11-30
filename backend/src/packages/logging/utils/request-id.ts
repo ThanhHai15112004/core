@@ -1,7 +1,8 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-type RequestWithId = IncomingMessage & { id?: unknown };
+const RESOLVED_CORRELATION_ID = Symbol('core.resolvedCorrelationId');
+type RequestWithId = IncomingMessage & { id?: unknown; [RESOLVED_CORRELATION_ID]?: string };
 
 const TRACEPARENT_RE = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/i;
 const ALL_ZERO_TRACE = /^0{32}$/;
@@ -34,8 +35,15 @@ export function parseTraceParent(header: string | undefined): string | null {
  * UUID mới. Bên nào chạy trước gán `req.id`, bên sau dùng lại — không phụ thuộc thứ tự middleware.
  */
 export function resolveRequestId(req: RequestWithId, res: ServerResponse): string {
-  if (typeof req.id === 'string' && req.id) return req.id;
+  const cached = req[RESOLVED_CORRELATION_ID];
+  if (cached) {
+    if (!res.headersSent && !res.getHeader?.('x-correlation-id')) {
+      res.setHeader('x-correlation-id', cached);
+    }
+    return cached;
+  }
   const id = readHeader(req, 'x-correlation-id') ?? randomUUID();
+  req[RESOLVED_CORRELATION_ID] = id;
   req.id = id;
   if (!res.headersSent) res.setHeader('x-correlation-id', id);
   return id;

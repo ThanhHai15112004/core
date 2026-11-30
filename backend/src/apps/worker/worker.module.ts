@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { type DynamicModule, Module } from '@nestjs/common';
 import { KernelModule } from '@packages/kernel/index.js';
 import { ConfigModule } from '@packages/config/index.js';
 import { LoggingModule } from '@packages/logging/index.js';
@@ -47,8 +47,28 @@ import { NotificationsProcessor } from './processors/notifications/notifications
 import { HeavyJobProcessor } from './processors/heavy/heavy-job.processor.js';
 import { WorkerRuntimeContributor } from './runtime/worker-runtime.contributor.js';
 import { OutboxRelayRunner } from './runtime/outbox-relay.runner.js';
+import { InternalRequestsModule } from '@project-modules/internal-requests/index.js';
+import { selectRuntimeFeatureModules } from '../runtime-module.registry.js';
 
 const PROCESSORS = [SystemProcessor, CriticalProcessor, NotificationsProcessor, HeavyJobProcessor];
+
+const WORKER_INFRASTRUCTURE_IMPORTS = [
+  KernelModule,
+  ConfigModule,
+  RedisModule,
+  RuntimeAgentModule.forRuntime({ id: 'worker', kind: 'long-running' }),
+  MetricsModule.forRuntime({ runtime: 'worker', port: 9101 }),
+  I18nModule,
+  TracingModule.forRuntime({ runtime: 'worker' }),
+  LoggingModule.forRoot({ runtime: 'worker' }),
+  DatabaseModule,
+  SecurityModule,
+  MessagingModule,
+  QueueModule,
+  CacheModule,
+  StorageModule,
+  HttpClientModule,
+];
 
 @Module({
   imports: [
@@ -94,8 +114,25 @@ const PROCESSORS = [SystemProcessor, CriticalProcessor, NotificationsProcessor, 
     PrivilegedAccessModule,
     DataGovernanceModule,
     ComplianceModule,
+    InternalRequestsModule,
   ],
   providers: [...PROCESSORS, WorkerRuntimeContributor, OutboxRelayRunner],
   exports: [...PROCESSORS],
 })
 export class WorkerModule {}
+
+/**
+ * Host module động cho phép Worker runtime chỉ nạp các module được bật trong `project.manifest.json`.
+ */
+@Module({})
+export class SelectiveWorkerModule {
+  public static register(enabledModules?: readonly string[] | null): DynamicModule {
+    const { modules } = selectRuntimeFeatureModules('worker', enabledModules);
+    return {
+      module: SelectiveWorkerModule,
+      imports: [...WORKER_INFRASTRUCTURE_IMPORTS, ...modules],
+      providers: [...PROCESSORS, WorkerRuntimeContributor, OutboxRelayRunner],
+      exports: [...PROCESSORS],
+    };
+  }
+}

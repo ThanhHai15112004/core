@@ -794,4 +794,18 @@ export const API_ROUTES = {
     REPAIR_APPLY: (id: string | number) => `/reconciliation/repairs/${id}/apply`,
     REPAIR_COMPENSATE: (id: string | number) => `/reconciliation/repairs/${id}/compensate`,
   },
+  INTERNAL_REQUESTS: {
+    ROOT: '/internal-requests',
+    LIST: (qs = '') => `/internal-requests${qs ? `?${qs}` : ''}`,
+    STATS: '/internal-requests/stats',
+    BY_ID: (id: string | number) => `/internal-requests/${id}`,
+    SUBMIT: (id: string | number) => `/internal-requests/${id}/submit`,
+    APPROVE: (id: string | number) => `/internal-requests/${id}/approve`,
+    REJECT: (id: string | number) => `/internal-requests/${id}/reject`,
+    IMPORT_TEMPLATE: (format: 'csv' | 'xlsx' = 'xlsx') =>
+      `/internal-requests/import/template?format=${format}`,
+    IMPORT_PREVIEW: '/internal-requests/import/preview',
+    IMPORT_EXECUTE: '/internal-requests/import',
+    EXPORT: (qs = '') => `/internal-requests/export${qs ? `?${qs}` : ''}`,
+  },
 } as const;

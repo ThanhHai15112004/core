@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0.0",
+  "projectCode": "admin-pilot",
+  "projectName": "Pilot Production Rollout (admin-pilot)",
+  "preset": "pilot",
+  "coreVersion": "1.0.0",
+  "releaseChannel": "stable",
+  "environment": "staging",
+  "ownerTeam": "@project-domain-team",
+  "enabledModuleCount": 40,
+  "sampleModule": "internal-requests",
+  "verificationGates": [
+    "crud_and_rbac_data_scope",
+    "import_export_and_heavy_queue",
+    "file_attachment_and_notification_queue",
+    "logging_metrics_health_and_ops_console",
+    "startup_and_memory_benchmark"
+  ],
+  "feedbackApi": "/api/v1/ops/versioning/pilot-feedback",
+  "releaseReadinessApi": "/api/v1/ops/versioning/release-readiness"
+}

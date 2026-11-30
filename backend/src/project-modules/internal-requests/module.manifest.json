@@ -1,0 +1,330 @@
+{
+  "$schema": "../../packages/kernel/schemas/module.manifest.schema.json",
+  "name": "internal-requests",
+  "displayName": "Internal Requests Management (Sample Domain)",
+  "version": "1.0.0",
+  "compatibleCoreVersion": "^1.0.0",
+  "peerModuleVersions": {
+    "users": ">=1.0.0",
+    "roles": ">=1.0.0",
+    "organizations": ">=1.0.0",
+    "files": ">=1.0.0",
+    "notifications": ">=1.0.0",
+    "imports": ">=1.0.0",
+    "exports": ">=1.0.0"
+  },
+  "description": "Module nghiệp vụ mẫu (Quản lý yêu cầu nội bộ) kiểm chứng toàn tuyến Core V1: CRUD, RBAC, Data Scope, Audit, Sequence, File Attachment, Notification, Import/Export và Background Queue.",
+  "type": "project",
+  "category": "domain",
+  "author": "Project Domain Team",
+  "ownership": {
+    "team": "@project-domain-team",
+    "primaryOwner": "@project-domain-team",
+    "reviewers": ["@project-domain-team", "@core-platform-team"],
+    "escalationChannel": "#project-dev",
+    "tier": "standard"
+  },
+  "entryModule": "InternalRequestsModule",
+  "dependencies": [
+    "database",
+    "security",
+    "i18n",
+    "users",
+    "roles",
+    "organizations",
+    "audit",
+    "codes",
+    "settings",
+    "sequences",
+    "files",
+    "notifications",
+    "imports",
+    "exports"
+  ],
+  "permissions": [
+    "internal-requests.read",
+    "internal-requests.create",
+    "internal-requests.update",
+    "internal-requests.approve",
+    "internal-requests.delete",
+    "internal-requests.import",
+    "internal-requests.export"
+  ],
+  "events": {
+    "published": [
+      "internal-requests.created",
+      "internal-requests.updated",
+      "internal-requests.submitted",
+      "internal-requests.approved",
+      "internal-requests.rejected",
+      "internal-requests.deleted"
+    ],
+    "subscribed": []
+  },
+  "database": {
+    "hasMigrations": true,
+    "tables": ["internal_requests"]
+  },
+  "codeTypes": [
+    {
+      "code": "internal_requests.category",
+      "name": "Phân loại yêu cầu nội bộ",
+      "description": "Nhóm nghiệp vụ của yêu cầu nội bộ",
+      "isSystem": true,
+      "allowCustomValues": true,
+      "values": [
+        {
+          "numericCode": 1,
+          "code": "IT_SUPPORT",
+          "behaviorCode": "IT_SUPPORT",
+          "name": "Hỗ trợ CNTT",
+          "labels": { "vi": "Hỗ trợ CNTT", "en": "IT Support" },
+          "aliases": ["IT", "IT_SUPPORT", "CNTT"],
+          "badgeTone": "info",
+          "sortOrder": 1,
+          "isDefault": true,
+          "isSystem": true
+        },
+        {
+          "numericCode": 2,
+          "code": "PROCUREMENT",
+          "behaviorCode": "PROCUREMENT",
+          "name": "Mua sắm thiết bị",
+          "labels": { "vi": "Mua sắm thiết bị", "en": "Procurement" },
+          "aliases": ["PROCUREMENT", "MUA SAM", "MUA SẮM"],
+          "badgeTone": "warning",
+          "sortOrder": 2,
+          "isSystem": true
+        },
+        {
+          "numericCode": 3,
+          "code": "HR_ADMIN",
+          "behaviorCode": "HR_ADMIN",
+          "name": "Hành chính - Nhân sự",
+          "labels": { "vi": "Hành chính - Nhân sự", "en": "HR & Admin" },
+          "aliases": ["HR", "HR_ADMIN", "NHAN SU"],
+          "badgeTone": "neutral",
+          "sortOrder": 3,
+          "isSystem": true
+        },
+        {
+          "numericCode": 4,
+          "code": "ACCESS_REQUEST",
+          "behaviorCode": "ACCESS_REQUEST",
+          "name": "Cấp quyền hệ thống",
+          "labels": { "vi": "Cấp quyền hệ thống", "en": "System Access" },
+          "aliases": ["ACCESS", "ACCESS_REQUEST", "CAP QUYEN"],
+          "badgeTone": "danger",
+          "sortOrder": 4,
+          "isSystem": true
+        },
+        {
+          "numericCode": 5,
+          "code": "FACILITY",
+          "behaviorCode": "FACILITY",
+          "name": "Cơ sở vật chất",
+          "labels": { "vi": "Cơ sở vật chất", "en": "Facility" },
+          "aliases": ["FACILITY", "CSVC"],
+          "badgeTone": "success",
+          "sortOrder": 5,
+          "isSystem": true
+        }
+      ]
+    },
+    {
+      "code": "internal_requests.priority",
+      "name": "Mức độ ưu tiên yêu cầu nội bộ",
+      "description": "Mức độ khẩn cấp xử lý yêu cầu nội bộ",
+      "isSystem": true,
+      "allowCustomValues": false,
+      "values": [
+        {
+          "numericCode": 1,
+          "code": "LOW",
+          "behaviorCode": "LOW",
+          "name": "Thấp",
+          "labels": { "vi": "Thấp", "en": "Low" },
+          "aliases": ["LOW", "THAP", "THẤP"],
+          "badgeTone": "neutral",
+          "sortOrder": 1,
+          "isSystem": true
+        },
+        {
+          "numericCode": 2,
+          "code": "NORMAL",
+          "behaviorCode": "NORMAL",
+          "name": "Bình thường",
+          "labels": { "vi": "Bình thường", "en": "Normal" },
+          "aliases": ["NORMAL", "BINH THUONG", "BÌNH THƯỜNG"],
+          "badgeTone": "info",
+          "sortOrder": 2,
+          "isDefault": true,
+          "isSystem": true
+        },
+        {
+          "numericCode": 3,
+          "code": "HIGH",
+          "behaviorCode": "HIGH",
+          "name": "Cao",
+          "labels": { "vi": "Cao", "en": "High" },
+          "aliases": ["HIGH", "CAO"],
+          "badgeTone": "warning",
+          "sortOrder": 3,
+          "isSystem": true
+        },
+        {
+          "numericCode": 4,
+          "code": "URGENT",
+          "behaviorCode": "URGENT",
+          "name": "Khẩn cấp",
+          "labels": { "vi": "Khẩn cấp", "en": "Urgent" },
+          "aliases": ["URGENT", "KHAN CAP", "KHẨN CẤP"],
+          "badgeTone": "danger",
+          "sortOrder": 4,
+          "isSystem": true
+        }
+      ]
+    },
+    {
+      "code": "internal_requests.status",
+      "name": "Trạng thái yêu cầu nội bộ",
+      "description": "Vòng đời phê duyệt yêu cầu nội bộ",
+      "isSystem": true,
+      "allowCustomValues": false,
+      "values": [
+        {
+          "numericCode": 1,
+          "code": "DRAFT",
+          "behaviorCode": "DRAFT",
+          "name": "Nháp",
+          "labels": { "vi": "Nháp", "en": "Draft" },
+          "aliases": ["DRAFT", "NHAP", "NHÁP"],
+          "badgeTone": "neutral",
+          "sortOrder": 1,
+          "isDefault": true,
+          "isSystem": true
+        },
+        {
+          "numericCode": 2,
+          "code": "PENDING_APPROVAL",
+          "behaviorCode": "PENDING_APPROVAL",
+          "name": "Chờ duyệt",
+          "labels": { "vi": "Chờ duyệt", "en": "Pending Approval" },
+          "aliases": ["PENDING", "PENDING_APPROVAL", "CHO DUYET", "CHỜ DUYỆT"],
+          "badgeTone": "warning",
+          "sortOrder": 2,
+          "isSystem": true
+        },
+        {
+          "numericCode": 3,
+          "code": "APPROVED",
+          "behaviorCode": "APPROVED",
+          "name": "Đã duyệt",
+          "labels": { "vi": "Đã duyệt", "en": "Approved" },
+          "aliases": ["APPROVED", "DA DUYET", "ĐÃ DUYỆT"],
+          "badgeTone": "success",
+          "sortOrder": 3,
+          "isSystem": true
+        },
+        {
+          "numericCode": 4,
+          "code": "REJECTED",
+          "behaviorCode": "REJECTED",
+          "name": "Từ chối",
+          "labels": { "vi": "Từ chối", "en": "Rejected" },
+          "aliases": ["REJECTED", "TU CHOI", "TỪ CHỐI"],
+          "badgeTone": "danger",
+          "sortOrder": 4,
+          "isSystem": true
+        },
+        {
+          "numericCode": 5,
+          "code": "CANCELLED",
+          "behaviorCode": "CANCELLED",
+          "name": "Đã hủy",
+          "labels": { "vi": "Đã hủy", "en": "Cancelled" },
+          "aliases": ["CANCELLED", "DA HUY", "ĐÃ HỦY"],
+          "badgeTone": "neutral",
+          "sortOrder": 5,
+          "isSystem": true
+        }
+      ]
+    }
+  ],
+  "settingGroups": [
+    {
+      "code": "internal_requests",
+      "name": "Yêu cầu nội bộ (Module mẫu)",
+      "description": "Cấu hình vận hành cho module nghiệp vụ mẫu Quản lý yêu cầu nội bộ",
+      "module": "internal-requests",
+      "sortOrder": 95,
+      "isSystem": false
+    }
+  ],
+  "settings": [
+    {
+      "key": "internal_requests.export.max_rows",
+      "groupCode": "internal_requests",
+      "module": "internal-requests",
+      "namespace": "internal-requests.export",
+      "name": "Giới hạn số dòng xuất yêu cầu nội bộ",
+      "description": "Số bản ghi tối đa cho mỗi lần xuất CSV/XLSX yêu cầu nội bộ",
+      "valueType": "NUMBER",
+      "defaultValue": 5000,
+      "validationRules": { "min": 100, "max": 100000, "integerOnly": true },
+      "isSensitive": false,
+      "allowUnitOverride": true,
+      "isSystem": false,
+      "sortOrder": 1
+    },
+    {
+      "key": "internal_requests.notify_on_status_change",
+      "groupCode": "internal_requests",
+      "module": "internal-requests",
+      "namespace": "internal-requests.notifications",
+      "name": "Gửi thông báo khi đổi trạng thái yêu cầu",
+      "description": "Tự động đẩy thông báo In-App/Queue khi gửi duyệt, duyệt hoặc từ chối yêu cầu nội bộ",
+      "valueType": "BOOLEAN",
+      "defaultValue": true,
+      "isSensitive": false,
+      "allowUnitOverride": true,
+      "isSystem": false,
+      "sortOrder": 2
+    }
+  ],
+  "sequences": [
+    {
+      "key": "internal_requests.code",
+      "module": "internal-requests",
+      "name": "Mã yêu cầu nội bộ",
+      "description": "Quy tắc sinh mã tự động cho yêu cầu nội bộ (ví dụ: REQ-2026-0001)",
+      "prefix": "REQ",
+      "suffix": "",
+      "separator": "-",
+      "dateFormat": "YYYY",
+      "paddingLength": 4,
+      "startValue": 1,
+      "step": 1,
+      "resetPolicy": "YEARLY",
+      "scopeByUnit": false,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "isSystem": false
+    }
+  ],
+  "menus": [
+    {
+      "code": "INTERNAL_REQUESTS",
+      "name": "Yêu cầu nội bộ",
+      "status": 1,
+      "link": "/internal-requests",
+      "linkApi": "/api/v1/internal-requests",
+      "type": 2,
+      "parent": null,
+      "level": 1,
+      "key": "internal-requests.read",
+      "numOrder": 85,
+      "icon": "ClipboardCheck",
+      "position": "SIDEBAR"
+    }
+  ]
+}

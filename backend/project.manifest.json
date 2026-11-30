@@ -65,7 +65,8 @@
     "provider-registry",
     "outbox",
     "idempotency",
-    "reconciliation"
+    "reconciliation",
+    "internal-requests"
   ],
   "settings": {
     "defaultLocale": "vi",

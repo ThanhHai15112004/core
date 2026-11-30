@@ -84,6 +84,7 @@ export const vi = {
     outbox: 'Outbox Events',
     idempotency: 'Idempotency',
     reconciliation: 'Đối soát & Sửa dữ liệu',
+    internalRequests: 'Yêu cầu nội bộ',
     languageToggle: 'Ngôn ngữ',
     themeLight: 'Sáng',
     themeDark: 'Tối',

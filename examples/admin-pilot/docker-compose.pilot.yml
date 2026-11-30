@@ -1,0 +1,12 @@
+# Pilot deployment overlay cho dự án "admin-pilot"
+# Chạy từ thư mục gốc repository:
+#   docker compose -f docker-compose.dev.yml -f examples/admin-pilot/docker-compose.pilot.yml up -d
+services:
+  backend:
+    environment:
+      APP_NAME: admin-pilot
+      CORE_PROJECT_MANIFEST_PATH: /app/examples/admin-pilot/project.manifest.json
+  worker:
+    environment:
+      APP_NAME: admin-pilot-worker
+      CORE_PROJECT_MANIFEST_PATH: /app/examples/admin-pilot/project.manifest.json

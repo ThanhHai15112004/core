@@ -17,6 +17,7 @@ export const ROUTES = {
   OUTBOX: '/outbox',
   IDEMPOTENCY: '/idempotency',
   RECONCILIATION: '/reconciliation',
+  INTERNAL_REQUESTS: '/internal-requests',
   SYSTEM_CONSOLE: '/system-console',
 } as const;
 

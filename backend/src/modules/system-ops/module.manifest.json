@@ -48,7 +48,7 @@
   },
   "database": {
     "hasMigrations": true,
-    "tables": ["core_project_versions", "core_upgrade_histories"]
+    "tables": ["core_project_versions", "core_upgrade_histories", "core_pilot_feedbacks"]
   },
   "settingGroups": [
     {

@@ -22,10 +22,16 @@ export async function bootstrapCli(args: string[] = process.argv.slice(2)): Prom
     '-h',
     'arch:check',
     'architecture:check',
+    'governance:check',
+    'governance:owners',
     'openapi:check',
     'openapi:export',
     'module:create',
     'module:list',
+    'module:add',
+    'project:presets',
+    'project:init',
+    'benchmark:runtime',
   ].includes(commandName);
 
   if (isOfflineFriendly) {

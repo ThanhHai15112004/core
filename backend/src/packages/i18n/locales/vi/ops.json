@@ -63,5 +63,6 @@
   "ops.versioning.releaseNotFound": "Không tìm thấy bản phát hành {target} trong release catalog.",
   "ops.versioning.moduleNotFound": "Không tìm thấy module [{name}].",
   "ops.versioning.incompatible": "Không thể nâng cấp do xung đột tương thích: {reason}",
-  "ops.versioning.breakingBlocked": "Bản nâng cấp {target} có breaking change; hãy xem trước (preview) và truyền allowBreaking=true để xác nhận."
+  "ops.versioning.breakingBlocked": "Bản nâng cấp {target} có breaking change; hãy xem trước (preview) và truyền allowBreaking=true để xác nhận.",
+  "ops.versioning.feedbackNotFound": "Không tìm thấy phản hồi Pilot [{ref}]."
 }

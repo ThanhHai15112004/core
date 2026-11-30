@@ -60,6 +60,15 @@
       "reviewers": ["@core-workflow-collab"],
       "escalationChannel": "#core-workflow-collab",
       "reviewSla": "2 business days"
+    },
+    "@project-domain-team": {
+      "handle": "@project-domain-team",
+      "name": "Project Domain & Pilot Applications",
+      "domain": "Project-specific domain modules (project-modules/*) and sample/pilot admin apps",
+      "primaryOwner": "@project-domain-team",
+      "reviewers": ["@project-domain-team", "@core-platform-team"],
+      "escalationChannel": "#project-dev",
+      "reviewSla": "2 business days"
     }
   },
   "pathRules": [

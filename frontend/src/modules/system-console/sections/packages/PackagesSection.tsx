@@ -16,6 +16,7 @@ import { usePackagesQuery } from './usePackages';
 import { PackageDetailSheet } from './PackageDetailSheet';
 import { InstalledModulesView } from './InstalledModulesView';
 import { VersionsUpgradesView } from './VersionsUpgradesView';
+import { ReleaseReadinessView } from './ReleaseReadinessView';
 
 const col = createColumnHelper<PackageSummary>();
 
@@ -162,6 +163,7 @@ export const PackagesSection: React.FC = () => {
             <ToggleGroupItem value="packages">{t('gov.modules.tabPackages')}</ToggleGroupItem>
             <ToggleGroupItem value="modules">{t('gov.modules.tabModules')}</ToggleGroupItem>
             <ToggleGroupItem value="versions">{t('gov.versioning.tabVersions')}</ToggleGroupItem>
+            <ToggleGroupItem value="release">{t('gov.versioning.release.tabReadiness')}</ToggleGroupItem>
           </ToggleGroup>
         }
       />
@@ -170,6 +172,8 @@ export const PackagesSection: React.FC = () => {
         <InstalledModulesView />
       ) : tab === 'versions' ? (
         <VersionsUpgradesView />
+      ) : tab === 'release' ? (
+        <ReleaseReadinessView />
       ) : (
         <>
 

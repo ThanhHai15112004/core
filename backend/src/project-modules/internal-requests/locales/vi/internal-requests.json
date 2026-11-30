@@ -1,0 +1,11 @@
+{
+  "title": "Quản lý yêu cầu nội bộ",
+  "notFound": "Không tìm thấy yêu cầu nội bộ",
+  "duplicateCode": "Mã yêu cầu nội bộ đã tồn tại",
+  "invalidTransition": "Không thể chuyển đổi trạng thái yêu cầu nội bộ từ trạng thái hiện tại",
+  "forbiddenScope": "Bạn không có phạm vi dữ liệu để thao tác trên yêu cầu nội bộ này",
+  "cannotEditNonDraft": "Chỉ cho phép chỉnh sửa yêu cầu nội bộ đang ở trạng thái Nháp hoặc Từ chối",
+  "cannotDeleteApproved": "Không thể xóa yêu cầu nội bộ đã được phê duyệt",
+  "importPayloadRequired": "Cần cung cấp dữ liệu items, csvContent hoặc xlsxBase64 để thực hiện import",
+  "rejectReasonRequired": "Vui lòng nhập lý do từ chối yêu cầu nội bộ"
+}

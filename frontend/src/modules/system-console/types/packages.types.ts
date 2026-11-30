@@ -190,3 +190,80 @@ export interface ProjectFleetSummary {
   vulnerableProjects: number;
   projects: ProjectFleetItem[];
 }
+
+export interface ReleaseGateCheckItem {
+  id: string;
+  name: string;
+  blocking: boolean;
+  passed: boolean;
+  detail: string;
+}
+
+export interface CoreV1ModuleEvaluation {
+  name: string;
+  displayName: string;
+  type: 'core' | 'project';
+  version: string;
+  track: 'stable' | 'optional-enterprise' | 'excluded';
+  requiredForV1: boolean;
+  eligibleForStable: boolean;
+  ownerTeam: string;
+  ownerTier: string;
+  compatibleWithCoreV1: boolean;
+  openBlockerCount: number;
+  rationale: string | null;
+  exclusionReasons: string[];
+}
+
+export interface CoreV1ReleaseReadinessReport {
+  generatedAt: string;
+  targetCoreVersion: string;
+  releaseChannel: 'stable' | 'rc' | 'lts';
+  freezeDate: string | null;
+  readyForStable: boolean;
+  blockingFailures: string[];
+  summary: {
+    totalCoreModules: number;
+    stableIncludedCount: number;
+    optionalEnterpriseCount: number;
+    excludedCount: number;
+    sampleProjectModulesCount: number;
+    gatesPassed: number;
+    gatesTotal: number;
+    openPilotBlockers: number;
+    trackedProjects: number;
+  };
+  gates: ReleaseGateCheckItem[];
+  stableModules: CoreV1ModuleEvaluation[];
+  optionalModules: CoreV1ModuleEvaluation[];
+  excludedModules: CoreV1ModuleEvaluation[];
+  projectModules: CoreV1ModuleEvaluation[];
+}
+
+export interface PilotFeedbackItem {
+  id: number;
+  feedbackCode: string;
+  projectCode: string;
+  moduleName: string | null;
+  severity: 'blocker' | 'major' | 'minor' | 'enhancement';
+  category: 'bug' | 'rbac' | 'integration' | 'performance' | 'ux' | 'ops' | 'docs';
+  status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'WONT_FIX';
+  reporter: string;
+  title: string;
+  description: string | null;
+  resolutionNote: string | null;
+  resolvedBy: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+}
+
+export interface PilotFeedbackSummary {
+  total: number;
+  openCount: number;
+  inProgressCount: number;
+  resolvedCount: number;
+  wontFixCount: number;
+  openBlockerCount: number;
+  openMajorCount: number;
+  items: PilotFeedbackItem[];
+}

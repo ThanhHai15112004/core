@@ -85,6 +85,7 @@ export const en: TranslationKey = {
     outbox: 'Outbox Events',
     idempotency: 'Idempotency',
     reconciliation: 'Reconciliation & Repair',
+    internalRequests: 'Internal Requests',
     languageToggle: 'Language',
     themeLight: 'Light',
     themeDark: 'Dark',

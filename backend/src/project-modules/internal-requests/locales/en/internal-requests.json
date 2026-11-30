@@ -1,0 +1,11 @@
+{
+  "title": "Internal Requests Management",
+  "notFound": "Internal request not found",
+  "duplicateCode": "Internal request code already exists",
+  "invalidTransition": "Cannot transition internal request from its current status",
+  "forbiddenScope": "You do not have data scope permission to access this internal request",
+  "cannotEditNonDraft": "Only Draft or Rejected internal requests can be edited",
+  "cannotDeleteApproved": "Approved internal requests cannot be deleted",
+  "importPayloadRequired": "Provide items, csvContent, or xlsxBase64 to run import",
+  "rejectReasonRequired": "Please provide a rejection reason for the internal request"
+}

@@ -18,6 +18,25 @@ export interface ModuleDiscoveryItem {
   hasManifestFile: boolean;
 }
 
+const INFRASTRUCTURE_DEPENDENCY_NAMES = new Set([
+  'kernel',
+  'config',
+  'database',
+  'redis',
+  'cache',
+  'storage',
+  'messaging',
+  'queue',
+  'security',
+  'http',
+  'http-client',
+  'i18n',
+  'logging',
+  'metrics',
+  'tracing',
+  'runtime',
+]);
+
 @Injectable()
 export class ManifestService {
   private readonly logger = new Logger(ManifestService.name);
@@ -153,10 +172,51 @@ export class ManifestService {
     return result.sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  /** Thêm module vào danh sách enabledModules của project.manifest.json */
+  /** Giải quyết toàn bộ tập module bao gồm transitive dependencies (loại trừ infra packages). */
+  public async resolveDependencyClosure(moduleNames: readonly string[]): Promise<{
+    resolved: string[];
+    unknown: string[];
+  }> {
+    const discovered = await this.discoverAllModules();
+    const byName = new Map(discovered.map((m) => [m.name, m]));
+    const visited = new Set<string>();
+    const resolved: string[] = [];
+    const unknown: string[] = [];
+
+    const visit = (rawName: string): void => {
+      const name = rawName.trim();
+      if (!name || visited.has(name) || INFRASTRUCTURE_DEPENDENCY_NAMES.has(name)) {
+        return;
+      }
+      const mod = byName.get(name);
+      if (!mod) {
+        if (!unknown.includes(name)) unknown.push(name);
+        return;
+      }
+      visited.add(name);
+      for (const dep of mod.manifest.dependencies ?? []) {
+        visit(dep);
+      }
+      resolved.push(name);
+    };
+
+    for (const name of moduleNames) {
+      visit(name);
+    }
+
+    return { resolved, unknown };
+  }
+
+  /** Thêm module vào danh sách enabledModules của project.manifest.json (hỗ trợ tự kéo dependencies) */
   public async enableModule(
     moduleName: string,
-  ): Promise<{ success: boolean; message: string; missingDependencies?: string[] }> {
+    options: { readonly withDeps?: boolean | undefined } = {},
+  ): Promise<{
+    success: boolean;
+    message: string;
+    addedModules?: string[];
+    missingDependencies?: string[];
+  }> {
     const modules = await this.discoverAllModules();
     const target = modules.find((m) => m.name === moduleName);
 
@@ -168,10 +228,36 @@ export class ManifestService {
     }
 
     const projectManifest = await this.loadProjectManifest();
+    const addedModules: string[] = [];
+
+    if (options.withDeps) {
+      const closure = await this.resolveDependencyClosure([moduleName]);
+      for (const modName of closure.resolved) {
+        if (!projectManifest.enabledModules.includes(modName)) {
+          projectManifest.enabledModules.push(modName);
+          addedModules.push(modName);
+        }
+      }
+      if (addedModules.length === 0) {
+        return {
+          success: true,
+          message: `Module "${moduleName}" and all its dependencies are already enabled in project.manifest.json.`,
+          addedModules: [],
+        };
+      }
+      await this.saveProjectManifest(projectManifest);
+      return {
+        success: true,
+        message: `Enabled ${addedModules.length} module(s) including dependencies: ${addedModules.join(', ')}.`,
+        addedModules,
+      };
+    }
+
     if (projectManifest.enabledModules.includes(moduleName)) {
       return {
         success: true,
         message: `Module "${moduleName}" is already enabled in project.manifest.json.`,
+        addedModules: [],
       };
     }
 
@@ -181,25 +267,21 @@ export class ManifestService {
       for (const dep of target.manifest.dependencies) {
         if (
           !projectManifest.enabledModules.includes(dep) &&
-          dep !== 'security' &&
-          dep !== 'redis' &&
-          dep !== 'database' &&
-          dep !== 'runtime' &&
-          dep !== 'config' &&
-          dep !== 'i18n'
+          !INFRASTRUCTURE_DEPENDENCY_NAMES.has(dep)
         ) {
-          // Chỉ kiểm tra dependency là module nghiệp vụ khác
           missing.push(dep);
         }
       }
     }
 
     projectManifest.enabledModules.push(moduleName);
+    addedModules.push(moduleName);
     await this.saveProjectManifest(projectManifest);
 
     return {
       success: true,
       message: `Module "${moduleName}" has been successfully enabled in project.manifest.json.`,
+      addedModules,
       ...(missing.length > 0 ? { missingDependencies: missing } : {}),
     };
   }
