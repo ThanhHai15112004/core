@@ -412,4 +412,44 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     expect(legacyMigRunRes.headers['deprecation']).toBeDefined();
     expect(legacyMigRunRes.headers['sunset']).toBeDefined();
   });
+
+  it('GET /ops/modules & GET /ops/ownership should return module ownership metadata and passing governance audit (15.6)', async () => {
+    const modulesRes = await context.app.inject({
+      method: 'GET',
+      url: SYSTEM_OPS_ROUTES.buildModulesPath(),
+    });
+    expect(modulesRes.statusCode).toBe(200);
+    const modulesBody = JSON.parse(modulesRes.payload) as {
+      success: boolean;
+      data: {
+        items: Array<{
+          name: string;
+          ownership?: { team: string; reviewers: string[]; source: string };
+        }>;
+      };
+    };
+    expect(modulesBody.success).toBe(true);
+    const systemOps = modulesBody.data.items.find((m) => m.name === 'system-ops');
+    expect(systemOps?.ownership?.team).toBe('@core-platform-team');
+
+    const ownershipRes = await context.app.inject({
+      method: 'GET',
+      url: SYSTEM_OPS_ROUTES.buildOwnershipPath(),
+    });
+    expect(ownershipRes.statusCode).toBe(200);
+    const ownershipBody = JSON.parse(ownershipRes.payload) as {
+      success: boolean;
+      data: {
+        passed: boolean;
+        codeownersInSync: boolean;
+        unassignedItems: string[];
+        missingDocs: string[];
+      };
+    };
+    expect(ownershipBody.success).toBe(true);
+    expect(ownershipBody.data.unassignedItems).toEqual([]);
+    expect(ownershipBody.data.missingDocs).toEqual([]);
+    expect(ownershipBody.data.codeownersInSync).toBe(true);
+    expect(ownershipBody.data.passed).toBe(true);
+  });
 });

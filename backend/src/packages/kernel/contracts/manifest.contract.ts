@@ -26,6 +26,16 @@ export interface ModuleDatabaseManifest {
   tables?: string[];
 }
 
+export type ModuleOwnershipTier = 'critical' | 'core' | 'standard' | 'experimental';
+
+export interface ModuleOwnershipManifest {
+  team: string;
+  primaryOwner?: string;
+  reviewers?: string[];
+  escalationChannel?: string;
+  tier?: ModuleOwnershipTier;
+}
+
 export interface ModuleManifest {
   $schema?: string;
   name: string;
@@ -39,6 +49,7 @@ export interface ModuleManifest {
   type: ModuleType;
   category?: string;
   author?: string;
+  ownership?: ModuleOwnershipManifest;
   entryModule: string;
   dependencies?: string[];
   permissions?: string[];
@@ -90,16 +101,18 @@ export interface DiscoveredModuleManifestEntry<T = Record<string, unknown>> {
  * Dùng chung cho `discoverManifestCodeTypes()`, `discoverManifestSettings()`,
  * `discoverManifestFeatureFlags()`, `discoverManifestI18n()` và `RolesService` để tránh lặp code đọc filesystem.
  */
-export function scanModuleManifests<
-  T extends { name?: string } = ModuleManifest,
->(): DiscoveredModuleManifestEntry<T>[] {
+export function scanModuleManifests<T extends { name?: string } = ModuleManifest>(
+  backendRoot?: string,
+): DiscoveredModuleManifestEntry<T>[] {
   const results: DiscoveredModuleManifestEntry<T>[] = [];
-  const candidateDirs = [
-    resolve(process.cwd(), 'src/modules'),
-    resolve(process.cwd(), 'src/project-modules'),
-    resolve(process.cwd(), 'backend/src/modules'),
-    resolve(process.cwd(), 'backend/src/project-modules'),
-  ];
+  const candidateDirs = backendRoot
+    ? [resolve(backendRoot, 'src/modules'), resolve(backendRoot, 'src/project-modules')]
+    : [
+        resolve(process.cwd(), 'src/modules'),
+        resolve(process.cwd(), 'src/project-modules'),
+        resolve(process.cwd(), 'backend/src/modules'),
+        resolve(process.cwd(), 'backend/src/project-modules'),
+      ];
 
   for (const baseDir of candidateDirs) {
     if (!existsSync(baseDir)) continue;

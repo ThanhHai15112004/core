@@ -388,8 +388,11 @@ Cùng 1 codebase phục vụ 4 chế độ chạy độc lập: `api` (HTTP), `w
 
 ## Tài Liệu Thêm
 
-- [`.agents/AGENTS.md`](.agents/AGENTS.md) — Hướng dẫn đầy đủ cho AI Assistant & Developer
+- [`docs/README.md`](docs/README.md) — **Cổng tài liệu kỹ thuật & quản trị Core Framework** (Kiến trúc tổng thể, Tạo module, Thiết kế API, Database & Migration, Docker/Deploy Local–Staging–Prod, Monitoring & Incidents, Backup/DR, Ownership & Quy trình RFC)
+- [`docs/governance/module-ownership.md`](docs/governance/module-ownership.md) — Phân công owner & reviewer cho từng package/module (`.github/CODEOWNERS`)
+- [`docs/governance/core-module-proposal.md`](docs/governance/core-module-proposal.md) — Quy trình đề xuất đưa module mới vào Core
 - [`backend/test/README.md`](backend/test/README.md) — Kiến trúc & quy chuẩn test
+- [`.agents/AGENTS.md`](.agents/AGENTS.md) — Quy chuẩn kỹ thuật cho AI Assistant & Developer
 
 ---
 

@@ -7,6 +7,7 @@ export const SYSTEM_OPS_ROUTES = {
   OVERVIEW: 'overview',
   SYSTEM_INFO: 'system-info',
   MODULES: 'modules',
+  OWNERSHIP: 'ownership',
   SECRETS: 'secrets',
   CONFIGURATION: 'configuration',
   buildPackagesPath: () => `/${PREFIX}/packages`,
@@ -15,6 +16,7 @@ export const SYSTEM_OPS_ROUTES = {
   buildOverviewPath: () => `/${PREFIX}/overview`,
   buildSystemInfoPath: () => `/${PREFIX}/system-info`,
   buildModulesPath: () => `/${PREFIX}/modules`,
+  buildOwnershipPath: () => `/${PREFIX}/ownership`,
   buildSecretsPath: () => `/${PREFIX}/secrets`,
   buildConfigurationPath: () => `/${PREFIX}/configuration`,
 } as const;

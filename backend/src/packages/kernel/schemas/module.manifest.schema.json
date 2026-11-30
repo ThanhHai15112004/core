@@ -35,6 +35,26 @@
     },
     "category": { "type": "string" },
     "author": { "type": "string" },
+    "ownership": {
+      "type": "object",
+      "required": ["team"],
+      "properties": {
+        "team": { "type": "string", "description": "Team handle chịu trách nhiệm chính (vd: @core-platform-team)" },
+        "primaryOwner": { "type": "string", "description": "Người chịu trách nhiệm chính hoặc tech lead đại diện" },
+        "reviewers": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Danh sách team/reviewer bắt buộc duyệt PR"
+        },
+        "escalationChannel": { "type": "string", "description": "Kênh liên hệ khẩn cấp / hỗ trợ" },
+        "tier": {
+          "type": "string",
+          "enum": ["critical", "core", "standard", "experimental"],
+          "description": "Mức độ trọng yếu và cam kết bảo trì"
+        }
+      },
+      "additionalProperties": false
+    },
     "entryModule": {
       "type": "string",
       "description": "Tên class NestJS Module entrypoint (ví dụ: UsersModule)"

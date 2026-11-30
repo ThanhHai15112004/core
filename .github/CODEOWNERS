@@ -1,0 +1,117 @@
+# =============================================================================
+# Core Framework — CODEOWNERS (Auto-synced from backend/module-ownership.json)
+# Do not edit manually without updating backend/module-ownership.json and
+# running: npm --prefix backend run cli -- governance:check --sync-codeowners
+# =============================================================================
+
+# Default fallback owners
+* @core-platform-team
+
+# Repository governance, docs, infrastructure & shared paths
+# CI/CD workflows, CODEOWNERS & PR/Issue governance templates
+/.github/ @core-platform-team @core-infra-sre
+# Core technical documentation & governance
+/docs/ @core-platform-team
+# Operational, backup & disaster recovery runbooks
+/docs/runbooks/ @core-infra-sre @core-platform-team
+# Dockerfiles, Nginx & Prometheus configs
+/docker/ @core-infra-sre
+# VPS, Gateway & Kubernetes manifests
+/deploy/ @core-infra-sre
+# CI, security scanning, build-once deploy & rollback scripts
+/scripts/ @core-infra-sre @core-platform-team
+/backend/project.manifest.json @core-platform-team
+/backend/core-release-catalog.json @core-platform-team @core-infra-sre
+/backend/module-ownership.json @core-platform-team
+# Database migrations require SRE/DBA and Platform review
+/backend/src/database/migrations/ @core-infra-sre @core-platform-team
+# Shared frontend UI primitives, blocks, hooks & router
+/frontend/src/core/ @core-platform-team
+# System Operations Console UI
+/frontend/src/modules/system-console/ @core-platform-team @core-infra-sre
+
+# Backend Runtime Entrypoints (apps/*)
+/backend/src/apps/api/ @core-platform-team
+/backend/src/apps/cli/ @core-platform-team
+/backend/src/apps/scheduler/ @core-infra-sre
+/backend/src/apps/worker/ @core-infra-sre
+
+# Infrastructure Packages (packages/*)
+/backend/src/packages/cache/ @core-infra-sre
+/backend/src/packages/config/ @core-platform-team
+/backend/src/packages/database/ @core-infra-sre
+/backend/src/packages/http/ @core-platform-team
+/backend/src/packages/http-client/ @core-data-integrations
+/backend/src/packages/i18n/ @core-platform-team
+/backend/src/packages/kernel/ @core-platform-team
+/backend/src/packages/logging/ @core-infra-sre
+/backend/src/packages/messaging/ @core-infra-sre
+/backend/src/packages/metrics/ @core-infra-sre
+/backend/src/packages/queue/ @core-infra-sre
+/backend/src/packages/redis/ @core-infra-sre
+/backend/src/packages/runtime/ @core-infra-sre
+/backend/src/packages/security/ @core-iam-security
+/backend/src/packages/storage/ @core-infra-sre
+/backend/src/packages/tracing/ @core-infra-sre
+
+# Core Modules (modules/*)
+/backend/src/modules/approvals/ @core-workflow-collab
+/backend/src/modules/audit/ @core-iam-security
+/backend/src/modules/auth/ @core-iam-security
+/backend/src/modules/backup-ops/ @core-infra-sre
+/backend/src/modules/cache-ops/ @core-infra-sre
+/backend/src/modules/calendar/ @core-workflow-collab
+/backend/src/modules/codes/ @core-platform-team
+/backend/src/modules/comments/ @core-workflow-collab
+/backend/src/modules/compliance/ @core-iam-security
+/backend/src/modules/credentials/ @core-iam-security
+/backend/src/modules/custom-fields/ @core-platform-team
+/backend/src/modules/data-governance/ @core-iam-security
+/backend/src/modules/database-ops/ @core-infra-sre
+/backend/src/modules/dr-ops/ @core-infra-sre
+/backend/src/modules/exports/ @core-platform-team
+/backend/src/modules/feature-flags/ @core-platform-team
+/backend/src/modules/federated-identity/ @core-iam-security
+/backend/src/modules/files/ @core-platform-team
+/backend/src/modules/health/ @core-infra-sre
+/backend/src/modules/http-client-ops/ @core-infra-sre
+/backend/src/modules/idempotency/ @core-infra-sre
+/backend/src/modules/identity-provisioning/ @core-iam-security
+/backend/src/modules/imports/ @core-platform-team
+/backend/src/modules/inbound-webhooks/ @core-data-integrations
+/backend/src/modules/incidents-ops/ @core-infra-sre
+/backend/src/modules/jobs-ops/ @core-infra-sre
+/backend/src/modules/localization/ @core-platform-team
+/backend/src/modules/logs-ops/ @core-infra-sre
+/backend/src/modules/machine-identities/ @core-iam-security
+/backend/src/modules/messaging-ops/ @core-infra-sre
+/backend/src/modules/metrics-ops/ @core-infra-sre
+/backend/src/modules/mfa/ @core-iam-security
+/backend/src/modules/navigation/ @core-platform-team
+/backend/src/modules/notification-delivery/ @core-workflow-collab
+/backend/src/modules/notifications/ @core-workflow-collab
+/backend/src/modules/organization-members/ @core-iam-security
+/backend/src/modules/organizations/ @core-iam-security
+/backend/src/modules/outbox/ @core-infra-sre
+/backend/src/modules/payments/ @core-data-integrations
+/backend/src/modules/performance/ @core-infra-sre
+/backend/src/modules/permissions/ @core-iam-security
+/backend/src/modules/privileged-access/ @core-iam-security
+/backend/src/modules/provider-registry/ @core-data-integrations
+/backend/src/modules/reconciliation/ @core-infra-sre
+/backend/src/modules/reports/ @core-platform-team
+/backend/src/modules/roles/ @core-iam-security
+/backend/src/modules/runtimes/ @core-infra-sre
+/backend/src/modules/scheduler-ops/ @core-infra-sre
+/backend/src/modules/search/ @core-platform-team
+/backend/src/modules/sequences/ @core-platform-team
+/backend/src/modules/sessions/ @core-iam-security
+/backend/src/modules/settings/ @core-platform-team
+/backend/src/modules/storage-ops/ @core-infra-sre
+/backend/src/modules/system-ops/ @core-platform-team
+/backend/src/modules/templates/ @core-workflow-collab
+/backend/src/modules/traffic/ @core-infra-sre
+/backend/src/modules/users/ @core-iam-security
+/backend/src/modules/webhooks/ @core-data-integrations
+/backend/src/modules/worker-ops/ @core-infra-sre
+/backend/src/modules/workflows/ @core-workflow-collab

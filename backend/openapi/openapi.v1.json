@@ -232,6 +232,9 @@
       "name": "System Ops"
     },
     {
+      "name": "System Versioning"
+    },
+    {
       "name": "Traffic"
     },
     {
@@ -189205,6 +189208,625 @@
         "x-public": true
       }
     },
+    "/api/v1/ops/database/backfills": {
+      "get": {
+        "operationId": "DatabaseOpsController_listBackfills",
+        "summary": "GET /api/v1/ops/database/backfills (listBackfills)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
+        "tags": [
+          "Database Ops"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {},
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": true
+      }
+    },
+    "/api/v1/ops/database/backfills/run": {
+      "post": {
+        "operationId": "DatabaseOpsController_runBackfill",
+        "summary": "POST /api/v1/ops/database/backfills/run (runBackfill)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
+        "tags": [
+          "Database Ops"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {},
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": true
+      }
+    },
+    "/api/v1/ops/database/backfills/{id}/cancel": {
+      "post": {
+        "operationId": "DatabaseOpsController_cancelBackfill",
+        "summary": "POST /api/v1/ops/database/backfills/{id}/cancel (cancelBackfill)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
+        "tags": [
+          "Database Ops"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {},
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 400
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_FAILED"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Dữ liệu đầu vào không hợp lệ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 400,
+                  "error": {
+                    "code": "VALIDATION_FAILED",
+                    "message": "Dữ liệu đầu vào không hợp lệ",
+                    "details": [
+                      {
+                        "field": "fieldName",
+                        "message": "Invalid input value",
+                        "code": "invalid_type",
+                        "source": "body"
+                      }
+                    ]
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy tài nguyên yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 404
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "NOT_FOUND"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Không tìm thấy tài nguyên yêu cầu"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 404,
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Không tìm thấy tài nguyên yêu cầu"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": true
+      }
+    },
     "/api/v1/ops/database/backup": {
       "get": {
         "operationId": "DatabaseOpsController_backup",
@@ -191015,10 +191637,582 @@
         "x-public": true
       }
     },
+    "/api/v1/ops/database/migrations/deploy": {
+      "post": {
+        "operationId": "DatabaseOpsController_deployMigrations",
+        "summary": "POST /api/v1/ops/database/migrations/deploy (deployMigrations)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
+        "tags": [
+          "Database Ops"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {},
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": true
+      }
+    },
+    "/api/v1/ops/database/migrations/history": {
+      "get": {
+        "operationId": "DatabaseOpsController_migrationHistory",
+        "summary": "GET /api/v1/ops/database/migrations/history (migrationHistory)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
+        "tags": [
+          "Database Ops"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {},
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": true
+      }
+    },
+    "/api/v1/ops/database/migrations/preflight": {
+      "get": {
+        "operationId": "DatabaseOpsController_migrationPreflight",
+        "summary": "GET /api/v1/ops/database/migrations/preflight (migrationPreflight)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
+        "tags": [
+          "Database Ops"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {},
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": true
+      }
+    },
     "/api/v1/ops/database/migrations/run": {
       "post": {
         "operationId": "DatabaseOpsController_runMigrations",
         "summary": "POST /api/v1/ops/database/migrations/run (runMigrations)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
+        "tags": [
+          "Database Ops"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {},
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": true
+      }
+    },
+    "/api/v1/ops/database/migrations/verify": {
+      "post": {
+        "operationId": "DatabaseOpsController_verifyMigrations",
+        "summary": "POST /api/v1/ops/database/migrations/verify (verifyMigrations)",
         "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
         "tags": [
           "Database Ops"
@@ -218143,6 +219337,149 @@
         "x-public": true
       }
     },
+    "/api/v1/ops/ownership": {
+      "get": {
+        "operationId": "SystemOpsController_getOwnershipAudit",
+        "summary": "GET /api/v1/ops/ownership (getOwnershipAudit)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
+        "tags": [
+          "System Ops"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {},
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": true
+      }
+    },
     "/api/v1/ops/packages": {
       "get": {
         "operationId": "SystemOpsController_getPackages",
@@ -232538,6 +233875,1293 @@
         "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
         "tags": [
           "Traffic"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {},
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": true
+      }
+    },
+    "/api/v1/ops/versioning/deprecations": {
+      "get": {
+        "operationId": "SystemVersioningController_getDeprecations",
+        "summary": "GET /api/v1/ops/versioning/deprecations (getDeprecations)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
+        "tags": [
+          "System Versioning"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {},
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": true
+      }
+    },
+    "/api/v1/ops/versioning/history": {
+      "get": {
+        "operationId": "SystemVersioningController_getHistory",
+        "summary": "GET /api/v1/ops/versioning/history (getHistory)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
+        "tags": [
+          "System Versioning"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {},
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": true
+      }
+    },
+    "/api/v1/ops/versioning/matrix": {
+      "get": {
+        "operationId": "SystemVersioningController_getCompatibilityMatrix",
+        "summary": "GET /api/v1/ops/versioning/matrix (getCompatibilityMatrix)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
+        "tags": [
+          "System Versioning"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {},
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": true
+      }
+    },
+    "/api/v1/ops/versioning/preview": {
+      "post": {
+        "operationId": "SystemVersioningController_previewUpgrade",
+        "summary": "POST /api/v1/ops/versioning/preview (previewUpgrade)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
+        "tags": [
+          "System Versioning"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {},
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": true
+      }
+    },
+    "/api/v1/ops/versioning/projects": {
+      "get": {
+        "operationId": "SystemVersioningController_listProjects",
+        "summary": "GET /api/v1/ops/versioning/projects (listProjects)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
+        "tags": [
+          "System Versioning"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {},
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": true
+      }
+    },
+    "/api/v1/ops/versioning/projects/report": {
+      "post": {
+        "operationId": "SystemVersioningController_reportProject",
+        "summary": "POST /api/v1/ops/versioning/projects/report (reportProject)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
+        "tags": [
+          "System Versioning"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {},
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": true
+      }
+    },
+    "/api/v1/ops/versioning/rollback-guide": {
+      "get": {
+        "operationId": "SystemVersioningController_getRollbackGuide",
+        "summary": "GET /api/v1/ops/versioning/rollback-guide (getRollbackGuide)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
+        "tags": [
+          "System Versioning"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {},
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": true
+      }
+    },
+    "/api/v1/ops/versioning/updates": {
+      "get": {
+        "operationId": "SystemVersioningController_checkUpdates",
+        "summary": "GET /api/v1/ops/versioning/updates (checkUpdates)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
+        "tags": [
+          "System Versioning"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {},
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": true
+      }
+    },
+    "/api/v1/ops/versioning/upgrade": {
+      "post": {
+        "operationId": "SystemVersioningController_applyUpgrade",
+        "summary": "POST /api/v1/ops/versioning/upgrade (applyUpgrade)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Chế độ truy cập**: `Public` (Không yêu cầu đăng nhập)",
+        "tags": [
+          "System Versioning"
         ],
         "security": [],
         "responses": {

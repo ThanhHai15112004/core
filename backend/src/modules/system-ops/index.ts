@@ -5,6 +5,7 @@ export * from './services/system-overview.service.js';
 export * from './services/version-catalog.service.js';
 export * from './services/upgrade-orchestrator.service.js';
 export * from './services/project-fleet.service.js';
+export * from './services/module-ownership.service.js';
 export * from './responses/overview.response.js';
 export * from './system-versioning.module.js';
 export * from './system-ops.module.js';

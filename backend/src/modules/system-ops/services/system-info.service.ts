@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
 import {
   discoverInstalledModules,
@@ -15,6 +15,7 @@ import type {
   SystemInfoResponseDto,
   SystemModulesSummaryDto,
 } from '../responses/overview.response.js';
+import { ModuleOwnershipService } from './module-ownership.service.js';
 
 interface PackageJsonMeta {
   name?: string;
@@ -91,7 +92,10 @@ function readBackendPackageMeta(): PackageJsonMeta {
 export class SystemInfoService {
   private cachedCommit: string | null | undefined = undefined;
 
-  constructor(private readonly configService: CoreConfigService) {}
+  constructor(
+    private readonly configService: CoreConfigService,
+    @Optional() private readonly ownershipService?: ModuleOwnershipService,
+  ) {}
 
   /** Tổng hợp phiên bản Core, phiên bản dự án, deployment và thống kê module đang cài. */
   public getSystemInfo(): SystemInfoResponseDto {
@@ -120,12 +124,18 @@ export class SystemInfoService {
     const enabledSet = new Set(discoverInstalledModules().map((m) => m.toLowerCase()));
     const manifests = scanModuleManifests();
 
+    const registry = this.ownershipService?.loadRegistry().registry;
+
     const byName = new Map<string, InstalledModuleDto>();
     for (const entry of manifests) {
       const raw = entry.raw;
       const name = entry.moduleName;
       const type = raw.type === 'project' ? 'project' : 'core';
       const status: InstalledModuleDto['status'] = enabledSet.has(name) ? 'enabled' : 'disabled';
+      const resolvedOwnership =
+        this.ownershipService && registry
+          ? this.ownershipService.resolveEntry(registry.modules[name], raw.ownership, registry)
+          : undefined;
 
       byName.set(name, {
         name,
@@ -138,6 +148,20 @@ export class SystemInfoService {
         dependencies: Array.isArray(raw.dependencies) ? raw.dependencies : [],
         hasMigrations: Boolean(raw.database?.hasMigrations),
         tablesCount: Array.isArray(raw.database?.tables) ? raw.database.tables.length : 0,
+        ...(resolvedOwnership
+          ? {
+              ownership: {
+                team: resolvedOwnership.team,
+                teamName: resolvedOwnership.teamName,
+                primaryOwner: resolvedOwnership.primaryOwner,
+                reviewers: [...resolvedOwnership.reviewers],
+                escalationChannel: resolvedOwnership.escalationChannel,
+                reviewSla: resolvedOwnership.reviewSla,
+                tier: resolvedOwnership.tier,
+                source: resolvedOwnership.source,
+              },
+            }
+          : {}),
       });
     }
 

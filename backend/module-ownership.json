@@ -1,0 +1,210 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-11-30T00:00:00.000Z",
+  "defaultOwners": ["@core-platform-team"],
+  "requiredDocs": [
+    "docs/README.md",
+    "docs/architecture.md",
+    "docs/guides/creating-a-module.md",
+    "docs/guides/api-design.md",
+    "docs/guides/database-and-data.md",
+    "docs/guides/docker-and-deployment.md",
+    "docs/guides/monitoring-and-incidents.md",
+    "docs/runbooks/backup-and-restore.md",
+    "docs/runbooks/disaster-recovery.md",
+    "docs/governance/module-ownership.md",
+    "docs/governance/core-module-proposal.md"
+  ],
+  "teams": {
+    "@core-platform-team": {
+      "handle": "@core-platform-team",
+      "name": "Core Platform & Architecture",
+      "domain": "Kernel, HTTP/Config/i18n, Platform Metadata Modules, Versioning & System Console",
+      "primaryOwner": "@core-platform-team",
+      "reviewers": ["@core-platform-team"],
+      "escalationChannel": "#core-platform",
+      "reviewSla": "1 business day"
+    },
+    "@core-iam-security": {
+      "handle": "@core-iam-security",
+      "name": "IAM, Security & Compliance",
+      "domain": "Auth, RBAC, Organizations, MFA, SSO/SCIM, PAM, Privacy & Compliance",
+      "primaryOwner": "@core-iam-security",
+      "reviewers": ["@core-iam-security"],
+      "escalationChannel": "#core-security-iam",
+      "reviewSla": "1 business day (4h security)"
+    },
+    "@core-infra-sre": {
+      "handle": "@core-infra-sre",
+      "name": "Infrastructure, Observability & SRE",
+      "domain": "Database, Redis/Cache, Queue/Worker/Scheduler, Observability, Reliability, Backup & DR",
+      "primaryOwner": "@core-infra-sre",
+      "reviewers": ["@core-infra-sre"],
+      "escalationChannel": "#core-infra-sre",
+      "reviewSla": "1 business day (2h P0/P1)"
+    },
+    "@core-data-integrations": {
+      "handle": "@core-data-integrations",
+      "name": "External Integrations & Payments",
+      "domain": "Outbound HTTP Client, Provider Registry, Webhooks & Payments",
+      "primaryOwner": "@core-data-integrations",
+      "reviewers": ["@core-data-integrations"],
+      "escalationChannel": "#core-integrations",
+      "reviewSla": "2 business days"
+    },
+    "@core-workflow-collab": {
+      "handle": "@core-workflow-collab",
+      "name": "Workflow, Notifications & Collaboration",
+      "domain": "Workflows, Approvals, Notifications, Templates, Comments & Calendar",
+      "primaryOwner": "@core-workflow-collab",
+      "reviewers": ["@core-workflow-collab"],
+      "escalationChannel": "#core-workflow-collab",
+      "reviewSla": "2 business days"
+    }
+  },
+  "pathRules": [
+    {
+      "pattern": "/.github/",
+      "owners": ["@core-platform-team", "@core-infra-sre"],
+      "note": "CI/CD workflows, CODEOWNERS & PR/Issue governance templates"
+    },
+    {
+      "pattern": "/docs/",
+      "owners": ["@core-platform-team"],
+      "note": "Core technical documentation & governance"
+    },
+    {
+      "pattern": "/docs/runbooks/",
+      "owners": ["@core-infra-sre", "@core-platform-team"],
+      "note": "Operational, backup & disaster recovery runbooks"
+    },
+    {
+      "pattern": "/docker/",
+      "owners": ["@core-infra-sre"],
+      "note": "Dockerfiles, Nginx & Prometheus configs"
+    },
+    {
+      "pattern": "/deploy/",
+      "owners": ["@core-infra-sre"],
+      "note": "VPS, Gateway & Kubernetes manifests"
+    },
+    {
+      "pattern": "/scripts/",
+      "owners": ["@core-infra-sre", "@core-platform-team"],
+      "note": "CI, security scanning, build-once deploy & rollback scripts"
+    },
+    {
+      "pattern": "/backend/project.manifest.json",
+      "owners": ["@core-platform-team"]
+    },
+    {
+      "pattern": "/backend/core-release-catalog.json",
+      "owners": ["@core-platform-team", "@core-infra-sre"]
+    },
+    {
+      "pattern": "/backend/module-ownership.json",
+      "owners": ["@core-platform-team"]
+    },
+    {
+      "pattern": "/backend/src/database/migrations/",
+      "owners": ["@core-infra-sre", "@core-platform-team"],
+      "note": "Database migrations require SRE/DBA and Platform review"
+    },
+    {
+      "pattern": "/frontend/src/core/",
+      "owners": ["@core-platform-team"],
+      "note": "Shared frontend UI primitives, blocks, hooks & router"
+    },
+    {
+      "pattern": "/frontend/src/modules/system-console/",
+      "owners": ["@core-platform-team", "@core-infra-sre"],
+      "note": "System Operations Console UI"
+    }
+  ],
+  "apps": {
+    "api": { "team": "@core-platform-team", "tier": "critical" },
+    "cli": { "team": "@core-platform-team", "tier": "core" },
+    "scheduler": { "team": "@core-infra-sre", "tier": "critical" },
+    "worker": { "team": "@core-infra-sre", "tier": "critical" }
+  },
+  "packages": {
+    "cache": { "team": "@core-infra-sre", "tier": "critical" },
+    "config": { "team": "@core-platform-team", "tier": "critical" },
+    "database": { "team": "@core-infra-sre", "tier": "critical" },
+    "http": { "team": "@core-platform-team", "tier": "critical" },
+    "http-client": { "team": "@core-data-integrations", "tier": "core" },
+    "i18n": { "team": "@core-platform-team", "tier": "core" },
+    "kernel": { "team": "@core-platform-team", "tier": "critical" },
+    "logging": { "team": "@core-infra-sre", "tier": "critical" },
+    "messaging": { "team": "@core-infra-sre", "tier": "critical" },
+    "metrics": { "team": "@core-infra-sre", "tier": "core" },
+    "queue": { "team": "@core-infra-sre", "tier": "critical" },
+    "redis": { "team": "@core-infra-sre", "tier": "critical" },
+    "runtime": { "team": "@core-infra-sre", "tier": "critical" },
+    "security": { "team": "@core-iam-security", "tier": "critical" },
+    "storage": { "team": "@core-infra-sre", "tier": "critical" },
+    "tracing": { "team": "@core-infra-sre", "tier": "core" }
+  },
+  "modules": {
+    "approvals": { "team": "@core-workflow-collab", "tier": "standard" },
+    "audit": { "team": "@core-iam-security", "tier": "critical" },
+    "auth": { "team": "@core-iam-security", "tier": "critical" },
+    "backup-ops": { "team": "@core-infra-sre", "tier": "critical" },
+    "cache-ops": { "team": "@core-infra-sre", "tier": "core" },
+    "calendar": { "team": "@core-workflow-collab", "tier": "standard" },
+    "codes": { "team": "@core-platform-team", "tier": "core" },
+    "comments": { "team": "@core-workflow-collab", "tier": "standard" },
+    "compliance": { "team": "@core-iam-security", "tier": "core" },
+    "credentials": { "team": "@core-iam-security", "tier": "critical" },
+    "custom-fields": { "team": "@core-platform-team", "tier": "standard" },
+    "data-governance": { "team": "@core-iam-security", "tier": "critical" },
+    "database-ops": { "team": "@core-infra-sre", "tier": "critical" },
+    "dr-ops": { "team": "@core-infra-sre", "tier": "critical" },
+    "exports": { "team": "@core-platform-team", "tier": "core" },
+    "feature-flags": { "team": "@core-platform-team", "tier": "core" },
+    "federated-identity": { "team": "@core-iam-security", "tier": "critical" },
+    "files": { "team": "@core-platform-team", "tier": "core" },
+    "health": { "team": "@core-infra-sre", "tier": "critical" },
+    "http-client-ops": { "team": "@core-infra-sre", "tier": "core" },
+    "idempotency": { "team": "@core-infra-sre", "tier": "critical" },
+    "identity-provisioning": { "team": "@core-iam-security", "tier": "core" },
+    "imports": { "team": "@core-platform-team", "tier": "core" },
+    "inbound-webhooks": { "team": "@core-data-integrations", "tier": "core" },
+    "incidents-ops": { "team": "@core-infra-sre", "tier": "critical" },
+    "jobs-ops": { "team": "@core-infra-sre", "tier": "core" },
+    "localization": { "team": "@core-platform-team", "tier": "core" },
+    "logs-ops": { "team": "@core-infra-sre", "tier": "core" },
+    "machine-identities": { "team": "@core-iam-security", "tier": "critical" },
+    "messaging-ops": { "team": "@core-infra-sre", "tier": "core" },
+    "metrics-ops": { "team": "@core-infra-sre", "tier": "core" },
+    "mfa": { "team": "@core-iam-security", "tier": "critical" },
+    "navigation": { "team": "@core-platform-team", "tier": "core" },
+    "notification-delivery": { "team": "@core-workflow-collab", "tier": "core" },
+    "notifications": { "team": "@core-workflow-collab", "tier": "core" },
+    "organization-members": { "team": "@core-iam-security", "tier": "core" },
+    "organizations": { "team": "@core-iam-security", "tier": "critical" },
+    "outbox": { "team": "@core-infra-sre", "tier": "critical" },
+    "payments": { "team": "@core-data-integrations", "tier": "critical" },
+    "performance": { "team": "@core-infra-sre", "tier": "core" },
+    "permissions": { "team": "@core-iam-security", "tier": "critical" },
+    "privileged-access": { "team": "@core-iam-security", "tier": "critical" },
+    "provider-registry": { "team": "@core-data-integrations", "tier": "core" },
+    "reconciliation": { "team": "@core-infra-sre", "tier": "critical" },
+    "reports": { "team": "@core-platform-team", "tier": "core" },
+    "roles": { "team": "@core-iam-security", "tier": "critical" },
+    "runtimes": { "team": "@core-infra-sre", "tier": "critical" },
+    "scheduler-ops": { "team": "@core-infra-sre", "tier": "core" },
+    "search": { "team": "@core-platform-team", "tier": "core" },
+    "sequences": { "team": "@core-platform-team", "tier": "core" },
+    "sessions": { "team": "@core-iam-security", "tier": "critical" },
+    "settings": { "team": "@core-platform-team", "tier": "critical" },
+    "storage-ops": { "team": "@core-infra-sre", "tier": "core" },
+    "system-ops": { "team": "@core-platform-team", "tier": "critical" },
+    "templates": { "team": "@core-workflow-collab", "tier": "standard" },
+    "traffic": { "team": "@core-infra-sre", "tier": "core" },
+    "users": { "team": "@core-iam-security", "tier": "critical" },
+    "webhooks": { "team": "@core-data-integrations", "tier": "core" },
+    "worker-ops": { "team": "@core-infra-sre", "tier": "core" },
+    "workflows": { "team": "@core-workflow-collab", "tier": "core" }
+  }
+}

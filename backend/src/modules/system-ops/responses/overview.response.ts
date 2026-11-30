@@ -80,6 +80,17 @@ export interface SystemInfoResponseDto {
   modules: SystemModulesSummaryDto;
 }
 
+export interface InstalledModuleOwnershipDto {
+  team: string;
+  teamName: string;
+  primaryOwner: string;
+  reviewers: string[];
+  escalationChannel: string;
+  reviewSla: string;
+  tier: 'critical' | 'core' | 'standard' | 'experimental';
+  source: 'manifest' | 'registry' | 'unassigned';
+}
+
 export interface InstalledModuleDto {
   name: string;
   displayName: string;
@@ -91,6 +102,7 @@ export interface InstalledModuleDto {
   dependencies: string[];
   hasMigrations: boolean;
   tablesCount: number;
+  ownership?: InstalledModuleOwnershipDto;
 }
 
 export interface InstalledModulesResponseDto {

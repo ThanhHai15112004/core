@@ -31,6 +31,17 @@ export interface PackageActionResult {
   data?: unknown;
 }
 
+export interface InstalledModuleOwnership {
+  team: string;
+  teamName: string;
+  primaryOwner: string;
+  reviewers: string[];
+  escalationChannel: string;
+  reviewSla: string;
+  tier: 'critical' | 'core' | 'standard' | 'experimental';
+  source: 'manifest' | 'registry' | 'unassigned';
+}
+
 export interface InstalledModule {
   name: string;
   displayName: string;
@@ -42,6 +53,7 @@ export interface InstalledModule {
   dependencies: string[];
   hasMigrations: boolean;
   tablesCount: number;
+  ownership?: InstalledModuleOwnership;
 }
 
 export interface InstalledModulesResponse {

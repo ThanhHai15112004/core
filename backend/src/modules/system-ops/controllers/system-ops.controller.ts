@@ -9,6 +9,10 @@ import {
 } from '../services/package-registry.service.js';
 import { SystemInfoService } from '../services/system-info.service.js';
 import { SystemOverviewService } from '../services/system-overview.service.js';
+import {
+  ModuleOwnershipService,
+  type OwnershipAuditReport,
+} from '../services/module-ownership.service.js';
 import type {
   InstalledModulesResponseDto,
   SystemInfoResponseDto,
@@ -24,6 +28,7 @@ export class SystemOpsController {
     private readonly systemInfoService: SystemInfoService,
     private readonly secretRegistry: SecretRegistryService,
     private readonly configInspector: ConfigInspectorService,
+    private readonly ownershipService: ModuleOwnershipService,
   ) {}
 
   /** Lấy dữ liệu tổng quan trạng thái hệ thống */
@@ -40,11 +45,18 @@ export class SystemOpsController {
     return this.systemInfoService.getSystemInfo();
   }
 
-  /** Lấy danh sách các module đang được cài đặt kèm tên, phiên bản và trạng thái */
+  /** Lấy danh sách các module đang được cài đặt kèm tên, phiên bản, trạng thái và owner */
   @Public()
   @Get(SYSTEM_OPS_ROUTES.MODULES)
   public getModules(): InstalledModulesResponseDto {
     return this.systemInfoService.getInstalledModules();
+  }
+
+  /** Báo cáo quyền sở hữu (Ownership) cho toàn bộ apps, packages, modules và trạng thái đồng bộ CODEOWNERS */
+  @Public()
+  @Get(SYSTEM_OPS_ROUTES.OWNERSHIP)
+  public getOwnershipAudit(): OwnershipAuditReport {
+    return this.ownershipService.auditOwnership();
   }
 
   /** Lấy danh sách tóm tắt tất cả các packages hạ tầng đã đăng ký */

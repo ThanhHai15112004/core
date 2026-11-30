@@ -27,8 +27,10 @@
 <!-- Liệt kê các lệnh migration hoặc cấu hình .env mới nếu có -->
 
 ## 7. Checklist Tuân thủ
-- [ ] Đã chạy `npm run lint` thành công.
-- [ ] Đã chạy `npm run typecheck` thành công.
-- [ ] Đã chạy `npm run test` thành công.
-- [ ] Đã cập nhật Swagger Docs.
+- [ ] Đã chạy `npm --prefix backend run lint` & `typecheck` thành công.
+- [ ] Đã chạy `npm --prefix backend run test` thành công.
+- [ ] Đã chạy `npm --prefix backend run cli -- arch:check` (0 vi phạm ranh giới module).
+- [ ] Đã chạy `npm --prefix backend run cli -- governance:check` (ownership 100% & `.github/CODEOWNERS` đồng bộ).
+- [ ] Đã chạy `npm --prefix backend run cli -- migration:preflight` (nếu có thay đổi DB/Migration).
+- [ ] Đã cập nhật OpenAPI (`openapi:check`) và tài liệu liên quan trong `docs/` (nếu đổi API/kiến trúc).
 - [ ] Không chứa thông tin nhạy cảm (Secrets/Keys/Credentials).

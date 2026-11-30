@@ -275,6 +275,14 @@ export const ModuleDeprecationManifestSchema = z.object({
   module: z.string().optional(),
 });
 
+export const ModuleOwnershipManifestSchema = z.object({
+  team: z.string().min(1),
+  primaryOwner: z.string().min(1).optional(),
+  reviewers: z.array(z.string().min(1)).optional(),
+  escalationChannel: z.string().min(1).optional(),
+  tier: z.enum(['critical', 'core', 'standard', 'experimental']).optional(),
+});
+
 const SEMVER_STRING_REGEX =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
@@ -294,6 +302,7 @@ export const ModuleManifestSchema = z.object({
   type: ModuleTypeSchema,
   category: z.string().optional(),
   author: z.string().optional(),
+  ownership: ModuleOwnershipManifestSchema.optional(),
   entryModule: z.string().min(1),
   dependencies: z.array(z.string()).optional().default([]),
   permissions: z.array(z.string()).optional().default([]),

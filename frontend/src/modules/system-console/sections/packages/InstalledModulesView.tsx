@@ -18,19 +18,37 @@ export const InstalledModulesView: React.FC = () => {
   const query = useInstalledModulesQuery();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [teamFilter, setTeamFilter] = useState<string>('all');
   const data = query.data;
+
+  const teams = useMemo(() => {
+    const unique = new Set<string>();
+    for (const m of data?.items ?? []) {
+      if (m.ownership?.team && m.ownership.team !== 'unassigned') {
+        unique.add(m.ownership.team);
+      }
+    }
+    return [...unique].sort((a, b) => a.localeCompare(b));
+  }, [data?.items]);
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (data?.items ?? []).filter(
       (m) =>
         (statusFilter === 'all' || m.status === statusFilter) &&
+        (teamFilter === 'all' || m.ownership?.team === teamFilter) &&
         (!q ||
-          [m.name, m.displayName, m.category, ...m.dependencies].some((s) =>
-            s.toLowerCase().includes(q),
-          )),
+          [
+            m.name,
+            m.displayName,
+            m.category,
+            m.ownership?.team ?? '',
+            m.ownership?.teamName ?? '',
+            ...(m.ownership?.reviewers ?? []),
+            ...m.dependencies,
+          ].some((s) => s.toLowerCase().includes(q))),
     );
-  }, [data?.items, statusFilter, search]);
+  }, [data?.items, statusFilter, teamFilter, search]);
 
   const columns = useMemo(
     () => [
@@ -76,6 +94,25 @@ export const InstalledModulesView: React.FC = () => {
         cell: (c) => <Badge>{c.getValue()}</Badge>,
         meta: { width: '9rem' },
       }),
+      col.accessor((m) => m.ownership?.team ?? '', {
+        id: 'owner',
+        header: t('gov.modules.col.owner'),
+        cell: (c) => {
+          const own = c.row.original.ownership;
+          if (!own || own.source === 'unassigned') {
+            return <Badge tone="warn">{t('gov.modules.unassigned')}</Badge>;
+          }
+          return (
+            <div className="min-w-0">
+              <div className="truncate font-mono text-xs text-fg">{own.team}</div>
+              <div className="truncate text-2xs text-faint">
+                {own.escalationChannel} · {own.reviewSla}
+              </div>
+            </div>
+          );
+        },
+        meta: { width: '13rem' },
+      }),
       col.accessor((m) => m.dependencies.join(', '), {
         id: 'dependencies',
         header: t('gov.modules.col.dependencies'),
@@ -105,10 +142,11 @@ export const InstalledModulesView: React.FC = () => {
       </StatGrid>
 
       <FilterBar
-        active={Boolean(search) || statusFilter !== 'all'}
+        active={Boolean(search) || statusFilter !== 'all' || teamFilter !== 'all'}
         onClear={() => {
           setSearch('');
           setStatusFilter('all');
+          setTeamFilter('all');
         }}
       >
         <ToggleGroup
@@ -121,6 +159,22 @@ export const InstalledModulesView: React.FC = () => {
           <ToggleGroupItem value="enabled">{t('gov.modules.filterEnabled')}</ToggleGroupItem>
           <ToggleGroupItem value="disabled">{t('gov.modules.filterDisabled')}</ToggleGroupItem>
         </ToggleGroup>
+        {teams.length > 0 && (
+          <ToggleGroup
+            type="single"
+            value={teamFilter}
+            onValueChange={(v) => v && setTeamFilter(v)}
+            aria-label={t('gov.modules.col.owner')}
+            className="max-w-full overflow-x-auto"
+          >
+            <ToggleGroupItem value="all">{t('gov.modules.allTeams')}</ToggleGroupItem>
+            {teams.map((team) => (
+              <ToggleGroupItem key={team} value={team}>
+                {team}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        )}
         <SearchInput value={search} onChange={setSearch} placeholder={t('gov.modules.search')} className="w-72 max-sm:w-full" />
       </FilterBar>
 
