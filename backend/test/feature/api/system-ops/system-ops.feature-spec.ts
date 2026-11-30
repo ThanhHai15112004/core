@@ -1,7 +1,7 @@
 import { describe, beforeAll, afterAll, it, expect } from '@jest/globals';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 import { PackageStatus, PackageCategory, CorePackageId } from '@packages/kernel/index.js';
-import { SYSTEM_OPS_ROUTES } from '@modules/system-ops/index.js';
+import { SYSTEM_OPS_ROUTES, SYSTEM_VERSIONING_ROUTES } from '@modules/system-ops/index.js';
 import { DATABASE_OPS_ROUTES } from '@modules/database-ops/index.js';
 import { LOGS_OPS_ROUTES } from '@modules/logs-ops/index.js';
 import { SCHEDULER_OPS_ROUTES } from '@modules/scheduler-ops/index.js';
@@ -310,5 +310,106 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
       data: { items: unknown[] };
     };
     expect(Array.isArray(slowExecBody.data.items)).toBe(true);
+  });
+
+  it('exposes Core & Module versioning endpoints and Deprecation headers on legacy routes', async () => {
+    const matrixRes = await context.app.inject({
+      method: 'GET',
+      url: `/${SYSTEM_VERSIONING_ROUTES.PREFIX}/${SYSTEM_VERSIONING_ROUTES.MATRIX}`,
+    });
+    expect(matrixRes.statusCode).toBe(200);
+    const matrixBody = JSON.parse(matrixRes.payload) as {
+      data: {
+        coreVersion: string;
+        matrixRules: unknown[];
+        modules: Array<{ name: string; installedVersion: string }>;
+      };
+    };
+    expect(typeof matrixBody.data.coreVersion).toBe('string');
+    expect(Array.isArray(matrixBody.data.matrixRules)).toBe(true);
+    expect(Array.isArray(matrixBody.data.modules)).toBe(true);
+
+    const updatesRes = await context.app.inject({
+      method: 'GET',
+      url: `/${SYSTEM_VERSIONING_ROUTES.PREFIX}/${SYSTEM_VERSIONING_ROUTES.UPDATES}`,
+    });
+    expect(updatesRes.statusCode).toBe(200);
+    const updatesBody = JSON.parse(updatesRes.payload) as {
+      data: { moduleUpdates: unknown[]; coreVersion: string };
+    };
+    expect(typeof updatesBody.data.coreVersion).toBe('string');
+    expect(Array.isArray(updatesBody.data.moduleUpdates)).toBe(true);
+
+    const previewRes = await context.app.inject({
+      method: 'POST',
+      url: `/${SYSTEM_VERSIONING_ROUTES.PREFIX}/${SYSTEM_VERSIONING_ROUTES.PREVIEW}`,
+      payload: {
+        targetType: 'MODULE',
+        targetName: 'system-ops',
+        toVersion: '1.1.0',
+      },
+    });
+    expect(previewRes.statusCode).toBe(200);
+    const previewBody = JSON.parse(previewRes.payload) as {
+      data: {
+        targetName: string;
+        targetVersion: string;
+        compatible: boolean;
+        rollbackGuide: { packageDowngradeSufficient: boolean };
+      };
+    };
+    expect(previewBody.data.targetName).toBe('system-ops');
+    expect(previewBody.data.targetVersion).toBe('1.1.0');
+    expect(typeof previewBody.data.compatible).toBe('boolean');
+    expect(previewBody.data.rollbackGuide.packageDowngradeSufficient).toBe(false);
+
+    const deprecationsRes = await context.app.inject({
+      method: 'GET',
+      url: `/${SYSTEM_VERSIONING_ROUTES.PREFIX}/${SYSTEM_VERSIONING_ROUTES.DEPRECATIONS}`,
+    });
+    expect(deprecationsRes.statusCode).toBe(200);
+    const deprecationsBody = JSON.parse(deprecationsRes.payload) as {
+      data: unknown[];
+    };
+    expect(Array.isArray(deprecationsBody.data)).toBe(true);
+
+    const rollbackRes = await context.app.inject({
+      method: 'GET',
+      url: `/${SYSTEM_VERSIONING_ROUTES.PREFIX}/${SYSTEM_VERSIONING_ROUTES.ROLLBACK_GUIDE}?targetType=MODULE&targetName=system-ops&fromVersion=1.0.0&toVersion=1.1.0`,
+    });
+    expect(rollbackRes.statusCode).toBe(200);
+    const rollbackBody = JSON.parse(rollbackRes.payload) as {
+      data: { steps: unknown[]; packageDowngradeSufficient: boolean };
+    };
+    expect(Array.isArray(rollbackBody.data.steps)).toBe(true);
+    expect(rollbackBody.data.packageDowngradeSufficient).toBe(false);
+
+    const projectsRes = await context.app.inject({
+      method: 'GET',
+      url: `/${SYSTEM_VERSIONING_ROUTES.PREFIX}/${SYSTEM_VERSIONING_ROUTES.PROJECTS}`,
+    });
+    expect(projectsRes.statusCode).toBe(200);
+    const projectsBody = JSON.parse(projectsRes.payload) as {
+      data: { projects: unknown[] };
+    };
+    expect(Array.isArray(projectsBody.data.projects)).toBe(true);
+
+    const invalidUpgradeRes = await context.app.inject({
+      method: 'POST',
+      url: `/${SYSTEM_VERSIONING_ROUTES.PREFIX}/${SYSTEM_VERSIONING_ROUTES.UPGRADE}`,
+      payload: {
+        targetType: 'MODULE',
+        targetName: 'system-ops',
+        toVersion: 'invalid-semver',
+      },
+    });
+    expect(invalidUpgradeRes.statusCode).toBe(400);
+
+    const legacyMigRunRes = await context.app.inject({
+      method: 'POST',
+      url: `/${DATABASE_OPS_ROUTES.PREFIX}/${DATABASE_OPS_ROUTES.MIGRATIONS_RUN}`,
+    });
+    expect(legacyMigRunRes.headers['deprecation']).toBeDefined();
+    expect(legacyMigRunRes.headers['sunset']).toBeDefined();
   });
 });

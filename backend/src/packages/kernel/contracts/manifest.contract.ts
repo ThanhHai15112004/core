@@ -12,6 +12,7 @@ import type { ReportManifestItem } from './report.contract.js';
 import type { SearchableEntityManifestItem } from './search.contract.js';
 import type { SequenceManifestItem } from './sequence.contract.js';
 import type { SettingGroupManifestItem, SettingManifestItem } from './setting-lookup.contract.js';
+import type { ModuleDeprecationItem } from './versioning.contract.js';
 
 export type ModuleType = 'core' | 'project';
 
@@ -30,6 +31,10 @@ export interface ModuleManifest {
   name: string;
   displayName: string;
   version: string;
+  compatibleCoreVersion?: string;
+  peerModuleVersions?: Record<string, string>;
+  changelogUrl?: string;
+  deprecations?: ModuleDeprecationItem[];
   description?: string;
   type: ModuleType;
   category?: string;
@@ -64,9 +69,12 @@ export interface ProjectManifest {
   name: string;
   version: string;
   coreVersion: string;
+  releaseChannel?: 'stable' | 'rc' | 'lts';
+  releaseCatalogPath?: string;
   description?: string;
   environment?: string;
   enabledModules: string[];
+  moduleVersions?: Record<string, string>;
   settings?: ProjectManifestSettings;
 }
 

@@ -11,7 +11,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { z } from 'zod';
-import { Public } from '@packages/http/index.js';
+import { DeprecatedApi, Public } from '@packages/http/index.js';
 import { DATABASE_OPS_ROUTES as R } from '../routes/database-ops.routes.js';
 import { BackfillOrchestratorService } from '../services/backfill-orchestrator.service.js';
 import { DB_METRICS, DB_RANGES, DatabaseOpsService } from '../services/database-ops.service.js';
@@ -216,8 +216,18 @@ export class DatabaseOpsController {
     return this.db.getMigrations();
   }
 
-  /** Thực thi các tệp migration cơ sở dữ liệu chưa được áp dụng */
+  /** Thực thi các tệp migration cơ sở dữ liệu chưa được áp dụng (Legacy — dùng POST migrations/deploy) */
   @Public()
+  @DeprecatedApi({
+    code: 'OPS_MIGRATION_LEGACY_RUN',
+    module: 'database-ops',
+    target: 'POST /api/v1/ops/database/migrations/run',
+    since: '2026-11-27',
+    sunsetAt: '2027-06-01T00:00:00.000Z',
+    replacement: '/api/v1/ops/database/migrations/deploy',
+    message:
+      'Use POST /ops/database/migrations/deploy for preflight validation, backup gate, and rollout audit history.',
+  })
   @Post(R.MIGRATIONS_RUN)
   @HttpCode(HttpStatus.OK)
   public runMigrations(@Body() body?: unknown) {

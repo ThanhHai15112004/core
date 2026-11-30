@@ -58,5 +58,10 @@
   "ops.httpClient.resetCircuits.description": "Close all open circuits to resume calling external providers.",
   "ops.httpClient.resetCircuits.success": "Reset {count} circuit breaker(s).",
   "ops.httpClient.error.serviceNotFound": "HTTP service [{service}] was not found.",
-  "ops.httpClient.error.resetDisabled": "Resetting circuit breakers is disabled by configuration."
+  "ops.httpClient.error.resetDisabled": "Resetting circuit breakers is disabled by configuration.",
+  "ops.versioning.invalidSemver": "Invalid Semantic Versioning format: {version}.",
+  "ops.versioning.releaseNotFound": "Release {target} was not found in the release catalog.",
+  "ops.versioning.moduleNotFound": "Module [{name}] was not found.",
+  "ops.versioning.incompatible": "Upgrade blocked due to compatibility check: {reason}",
+  "ops.versioning.breakingBlocked": "Upgrade {target} contains breaking changes; pass allowBreaking=true after reviewing preview."
 }

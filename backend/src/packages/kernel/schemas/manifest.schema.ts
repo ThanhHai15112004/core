@@ -264,6 +264,20 @@ export const ModuleCustomFieldManifestSchema = z.object({
   status: z.number().int().optional(),
 });
 
+export const ModuleDeprecationManifestSchema = z.object({
+  code: z.string().min(1),
+  kind: z.enum(['api', 'feature', 'config']),
+  target: z.string().min(1),
+  since: z.string().min(1),
+  sunsetAt: z.string().min(1),
+  replacement: z.string().nullable().optional(),
+  message: z.string().min(1),
+  module: z.string().optional(),
+});
+
+const SEMVER_STRING_REGEX =
+  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+
 export const ModuleManifestSchema = z.object({
   $schema: z.string().optional(),
   name: z
@@ -271,7 +285,11 @@ export const ModuleManifestSchema = z.object({
     .min(1)
     .regex(/^[a-z0-9-]+$/, 'Module name must be lowercase kebab-case'),
   displayName: z.string().min(1),
-  version: z.string().min(1),
+  version: z.string().regex(SEMVER_STRING_REGEX, 'Version must follow Semantic Versioning'),
+  compatibleCoreVersion: z.string().min(1).optional(),
+  peerModuleVersions: z.record(z.string(), z.string()).optional(),
+  changelogUrl: z.string().optional(),
+  deprecations: z.array(ModuleDeprecationManifestSchema).optional(),
   description: z.string().optional(),
   type: ModuleTypeSchema,
   category: z.string().optional(),
@@ -306,10 +324,15 @@ export const ProjectManifestSettingsSchema = z
 export const ProjectManifestSchema = z.object({
   $schema: z.string().optional(),
   name: z.string().min(1),
-  version: z.string().min(1),
-  coreVersion: z.string().min(1),
+  version: z.string().regex(SEMVER_STRING_REGEX, 'Project version must follow Semantic Versioning'),
+  coreVersion: z
+    .string()
+    .regex(SEMVER_STRING_REGEX, 'Core version must follow Semantic Versioning'),
+  releaseChannel: z.enum(['stable', 'rc', 'lts']).optional(),
+  releaseCatalogPath: z.string().optional(),
   description: z.string().optional(),
   environment: z.string().optional(),
   enabledModules: z.array(z.string()).default([]),
+  moduleVersions: z.record(z.string(), z.string()).optional(),
   settings: ProjectManifestSettingsSchema,
 });

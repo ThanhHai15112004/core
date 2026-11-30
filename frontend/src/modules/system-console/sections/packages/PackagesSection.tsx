@@ -15,6 +15,7 @@ import { FILTER_ALL, PACKAGE_CATEGORIES, PACKAGE_CATEGORY_ICON, PACKAGE_METRICS_
 import { usePackagesQuery } from './usePackages';
 import { PackageDetailSheet } from './PackageDetailSheet';
 import { InstalledModulesView } from './InstalledModulesView';
+import { VersionsUpgradesView } from './VersionsUpgradesView';
 
 const col = createColumnHelper<PackageSummary>();
 
@@ -160,12 +161,15 @@ export const PackagesSection: React.FC = () => {
           >
             <ToggleGroupItem value="packages">{t('gov.modules.tabPackages')}</ToggleGroupItem>
             <ToggleGroupItem value="modules">{t('gov.modules.tabModules')}</ToggleGroupItem>
+            <ToggleGroupItem value="versions">{t('gov.versioning.tabVersions')}</ToggleGroupItem>
           </ToggleGroup>
         }
       />
 
       {tab === 'modules' ? (
         <InstalledModulesView />
+      ) : tab === 'versions' ? (
+        <VersionsUpgradesView />
       ) : (
         <>
 

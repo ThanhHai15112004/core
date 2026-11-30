@@ -16,14 +16,24 @@
     },
     "coreVersion": {
       "type": "string",
-      "description": "Phiên bản Core Framework Chassis đang sử dụng"
+      "description": "Phiên bản Core Framework Chassis đang sử dụng (SemVer)"
     },
+    "releaseChannel": {
+      "type": "string",
+      "enum": ["stable", "rc", "lts"]
+    },
+    "releaseCatalogPath": { "type": "string" },
     "description": { "type": "string" },
     "environment": { "type": "string" },
     "enabledModules": {
       "type": "array",
       "items": { "type": "string" },
       "description": "Danh sách các module đang được kích hoạt trong dự án"
+    },
+    "moduleVersions": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "Phiên bản SemVer riêng của từng module đã cài đặt"
     },
     "settings": {
       "type": "object",

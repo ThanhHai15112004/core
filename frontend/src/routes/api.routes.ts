@@ -22,6 +22,10 @@ export const API_ROUTES = {
       `${OPS_PREFIX}/packages/${packageId}/actions/${actionId}`,
     SECRETS: `${OPS_PREFIX}/secrets`,
     CONFIGURATION: `${OPS_PREFIX}/configuration`,
+    VERSIONING: {
+      path: (path: string, qs = '') =>
+        `${OPS_PREFIX}/versioning/${path}${qs ? `?${qs}` : ''}`,
+    },
     RUNTIMES: {
       LIST: `${OPS_PREFIX}/runtimes`,
       METRICS_ALL: (range: string) => `${OPS_PREFIX}/runtimes/metrics?range=${range}`,

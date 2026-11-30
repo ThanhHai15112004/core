@@ -1,0 +1,264 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-11-30T00:00:00.000Z",
+  "latestCoreVersion": "1.1.0",
+  "coreReleases": [
+    {
+      "version": "1.0.0",
+      "releasedAt": "2026-10-01T00:00:00.000Z",
+      "channel": "lts",
+      "eolAt": null,
+      "breakingChanges": [],
+      "configChanges": [],
+      "migrations": [],
+      "packageUpdates": {},
+      "deprecations": [],
+      "rollbackStrategy": "CODE_ONLY",
+      "rollbackNotes": [
+        "Baseline Core V1 LTS release."
+      ],
+      "changelog": "Initial Core Chassis V1 release."
+    },
+    {
+      "version": "1.1.0",
+      "releasedAt": "2026-11-30T00:00:00.000Z",
+      "channel": "stable",
+      "eolAt": null,
+      "breakingChanges": [],
+      "configChanges": [
+        {
+          "key": "DB_MIGRATION_LOCK_TIMEOUT_MS",
+          "action": "ADD",
+          "required": false,
+          "defaultValue": "5000",
+          "description": "Thời gian chờ khóa bảng tối đa khi triển khai migration an toàn."
+        },
+        {
+          "key": "DB_MIGRATION_REQUIRE_BACKUP_RISK",
+          "action": "ADD",
+          "required": false,
+          "defaultValue": "HIGH",
+          "description": "Ngưỡng rủi ro tối thiểu yêu cầu backup xác thực trước migration."
+        }
+      ],
+      "migrations": [
+        "1764300000000-CreateDatabaseMigrationDeployTables",
+        "1764400000000-CreateCoreVersioningTables"
+      ],
+      "packageUpdates": {
+        "typeorm": "^0.3.20"
+      },
+      "deprecations": [
+        {
+          "code": "OPS_MIGRATION_LEGACY_RUN",
+          "kind": "api",
+          "target": "POST /api/v1/ops/database/migrations/run",
+          "since": "2026-11-27",
+          "sunsetAt": "2027-06-01T00:00:00.000Z",
+          "replacement": "/api/v1/ops/database/migrations/deploy",
+          "message": "Sử dụng POST /ops/database/migrations/deploy để có Preflight, Backup Gate và lịch sử rollout."
+        }
+      ],
+      "rollbackStrategy": "EXPAND_COMPATIBLE",
+      "rollbackNotes": [
+        "Các bảng mới được tạo theo pha Expand nên bản Core 1.0.0 vẫn hoạt động song song.",
+        "Không tự động chạy migration:rollback nếu bảng mới đã có dữ liệu vận hành."
+      ],
+      "changelog": "Bổ sung quản lý triển khai DB an toàn (15.4) và quản lý phiên bản/nâng cấp (15.5)."
+    },
+    {
+      "version": "2.0.0",
+      "releasedAt": "2027-03-01T00:00:00.000Z",
+      "channel": "rc",
+      "eolAt": null,
+      "breakingChanges": [
+        "Loại bỏ endpoint legacy POST /ops/database/migrations/run.",
+        "Yêu cầu Redis 7.2+ và Node.js 22+."
+      ],
+      "configChanges": [
+        {
+          "key": "OPS_LEGACY_ENDPOINTS_ENABLED",
+          "action": "REMOVE",
+          "required": false,
+          "defaultValue": null,
+          "description": "Ngừng hỗ trợ cấu hình tương thích endpoint cũ từ V1."
+        }
+      ],
+      "migrations": [],
+      "packageUpdates": {},
+      "deprecations": [],
+      "rollbackStrategy": "BACKUP_RESTORE_REQUIRED",
+      "rollbackNotes": [
+        "Phiên bản Major 2.0.0 có breaking contract: bắt buộc chụp & kiểm tra Backup trước khi nâng cấp.",
+        "Nếu gặp sự cố sau khi chuyển pha Contract, phải khôi phục từ bản Backup hoặc chuyển lại container bản 1.1.0 kèm kiểm tra dữ liệu."
+      ],
+      "changelog": "Core V2 major release candidate."
+    }
+  ],
+  "compatibilityMatrix": [
+    {
+      "coreVersionRange": "^1.0.0",
+      "modules": {
+        "*": "^1.0.0"
+      }
+    },
+    {
+      "coreVersionRange": "^2.0.0",
+      "modules": {
+        "system-ops": "^1.1.0 || ^2.0.0",
+        "database-ops": "^1.1.0 || ^2.0.0",
+        "users": "^2.0.0",
+        "*": "^1.0.0 || ^2.0.0"
+      }
+    }
+  ],
+  "modules": {
+    "system-ops": {
+      "latestVersion": "1.1.0",
+      "releases": [
+        {
+          "version": "1.0.0",
+          "releasedAt": "2026-10-01T00:00:00.000Z",
+          "compatibleCoreVersion": "^1.0.0",
+          "rollbackStrategy": "CODE_ONLY"
+        },
+        {
+          "version": "1.1.0",
+          "releasedAt": "2026-11-30T00:00:00.000Z",
+          "compatibleCoreVersion": "^1.0.0",
+          "peerModuleVersions": {
+            "database-ops": ">=1.0.0"
+          },
+          "configChanges": [],
+          "migrations": [
+            "1764400000000-CreateCoreVersioningTables"
+          ],
+          "rollbackStrategy": "EXPAND_COMPATIBLE",
+          "rollbackNotes": [
+            "Giữ nguyên bảng core_project_versions và core_upgrade_histories khi rollback mã nguồn."
+          ],
+          "changelog": "Thêm SystemVersioningModule, Compatibility Matrix và Project Fleet tracking."
+        }
+      ]
+    },
+    "database-ops": {
+      "latestVersion": "1.1.0",
+      "releases": [
+        {
+          "version": "1.0.0",
+          "releasedAt": "2026-10-01T00:00:00.000Z",
+          "compatibleCoreVersion": "^1.0.0",
+          "rollbackStrategy": "CODE_ONLY"
+        },
+        {
+          "version": "1.1.0",
+          "releasedAt": "2026-11-27T00:00:00.000Z",
+          "compatibleCoreVersion": "^1.0.0",
+          "peerModuleVersions": {
+            "backup-ops": ">=1.0.0"
+          },
+          "configChanges": [
+            {
+              "key": "DB_MIGRATION_LOCK_TIMEOUT_MS",
+              "action": "ADD",
+              "required": false,
+              "defaultValue": "5000",
+              "description": "Timeout chờ khóa bảng khi chạy migration."
+            }
+          ],
+          "migrations": [
+            "1764300000000-CreateDatabaseMigrationDeployTables"
+          ],
+          "rollbackStrategy": "EXPAND_COMPATIBLE",
+          "rollbackNotes": [
+            "Các bảng db_migration_rollouts & db_backfill_jobs ở pha Expand an toàn cho rollback ứng dụng."
+          ],
+          "changelog": "Triển khai Safe DB Deploy, Dual Lock, Queue Backfill và Rollout History."
+        }
+      ]
+    },
+    "users": {
+      "latestVersion": "1.1.0",
+      "releases": [
+        {
+          "version": "1.0.0",
+          "releasedAt": "2026-10-01T00:00:00.000Z",
+          "compatibleCoreVersion": "^1.0.0",
+          "rollbackStrategy": "CODE_ONLY"
+        },
+        {
+          "version": "1.1.0",
+          "releasedAt": "2026-11-25T00:00:00.000Z",
+          "compatibleCoreVersion": "^1.0.0",
+          "peerModuleVersions": {
+            "roles": ">=1.0.0",
+            "organizations": ">=1.0.0"
+          },
+          "configChanges": [
+            {
+              "key": "USERS_EXPORT_MAX_ROWS",
+              "action": "ADD",
+              "required": false,
+              "defaultValue": "50000",
+              "description": "Giới hạn số dòng xuất Excel/CSV mỗi tác vụ."
+            }
+          ],
+          "migrations": [],
+          "deprecations": [
+            {
+              "code": "USERS_SYNC_EXPORT_DEPRECATED",
+              "kind": "feature",
+              "target": "GET /api/v1/users/export?async=false",
+              "since": "2026-11-15",
+              "sunsetAt": "2027-04-01T00:00:00.000Z",
+              "replacement": "POST /api/v1/exports/run",
+              "message": "Xuất dữ liệu đồng bộ quy mô lớn sẽ chuyển sang cơ chế hàng đợi bất đồng bộ."
+            }
+          ],
+          "rollbackStrategy": "CODE_ONLY",
+          "changelog": "Tối ưu phân trang và chuẩn hóa xuất báo cáo qua queue."
+        },
+        {
+          "version": "2.0.0",
+          "releasedAt": "2027-02-01T00:00:00.000Z",
+          "compatibleCoreVersion": "^2.0.0",
+          "breakingChanges": [
+            "Xóa cột legacy department_name khỏi bảng users (pha Contract)."
+          ],
+          "migrations": [
+            "1765000000000-DropLegacyUserDepartmentColumn"
+          ],
+          "rollbackStrategy": "BACKUP_RESTORE_REQUIRED",
+          "rollbackNotes": [
+            "Bản 2.0.0 có pha Contract xóa cột; downgrade package KHÔNG thể khôi phục dữ liệu đã xóa — bắt buộc restore từ Backup."
+          ],
+          "changelog": "Users V2 cleanup legacy schema."
+        }
+      ]
+    }
+  },
+  "securityAdvisories": [
+    {
+      "id": "CORE-ADV-2026-001",
+      "targetType": "CORE",
+      "targetName": "core",
+      "affectedRange": "<1.0.0",
+      "fixedVersion": "1.0.0",
+      "severity": "CRITICAL",
+      "title": "Pre-V1 Core missing stateless session & trusted proxy guard",
+      "description": "Các phiên bản Core trước 1.0.0 thiếu cơ chế Trusted Proxy CIDR và chuẩn hóa token revocation.",
+      "cve": "CVE-2026-0001"
+    },
+    {
+      "id": "MOD-ADV-AUTH-2026-002",
+      "targetType": "MODULE",
+      "targetName": "auth",
+      "affectedRange": "<1.0.0",
+      "fixedVersion": "1.0.0",
+      "severity": "HIGH",
+      "title": "Legacy Auth refresh token rotation vulnerability",
+      "description": "Module auth trước 1.0.0 không tự động thu hồi chuỗi family khi phát hiện replay refresh token.",
+      "cve": "CVE-2026-0042"
+    }
+  ]
+}

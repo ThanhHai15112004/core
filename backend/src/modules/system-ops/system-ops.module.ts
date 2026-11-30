@@ -5,6 +5,8 @@ import { SystemInfoService } from './services/system-info.service.js';
 import { SystemOverviewService } from './services/system-overview.service.js';
 import { OpsEventService } from './services/ops-event.service.js';
 import { SystemOpsController } from './controllers/system-ops.controller.js';
+import { SystemVersioningController } from './controllers/system-versioning.controller.js';
+import { SystemVersioningModule } from './system-versioning.module.js';
 import { HealthModule } from '@modules/health/index.js';
 import { RuntimesModule } from '@modules/runtimes/index.js';
 import { TrafficModule } from '@modules/traffic/index.js';
@@ -26,6 +28,7 @@ import { DrOpsModule } from '@modules/dr-ops/index.js';
 @Module({
   imports: [
     DiscoveryModule,
+    SystemVersioningModule,
     HealthModule,
     RuntimesModule,
     TrafficModule,
@@ -44,13 +47,14 @@ import { DrOpsModule } from '@modules/dr-ops/index.js';
     BackupOpsModule,
     DrOpsModule,
   ],
-  controllers: [SystemOpsController],
+  controllers: [SystemOpsController, SystemVersioningController],
   providers: [PackageRegistryService, SystemInfoService, SystemOverviewService, OpsEventService],
   exports: [
     PackageRegistryService,
     SystemInfoService,
     SystemOverviewService,
     OpsEventService,
+    SystemVersioningModule,
     HealthModule,
     RuntimesModule,
     TrafficModule,

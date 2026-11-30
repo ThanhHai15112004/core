@@ -18,3 +18,18 @@ export const SYSTEM_OPS_ROUTES = {
   buildSecretsPath: () => `/${PREFIX}/secrets`,
   buildConfigurationPath: () => `/${PREFIX}/configuration`,
 } as const;
+
+const VERSIONING_PREFIX = 'ops/versioning';
+
+export const SYSTEM_VERSIONING_ROUTES = {
+  PREFIX: VERSIONING_PREFIX,
+  MATRIX: 'matrix',
+  UPDATES: 'updates',
+  PREVIEW: 'preview',
+  UPGRADE: 'upgrade',
+  DEPRECATIONS: 'deprecations',
+  ROLLBACK_GUIDE: 'rollback-guide',
+  HISTORY: 'history',
+  PROJECTS: 'projects',
+  PROJECTS_REPORT: 'projects/report',
+} as const;

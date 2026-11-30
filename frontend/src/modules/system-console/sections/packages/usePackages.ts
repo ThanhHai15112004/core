@@ -1,6 +1,13 @@
 import { useLiveQuery } from '@core/data';
 import { consoleKeys } from '../../context/console-data-context';
-import { fetchInstalledModules, fetchPackages } from '../../services/packages.api';
+import {
+  fetchDeprecations,
+  fetchInstalledModules,
+  fetchPackages,
+  fetchProjectFleet,
+  fetchVersionMatrix,
+  fetchVersionUpdates,
+} from '../../services/packages.api';
 
 /**
  * Danh sách package hạ tầng — cùng key với dữ liệu chung của console (không gọi API hai lần), nhưng trả về
@@ -12,4 +19,20 @@ export function usePackagesQuery() {
 
 export function useInstalledModulesQuery() {
   return useLiveQuery(['console', 'modules'], fetchInstalledModules, { tier: 'slow' });
+}
+
+export function useVersionMatrixQuery() {
+  return useLiveQuery(['console', 'versioning', 'matrix'], fetchVersionMatrix, { tier: 'slow' });
+}
+
+export function useVersionUpdatesQuery() {
+  return useLiveQuery(['console', 'versioning', 'updates'], fetchVersionUpdates, { tier: 'slow' });
+}
+
+export function useDeprecationsQuery() {
+  return useLiveQuery(['console', 'versioning', 'deprecations'], fetchDeprecations, { tier: 'slow' });
+}
+
+export function useProjectFleetQuery() {
+  return useLiveQuery(['console', 'versioning', 'fleet'], fetchProjectFleet, { tier: 'slow' });
 }

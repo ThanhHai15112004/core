@@ -5,6 +5,11 @@ import { GlobalExceptionFilter } from './filters/global-exception.filter.js';
 import { IdempotencyInterceptor } from './interceptors/idempotency.interceptor.js';
 import { RequestTimeoutInterceptor } from './interceptors/request-timeout.interceptor.js';
 import { TransformResponseInterceptor } from './interceptors/transform-response.interceptor.js';
+import { DeprecationHeaderInterceptor } from './interceptors/deprecation-header.interceptor.js';
+import {
+  DeprecationRegistryService,
+  defaultDeprecationRegistry,
+} from './decorators/deprecated-api.decorator.js';
 
 const RELAXED_JSON_PARSER_WATERMARK = Symbol.for('core:fastify_relaxed_json_parser');
 const DEFAULT_JSON_BODY_LIMIT_BYTES = 16 * 1024 * 1024; // 16 MB
@@ -196,12 +201,19 @@ export function configureFastifyEmptyJsonBodyParser(
     TransformResponseInterceptor,
     IdempotencyInterceptor,
     RequestTimeoutInterceptor,
+    DeprecationHeaderInterceptor,
+    {
+      provide: DeprecationRegistryService,
+      useValue: defaultDeprecationRegistry,
+    },
   ],
   exports: [
     GlobalExceptionFilter,
     TransformResponseInterceptor,
     IdempotencyInterceptor,
     RequestTimeoutInterceptor,
+    DeprecationHeaderInterceptor,
+    DeprecationRegistryService,
   ],
 })
 export class HttpModule implements OnModuleInit {

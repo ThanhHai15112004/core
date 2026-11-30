@@ -1,6 +1,15 @@
 import { fetchApi } from '../../../core/services/api';
 import { API_ROUTES } from '../../../routes/index';
-import type { InstalledModulesResponse, PackageActionResult, PackageSummary } from '../types/packages.types';
+import type {
+  CompatibilityMatrixReport,
+  DeprecationStatusItem,
+  InstalledModulesResponse,
+  PackageActionResult,
+  PackageSummary,
+  ProjectFleetSummary,
+  UpdatesCheckReport,
+  UpgradePreviewReport,
+} from '../types/packages.types';
 
 /** Package hạ tầng đã đăng ký (`ManageablePackage`) và trạng thái — mục Governance → Packages. */
 export function fetchPackages(): Promise<PackageSummary[]> {
@@ -21,4 +30,46 @@ export function executePackageAction(
     method: 'POST',
     body: JSON.stringify(params ?? {}),
   });
+}
+
+const V = API_ROUTES.OPS.VERSIONING.path;
+
+export function fetchVersionMatrix(): Promise<CompatibilityMatrixReport> {
+  return fetchApi<CompatibilityMatrixReport>(V('matrix'));
+}
+
+export function fetchVersionUpdates(): Promise<UpdatesCheckReport> {
+  return fetchApi<UpdatesCheckReport>(V('updates'));
+}
+
+export function previewUpgrade(payload: {
+  targetType: 'CORE' | 'MODULE';
+  targetName: string;
+  toVersion?: string;
+}): Promise<UpgradePreviewReport> {
+  return fetchApi<UpgradePreviewReport>(V('preview'), {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function applyUpgrade(payload: {
+  targetType: 'CORE' | 'MODULE';
+  targetName: string;
+  toVersion?: string;
+  allowBreaking?: boolean;
+  confirm: 'UPGRADE';
+}): Promise<{ upgradeCode: string; targetName: string; toVersion: string }> {
+  return fetchApi<{ upgradeCode: string; targetName: string; toVersion: string }>(V('upgrade'), {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchDeprecations(): Promise<DeprecationStatusItem[]> {
+  return fetchApi<DeprecationStatusItem[]>(V('deprecations'));
+}
+
+export function fetchProjectFleet(): Promise<ProjectFleetSummary> {
+  return fetchApi<ProjectFleetSummary>(V('projects'));
 }

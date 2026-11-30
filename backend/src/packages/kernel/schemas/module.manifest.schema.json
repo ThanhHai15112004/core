@@ -12,7 +12,21 @@
       "description": "Tên module dạng kebab-case"
     },
     "displayName": { "type": "string" },
-    "version": { "type": "string" },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "compatibleCoreVersion": { "type": "string" },
+    "peerModuleVersions": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "changelogUrl": { "type": "string" },
+    "deprecations": {
+      "type": "array",
+      "items": { "type": "object" },
+      "default": []
+    },
     "description": { "type": "string" },
     "type": {
       "type": "string",

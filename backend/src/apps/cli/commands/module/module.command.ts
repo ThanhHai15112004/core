@@ -1,10 +1,21 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  ProjectFleetService,
+  UpgradeOrchestratorService,
+  VersionCatalogService,
+} from '@modules/system-ops/index.js';
 import {
   type CliCommandDescriptor,
   type ICliCommandProvider,
 } from '../../dispatcher/cli-dispatcher.service.js';
 import { ManifestService } from '../../services/manifest.service.js';
 import { ModuleScaffolderService } from '../../services/module-scaffolder.service.js';
+
+function readFlag(args: string[], name: string): string | undefined {
+  const prefix = `--${name}=`;
+  const match = args.find((a) => a.startsWith(prefix));
+  return match ? match.slice(prefix.length) : undefined;
+}
 
 @Injectable()
 export class ModuleCommand implements ICliCommandProvider {
@@ -13,9 +24,12 @@ export class ModuleCommand implements ICliCommandProvider {
   constructor(
     private readonly manifestService: ManifestService,
     private readonly scaffolder: ModuleScaffolderService,
+    @Optional() private readonly versionCatalog?: VersionCatalogService,
+    @Optional() private readonly upgradeOrchestrator?: UpgradeOrchestratorService,
+    @Optional() private readonly projectFleet?: ProjectFleetService,
   ) {}
 
-  /** Khai báo danh mục các lệnh thuộc domain Module Management */
+  /** Khai báo danh mục các lệnh thuộc domain Module & Version Management */
   public getCommands(): CliCommandDescriptor[] {
     return [
       {
@@ -38,6 +52,54 @@ export class ModuleCommand implements ICliCommandProvider {
         description: 'Kích hoạt và đăng ký module vào project manifest',
         usage: 'npm run cli -- module:add <name>',
         execute: (args) => this.addModule(args),
+      },
+      {
+        name: 'version:matrix',
+        domain: 'Module Management',
+        description: 'Hiển thị phiên bản Core (SemVer) và bảng tương thích Core ↔ Module',
+        usage: 'npm run cli -- version:matrix [--catalog=<path>] [--json]',
+        execute: (args) => this.showVersionMatrix(args),
+      },
+      {
+        name: 'module:check-updates',
+        domain: 'Module Management',
+        description: 'Kiểm tra phiên bản mới khả dụng cho Core và từng module',
+        usage: 'npm run cli -- module:check-updates [--catalog=<path>] [--json]',
+        execute: (args) => this.checkUpdates(args),
+      },
+      {
+        name: 'module:upgrade',
+        domain: 'Module Management',
+        description:
+          'Xem trước (--preview) hoặc nâng cấp Core / Module (--apply) kèm kiểm tra tương thích, config, migration',
+        usage:
+          'npm run cli -- module:upgrade <name|core> [--to=<ver>] [--preview | --apply] [--allow-breaking] [--catalog=<path>] [--json]',
+        execute: (args) => this.upgradeTarget(args),
+      },
+      {
+        name: 'version:deprecations',
+        domain: 'Module Management',
+        description: 'Liệt kê các API / tính năng sắp bị loại bỏ và thời gian chuyển đổi (Sunset)',
+        usage: 'npm run cli -- version:deprecations [--catalog=<path>] [--json]',
+        execute: (args) => this.listDeprecations(args),
+      },
+      {
+        name: 'version:rollback-guide',
+        domain: 'Module Management',
+        description:
+          'Sinh hướng dẫn rollback / khôi phục cho nâng cấp Core hoặc Module (không giả định downgrade package là đủ)',
+        usage:
+          'npm run cli -- version:rollback-guide <name|core> --from=<v1> --to=<v2> [--catalog=<path>] [--json]',
+        execute: (args) => this.showRollbackGuide(args),
+      },
+      {
+        name: 'project:versions',
+        domain: 'Module Management',
+        description:
+          'Theo dõi các dự án đang dùng Core và xếp hạng ưu tiên nâng cấp (cũ / dính lỗ hổng)',
+        usage:
+          'npm run cli -- project:versions [--report --code=<code> --name=<name> --env=<env> --core=<ver> --owner=<team>] [--json]',
+        execute: (args) => this.manageProjectVersions(args),
       },
     ];
   }
@@ -136,5 +198,241 @@ export class ModuleCommand implements ICliCommandProvider {
         `Please make sure to also enable them if needed: npm run cli -- module:add <dependency>\n`,
       );
     }
+  }
+
+  public async showVersionMatrix(args: string[]): Promise<void> {
+    if (!this.versionCatalog) {
+      throw new Error('VersionCatalogService is not available.');
+    }
+    const report = this.versionCatalog.getCompatibilityMatrix({
+      catalogPath: readFlag(args, 'catalog'),
+      backendRoot: this.manifestService.getBackendRoot(),
+    });
+    if (args.includes('--json')) {
+      console.log(JSON.stringify(report, null, 2));
+      return;
+    }
+
+    console.log('\n--- CORE & MODULE COMPATIBILITY MATRIX ---');
+    console.log(
+      `Core Version: ${report.coreVersion} (Latest: ${report.latestCoreVersion}, Channel: ${report.releaseChannel})`,
+    );
+    console.log(
+      `Compatible: ${report.compatibleCount} | Incompatible: ${report.incompatibleCount} | Updatable: ${report.updatableCount}\n`,
+    );
+    for (const m of report.modules) {
+      const updateTag = m.updateAvailable ? ` -> ${m.latestAvailableVersion} (${m.bumpType})` : '';
+      console.log(
+        `  - ${m.name.padEnd(24)} v${m.installedVersion.padEnd(8)} core:${m.compatibleCoreRange.padEnd(10)} [${m.compatibilityStatus}]${updateTag}`,
+      );
+    }
+    console.log('');
+  }
+
+  public async checkUpdates(args: string[]): Promise<void> {
+    if (!this.upgradeOrchestrator) {
+      throw new Error('UpgradeOrchestratorService is not available.');
+    }
+    const report = await this.upgradeOrchestrator.checkUpdates({
+      catalogPath: readFlag(args, 'catalog'),
+      backendRoot: this.manifestService.getBackendRoot(),
+    });
+    if (args.includes('--json')) {
+      console.log(JSON.stringify(report, null, 2));
+      return;
+    }
+
+    console.log('\n--- CORE & MODULE AVAILABLE UPDATES ---');
+    console.log(
+      `Core: ${report.coreVersion} (Latest: ${report.latestCoreVersion}) | Upgradable: ${report.upgradableCount} | Security Updates: ${report.securityUpdateCount}\n`,
+    );
+    if (report.coreUpdate) {
+      console.log(
+        `  [CORE] core ${report.coreUpdate.currentVersion} -> ${report.coreUpdate.latestVersion} (${report.coreUpdate.bumpType})`,
+      );
+    }
+    for (const u of report.moduleUpdates) {
+      console.log(
+        `  [MODULE] ${u.targetName.padEnd(20)} ${u.currentVersion} -> ${u.latestVersion} (${u.bumpType}, compatible=${u.compatibleTargetVersion ?? 'NO'}, breaking=${u.hasBreakingChanges}, migrations=${u.hasMigrations})`,
+      );
+    }
+    console.log('');
+  }
+
+  public async upgradeTarget(args: string[]): Promise<void> {
+    if (!this.upgradeOrchestrator) {
+      throw new Error('UpgradeOrchestratorService is not available.');
+    }
+    const targetName = args.find((a) => !a.startsWith('--'));
+    if (!targetName) {
+      throw new Error(
+        'Target name is required. Usage: npm run cli -- module:upgrade <name|core> [--to=<ver>] [--preview | --apply]',
+      );
+    }
+    const targetType = targetName.toLowerCase() === 'core' ? 'CORE' : 'MODULE';
+    const toVersion = readFlag(args, 'to');
+    const catalogPath = readFlag(args, 'catalog');
+    const isApply = args.includes('--apply');
+    const allowBreaking = args.includes('--allow-breaking');
+    const asJson = args.includes('--json');
+    const backendRoot = this.manifestService.getBackendRoot();
+
+    if (!isApply) {
+      const preview = await this.upgradeOrchestrator.previewUpgrade({
+        targetType,
+        targetName,
+        toVersion,
+        catalogPath,
+        backendRoot,
+      });
+      if (asJson) {
+        console.log(JSON.stringify(preview, null, 2));
+        return;
+      }
+      console.log('\n--- UPGRADE PREVIEW (NO FILES MODIFIED) ---');
+      console.log(
+        `Target: ${preview.targetType}:${preview.targetName} | ${preview.currentVersion} -> ${preview.targetVersion} (${preview.bumpType})`,
+      );
+      console.log(`Compatible: ${preview.compatible} | Can Upgrade: ${preview.canUpgrade}`);
+      if (preview.blockers.length > 0) console.log('Blockers:', preview.blockers.join('; '));
+      if (preview.warnings.length > 0) console.log('Warnings:', preview.warnings.join('; '));
+      console.log(
+        `Config Changes: ${preview.configChanges.length} | Migrations: ${preview.migrations.length} | Breaking: ${preview.breakingChanges.length}`,
+      );
+      console.log(
+        `Rollback Strategy: ${preview.rollbackGuide.strategy} — ${preview.rollbackGuide.schemaImpactWarning}`,
+      );
+      console.log('\nRun with --apply to update manifests & package.json.\n');
+      return;
+    }
+
+    const result = await this.upgradeOrchestrator.applyUpgrade({
+      targetType,
+      targetName,
+      toVersion,
+      allowBreaking,
+      executedBy: readFlag(args, 'actor') ?? 'cli-operator',
+      catalogPath,
+      backendRoot,
+    });
+    if (asJson) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      console.log(
+        `\n✓ Upgraded ${result.targetType}:${result.targetName} ${result.fromVersion} -> ${result.toVersion} (${result.upgradeCode})`,
+      );
+      console.log('Updated files:');
+      for (const f of result.updatedFiles) console.log(`  - ${f}`);
+      console.log('');
+    }
+  }
+
+  public async listDeprecations(args: string[]): Promise<void> {
+    if (!this.versionCatalog) {
+      throw new Error('VersionCatalogService is not available.');
+    }
+    const items = this.versionCatalog.listDeprecations({
+      catalogPath: readFlag(args, 'catalog'),
+      backendRoot: this.manifestService.getBackendRoot(),
+    });
+    if (args.includes('--json')) {
+      console.log(JSON.stringify(items, null, 2));
+      return;
+    }
+    console.log('\n--- DEPRECATED APIS & FEATURES ---');
+    if (items.length === 0) {
+      console.log('No active deprecations found.\n');
+      return;
+    }
+    for (const d of items) {
+      console.log(
+        `  [${d.status}] ${d.code} (${d.kind}) | Target: ${d.target} | Sunset: ${d.sunsetAt} (${d.daysRemaining}d) | Replacement: ${d.replacement ?? '-'}`,
+      );
+    }
+    console.log('');
+  }
+
+  public async showRollbackGuide(args: string[]): Promise<void> {
+    if (!this.upgradeOrchestrator) {
+      throw new Error('UpgradeOrchestratorService is not available.');
+    }
+    const targetName = args.find((a) => !a.startsWith('--'));
+    const fromVersion = readFlag(args, 'from');
+    const toVersion = readFlag(args, 'to');
+    if (!targetName || !fromVersion || !toVersion) {
+      throw new Error(
+        'Usage: npm run cli -- version:rollback-guide <name|core> --from=<v1> --to=<v2>',
+      );
+    }
+    const guide = this.upgradeOrchestrator.generateRollbackGuide({
+      targetType: targetName.toLowerCase() === 'core' ? 'CORE' : 'MODULE',
+      targetName,
+      fromVersion,
+      toVersion,
+      catalogPath: readFlag(args, 'catalog'),
+      backendRoot: this.manifestService.getBackendRoot(),
+    });
+    if (args.includes('--json')) {
+      console.log(JSON.stringify(guide, null, 2));
+      return;
+    }
+    console.log('\n--- UPGRADE ROLLBACK & RECOVERY GUIDE ---');
+    console.log(
+      `Target: ${guide.targetType}:${guide.targetName} (${guide.toVersion} -> ${guide.fromVersion}) | Strategy: ${guide.strategy}`,
+    );
+    console.log(`Package Downgrade Sufficient: ${guide.packageDowngradeSufficient ? 'YES' : 'NO'}`);
+    console.log(`Warning: ${guide.schemaImpactWarning}\n`);
+    for (const s of guide.steps) {
+      console.log(`  ${s.order}. ${s.title}: ${s.detail}`);
+      if (s.command) console.log(`     $ ${s.command}`);
+    }
+    console.log('');
+  }
+
+  public async manageProjectVersions(args: string[]): Promise<void> {
+    if (!this.projectFleet) {
+      throw new Error('ProjectFleetService is not available.');
+    }
+    const asJson = args.includes('--json');
+    const catalogPath = readFlag(args, 'catalog');
+    const backendRoot = this.manifestService.getBackendRoot();
+
+    if (args.includes('--report')) {
+      const code = readFlag(args, 'code');
+      const name = readFlag(args, 'name') ?? code;
+      const coreVersion = readFlag(args, 'core');
+      if (!code || !name || !coreVersion) {
+        throw new Error(
+          'Usage: npm run cli -- project:versions --report --code=<code> --name=<name> --core=<ver> [--env=<env>] [--owner=<team>]',
+        );
+      }
+      const reported = await this.projectFleet.reportProject({
+        projectCode: code,
+        projectName: name,
+        coreVersion,
+        environment: readFlag(args, 'env') ?? 'production',
+        ownerTeam: readFlag(args, 'owner') ?? null,
+        catalogPath,
+        backendRoot,
+      });
+      console.log(JSON.stringify(reported, null, 2));
+      return;
+    }
+
+    const fleet = await this.projectFleet.listProjects({ catalogPath, backendRoot });
+    if (asJson) {
+      console.log(JSON.stringify(fleet, null, 2));
+      return;
+    }
+    console.log('\n--- TRACKED PROJECTS VERSION FLEET ---');
+    console.log(
+      `Total: ${fleet.totalProjects} | CRITICAL: ${fleet.criticalCount} | HIGH: ${fleet.highCount} | MEDIUM: ${fleet.mediumCount} | LOW: ${fleet.lowCount} | Vulnerable: ${fleet.vulnerableProjects}\n`,
+    );
+    for (const p of fleet.projects) {
+      console.log(
+        `  [${p.upgradePriority}] ${p.projectCode.padEnd(20)} env=${p.environment.padEnd(12)} core=${p.coreVersion.padEnd(8)} outdated=${p.outdatedLevel.padEnd(13)} vulns=${p.vulnerableCount}`,
+      );
+    }
+    console.log('');
   }
 }

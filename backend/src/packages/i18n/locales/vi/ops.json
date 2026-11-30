@@ -58,5 +58,10 @@
   "ops.httpClient.resetCircuits.description": "Đóng lại toàn bộ mạch đang mở để cho phép gọi lại các nhà cung cấp.",
   "ops.httpClient.resetCircuits.success": "Đã đặt lại {count} circuit breaker.",
   "ops.httpClient.error.serviceNotFound": "Không tìm thấy dịch vụ HTTP [{service}].",
-  "ops.httpClient.error.resetDisabled": "Thao tác đặt lại Circuit Breaker đang bị tắt bởi cấu hình."
+  "ops.httpClient.error.resetDisabled": "Thao tác đặt lại Circuit Breaker đang bị tắt bởi cấu hình.",
+  "ops.versioning.invalidSemver": "Phiên bản không đúng chuẩn Semantic Versioning: {version}.",
+  "ops.versioning.releaseNotFound": "Không tìm thấy bản phát hành {target} trong release catalog.",
+  "ops.versioning.moduleNotFound": "Không tìm thấy module [{name}].",
+  "ops.versioning.incompatible": "Không thể nâng cấp do xung đột tương thích: {reason}",
+  "ops.versioning.breakingBlocked": "Bản nâng cấp {target} có breaking change; hãy xem trước (preview) và truyền allowBreaking=true để xác nhận."
 }

@@ -3,6 +3,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { KernelModule } from '@packages/kernel/index.js';
 import { ConfigModule } from '@packages/config/index.js';
 import {
+  DeprecationHeaderInterceptor,
   GlobalExceptionFilter,
   HttpModule,
   IdempotencyInterceptor,
@@ -152,6 +153,10 @@ import { TracingModule } from '@packages/tracing/index.js';
     {
       provide: APP_INTERCEPTOR,
       useClass: IdempotencyInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useExisting: DeprecationHeaderInterceptor,
     },
     {
       provide: APP_GUARD,
