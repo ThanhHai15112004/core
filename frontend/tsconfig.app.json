@@ -16,8 +16,7 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "paths": {
-      "@core/*": ["./src/core/*"],
-      "@sc/*": ["./src/modules/system-console/*"]
+      "@core/*": ["./src/core/*"]
     },
 
     /* Linting */

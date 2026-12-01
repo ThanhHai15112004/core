@@ -10,8 +10,8 @@ import { ROUTES } from '../../routes/index';
 import { useLocale } from '../i18n/index';
 import { useTheme } from '../theme/index';
 import {
+  Activity,
   Home,
-  Terminal,
   Boxes,
   Globe,
   ShieldCheck,
@@ -191,14 +191,12 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange }) => {
 
           <button
             type="button"
-            onClick={() => {
-              navigateTo(ROUTES.SYSTEM_CONSOLE);
-            }}
+            onClick={() => navigateTo(ROUTES.MONITORING)}
             className="nav-tab-btn nav-tab-btn-console"
-            title="Open Infrastructure Control Plane"
+            title={t('header.monitoring')}
           >
-            <Terminal size={15} />
-            <span>{t('header.systemConsole')}</span>
+            <Activity size={15} />
+            <span>{t('header.monitoring')}</span>
           </button>
 
           {/* Theme Switch Button (Light / Dark) */}

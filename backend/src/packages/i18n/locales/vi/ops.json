@@ -3,6 +3,8 @@
   "ops.package.noActions": "Package [{packageId}] không hỗ trợ bất kỳ hành động điều khiển nào.",
   "ops.action.unsupported": "Hành động [{actionId}] không được hỗ trợ bởi package {packageId}.",
   "ops.cache.displayName": "Bộ nhớ đệm (Cache)",
+  "ops.redis.displayName": "Redis",
+  "ops.runtime.displayName": "Runtime Agent",
   "ops.cache.summary": "Driver {driver}, {state}.",
   "ops.cache.flush.label": "Flush cache của core",
   "ops.cache.flush.description": "Xoá mọi key trong vùng cache của core (không đụng dữ liệu khác trong Redis).",

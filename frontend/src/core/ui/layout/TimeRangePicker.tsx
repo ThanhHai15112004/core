@@ -1,4 +1,5 @@
 import { Clock } from 'lucide-react';
+import { cn } from '../../lib/cn';
 import { useLocale } from '../../i18n/index';
 import { useLive } from '../../data/live-context';
 import { TIME_RANGES, type TimeRange } from '../../constants/ui.constants';
@@ -10,14 +11,17 @@ interface TimeRangePickerProps {
   options?: readonly TimeRange[];
   /** Range đang có hiệu lực (sau khi giới hạn theo `options`) — xem `useTimeRange`. */
   value?: TimeRange;
+  /** `segmented`: chọn 1 click ngay trên header; `dropdown`: gom vào menu thả xuống. */
+  variant?: 'dropdown' | 'segmented';
 }
 
 /** Chọn khoảng thời gian toàn cục (lưu ở DataProvider). */
-export function TimeRangePicker({ options = TIME_RANGES, value }: TimeRangePickerProps) {
+export function TimeRangePicker({ options = TIME_RANGES, value, variant = 'dropdown' }: TimeRangePickerProps) {
   const { t } = useLocale();
   const { range, setRange } = useLive();
   const current = value ?? range;
-  return (
+
+  const dropdown = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="secondary" size="sm" aria-label={t('ui.time.range')}>
@@ -37,5 +41,38 @@ export function TimeRangePicker({ options = TIME_RANGES, value }: TimeRangePicke
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+
+  if (variant === 'dropdown') return dropdown;
+
+  return (
+    <>
+      <div
+        role="group"
+        aria-label={t('ui.time.range')}
+        className="hidden h-8 items-center rounded-md border border-border-strong bg-bg p-0.5 sm:inline-flex"
+      >
+        {options.map((r) => {
+          const active = r === current;
+          return (
+            <button
+              key={r}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setRange(r)}
+              className={cn(
+                'h-full rounded-sm px-2.5 font-mono text-xs transition-colors',
+                active
+                  ? 'bg-primary text-primary-fg font-semibold'
+                  : 'text-muted hover:bg-panel-2 hover:text-fg',
+              )}
+            >
+              {r}
+            </button>
+          );
+        })}
+      </div>
+      <div className="sm:hidden">{dropdown}</div>
+    </>
   );
 }

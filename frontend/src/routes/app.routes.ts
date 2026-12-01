@@ -18,7 +18,7 @@ export const ROUTES = {
   IDEMPOTENCY: '/idempotency',
   RECONCILIATION: '/reconciliation',
   INTERNAL_REQUESTS: '/internal-requests',
-  SYSTEM_CONSOLE: '/system-console',
+  MONITORING: '/monitoring',
 } as const;
 
 export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES];

@@ -23,12 +23,13 @@ services:
       - ./docker/backend/entrypoint.dev.sh:/app/docker/backend/entrypoint.dev.sh
       # Giữ node_modules độc lập trong container để tránh ghi đè với host
       - backend_node_modules:/app/backend/node_modules
-    # Giới hạn tài nguyên bộ nhớ cho Backend API Server
-    mem_limit: 1536m
+    # Giới hạn tài nguyên bộ nhớ cho Backend API Server (đủ cho tsc --watch 60+ module + API runtime)
+    mem_limit: 2560m
     mem_reservation: 512m
     restart: unless-stopped
     networks:
       - core_dev_net
+      - databases_net
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3005/api/v1/health >/dev/null || exit 1"]
       interval: 10s
@@ -63,6 +64,7 @@ services:
         condition: service_healthy
     networks:
       - core_dev_net
+      - databases_net
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9101/metrics >/dev/null || exit 1"]
       interval: 15s
@@ -97,6 +99,7 @@ services:
         condition: service_healthy
     networks:
       - core_dev_net
+      - databases_net
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9102/metrics >/dev/null || exit 1"]
       interval: 15s
@@ -176,3 +179,7 @@ networks:
   core_dev_net:
     name: core_dev_network
     driver: bridge
+  # Mạng Docker dev chung chứa global_mysql & redis (chỉ dùng cho môi trường dev)
+  databases_net:
+    name: databases_default
+    external: true

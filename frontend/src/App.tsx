@@ -9,9 +9,9 @@ import {
 } from './core/constants/index';
 import { ROUTES } from './routes/index';
 import { LocaleProvider } from './core/i18n/index';
-import { migrateHashUrl, navigateTo, useLocation } from './core/router/index';
+import { navigateTo, useLocation } from './core/router/index';
 
-// Helper nạp trang theo cơ chế Code-Splitting (React.lazy) tương tự SystemConsoleRouter
+// Helper nạp trang theo cơ chế Code-Splitting (React.lazy)
 const loadPage = <K extends string, P = object>(
   loader: () => Promise<Record<K, ComponentType<P>>>,
   exportName: K,
@@ -91,11 +91,7 @@ const InternalRequestsPage = loadPage(
   'InternalRequestsPage',
 );
 
-// Tải riêng: CSS/JS của System Console (Tailwind, ECharts…) chỉ nạp khi vào console.
-// Link cũ dạng `/#system-console/...` → đường dẫn thật.
-migrateHashUrl(ROUTES.SYSTEM_CONSOLE);
-
-const SystemConsoleApp = lazy(() => import('./modules/system-console/SystemConsoleApp'));
+const MonitoringApp = lazy(() => import('./modules/monitoring/MonitoringApp'));
 
 function PageSkeletonFallback() {
   return (
@@ -117,8 +113,8 @@ function PageSkeletonFallback() {
 
 function App() {
   const { pathname } = useLocation();
-  const isConsoleMode =
-    pathname === ROUTES.SYSTEM_CONSOLE || pathname.startsWith(`${ROUTES.SYSTEM_CONSOLE}/`);
+  const isMonitoringMode =
+    pathname === ROUTES.MONITORING || pathname.startsWith(`${ROUTES.MONITORING}/`);
   const activeTab = resolveTabFromPathname(pathname);
 
   const handleNavigateTab = useCallback((tab: NavigationTabId) => {
@@ -131,9 +127,9 @@ function App() {
 
   return (
     <LocaleProvider>
-      {isConsoleMode ? (
+      {isMonitoringMode ? (
         <Suspense fallback={null}>
-          <SystemConsoleApp />
+          <MonitoringApp />
         </Suspense>
       ) : (
         <AppProviders>

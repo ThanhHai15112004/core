@@ -53,6 +53,7 @@
   "overview.runtime.status.unknown": "Unknown status",
   "overview.map.worker.metric": "{active} active • {waiting} waiting",
   "overview.map.scheduler.metric": "{running} running • {failed} failed today",
+  "overview.map.scheduler.tasksMetric": "{active}/{total} active tasks",
   "overview.map.traffic.name": "HTTP Traffic",
   "overview.map.traffic.subtext": "Requests through the API · 15 min",
   "overview.map.traffic.unavailable": "HTTP telemetry unavailable",

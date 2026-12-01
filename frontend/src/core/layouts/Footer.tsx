@@ -1,8 +1,7 @@
 import React from 'react';
 import { APP_NAME } from '../constants/index';
-import { ROUTES } from '../../routes/index';
 import { useLocale } from '../i18n/index';
-import { Activity, BookOpen, Terminal, Code2 } from 'lucide-react';
+import { Activity, BookOpen, Code2 } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   const { t } = useLocale();
@@ -31,15 +30,6 @@ export const Footer: React.FC = () => {
         </div>
 
         <nav className="footer-links" aria-label="Footer Navigation">
-          <a
-            href={ROUTES.SYSTEM_CONSOLE}
-            className="footer-link"
-            title={t('footer.controlPlane')}
-          >
-            <Terminal size={14} />
-            <span>{t('footer.controlPlane')}</span>
-          </a>
-
           <a
             href="#architecture"
             className="footer-link"

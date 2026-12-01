@@ -53,6 +53,7 @@
   "overview.runtime.status.unknown": "Chưa rõ trạng thái",
   "overview.map.worker.metric": "{active} đang chạy • {waiting} chờ",
   "overview.map.scheduler.metric": "{running} đang chạy • {failed} lỗi hôm nay",
+  "overview.map.scheduler.tasksMetric": "{active}/{total} lịch đang bật",
   "overview.map.traffic.name": "HTTP Traffic",
   "overview.map.traffic.subtext": "Request qua API · 15 phút",
   "overview.map.traffic.unavailable": "Không có telemetry HTTP",

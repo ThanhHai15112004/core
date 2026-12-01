@@ -25,7 +25,7 @@ export interface CommandSection {
 const SHORTCUT_KEY = 'k';
 
 /** Ô tìm nhanh trên thanh trên cùng + hộp lệnh (Ctrl/⌘ K). */
-export function CommandPalette({ sections }: { sections: CommandSection[] }) {
+export function CommandPalette({ sections, className }: { sections: CommandSection[]; className?: string }) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
 
@@ -50,11 +50,11 @@ export function CommandPalette({ sections }: { sections: CommandSection[] }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-7 items-center gap-2 rounded-md border border-border-strong bg-bg px-2 text-sm text-faint hover:border-focus hover:text-muted lg:w-60"
+        className={`flex h-8 items-center gap-2 rounded-md border border-border-strong bg-bg px-2.5 text-xs text-muted transition-colors hover:border-focus hover:text-fg lg:w-64 xl:w-72 ${className ?? ''}`}
         aria-label={t('ui.command.open')}
       >
-        <Search className="size-3.5 shrink-0" />
-        <span className="hidden flex-1 text-left lg:inline">{t('ui.command.open')}</span>
+        <Search className="size-3.5 shrink-0 text-faint" />
+        <span className="hidden flex-1 truncate text-left lg:inline">{t('ui.command.open')}</span>
         <Kbd className="hidden lg:inline-flex">{t('ui.command.hint')}</Kbd>
       </button>
       <Dialog open={open} onOpenChange={setOpen}>

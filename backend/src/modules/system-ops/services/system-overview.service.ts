@@ -107,7 +107,8 @@ export class SystemOverviewService {
 
   /** Lấy dữ liệu tổng quan trạng thái hệ thống */
   public async getOverview(): Promise<SystemOverviewResponseDto> {
-    const trafficQuery = { range: '15m', includeInternal: true } as const;
+    // Chỉ tính traffic nghiệp vụ (loại /ops & /health) để trang Monitoring không tự gây cảnh báo spike giả.
+    const trafficQuery = { range: '15m', includeInternal: false } as const;
     const [
       packages,
       dbPingMs,
@@ -244,9 +245,7 @@ export class SystemOverviewService {
       ? 'critical'
       : problems.length > 0
         ? 'warning'
-        : summary.stats.requests > 0
-          ? 'healthy'
-          : 'unknown';
+        : 'healthy';
     const { stats } = summary;
     return {
       ...base,
@@ -568,10 +567,15 @@ export class SystemOverviewService {
                 active: String(m['activeJobs'] ?? UNAVAILABLE),
                 waiting: String(m['waitingJobs'] ?? UNAVAILABLE),
               })
-            : this.i18n.t('overview.map.scheduler.metric', {
-                running: String(m['runningTasks'] ?? UNAVAILABLE),
-                failed: String(m['failedToday'] ?? UNAVAILABLE),
-              }),
+            : m['registeredTasks'] !== undefined
+              ? this.i18n.t('overview.map.scheduler.tasksMetric', {
+                  active: String(m['activeTasks'] ?? UNAVAILABLE),
+                  total: String(m['registeredTasks'] ?? UNAVAILABLE),
+                })
+              : this.i18n.t('overview.map.scheduler.metric', {
+                  running: String(m['runningTasks'] ?? UNAVAILABLE),
+                  failed: String(m['failedToday'] ?? UNAVAILABLE),
+                }),
         targetSection: `runtimes/${id}`,
       };
     };
@@ -671,7 +675,10 @@ export class SystemOverviewService {
     return ctx.problems.map((p) => ({
       id: `incident-${p.key}`,
       severity: p.severity === 'error' ? 'critical' : 'warning',
-      title: this.i18n.t('overview.incident.title', { name: p.name }),
+      title:
+        p.kind === 'service'
+          ? this.i18n.t('overview.incident.title', { name: p.name })
+          : p.name,
       description: p.description,
       ...(p.since ? { startedAt: p.since.toISOString() } : {}),
       targetSection: p.section,

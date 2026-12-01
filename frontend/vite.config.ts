@@ -10,7 +10,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@core': fileURLToPath(new URL('./src/core', import.meta.url)),
-      '@sc': fileURLToPath(new URL('./src/modules/system-console', import.meta.url)),
     },
   },
   server: {

@@ -1,15 +1,11 @@
 import React, { useState } from 'react';
 import { useLocale } from '../../core/i18n/index';
-import { ROUTES } from '../../routes/index';
-import { navigateTo } from '../../core/router/index';
 import {
   Sparkles,
   Zap,
   Rocket,
   Boxes,
   Link2,
-  Terminal,
-  ArrowRight,
   ShieldCheck,
   FolderOpen,
   RotateCcw,
@@ -130,30 +126,6 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigateTab }) => {
             </button>
           )}
         </div>
-      </section>
-
-      {/* Control Plane Callout Banner */}
-      <section className="home-console-banner">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div className="home-console-banner-icon">
-            <Terminal size={24} />
-          </div>
-          <div>
-            <h3 className="home-console-banner-title">{t('home.consoleTitle')}</h3>
-            <p className="home-console-banner-desc">{t('home.consoleDescription')}</p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          className="btn-primary home-console-banner-btn"
-          onClick={() => {
-            navigateTo(ROUTES.SYSTEM_CONSOLE);
-          }}
-        >
-          <span>{t('home.consoleLaunch')}</span>
-          <ArrowRight size={16} />
-        </button>
       </section>
 
       {/* Feature Grid */}

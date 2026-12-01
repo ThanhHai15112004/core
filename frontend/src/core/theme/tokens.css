@@ -4,96 +4,96 @@
    (xem tailwind.css) hoặc `var(--ui-*)`. Thêm theme mới = thêm một block giá trị.
    ========================================================================== */
 
-/* Dark (mặc định) — bảng màu kiểu Grafana */
+/* Dark (mặc định) — Dark-Slate Telemetry độ tương phản cao cho DevOps */
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* Nền & bề mặt */
-  --ui-bg: #111217;
-  --ui-elevated: #181b1f;
-  --ui-panel: #181b1f;
-  --ui-panel-2: #202227;
-  --ui-panel-3: #2a2d33;
-  --ui-overlay: rgba(0, 0, 0, 0.62);
+  /* Nền & bề mặt phân lớp sâu */
+  --ui-bg: #0b1120;
+  --ui-elevated: #0e1628;
+  --ui-panel: #111b2e;
+  --ui-panel-2: #17243c;
+  --ui-panel-3: #1e2f4d;
+  --ui-overlay: rgba(4, 8, 18, 0.72);
 
   /* Viền */
-  --ui-border: #2a2d33;
-  --ui-border-strong: #3b3f46;
-  --ui-focus: #5794f2;
+  --ui-border: #1e2d47;
+  --ui-border-strong: #2d4163;
+  --ui-focus: #38bdf8;
 
-  /* Chữ */
-  --ui-text: #d8d9e0;
-  --ui-text-2: #b2b4bf;
-  --ui-muted: #8e909c;
-  --ui-faint: #62646e;
-  --ui-inverse: #111217;
+  /* Chữ (đảm bảo contrast >= 4.5:1 trên nền slate) */
+  --ui-text: #f1f5f9;
+  --ui-text-2: #cbd5e1;
+  --ui-muted: #9cb0cb;
+  --ui-faint: #8296b4;
+  --ui-inverse: #0b1120;
 
   /* Hành động chính */
-  --ui-primary: #3d71d9;
-  --ui-primary-hover: #5a8ae6;
+  --ui-primary: #3b82f6;
+  --ui-primary-hover: #60a5fa;
   --ui-primary-fg: #ffffff;
-  --ui-primary-subtle: rgba(61, 113, 217, 0.16);
+  --ui-primary-subtle: rgba(59, 130, 246, 0.16);
 
   /* Trạng thái: base / nền nhạt / viền / chữ trên nền tối */
-  --ui-ok: #73bf69;
-  --ui-ok-bg: rgba(115, 191, 105, 0.12);
-  --ui-ok-border: rgba(115, 191, 105, 0.38);
-  --ui-ok-fg: #96d98d;
+  --ui-ok: #22c55e;
+  --ui-ok-bg: rgba(34, 197, 94, 0.13);
+  --ui-ok-border: rgba(34, 197, 94, 0.36);
+  --ui-ok-fg: #4ade80;
 
-  --ui-warn: #ff9830;
-  --ui-warn-bg: rgba(255, 152, 48, 0.12);
-  --ui-warn-border: rgba(255, 152, 48, 0.4);
-  --ui-warn-fg: #ffb357;
+  --ui-warn: #f59e0b;
+  --ui-warn-bg: rgba(245, 158, 11, 0.14);
+  --ui-warn-border: rgba(245, 158, 11, 0.4);
+  --ui-warn-fg: #fbbf24;
 
-  --ui-crit: #f2495c;
-  --ui-crit-bg: rgba(242, 73, 92, 0.13);
-  --ui-crit-border: rgba(242, 73, 92, 0.42);
-  --ui-crit-fg: #ff7383;
+  --ui-crit: #ef4444;
+  --ui-crit-bg: rgba(239, 68, 68, 0.15);
+  --ui-crit-border: rgba(239, 68, 68, 0.42);
+  --ui-crit-fg: #f87171;
 
-  --ui-info: #5794f2;
-  --ui-info-bg: rgba(87, 148, 242, 0.13);
-  --ui-info-border: rgba(87, 148, 242, 0.4);
-  --ui-info-fg: #8ab8ff;
+  --ui-info: #38bdf8;
+  --ui-info-bg: rgba(56, 189, 248, 0.14);
+  --ui-info-border: rgba(56, 189, 248, 0.38);
+  --ui-info-fg: #7dd3fc;
 
-  --ui-unknown: #6e7280;
-  --ui-unknown-bg: rgba(142, 144, 156, 0.12);
-  --ui-unknown-border: rgba(142, 144, 156, 0.32);
-  --ui-unknown-fg: #a8aab4;
+  --ui-unknown: #64748b;
+  --ui-unknown-bg: rgba(100, 116, 139, 0.16);
+  --ui-unknown-border: rgba(100, 116, 139, 0.34);
+  --ui-unknown-fg: #94a3b8;
 
   /* Log level */
-  --ui-level-fatal: #c4162a;
-  --ui-level-error: #f2495c;
-  --ui-level-warn: #ff9830;
-  --ui-level-info: #5794f2;
-  --ui-level-debug: #8e909c;
+  --ui-level-fatal: #dc2626;
+  --ui-level-error: #ef4444;
+  --ui-level-warn: #f59e0b;
+  --ui-level-info: #38bdf8;
+  --ui-level-debug: #8fa3bf;
 
-  /* Series biểu đồ (palette classic) */
-  --ui-series-1: #7eb26d;
-  --ui-series-2: #eab839;
-  --ui-series-3: #6ed0e0;
-  --ui-series-4: #ef843c;
-  --ui-series-5: #e24d42;
-  --ui-series-6: #1f78c1;
-  --ui-series-7: #ba43a9;
-  --ui-series-8: #705da0;
+  /* Series biểu đồ (telemetry palette rõ nét) */
+  --ui-series-1: #38bdf8;
+  --ui-series-2: #818cf8;
+  --ui-series-3: #34d399;
+  --ui-series-4: #fbbf24;
+  --ui-series-5: #f87171;
+  --ui-series-6: #22d3ee;
+  --ui-series-7: #c084fc;
+  --ui-series-8: #fb923c;
 
   /* Biểu đồ */
-  --ui-chart-grid: rgba(204, 204, 220, 0.07);
-  --ui-chart-axis: #8e909c;
-  --ui-chart-tooltip-bg: #202227;
-  --ui-chart-tooltip-border: #3b3f46;
-  --ui-chart-tooltip-text: #d8d9e0;
+  --ui-chart-grid: rgba(148, 163, 184, 0.1);
+  --ui-chart-axis: #8fa3bf;
+  --ui-chart-tooltip-bg: #0f172a;
+  --ui-chart-tooltip-border: #2d4163;
+  --ui-chart-tooltip-text: #e2e8f0;
 
   /* Skeleton / bóng */
-  --ui-skeleton: #202227;
-  --ui-skeleton-shine: #2a2d33;
-  --ui-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --ui-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
-  --ui-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
+  --ui-skeleton: #17243c;
+  --ui-skeleton-shine: #223556;
+  --ui-shadow-sm: 0 1px 2px rgba(2, 6, 23, 0.45);
+  --ui-shadow-md: 0 6px 18px rgba(2, 6, 23, 0.5);
+  --ui-shadow-lg: 0 14px 36px rgba(2, 6, 23, 0.65);
 
   /* Code / terminal */
-  --ui-code-bg: #0b0c0f;
-  --ui-code-text: #c7c9d3;
+  --ui-code-bg: #070c17;
+  --ui-code-text: #cbd5e1;
 }
 
 /* Light */

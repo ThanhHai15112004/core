@@ -17,6 +17,7 @@ export const API_ROUTES = {
     OVERVIEW: `${OPS_PREFIX}/overview`,
     SYSTEM_INFO: `${OPS_PREFIX}/system-info`,
     MODULES: `${OPS_PREFIX}/modules`,
+    OWNERSHIP: `${OPS_PREFIX}/ownership`,
     PACKAGES: `${OPS_PREFIX}/packages`,
     EXECUTE_ACTION: (packageId: string, actionId: string) =>
       `${OPS_PREFIX}/packages/${packageId}/actions/${actionId}`,

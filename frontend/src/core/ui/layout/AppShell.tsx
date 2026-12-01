@@ -53,7 +53,7 @@ export function AppShell({ sidebar, topbar, children, className }: AppShellProps
         <aside
           className={cn(
             'sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-elevated transition-[width] duration-200 md:flex',
-            collapsed ? 'w-14' : 'w-60',
+            collapsed ? 'w-14' : 'w-64',
           )}
         >
           {sidebar({ rail: collapsed, onNavigate: () => undefined })}
