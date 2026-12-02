@@ -2,6 +2,12 @@ import { monitoringSystemOpsVi } from './monitoring-system-ops.vi';
 import { monitoringHealthVi } from './monitoring-health.vi';
 import { monitoringRuntimesVi } from './monitoring-runtimes.vi';
 import { monitoringTrafficVi } from './monitoring-traffic.vi';
+import { monitoringPerformanceVi } from './monitoring-performance.vi';
+import { monitoringAlertsVi } from './monitoring-alerts.vi';
+import { monitoringDatabaseVi } from './monitoring-database.vi';
+import { monitoringCacheVi } from './monitoring-cache.vi';
+import { monitoringStorageVi } from './monitoring-storage.vi';
+import { monitoringBackupsVi } from './monitoring-backups.vi';
 
 export const monitoringVi = {
   brand: {
@@ -271,4 +277,10 @@ export const monitoringVi = {
   health: monitoringHealthVi,
   runtimes: monitoringRuntimesVi,
   traffic: monitoringTrafficVi,
+  performance: monitoringPerformanceVi,
+  alerts: monitoringAlertsVi,
+  database: monitoringDatabaseVi,
+  cache: monitoringCacheVi,
+  storage: monitoringStorageVi,
+  backups: monitoringBackupsVi,
 };

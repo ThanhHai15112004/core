@@ -81,6 +81,115 @@ export const MONITORING_API_PATHS = {
     PERFORMANCE: {
       OVERVIEW: (qs: string) => `${OPS_PREFIX}/performance/overview?${qs}`,
       TIMESERIES: (qs: string) => `${OPS_PREFIX}/performance/timeseries?${qs}`,
+      EVENTS: (qs: string) => `${OPS_PREFIX}/performance/events${qs ? `?${qs}` : ''}`,
+      COMPONENT_DETAIL: (componentId: string, qs: string) =>
+        `${OPS_PREFIX}/performance/components/${encodeURIComponent(componentId)}${qs ? `?${qs}` : ''}`,
+    },
+    METRICS: {
+      OVERVIEW: (qs: string) => `${OPS_PREFIX}/metrics/overview${qs ? `?${qs}` : ''}`,
+      ERRORS_BY_MODULE: (qs: string) =>
+        `${OPS_PREFIX}/metrics/errors-by-module${qs ? `?${qs}` : ''}`,
+      DEPENDENCIES: (qs: string) => `${OPS_PREFIX}/metrics/dependencies${qs ? `?${qs}` : ''}`,
+      ALERT_RULES: (qs = '') => `${OPS_PREFIX}/metrics/alerts/rules${qs ? `?${qs}` : ''}`,
+      ALERT_RULE_BY_ID: (id: number) => `${OPS_PREFIX}/metrics/alerts/rules/${id}`,
+      ALERT_RULE_TEST: (id: number) => `${OPS_PREFIX}/metrics/alerts/rules/${id}/test`,
+      ALERT_EVENTS: (qs = '') => `${OPS_PREFIX}/metrics/alerts/events${qs ? `?${qs}` : ''}`,
+      ALERT_EVENT_ACK: (id: number) => `${OPS_PREFIX}/metrics/alerts/events/${id}/acknowledge`,
+      ALERT_EVENT_RESOLVE: (id: number) => `${OPS_PREFIX}/metrics/alerts/events/${id}/resolve`,
+      ALERTS_EVALUATE: `${OPS_PREFIX}/metrics/alerts/evaluate`,
+    },
+    DATABASE: {
+      OVERVIEW: (qs: string) => `${OPS_PREFIX}/database/overview${qs ? `?${qs}` : ''}`,
+      METRICS: (qs: string) => `${OPS_PREFIX}/database/metrics${qs ? `?${qs}` : ''}`,
+      QUERIES: `${OPS_PREFIX}/database/queries`,
+      SLOW_QUERIES: (qs: string) => `${OPS_PREFIX}/database/queries/slow${qs ? `?${qs}` : ''}`,
+      QUERY_STATS: (qs: string) => `${OPS_PREFIX}/database/queries/stats${qs ? `?${qs}` : ''}`,
+      QUERY_DETAIL: (digest: string) =>
+        `${OPS_PREFIX}/database/queries/stats/${encodeURIComponent(digest)}`,
+      QUERY_EXPLAIN: (digest: string) =>
+        `${OPS_PREFIX}/database/queries/stats/${encodeURIComponent(digest)}/explain`,
+      QUERY_CANCEL: (sessionId: string) =>
+        `${OPS_PREFIX}/database/queries/${encodeURIComponent(sessionId)}/cancel`,
+      CONNECTIONS: `${OPS_PREFIX}/database/connections`,
+      CONNECTION_DETAIL: (sessionId: string) =>
+        `${OPS_PREFIX}/database/connections/${encodeURIComponent(sessionId)}`,
+      CONNECTION_TERMINATE: (sessionId: string) =>
+        `${OPS_PREFIX}/database/connections/${encodeURIComponent(sessionId)}/terminate`,
+      TRANSACTIONS: `${OPS_PREFIX}/database/transactions`,
+      TABLES: `${OPS_PREFIX}/database/tables`,
+      TABLE_DETAIL: (name: string) =>
+        `${OPS_PREFIX}/database/tables/${encodeURIComponent(name)}`,
+      STORAGE: `${OPS_PREFIX}/database/storage`,
+      REPLICATION: `${OPS_PREFIX}/database/replication`,
+      MIGRATIONS: `${OPS_PREFIX}/database/migrations`,
+      MIGRATIONS_PREFLIGHT: (qs = '') =>
+        `${OPS_PREFIX}/database/migrations/preflight${qs ? `?${qs}` : ''}`,
+      MIGRATIONS_DEPLOY: `${OPS_PREFIX}/database/migrations/deploy`,
+      MIGRATIONS_VERIFY: `${OPS_PREFIX}/database/migrations/verify`,
+      MIGRATIONS_HISTORY: (qs = '') =>
+        `${OPS_PREFIX}/database/migrations/history${qs ? `?${qs}` : ''}`,
+      BACKFILLS: (qs = '') => `${OPS_PREFIX}/database/backfills${qs ? `?${qs}` : ''}`,
+      BACKFILLS_RUN: `${OPS_PREFIX}/database/backfills/run`,
+      BACKFILL_CANCEL: (id: number) => `${OPS_PREFIX}/database/backfills/${id}/cancel`,
+      EVENTS: (qs: string) => `${OPS_PREFIX}/database/events${qs ? `?${qs}` : ''}`,
+      ERRORS: (qs: string) => `${OPS_PREFIX}/database/errors${qs ? `?${qs}` : ''}`,
+      CONFIG: `${OPS_PREFIX}/database/config`,
+      PING: `${OPS_PREFIX}/database/ping`,
+    },
+    CACHE: {
+      OVERVIEW: (qs: string) => `${OPS_PREFIX}/cache/overview${qs ? `?${qs}` : ''}`,
+      METRICS: (qs: string) => `${OPS_PREFIX}/cache/metrics${qs ? `?${qs}` : ''}`,
+      NAMESPACES: `${OPS_PREFIX}/cache/namespaces`,
+      NAMESPACE_DETAIL: (name: string) =>
+        `${OPS_PREFIX}/cache/namespaces/${encodeURIComponent(name)}`,
+      NAMESPACE_CLEAR: (name: string) =>
+        `${OPS_PREFIX}/cache/namespaces/${encodeURIComponent(name)}/clear`,
+      KEYS: (qs = '') => `${OPS_PREFIX}/cache/keys${qs ? `?${qs}` : ''}`,
+      KEY_DETAIL: (qs: string) => `${OPS_PREFIX}/cache/keys/detail${qs ? `?${qs}` : ''}`,
+      MEMORY: `${OPS_PREFIX}/cache/memory`,
+      CLIENTS: `${OPS_PREFIX}/cache/clients`,
+      EVENTS: (qs: string) => `${OPS_PREFIX}/cache/events${qs ? `?${qs}` : ''}`,
+      ERRORS: (qs: string) => `${OPS_PREFIX}/cache/errors${qs ? `?${qs}` : ''}`,
+      OPERATIONS: `${OPS_PREFIX}/cache/operations`,
+      CONFIG: `${OPS_PREFIX}/cache/config`,
+      FLUSH_IMPACT: `${OPS_PREFIX}/cache/flush/impact`,
+      FLUSH: `${OPS_PREFIX}/cache/flush`,
+      PING: `${OPS_PREFIX}/cache/ping`,
+    },
+    STORAGE: {
+      OVERVIEW: (qs: string) => `${OPS_PREFIX}/storage/overview${qs ? `?${qs}` : ''}`,
+      USAGE: `${OPS_PREFIX}/storage/usage`,
+      CONTAINERS: (qs: string) => `${OPS_PREFIX}/storage/containers${qs ? `?${qs}` : ''}`,
+      CONTAINER_DETAIL: (id: string, qs: string) =>
+        `${OPS_PREFIX}/storage/containers/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}`,
+      OBJECTS: (qs = '') => `${OPS_PREFIX}/storage/objects${qs ? `?${qs}` : ''}`,
+      OBJECT_DETAIL: (qs: string) => `${OPS_PREFIX}/storage/objects/detail${qs ? `?${qs}` : ''}`,
+      OBJECT_DOWNLOAD: (qs: string) =>
+        `${OPS_PREFIX}/storage/objects/download${qs ? `?${qs}` : ''}`,
+      OBJECT_PREVIEW: (qs: string) => `${OPS_PREFIX}/storage/objects/preview${qs ? `?${qs}` : ''}`,
+      OBJECT_SIGNED_URL: `${OPS_PREFIX}/storage/objects/signed-url`,
+      UPLOADS: (qs: string) => `${OPS_PREFIX}/storage/uploads${qs ? `?${qs}` : ''}`,
+      UPLOAD_ABORT: `${OPS_PREFIX}/storage/uploads/abort`,
+      LIFECYCLE: `${OPS_PREFIX}/storage/lifecycle`,
+      ERRORS: (qs: string) => `${OPS_PREFIX}/storage/errors${qs ? `?${qs}` : ''}`,
+      EVENTS: (qs: string) => `${OPS_PREFIX}/storage/events${qs ? `?${qs}` : ''}`,
+      OPERATIONS: `${OPS_PREFIX}/storage/operations`,
+      CONFIG: `${OPS_PREFIX}/storage/config`,
+      TEST: `${OPS_PREFIX}/storage/test`,
+    },
+    BACKUPS: {
+      OVERVIEW: `${OPS_PREFIX}/backups/overview`,
+      POLICIES: `${OPS_PREFIX}/backups/policies`,
+      POLICY_BY_ID: (id: number) => `${OPS_PREFIX}/backups/policies/${id}`,
+      RECORDS: (qs = '') => `${OPS_PREFIX}/backups/records${qs ? `?${qs}` : ''}`,
+      RECORD_BY_ID: (id: number) => `${OPS_PREFIX}/backups/records/${id}`,
+      RECORD_VERIFY: (id: number) => `${OPS_PREFIX}/backups/records/${id}/verify`,
+      RUN: `${OPS_PREFIX}/backups/run`,
+      PRUNE: `${OPS_PREFIX}/backups/prune`,
+      STORAGE_VERSIONING: `${OPS_PREFIX}/backups/storage/versioning`,
+      STORAGE_VERSIONING_ENABLE: `${OPS_PREFIX}/backups/storage/versioning/enable`,
+      RESTORES: (qs = '') => `${OPS_PREFIX}/backups/restores${qs ? `?${qs}` : ''}`,
+      RUNBOOK: `${OPS_PREFIX}/backups/runbook`,
     },
     INCIDENTS: {
       path: (path = '', qs = '') =>

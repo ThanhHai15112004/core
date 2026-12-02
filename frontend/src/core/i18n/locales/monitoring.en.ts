@@ -3,6 +3,12 @@ import { monitoringSystemOpsEn } from './monitoring-system-ops.en';
 import { monitoringHealthEn } from './monitoring-health.en';
 import { monitoringRuntimesEn } from './monitoring-runtimes.en';
 import { monitoringTrafficEn } from './monitoring-traffic.en';
+import { monitoringPerformanceEn } from './monitoring-performance.en';
+import { monitoringAlertsEn } from './monitoring-alerts.en';
+import { monitoringDatabaseEn } from './monitoring-database.en';
+import { monitoringCacheEn } from './monitoring-cache.en';
+import { monitoringStorageEn } from './monitoring-storage.en';
+import { monitoringBackupsEn } from './monitoring-backups.en';
 
 export const monitoringEn: typeof monitoringVi = {
   brand: {
@@ -272,4 +278,10 @@ export const monitoringEn: typeof monitoringVi = {
   health: monitoringHealthEn,
   runtimes: monitoringRuntimesEn,
   traffic: monitoringTrafficEn,
+  performance: monitoringPerformanceEn,
+  alerts: monitoringAlertsEn,
+  database: monitoringDatabaseEn,
+  cache: monitoringCacheEn,
+  storage: monitoringStorageEn,
+  backups: monitoringBackupsEn,
 };

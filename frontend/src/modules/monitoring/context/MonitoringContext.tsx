@@ -6,6 +6,8 @@ import { toneOf, worstTone, type Tone } from '@core/theme';
 import { MONITORING_BASE_PATH } from '../constants/monitoring.constants';
 import { resolveMonitoringPage, type MonitoringPageId } from '../constants/navigation';
 import { monitoringApi } from '../services/monitoring.api';
+import { BACKUP_OPS_KEYS, backupOpsApi } from '../services/backup-ops.api';
+import { METRICS_OPS_KEYS, metricsOpsApi } from '../services/metrics-ops.api';
 import { SYSTEM_OPS_KEYS, systemOpsApi } from '../services/system-ops.api';
 import { TRAFFIC_KEYS, trafficApi } from '../services/traffic.api';
 import { DeclareIncidentDialog } from '../components/DeclareIncidentDialog';
@@ -72,6 +74,16 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     () => trafficApi.getInsights({ range: '15m', includeInternal: false }),
     { tier: 'slow' },
   );
+  const metricsOverviewQuery = useLiveQuery(
+    METRICS_OPS_KEYS.overview('15m'),
+    () => metricsOpsApi.getOverview('15m'),
+    { tier: 'slow' },
+  );
+  const backupOverviewQuery = useLiveQuery(
+    BACKUP_OPS_KEYS.overview,
+    backupOpsApi.getOverview,
+    { tier: 'slow' },
+  );
 
   const {
     data: overview,
@@ -97,6 +109,8 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const packagesData = packagesQuery.data;
   const trafficSummaryData = trafficSummaryQuery.data;
   const trafficInsightsData = trafficInsightsQuery.data;
+  const metricsOverviewData = metricsOverviewQuery.data;
+  const backupOverviewData = backupOverviewQuery.data;
 
   const signals = useMemo<PlatformSignals>(() => {
     const totalSecrets = secretsData ? secretsData.length : null;
@@ -139,7 +153,17 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (activeIncidents.length > 0) {
       const hasCrit = activeIncidents.some((i) => i.severity === 'critical');
       mergeTone('incidents', hasCrit ? 'crit' : 'warn', String(activeIncidents.length));
-      mergeTone('alerts', hasCrit ? 'crit' : 'warn', String(activeIncidents.length));
+    }
+
+    const activeAlerts = metricsOverviewData?.activeAlerts;
+    if (activeAlerts && activeAlerts.total > 0) {
+      if (activeAlerts.critical > 0) {
+        mergeTone('alerts', 'crit', String(activeAlerts.critical));
+      } else if (activeAlerts.warning > 0) {
+        mergeTone('alerts', 'warn', String(activeAlerts.warning));
+      } else if (activeAlerts.info > 0) {
+        mergeTone('alerts', 'info', String(activeAlerts.info));
+      }
     }
 
     const mig = overview?.migrationStatus;
@@ -153,8 +177,18 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
 
     const bkp = overview?.backupStatus;
-    if (bkp && (bkp.status === 'critical' || bkp.stale)) {
-      mergeTone('backups', bkp.status === 'critical' ? 'crit' : 'warn', bkp.stale ? t('mon.badge.stale') : t('mon.badge.bkpErr'));
+    if (
+      backupOverviewData &&
+      (backupOverviewData.healthStatus === 'critical' ||
+        backupOverviewData.failedRecords24h > 0 ||
+        backupOverviewData.latestDatabaseBackup?.status === 'FAILED' ||
+        backupOverviewData.latestStorageBackup?.status === 'FAILED')
+    ) {
+      mergeTone('backups', 'crit', t('mon.badge.bkpErr'));
+    } else if (backupOverviewData && backupOverviewData.stalePoliciesCount > 0) {
+      mergeTone('backups', 'crit', t('mon.badge.stale'));
+    } else if (bkp && (bkp.status === 'critical' || bkp.stale)) {
+      mergeTone('backups', 'crit', bkp.stale ? t('mon.badge.stale') : t('mon.badge.bkpErr'));
     }
 
     if (runtimes?.summary) {
@@ -199,7 +233,7 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
 
     return out;
-  }, [overview, runtimes, signals, trafficSummaryData, trafficInsightsData, t]);
+  }, [overview, runtimes, signals, trafficSummaryData, trafficInsightsData, metricsOverviewData, backupOverviewData, t]);
 
   const value = useMemo<MonitoringContextValue>(
     () => ({

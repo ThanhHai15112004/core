@@ -61,6 +61,7 @@ export interface MonitoringPageDef {
 }
 
 export const OVERVIEW_RANGES: readonly TimeRange[] = ['15m', '1h', '6h', '24h'];
+export const METRICS_RANGES: readonly TimeRange[] = ['5m', '15m', '1h', '6h', '24h'];
 
 export const MONITORING_GROUPS: readonly { id: MonitoringGroupId; defaultCollapsed?: boolean }[] = [
   { id: 'watch' },
@@ -75,7 +76,7 @@ export const MONITORING_PAGES: readonly MonitoringPageDef[] = [
   // 1. Watch & Respond
   { id: 'overview', group: 'watch', icon: LayoutDashboard, specFile: '01-system-ops.md', ranges: OVERVIEW_RANGES, keywords: ['home', 'summary', 'command', 'status'] },
   { id: 'health', group: 'watch', icon: Activity, specFile: '02-health.md', keywords: ['live', 'ready', 'probe', 'k8s'] },
-  { id: 'alerts', group: 'watch', icon: BellRing, specFile: '06-metrics-ops.md', ranges: OVERVIEW_RANGES, keywords: ['metrics', 'rules', 'firing', 'p95'] },
+  { id: 'alerts', group: 'watch', icon: BellRing, specFile: '06-metrics-ops.md', ranges: METRICS_RANGES, keywords: ['metrics', 'rules', 'firing', 'p95'] },
   { id: 'incidents', group: 'watch', icon: ShieldAlert, specFile: '18-incidents-ops.md', keywords: ['p1', 'p2', 'siem', 'runbook', 'postmortem'] },
 
   // 2. Debug & Trace
@@ -85,7 +86,7 @@ export const MONITORING_PAGES: readonly MonitoringPageDef[] = [
 
   // 3. Traffic & Runtimes
   { id: 'traffic', group: 'traffic', icon: Globe, specFile: '04-traffic.md', ranges: TIME_RANGES, keywords: ['http', 'endpoints', 'gateway', 'rps', '5xx'] },
-  { id: 'performance', group: 'traffic', icon: Gauge, specFile: '05-performance.md', ranges: OVERVIEW_RANGES, keywords: ['bottleneck', 'slo', 'gc', 'memory', 'cpu'] },
+  { id: 'performance', group: 'traffic', icon: Gauge, specFile: '05-performance.md', ranges: TIME_RANGES, keywords: ['bottleneck', 'slo', 'gc', 'memory', 'cpu'] },
   { id: 'resilience', group: 'traffic', icon: Network, specFile: '13-http-client-ops.md', keywords: ['http-client', 'circuit', 'retry', 'bulkhead', 'outbound'] },
   { id: 'runtimes', group: 'traffic', icon: Cpu, specFile: '03-runtimes.md', ranges: OVERVIEW_RANGES, keywords: ['api', 'worker', 'scheduler', 'cli', 'hpa', 'autoscaling'] },
 

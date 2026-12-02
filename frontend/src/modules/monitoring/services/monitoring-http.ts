@@ -1,5 +1,5 @@
 import { getActiveLocale, getActiveTimezone, translate } from '@core/i18n/index';
-import { ApiError } from '@core/services/api';
+import { ApiError, type PaginationMeta } from '@core/services/api';
 import type { ApiErrorResponse, ApiResponse } from '@core/types/index';
 import { frontendConfig } from '../../../config/index';
 import {
@@ -171,6 +171,7 @@ export interface MonitoringFetchOptions extends RequestInit {
 
 export interface MonitoringProbeResult<T> {
   data: T;
+  meta?: PaginationMeta;
   httpStatus: number;
   latencyMs: number;
 }
@@ -253,8 +254,13 @@ async function runMonitoringRequest<T>(
     }
 
     const data = isEnvelope<T>(body) ? body.data : (body as T);
+    const meta =
+      isEnvelope<T>(body) && 'meta' in body
+        ? ((body as { meta?: PaginationMeta }).meta)
+        : undefined;
     return {
       data,
+      meta,
       httpStatus: response.status,
       latencyMs,
     };
@@ -293,6 +299,17 @@ export async function monitoringFetchApi<T>(
 ): Promise<T> {
   const result = await runMonitoringRequest<T>(endpoint, options, false);
   return result.data;
+}
+
+/**
+ * Biến thể trả kèm metadata phân trang `{ data, meta }` cho các endpoint danh sách phân trang.
+ */
+export async function monitoringFetchApiWithMeta<T>(
+  endpoint: string,
+  options: MonitoringFetchOptions = {},
+): Promise<{ data: T; meta?: PaginationMeta }> {
+  const result = await runMonitoringRequest<T>(endpoint, options, false);
+  return { data: result.data, meta: result.meta };
 }
 
 /**

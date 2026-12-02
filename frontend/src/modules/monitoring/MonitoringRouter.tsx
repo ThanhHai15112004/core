@@ -4,8 +4,14 @@ import { useMonitoring } from './context/monitoring-context';
 import { MonitoringShell } from './shell/MonitoringShell';
 import { OverviewPage } from './pages/overview/OverviewPage';
 import { HealthPage } from './pages/health/HealthPage';
+import { AlertsPage } from './pages/alerts/AlertsPage';
 import { RuntimesPage } from './pages/runtimes/RuntimesPage';
+import { DatabasePage } from './pages/database/DatabasePage';
+import { CachePage } from './pages/cache/CachePage';
+import { StoragePage } from './pages/storage/StoragePage';
+import { BackupsPage } from './pages/backups/BackupsPage';
 import { TrafficPage } from './pages/traffic/TrafficPage';
+import { PerformancePage } from './pages/performance/PerformancePage';
 import { ReleasesPage } from './pages/releases/ReleasesPage';
 import { SecurityConfigPage } from './pages/security/SecurityConfigPage';
 import { ModulePlaceholderPage } from './components/ModulePlaceholderPage';
@@ -20,10 +26,22 @@ export const MonitoringRouter: React.FC = () => {
         return <OverviewPage />;
       case 'health':
         return <HealthPage />;
+      case 'alerts':
+        return <AlertsPage />;
       case 'traffic':
         return <TrafficPage />;
+      case 'performance':
+        return <PerformancePage />;
       case 'runtimes':
         return <RuntimesPage />;
+      case 'database':
+        return <DatabasePage />;
+      case 'cache':
+        return <CachePage />;
+      case 'storage':
+        return <StoragePage />;
+      case 'backups':
+        return <BackupsPage />;
       case 'releases':
         return <ReleasesPage />;
       case 'security':
