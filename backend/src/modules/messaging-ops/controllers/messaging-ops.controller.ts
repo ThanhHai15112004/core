@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { Public, extractRequestContext, isPrintableString } from '@packages/http/index.js';
+import { RequireRoles, extractRequestContext, isPrintableString } from '@packages/http/index.js';
 import {
   MESSAGE_STATUSES,
   type MessageStatus,
@@ -64,19 +64,18 @@ const context = (req: FastifyRequest): OperationContext => extractRequestContext
  * retry, Dead Letter, lỗi & sự kiện. Thao tác (retry, replay, discard, xem payload) bật/tắt bằng env,
  * có xác nhận và audit.
  */
+@RequireRoles('super_admin', 'SUPER_ADMIN')
 @Controller(R.PREFIX)
 export class MessagingOpsController {
   constructor(private readonly messaging: MessagingOpsService) {}
 
   /** Lấy dữ liệu tổng quan cho trang quản trị vận hành */
-  @Public()
   @Get(R.OVERVIEW)
   public overview(@Query() q: Record<string, string>) {
     return this.messaging.getOverview(parse(rangeSchema, q).range);
   }
 
   /** Lấy các chỉ số đo lường hiệu năng và vận hành */
-  @Public()
   @Get(R.METRICS)
   public metrics(@Query() q: Record<string, string>) {
     const { range, metric } = parse(metricsSchema, q);
@@ -84,35 +83,30 @@ export class MessagingOpsController {
   }
 
   /** Lấy danh sách các kênh truyền tin nhắn */
-  @Public()
   @Get(R.CHANNELS)
   public channels(@Query() q: Record<string, string>) {
     return this.messaging.getChannels(parse(rangeSchema, q).range);
   }
 
   /** Lấy thông tin chi tiết một kênh truyền tin nhắn */
-  @Public()
   @Get(R.CHANNEL_DETAIL)
   public channel(@Param('id') id: string, @Query() q: Record<string, string>) {
     return this.messaging.getChannelDetail(parse(nameSchema, id), parse(rangeSchema, q).range);
   }
 
   /** Lấy danh sách các consumer đang lắng nghe tin nhắn */
-  @Public()
   @Get(R.CONSUMERS)
   public consumers(@Query() q: Record<string, string>) {
     return this.messaging.getConsumers(parse(rangeSchema, q).range);
   }
 
   /** Lấy thông tin chi tiết một consumer */
-  @Public()
   @Get(R.CONSUMER_DETAIL)
   public consumer(@Param('id') id: string, @Query() q: Record<string, string>) {
     return this.messaging.getConsumerDetail(parse(nameSchema, id), parse(rangeSchema, q).range);
   }
 
   /** Lấy danh sách các tin nhắn trong hàng đợi */
-  @Public()
   @Get(R.MESSAGES)
   public messages(@Query() q: Record<string, string>) {
     const f = parse(messagesSchema, q);
@@ -129,7 +123,6 @@ export class MessagingOpsController {
   }
 
   /** Lấy thông tin chi tiết một tin nhắn theo mã định danh */
-  @Public()
   @Get(R.MESSAGE_DETAIL)
   public message(@Param('id') id: string, @Query() q: Record<string, string>) {
     return this.messaging.getMessageDetail(
@@ -139,7 +132,6 @@ export class MessagingOpsController {
   }
 
   /** Payload (đã che) — quyền riêng (`OPS_MESSAGING_PAYLOAD_ENABLED`), mỗi lần xem ghi audit. */
-  @Public()
   @Get(R.MESSAGE_PAYLOAD)
   public payload(
     @Param('id') id: string,
@@ -154,7 +146,6 @@ export class MessagingOpsController {
   }
 
   /** Thực hiện thử lại một tác vụ hoặc job thất bại */
-  @Public()
   @Post(R.MESSAGE_RETRY)
   @HttpCode(HttpStatus.OK)
   public retry(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
@@ -163,21 +154,18 @@ export class MessagingOpsController {
   }
 
   /** Lấy danh sách các lần thử lại hoặc thông tin retry */
-  @Public()
   @Get(R.RETRIES)
   public retries() {
     return this.messaging.getRetries();
   }
 
   /** Lấy danh sách các tin nhắn trong hàng đợi Dead Letter Queue (DLQ) */
-  @Public()
   @Get(R.DEAD_LETTER)
   public deadLetter() {
     return this.messaging.getDeadLetter();
   }
 
   /** Replay có thể chạy lại nghiệp vụ — phải gõ REPLAY để xác nhận. */
-  @Public()
   @Post(R.DEAD_LETTER_REPLAY)
   @HttpCode(HttpStatus.OK)
   public replay(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
@@ -186,7 +174,6 @@ export class MessagingOpsController {
   }
 
   /** Xoá vĩnh viễn — phải gõ lại đúng message ID. */
-  @Public()
   @Delete(R.DEAD_LETTER_DISCARD)
   @HttpCode(HttpStatus.OK)
   public discard(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
@@ -196,49 +183,42 @@ export class MessagingOpsController {
   }
 
   /** Lấy thông tin trạng thái hoạt động của broker truyền tin */
-  @Public()
   @Get(R.BROKER)
   public broker() {
     return this.messaging.getBroker();
   }
 
   /** Truy vấn danh sách các lỗi và ngoại lệ ghi nhận được */
-  @Public()
   @Get(R.ERRORS)
   public errors(@Query() q: Record<string, string>) {
     return this.messaging.getErrors(parse(rangeSchema, q).range);
   }
 
   /** Truy vấn danh sách các sự kiện vận hành gần đây */
-  @Public()
   @Get(R.EVENTS)
   public events(@Query() q: Record<string, string>) {
     return this.messaging.getEvents(parse(rangeSchema, q).range);
   }
 
   /** Danh mục Domain Event, handler đăng ký (required/optional) và thống kê phát sự kiện runtime */
-  @Public()
   @Get(R.DOMAIN_EVENTS)
   public domainEvents() {
     return this.messaging.getDomainEvents();
   }
 
   /** Truy vấn lịch sử các thao tác vận hành đã thực hiện */
-  @Public()
   @Get(R.OPERATIONS)
   public operations() {
     return this.messaging.getOperations();
   }
 
   /** Lấy thông tin cấu hình hiện tại của dịch vụ */
-  @Public()
   @Get(R.CONFIG)
   public config() {
     return this.messaging.getConfig();
   }
 
   /** Kiểm tra khả năng kết nối và tính sẵn sàng của dịch vụ */
-  @Public()
   @Post(R.TEST)
   @HttpCode(HttpStatus.OK)
   public test(@Req() req: FastifyRequest) {

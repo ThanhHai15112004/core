@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, Put, Query, Req, Res } from '@nes
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
-  Public,
+  RequireRoles,
   booleanQueryParam,
   extractRequestContext,
   isPrintableString,
@@ -171,6 +171,7 @@ function summary(f: z.infer<typeof filterSchema>): string {
  * Logs — Investigation Center: tổng quan, Explorer (tìm / lọc / cursor), live tail, chi tiết log, nhóm lỗi, trace theo
  * correlation, audit hợp nhất, báo cáo; đổi log level tạm thời và export theo bộ lọc (bật tắt bằng env, có audit).
  */
+@RequireRoles('super_admin', 'SUPER_ADMIN')
 @Controller(R.PREFIX)
 export class LogsOpsController {
   constructor(
@@ -179,21 +180,18 @@ export class LogsOpsController {
   ) {}
 
   /** Lấy dữ liệu tổng quan cho trang quản trị vận hành */
-  @Public()
   @Get(R.OVERVIEW)
   public overview(@Query() q: Record<string, string>) {
     return this.logs.getOverview(parse(rangeSchema, q).range);
   }
 
   /** Lấy các chỉ số đo lường hiệu năng và vận hành */
-  @Public()
   @Get(R.METRICS)
   public metrics(@Query() q: Record<string, string>) {
     return this.logs.getSeries(parse(rangeSchema, q).range);
   }
 
   /** Xem luồng dòng log trực tiếp mới nhất */
-  @Public()
   @Get(R.TAIL)
   public tail(@Query() q: Record<string, string>) {
     const f = parse(tailSchema, q);
@@ -201,7 +199,6 @@ export class LogsOpsController {
   }
 
   /** Danh sách HTTP request chậm kèm `requestId` và `traceId` */
-  @Public()
   @Get(R.SLOW_REQUESTS)
   public slowRequests(@Query() q: Record<string, string>) {
     const { range, limit } = parse(slowRequestsSchema, q);
@@ -209,7 +206,6 @@ export class LogsOpsController {
   }
 
   /** Xuất danh sách log ra tệp theo định dạng yêu cầu */
-  @Public()
   @Get(R.EXPORT)
   public async export(
     @Query() q: Record<string, string>,
@@ -233,7 +229,6 @@ export class LogsOpsController {
   }
 
   /** Truy vấn danh sách các lỗi và ngoại lệ ghi nhận được */
-  @Public()
   @Get(R.ERRORS)
   public errors(@Query() q: Record<string, string>) {
     const { range, q: search } = parse(errorsSchema, q);
@@ -241,7 +236,6 @@ export class LogsOpsController {
   }
 
   /** Lấy thông tin nhóm lỗi theo mẫu lỗi tương tự nhau */
-  @Public()
   @Get(R.ERROR_GROUP)
   public errorGroup(@Param('fingerprint') fingerprint: string, @Query() q: Record<string, string>) {
     return this.logs.getErrorGroup(
@@ -251,21 +245,18 @@ export class LogsOpsController {
   }
 
   /** Danh sách các trace OpenTelemetry gần đây từ buffer */
-  @Public()
   @Get(R.TRACES_RECENT)
   public recentTraces(@Query() q: Record<string, string>) {
     return this.logs.getRecentTraces(parse(recentTracesSchema, q).limit);
   }
 
   /** Truy vết chuỗi sự kiện log theo correlation ID */
-  @Public()
   @Get(R.TRACE)
   public trace(@Param('id') id: string) {
     return this.logs.getTrace(parse(idParam, id));
   }
 
   /** Lấy danh sách nhật ký kiểm toán của các thao tác vận hành */
-  @Public()
   @Get(R.AUDIT)
   public auditLog(@Query() q: Record<string, string>) {
     if (!this.logs.auditEnabled) throw new LogsActionRejectedException('AUDIT_DISABLED', {}, 403);
@@ -283,21 +274,18 @@ export class LogsOpsController {
   }
 
   /** Tạo báo cáo chi tiết về tình trạng hoạt động của dịch vụ */
-  @Public()
   @Get(R.REPORT)
   public report() {
     return this.logs.getReport();
   }
 
   /** Lấy thông tin cấu hình hiện tại của dịch vụ */
-  @Public()
   @Get(R.CONFIG)
   public config() {
     return this.logs.getConfig();
   }
 
   /** Thiết lập mức độ ghi log (log level) động cho hệ thống */
-  @Public()
   @Put(R.LEVEL)
   public setLevel(@Body() body: unknown, @Req() req: FastifyRequest) {
     const b = parse(levelSchema, body);
@@ -308,7 +296,6 @@ export class LogsOpsController {
   }
 
   /** Khôi phục mức độ ghi log mặc định của hệ thống */
-  @Public()
   @Delete(R.LEVEL_REVERT)
   public revertLevel(@Param('runtime') runtime: string, @Req() req: FastifyRequest) {
     return this.logs.revertLevel(
@@ -318,14 +305,12 @@ export class LogsOpsController {
   }
 
   /** Tạo hoặc lấy thông tin một bản ghi bộ nhớ đệm kèm thời gian hết hạn */
-  @Public()
   @Get(R.ENTRY)
   public entry(@Param('id') id: string) {
     return this.logs.getEntry(parse(idParam, id));
   }
 
   /** Tìm kiếm các bản ghi theo từ khóa hoặc tiêu chí lọc */
-  @Public()
   @Get(R.SEARCH)
   public search(@Query() q: Record<string, string>) {
     const f = parse(searchSchema, q);

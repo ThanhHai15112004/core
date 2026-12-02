@@ -13,7 +13,7 @@ import {
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { Public, extractRequestContext, isPrintableString } from '@packages/http/index.js';
+import { RequireRoles, extractRequestContext, isPrintableString } from '@packages/http/index.js';
 import {
   OBJECT_KINDS,
   type ObjectFilter,
@@ -85,40 +85,36 @@ const fileName = (key: string) =>
  * Storage Monitor — health, capacity, traffic, container, object, upload, lifecycle, lỗi & sự kiện, thao tác.
  * Thao tác (xoá, tải, signed URL, preview, huỷ upload) bật/tắt bằng env, có xác nhận và audit.
  */
+@RequireRoles('super_admin', 'SUPER_ADMIN')
 @Controller(R.PREFIX)
 export class StorageOpsController {
   constructor(private readonly storage: StorageOpsService) {}
 
   /** Lấy dữ liệu tổng quan cho trang quản trị vận hành */
-  @Public()
   @Get(R.OVERVIEW)
   public overview(@Query() q: Record<string, string>) {
     return this.storage.getOverview(parse(rangeSchema, q).range);
   }
 
   /** Lấy thông tin thống kê mức độ sử dụng dung lượng lưu trữ */
-  @Public()
   @Get(R.USAGE)
   public usage() {
     return this.storage.getUsage();
   }
 
   /** Lấy danh sách các thùng chứa/bucket lưu trữ */
-  @Public()
   @Get(R.CONTAINERS)
   public containers(@Query() q: Record<string, string>) {
     return this.storage.getContainers(parse(rangeSchema, q).range);
   }
 
   /** Lấy thông tin chi tiết một container lưu trữ */
-  @Public()
   @Get(R.CONTAINER_DETAIL)
   public container(@Param('id') id: string, @Query() q: Record<string, string>) {
     return this.storage.getContainerDetail(parse(containerSchema, id), parse(rangeSchema, q).range);
   }
 
   /** Lấy danh sách các đối tượng trong thùng chứa lưu trữ */
-  @Public()
   @Get(R.OBJECTS)
   public objects(@Query() q: Record<string, string>) {
     const o = parse(objectsSchema, q);
@@ -136,14 +132,12 @@ export class StorageOpsController {
   }
 
   /** Lấy thông tin metadata của một đối tượng lưu trữ */
-  @Public()
   @Get(R.OBJECT_DETAIL)
   public object(@Query('key') key: string) {
     return this.storage.getObjectDetail(parse(keySchema, key));
   }
 
   /** Xóa bản ghi khỏi hệ thống theo mã định danh */
-  @Public()
   @Delete(R.OBJECTS)
   @HttpCode(HttpStatus.OK)
   public delete(
@@ -161,7 +155,6 @@ export class StorageOpsController {
   }
 
   /** Tải xuống nội dung tệp tin từ hệ thống lưu trữ */
-  @Public()
   @Get(R.OBJECT_DOWNLOAD)
   public async download(
     @Query('key') key: string,
@@ -179,14 +172,12 @@ export class StorageOpsController {
   }
 
   /** Tạo luồng dữ liệu xem trước tệp tin lưu trữ */
-  @Public()
   @Get(R.OBJECT_PREVIEW)
   public preview(@Query('key') key: string, @Req() req: FastifyRequest) {
     return this.storage.preview(parse(keySchema, key), context(req));
   }
 
   /** Tạo URL có chữ ký để truy cập tệp tin tạm thời */
-  @Public()
   @Post(R.OBJECT_SIGNED_URL)
   @HttpCode(HttpStatus.OK)
   public signedUrl(@Body() body: unknown, @Req() req: FastifyRequest) {
@@ -195,14 +186,12 @@ export class StorageOpsController {
   }
 
   /** Lấy danh sách các tiến trình tải lên nhiều phần đang dang dở */
-  @Public()
   @Get(R.UPLOADS)
   public uploads(@Query() q: Record<string, string>) {
     return this.storage.getUploads(parse(rangeSchema, q).range);
   }
 
   /** Hủy bỏ tiến trình tải lên nhiều phần (multipart upload) */
-  @Public()
   @Post(R.UPLOAD_ABORT)
   @HttpCode(HttpStatus.OK)
   public abort(@Body() body: unknown, @Req() req: FastifyRequest) {
@@ -211,42 +200,36 @@ export class StorageOpsController {
   }
 
   /** Lấy thông tin chính sách vòng đời (lifecycle policy) của lưu trữ */
-  @Public()
   @Get(R.LIFECYCLE)
   public lifecycle() {
     return this.storage.getLifecycle();
   }
 
   /** Truy vấn danh sách các lỗi và ngoại lệ ghi nhận được */
-  @Public()
   @Get(R.ERRORS)
   public errors(@Query() q: Record<string, string>) {
     return this.storage.getErrors(parse(rangeSchema, q).range);
   }
 
   /** Truy vấn danh sách các sự kiện vận hành gần đây */
-  @Public()
   @Get(R.EVENTS)
   public events(@Query() q: Record<string, string>) {
     return this.storage.getEvents(parse(rangeSchema, q).range);
   }
 
   /** Truy vấn lịch sử các thao tác vận hành đã thực hiện */
-  @Public()
   @Get(R.OPERATIONS)
   public operations() {
     return this.storage.getOperations();
   }
 
   /** Lấy thông tin cấu hình hiện tại của dịch vụ */
-  @Public()
   @Get(R.CONFIG)
   public config() {
     return this.storage.getConfig();
   }
 
   /** Kiểm tra khả năng kết nối và tính sẵn sàng của dịch vụ */
-  @Public()
   @Post(R.TEST)
   @HttpCode(HttpStatus.OK)
   public test(@Req() req: FastifyRequest) {

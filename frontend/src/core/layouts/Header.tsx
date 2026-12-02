@@ -6,11 +6,9 @@ import {
   resolveTabFromPathname,
   type NavigationTabId,
 } from '../constants/index';
-import { ROUTES } from '../../routes/index';
 import { useLocale } from '../i18n/index';
 import { useTheme } from '../theme/index';
 import {
-  Activity,
   Home,
   Boxes,
   Globe,
@@ -188,16 +186,6 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange }) => {
               </button>
             );
           })}
-
-          <button
-            type="button"
-            onClick={() => navigateTo(ROUTES.MONITORING)}
-            className="nav-tab-btn nav-tab-btn-console"
-            title={t('header.monitoring')}
-          >
-            <Activity size={15} />
-            <span>{t('header.monitoring')}</span>
-          </button>
 
           {/* Theme Switch Button (Light / Dark) */}
           <button

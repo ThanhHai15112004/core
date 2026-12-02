@@ -56,6 +56,8 @@ export class QueueOperationsService {
     }
     const granted = new Set(ctx.permissions ?? []);
     if (
+      granted.has('*') ||
+      granted.has('system.admin') ||
       granted.has(requiredPermission) ||
       granted.has('queues.manage') ||
       granted.has('system.ops.manage')

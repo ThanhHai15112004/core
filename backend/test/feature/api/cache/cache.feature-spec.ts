@@ -1,4 +1,5 @@
 import { describe, beforeAll, afterAll, it, expect } from '@jest/globals';
+import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 import { CACHE_OPS_ROUTES } from '@modules/cache-ops/index.js';
 import { BaseCacheProvider } from '@packages/cache/index.js';
@@ -16,12 +17,13 @@ const base = `/${CACHE_OPS_ROUTES.PREFIX}`;
 describe('Cache Monitor (/ops/cache)', () => {
   let context: TestAppContext;
   let cache: BaseCacheProvider;
+  let opsHeaders: Record<string, string>;
 
   const call = async <T>(method: 'GET' | 'POST' | 'DELETE', url: string, payload?: unknown) => {
     const res = await context.app.inject({
       method,
       url,
-      headers: { 'accept-language': 'vi' },
+      headers: { 'accept-language': 'vi', ...opsHeaders },
       ...(payload ? { payload: payload as object } : {}),
     });
     return { status: res.statusCode, body: res.json<Envelope<T>>() };
@@ -33,6 +35,7 @@ describe('Cache Monitor (/ops/cache)', () => {
     process.env['OPS_CACHE_FLUSH_ENABLED'] = 'false';
     process.env['OPS_CACHE_ACTIONS_ENABLED'] = 'true';
     context = await createTestApp();
+    opsHeaders = actingAs(context.app, { roles: ['super_admin'] }).headers;
     cache = context.app.get(BaseCacheProvider);
     await cache.set('user:1', { name: 'An', password: 'hunter2', email: 'an@example.com' }, 600);
     await cache.set('user:2', { name: 'Binh' });

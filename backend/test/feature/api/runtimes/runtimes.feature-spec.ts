@@ -1,4 +1,5 @@
 import { describe, beforeAll, afterAll, it, expect } from '@jest/globals';
+import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 import { RUNTIMES_ROUTES } from '@modules/runtimes/index.js';
 import { RedisService } from '@packages/redis/index.js';
@@ -64,10 +65,11 @@ interface Envelope {
 describe('Feature: Runtimes API (/ops/runtimes)', () => {
   let context: TestAppContext;
   let redis: RedisService;
+  let opsHeaders: Record<string, string>;
   const en = { 'accept-language': 'en' };
 
   const get = async (url: string) => {
-    const res = await context.app.inject({ method: 'GET', url, headers: en });
+    const res = await context.app.inject({ method: 'GET', url, headers: { ...en, ...opsHeaders } });
     return {
       status: res.statusCode,
       body: JSON.parse(res.payload) as Envelope,
@@ -77,7 +79,7 @@ describe('Feature: Runtimes API (/ops/runtimes)', () => {
     const res = await context.app.inject({
       method: 'POST',
       url,
-      headers: en,
+      headers: { ...en, ...opsHeaders },
       ...(payload ? { payload } : {}),
     });
     return {
@@ -89,6 +91,7 @@ describe('Feature: Runtimes API (/ops/runtimes)', () => {
   beforeAll(async () => {
     context = await createTestApp();
     redis = context.app.get(RedisService);
+    opsHeaders = actingAs(context.app, { roles: ['super_admin'] }).headers;
   });
 
   afterAll(async () => {

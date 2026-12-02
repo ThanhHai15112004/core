@@ -10,7 +10,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { z } from 'zod';
-import { Public } from '@packages/http/index.js';
+import { RequireRoles } from '@packages/http/index.js';
 import { BadRequestAppException, type ProjectUpgradePriority } from '@packages/kernel/index.js';
 import { SYSTEM_VERSIONING_ROUTES as R } from '../routes/system-ops.routes.js';
 import { PilotFeedbackService } from '../services/pilot-feedback.service.js';
@@ -85,6 +85,7 @@ function parseOrThrowValidation<T>(schema: z.ZodType<T>, value: unknown): T {
   return parsed.data;
 }
 
+@RequireRoles('super_admin', 'SUPER_ADMIN')
 @Controller(R.PREFIX)
 export class SystemVersioningController {
   constructor(
@@ -96,21 +97,18 @@ export class SystemVersioningController {
   ) {}
 
   /** Bảng tương thích giữa phiên bản Core và các Module đang cài đặt */
-  @Public()
   @Get(R.MATRIX)
   public getCompatibilityMatrix() {
     return this.catalogService.getCompatibilityMatrix();
   }
 
   /** Kiểm tra danh sách Core và Module có phiên bản mới khả dụng */
-  @Public()
   @Get(R.UPDATES)
   public checkUpdates() {
     return this.upgradeService.checkUpdates();
   }
 
   /** Xem trước kế hoạch nâng cấp (tương thích, config, migration, breaking change, rollback guide) */
-  @Public()
   @Post(R.PREVIEW)
   @HttpCode(HttpStatus.OK)
   public previewUpgrade(@Body() body?: unknown) {
@@ -119,7 +117,6 @@ export class SystemVersioningController {
   }
 
   /** Thực thi nâng cấp Core hoặc Module (yêu cầu xác nhận `confirm: "UPGRADE"`) */
-  @Public()
   @Post(R.UPGRADE)
   @HttpCode(HttpStatus.OK)
   public applyUpgrade(@Body() body?: unknown) {
@@ -128,14 +125,12 @@ export class SystemVersioningController {
   }
 
   /** Danh sách API / tính năng sắp bị loại bỏ (Deprecation) kèm thời gian chuyển đổi */
-  @Public()
   @Get(R.DEPRECATIONS)
   public getDeprecations() {
     return this.catalogService.listDeprecations();
   }
 
   /** Sinh hướng dẫn rollback hoặc khôi phục cho một cặp phiên bản */
-  @Public()
   @Get(R.ROLLBACK_GUIDE)
   public getRollbackGuide(@Query() q: Record<string, string>) {
     const params = parseOrThrowValidation(rollbackGuideQuerySchema, q);
@@ -143,7 +138,6 @@ export class SystemVersioningController {
   }
 
   /** Lịch sử các đợt nâng cấp Core/Module */
-  @Public()
   @Get(R.HISTORY)
   public getHistory(@Query('limit') limitRaw?: string) {
     const limit = Math.min(100, Math.max(1, Number(limitRaw) || 25));
@@ -151,7 +145,6 @@ export class SystemVersioningController {
   }
 
   /** Danh sách các dự án đang sử dụng Core và mức độ ưu tiên nâng cấp */
-  @Public()
   @Get(R.PROJECTS)
   public listProjects(@Query() q: Record<string, string>) {
     const params = parseOrThrowValidation(fleetQuerySchema, q);
@@ -162,7 +155,6 @@ export class SystemVersioningController {
   }
 
   /** Ghi nhận hoặc cập nhật báo cáo phiên bản từ một dự án */
-  @Public()
   @Post(R.PROJECTS_REPORT)
   @HttpCode(HttpStatus.OK)
   public reportProject(@Body() body?: unknown) {
@@ -171,14 +163,12 @@ export class SystemVersioningController {
   }
 
   /** Đánh giá cổng sẵn sàng phát hành Core V1 Stable và phạm vi module Stable/Optional/Excluded */
-  @Public()
   @Get(R.RELEASE_READINESS)
   public getReleaseReadiness() {
     return this.releaseReadinessService.evaluateCoreV1Readiness();
   }
 
   /** Liệt kê danh sách phản hồi từ dự án Pilot */
-  @Public()
   @Get(R.PILOT_FEEDBACK)
   public listPilotFeedback(@Query() q: Record<string, string>) {
     const params = parseOrThrowValidation(pilotFeedbackQuerySchema, q);
@@ -186,7 +176,6 @@ export class SystemVersioningController {
   }
 
   /** Ghi nhận phản hồi mới từ người dùng dự án Pilot */
-  @Public()
   @Post(R.PILOT_FEEDBACK)
   @HttpCode(HttpStatus.CREATED)
   public submitPilotFeedback(@Body() body?: unknown) {
@@ -195,7 +184,6 @@ export class SystemVersioningController {
   }
 
   /** Cập nhật trạng thái xử lý một phản hồi Pilot */
-  @Public()
   @Patch(R.PILOT_FEEDBACK_BY_ID)
   public updatePilotFeedback(@Param('id') id: string, @Body() body?: unknown) {
     const payload = parseOrThrowValidation(updatePilotFeedbackSchema, body ?? {});

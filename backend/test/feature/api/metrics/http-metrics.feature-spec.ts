@@ -1,4 +1,5 @@
 import { describe, beforeAll, afterAll, it, expect } from '@jest/globals';
+import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 
 /** Đếm `http_request_duration_seconds_count` của một bộ nhãn trong output `/metrics`. */
@@ -40,7 +41,12 @@ describe('HTTP metrics (/metrics)', () => {
   });
 
   it('400 validation và 200 được đếm theo template route', async () => {
-    const bad = await context.app.inject({ method: 'GET', url: '/ops/traffic/summary?range=2d' });
+    const opsSession = actingAs(context.app, { roles: ['super_admin'] });
+    const bad = await context.app.inject({
+      method: 'GET',
+      url: '/ops/traffic/summary?range=2d',
+      headers: opsSession.headers,
+    });
     expect(bad.statusCode).toBe(400);
     await context.app.inject({ method: 'GET', url: '/health' });
     const body = await scrape();

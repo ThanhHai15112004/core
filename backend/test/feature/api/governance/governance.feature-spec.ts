@@ -1,4 +1,5 @@
 import { describe, beforeAll, afterAll, it, expect } from '@jest/globals';
+import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 
 interface Envelope<T> {
@@ -29,14 +30,16 @@ const SECRET_VALUES = ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'DB_PASSWORD']
 /** Governance (/ops/secrets, /ops/configuration): chỉ đọc, không bao giờ lộ giá trị secret. */
 describe('Governance (/ops/secrets, /ops/configuration)', () => {
   let context: TestAppContext;
+  let opsHeaders: Record<string, string>;
 
   const get = async <T>(url: string) => {
-    const res = await context.app.inject({ method: 'GET', url });
+    const res = await context.app.inject({ method: 'GET', url, headers: opsHeaders });
     return { status: res.statusCode, raw: res.body, body: res.json<Envelope<T>>() };
   };
 
   beforeAll(async () => {
     context = await createTestApp();
+    opsHeaders = actingAs(context.app, { roles: ['super_admin'] }).headers;
   });
 
   afterAll(async () => {

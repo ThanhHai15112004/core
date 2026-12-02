@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useLiveQuery } from '@core/data';
 import { navigateTo, useLocation } from '@core/router';
 import { toneOf, worstTone, type Tone } from '@core/theme';
-import { ROUTES } from '../../../routes/index';
+import { MONITORING_BASE_PATH } from '../constants/monitoring.constants';
 import { resolveMonitoringPage, type MonitoringPageId } from '../constants/navigation';
 import { monitoringApi } from '../services/monitoring.api';
 import { SYSTEM_OPS_KEYS, systemOpsApi } from '../services/system-ops.api';
@@ -16,7 +16,7 @@ import {
 } from './monitoring-context';
 
 function pageFromPathname(pathname: string): MonitoringPageId {
-  const base = ROUTES.MONITORING;
+  const base = MONITORING_BASE_PATH;
   if (pathname === base || pathname === `${base}/`) return 'overview';
   if (pathname.startsWith(`${base}/`)) {
     return resolveMonitoringPage(pathname.slice(base.length + 1));
@@ -32,7 +32,8 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const navigate = useCallback((target: MonitoringPageId | string) => {
     const pageId = resolveMonitoringPage(target);
-    const nextPath = pageId === 'overview' ? ROUTES.MONITORING : `${ROUTES.MONITORING}/${pageId}`;
+    const nextPath =
+      pageId === 'overview' ? MONITORING_BASE_PATH : `${MONITORING_BASE_PATH}/${pageId}`;
     navigateTo(nextPath);
   }, []);
 

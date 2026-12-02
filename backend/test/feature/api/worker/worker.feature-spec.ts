@@ -1,4 +1,5 @@
 import { describe, beforeAll, afterAll, it, expect } from '@jest/globals';
+import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 import {
   QUEUE_OPS_ROUTES,
@@ -23,12 +24,13 @@ const queues = `/${QUEUE_OPS_ROUTES.PREFIX}`;
  */
 describe('Worker & Queue (/ops/workers, /ops/queues) — backend unavailable', () => {
   let context: TestAppContext;
+  let opsHeaders: Record<string, string>;
 
   const call = async <T>(method: 'GET' | 'POST', url: string, payload?: unknown) => {
     const res = await context.app.inject({
       method,
       url,
-      headers: { 'accept-language': 'en' },
+      headers: { 'accept-language': 'en', ...opsHeaders },
       ...(payload ? { payload: payload as object } : {}),
     });
     return { status: res.statusCode, body: res.json<Envelope<T>>() };
@@ -36,6 +38,10 @@ describe('Worker & Queue (/ops/workers, /ops/queues) — backend unavailable', (
 
   beforeAll(async () => {
     context = await createTestApp();
+    opsHeaders = actingAs(context.app, {
+      roles: ['super_admin'],
+      permissions: ['system.ops.manage'],
+    }).headers;
     const redis = context.app.get(RedisService);
     await recordQueueOperation(redis, {
       at: Date.now(),

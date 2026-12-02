@@ -1,13 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 
 describe('Feature: Backup & Restore Ops API (/ops/backups)', () => {
   let context: TestAppContext;
+  let opsHeaders: Record<string, string>;
 
   beforeAll(async () => {
     process.env['BACKUP_ENCRYPTION_KEY'] = 'feature-test-backup-encryption-key-2026';
     process.env['BACKUP_DRILL_PASSWORD'] = 'secret-drill-password';
     context = await createTestApp();
+    opsHeaders = actingAs(context.app, { roles: ['super_admin'] }).headers;
   });
 
   afterAll(async () => {
@@ -26,18 +29,19 @@ describe('Feature: Backup & Restore Ops API (/ops/backups)', () => {
           encryptionConfigured: boolean;
           encryptionEnabled: boolean;
           storageVersioning: { driver: string; supported: boolean; status: string };
-        }>({ method: 'GET', url: '/ops/backups/overview' }),
-        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/backups/policies' }),
-        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/backups/records' }),
-        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/backups/restores' }),
+        }>({ method: 'GET', url: '/ops/backups/overview', headers: opsHeaders }),
+        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/backups/policies', headers: opsHeaders }),
+        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/backups/records', headers: opsHeaders }),
+        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/backups/restores', headers: opsHeaders }),
         context.injectJson<{ driver: string; status: string }>({
           method: 'GET',
           url: '/ops/backups/storage/versioning',
+          headers: opsHeaders,
         }),
         context.injectJson<{
           sections: Array<{ id: string }>;
           postRestoreChecklist: string[];
-        }>({ method: 'GET', url: '/ops/backups/runbook' }),
+        }>({ method: 'GET', url: '/ops/backups/runbook', headers: opsHeaders }),
       ]);
 
     expect(overviewRes.status).toBe(200);
@@ -72,6 +76,7 @@ describe('Feature: Backup & Restore Ops API (/ops/backups)', () => {
     const missingReason = await context.injectJson({
       method: 'POST',
       url: '/ops/backups/restores',
+      headers: opsHeaders,
       payload: {
         mode: 'RECORD_MANUAL',
         scope: 'DATABASE',
@@ -86,6 +91,7 @@ describe('Feature: Backup & Restore Ops API (/ops/backups)', () => {
     const invalidVersioningConfirm = await context.injectJson({
       method: 'POST',
       url: '/ops/backups/storage/versioning/enable',
+      headers: opsHeaders,
       payload: { confirm: 'WRONG' },
     });
     expect(invalidVersioningConfirm.status).toBeGreaterThanOrEqual(400);
@@ -98,6 +104,7 @@ describe('Feature: Backup & Restore Ops API (/ops/backups)', () => {
     >({
       method: 'GET',
       url: '/ops/configuration',
+      headers: opsHeaders,
     });
 
     expect(res.status).toBe(200);

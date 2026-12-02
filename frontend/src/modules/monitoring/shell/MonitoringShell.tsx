@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Activity, ArrowLeft, Home, Languages, Moon, RefreshCw, ShieldAlert } from 'lucide-react';
+import { Activity, Languages, LogOut, Moon, RefreshCw, ShieldAlert } from 'lucide-react';
 import { useLocale } from '@core/i18n/index';
 import { useTheme, type Tone } from '@core/theme';
 import { useLive, useTimeRange } from '@core/data';
@@ -17,9 +17,8 @@ import {
   type CommandSection,
   type NavGroup,
 } from '@core/ui/layout';
-import { navigateTo } from '@core/router';
-import { ROUTES } from '../../../routes/index';
 import { MONITORING_GROUPS, MONITORING_PAGES, getMonitoringPageDef } from '../constants/navigation';
+import { useMonitoringAuth } from '../context/monitoring-auth-context';
 import { useMonitoring } from '../context/monitoring-context';
 import { SidebarVitals } from './SidebarVitals';
 
@@ -29,12 +28,11 @@ const ENV_TONE: Record<'production' | 'staging' | 'development', Tone> = {
   development: 'info',
 };
 
-const goHome = () => navigateTo(ROUTES.HOME);
-
 export const MonitoringShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { t, toggleLocale } = useLocale();
   const { toggleTheme } = useTheme();
   const { refreshNow } = useLive();
+  const { user, logout } = useMonitoringAuth();
   const { activePage, navigate, overview, badges, openDeclareIncident } = useMonitoring();
 
   const pageDef = getMonitoringPageDef(activePage);
@@ -87,11 +85,11 @@ export const MonitoringShell: React.FC<{ children: React.ReactNode }> = ({ child
           { id: 'refresh', label: t('ui.action.refresh'), icon: RefreshCw, onSelect: refreshNow },
           { id: 'theme', label: t('ui.theme.toggle'), icon: Moon, onSelect: toggleTheme },
           { id: 'locale', label: t('ui.locale.toggle'), icon: Languages, onSelect: toggleLocale },
-          { id: 'home', label: t('mon.nav.backToHome'), icon: Home, onSelect: goHome },
+          { id: 'logout', label: t('mon.auth.logout'), icon: LogOut, onSelect: () => void logout() },
         ],
       },
     ],
-    [t, navigate, openDeclareIncident, refreshNow, toggleTheme, toggleLocale],
+    [t, navigate, openDeclareIncident, refreshNow, toggleTheme, toggleLocale, logout],
   );
 
   const env = overview?.environment;
@@ -161,27 +159,29 @@ export const MonitoringShell: React.FC<{ children: React.ReactNode }> = ({ child
             <>
               {!isRail && <SidebarVitals />}
               <div className={isRail ? 'mb-1 flex flex-col items-center gap-1' : 'flex items-center justify-between gap-1'}>
-                <Hint content={t('mon.nav.backToHome')} side={isRail ? 'right' : 'top'}>
-                  <button
-                    type="button"
-                    onClick={goHome}
-                    className={
-                      isRail
-                        ? 'flex size-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel-2 hover:text-fg'
-                        : 'flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-xs text-muted transition-colors hover:bg-panel-2 hover:text-fg'
-                    }
-                    aria-label={t('mon.nav.backToHome')}
-                  >
-                    <ArrowLeft className="size-3.5 shrink-0" />
-                    {!isRail && <span className="truncate">{t('mon.nav.backToHome')}</span>}
-                  </button>
-                </Hint>
-                {!isRail && (
-                  <div className="flex shrink-0 items-center gap-0.5">
-                    <LocaleToggle />
-                    <ThemeToggle />
-                  </div>
+                {!isRail && user && (
+                  <span className="min-w-0 flex-1 truncate px-1.5 font-mono text-xs text-muted" title={user.email}>
+                    {user.username || user.email}
+                  </span>
                 )}
+                <div className="flex shrink-0 items-center gap-0.5">
+                  {!isRail && (
+                    <>
+                      <LocaleToggle />
+                      <ThemeToggle />
+                    </>
+                  )}
+                  <Hint content={t('mon.auth.logout')} side={isRail ? 'right' : 'top'}>
+                    <button
+                      type="button"
+                      onClick={() => void logout()}
+                      className="flex size-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel-2 hover:text-crit-fg"
+                      aria-label={t('mon.auth.logout')}
+                    >
+                      <LogOut className="size-3.5 shrink-0" />
+                    </button>
+                  </Hint>
+                </div>
               </div>
             </>
           )}

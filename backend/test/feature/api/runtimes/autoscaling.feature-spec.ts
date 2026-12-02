@@ -1,4 +1,5 @@
 import { describe, beforeAll, afterAll, it, expect } from '@jest/globals';
+import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 import { AUTOSCALING_SETTING_KEYS, RUNTIMES_ROUTES } from '@modules/runtimes/index.js';
 import { SettingRegistryService } from '@packages/kernel/index.js';
@@ -73,21 +74,23 @@ const makeHeartbeat = (
 describe('Feature: Autoscaling Metrics & Runtimes API (Phase 13.2)', () => {
   let context: TestAppContext;
   let redis: RedisService;
+  let opsHeaders: Record<string, string>;
   const en = { 'accept-language': 'en' };
 
   const get = async (url: string) => {
-    const res = await context.app.inject({ method: 'GET', url, headers: en });
+    const res = await context.app.inject({ method: 'GET', url, headers: { ...en, ...opsHeaders } });
     return { status: res.statusCode, body: JSON.parse(res.payload) as Envelope };
   };
 
   const post = async (url: string, payload: object) => {
-    const res = await context.app.inject({ method: 'POST', url, headers: en, payload });
+    const res = await context.app.inject({ method: 'POST', url, headers: { ...en, ...opsHeaders }, payload });
     return { status: res.statusCode, body: JSON.parse(res.payload) as Envelope };
   };
 
   beforeAll(async () => {
     context = await createTestApp();
     redis = context.app.get(RedisService);
+    opsHeaders = actingAs(context.app, { roles: ['super_admin'] }).headers;
   });
 
   afterAll(async () => {

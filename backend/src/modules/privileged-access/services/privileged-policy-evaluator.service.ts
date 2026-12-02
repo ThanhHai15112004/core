@@ -44,6 +44,13 @@ export class PrivilegedPolicyEvaluatorService implements IPrivilegedAccessReques
       return { allowed: true };
     }
 
+    // Các endpoint DevOps Monitoring (/ops/*) tạm thời dùng @RequireRoles('super_admin', 'SUPER_ADMIN')
+    // ở tầng AuthGuard; bỏ qua PAM Step-Up MFA và tránh bão cảnh báo theo nhịp polling telemetry.
+    const cleanPath = (context.url ?? '').split('?')[0] ?? '';
+    if (/(?:^|\/)ops(?:\/|$)/.test(cleanPath)) {
+      return { allowed: true };
+    }
+
     const enabledTargets = await this.targetsService.getEnabledTargetsCached();
     if (enabledTargets.length === 0 && !context.user.isBreakGlass) {
       return { allowed: true };

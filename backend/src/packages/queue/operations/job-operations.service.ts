@@ -75,6 +75,8 @@ export class JobOperationsService {
     }
     const granted = new Set(ctx.permissions ?? []);
     if (
+      granted.has('*') ||
+      granted.has('system.admin') ||
       granted.has(requiredPermission) ||
       granted.has('jobs.manage') ||
       granted.has('system.ops.manage')

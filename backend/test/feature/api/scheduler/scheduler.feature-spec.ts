@@ -1,4 +1,5 @@
 import { describe, beforeAll, afterAll, it, expect } from '@jest/globals';
+import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 import { SCHEDULER_OPS_ROUTES } from '@modules/scheduler-ops/index.js';
 import { RedisService } from '@packages/redis/index.js';
@@ -16,14 +17,23 @@ const base = `/${SCHEDULER_OPS_ROUTES.PREFIX}`;
 describe('Scheduler (/ops/scheduler)', () => {
   let context: TestAppContext;
   let redis: RedisService;
+  let opsHeaders: Record<string, string>;
 
   const call = async <T>(method: 'GET' | 'POST', url: string) => {
-    const res = await context.app.inject({ method, url, headers: { 'accept-language': 'en' } });
+    const res = await context.app.inject({
+      method,
+      url,
+      headers: { 'accept-language': 'en', ...opsHeaders },
+    });
     return { status: res.statusCode, body: res.json<Envelope<T>>() };
   };
 
   beforeAll(async () => {
     context = await createTestApp();
+    opsHeaders = actingAs(context.app, {
+      roles: ['super_admin'],
+      permissions: ['system.ops.manage'],
+    }).headers;
     redis = context.app.get(RedisService);
 
     // Lưu định nghĩa task vào Redis giống như ScheduleSyncService làm

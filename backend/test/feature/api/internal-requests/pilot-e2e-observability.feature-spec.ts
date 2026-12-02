@@ -90,9 +90,16 @@ describe('Feature: Core V1 Pilot E2E — RBAC, Operations Console, Release Readi
     expect(live.status).toBe(200);
     expect(live.body.success).toBe(true);
 
+    const opsSession = actingAs(context.app, {
+      id: 2,
+      email: 'ops@pilot.local',
+      roles: ['super_admin'],
+    });
+
     const overview = await context.injectJson({
       method: 'GET',
       url: SYSTEM_OPS_ROUTES.buildOverviewPath(),
+      headers: opsSession.headers,
     });
     expect(overview.status).toBe(200);
     expect(overview.body.success).toBe(true);
@@ -104,6 +111,7 @@ describe('Feature: Core V1 Pilot E2E — RBAC, Operations Console, Release Readi
     }>({
       method: 'GET',
       url: `/${SYSTEM_VERSIONING_ROUTES.PREFIX}/${SYSTEM_VERSIONING_ROUTES.RELEASE_READINESS}`,
+      headers: opsSession.headers,
     });
     expect(readiness.status).toBe(200);
     expect(readiness.body.success).toBe(true);
@@ -117,6 +125,7 @@ describe('Feature: Core V1 Pilot E2E — RBAC, Operations Console, Release Readi
     }>({
       method: 'POST',
       url: `/${SYSTEM_VERSIONING_ROUTES.PREFIX}/${SYSTEM_VERSIONING_ROUTES.PILOT_FEEDBACK}`,
+      headers: opsSession.headers,
       payload: {
         projectCode: 'admin-pilot',
         moduleName: 'internal-requests',
@@ -132,6 +141,7 @@ describe('Feature: Core V1 Pilot E2E — RBAC, Operations Console, Release Readi
     const resolved = await context.injectJson<{ status: string }>({
       method: 'PATCH',
       url: `/${SYSTEM_VERSIONING_ROUTES.PREFIX}/pilot-feedback/${submitted.body.data.feedbackCode}`,
+      headers: opsSession.headers,
       payload: {
         status: 'RESOLVED',
         resolutionNote: 'Planned for Core V1.1 UI polish',

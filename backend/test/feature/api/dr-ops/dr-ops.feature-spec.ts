@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import { createPaginatedResult } from '@packages/http/index.js';
+import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 import { DrProfileRepository } from '@modules/dr-ops/repositories/dr-profile.repository.js';
 import { DrSyncRunRepository } from '@modules/dr-ops/repositories/dr-sync-run.repository.js';
@@ -14,6 +15,7 @@ import type { DrDrillEntity } from '@modules/dr-ops/entities/dr-drill.entity.js'
 
 describe('Feature: Disaster Recovery Ops API (/ops/dr)', () => {
   let context: TestAppContext;
+  let opsHeaders: Record<string, string>;
 
   beforeAll(async () => {
     process.env['DR_DB_PASSWORD'] = 'secret-dr-db-password';
@@ -21,6 +23,7 @@ describe('Feature: Disaster Recovery Ops API (/ops/dr)', () => {
     process.env['DR_STORAGE_S3_SECRET_KEY'] = 'secret-dr-secret-key';
     process.env['DR_SWITCH_WEBHOOK_SECRET'] = 'secret-dr-webhook-hmac';
     context = await createTestApp();
+    opsHeaders = actingAs(context.app, { roles: ['super_admin'] }).headers;
 
     const profileRepo = context.moduleFixture.get(DrProfileRepository);
     if (!profileRepo.isDatabaseReady()) {
@@ -177,19 +180,20 @@ describe('Feature: Disaster Recovery Ops API (/ops/dr)', () => {
           effectiveEnabled: boolean;
           liveSwitchEnabled: boolean;
           profile: { rpoTargetSeconds: number; rtoTargetSeconds: number; activeSite: string };
-        }>({ method: 'GET', url: '/ops/dr/overview' }),
+        }>({ method: 'GET', url: '/ops/dr/overview', headers: opsHeaders }),
         context.injectJson<{ code: string; topologyMode: string }>({
           method: 'GET',
           url: '/ops/dr/profile',
+          headers: opsHeaders,
         }),
-        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/dr/sync/runs' }),
-        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/dr/switches' }),
-        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/dr/reconciliations' }),
-        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/dr/drills' }),
+        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/dr/sync/runs', headers: opsHeaders }),
+        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/dr/switches', headers: opsHeaders }),
+        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/dr/reconciliations', headers: opsHeaders }),
+        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/dr/drills', headers: opsHeaders }),
         context.injectJson<{
           sections: Array<{ id: string }>;
           antiSplitBrainRules: string[];
-        }>({ method: 'GET', url: '/ops/dr/runbook' }),
+        }>({ method: 'GET', url: '/ops/dr/runbook', headers: opsHeaders }),
       ]);
 
     expect(overviewRes.status).toBe(200);
@@ -227,6 +231,7 @@ describe('Feature: Disaster Recovery Ops API (/ops/dr)', () => {
     }>({
       method: 'PATCH',
       url: '/ops/dr/profile',
+      headers: opsHeaders,
       payload: {
         topologyMode: 'WARM_STANDBY',
         rpoTargetSeconds: 600,
@@ -246,6 +251,7 @@ describe('Feature: Disaster Recovery Ops API (/ops/dr)', () => {
     }>({
       method: 'POST',
       url: '/ops/dr/switches/failover',
+      headers: opsHeaders,
       payload: {
         mode: 'SIMULATED',
         reason: 'Feature test failover checklist verification',
@@ -259,6 +265,7 @@ describe('Feature: Disaster Recovery Ops API (/ops/dr)', () => {
     const prematureComplete = await context.injectJson({
       method: 'POST',
       url: `/ops/dr/switches/${switchId}/complete`,
+      headers: opsHeaders,
       payload: {},
     });
     expect(prematureComplete.status).toBe(403);
@@ -269,6 +276,7 @@ describe('Feature: Disaster Recovery Ops API (/ops/dr)', () => {
         const tickRes = await context.injectJson({
           method: 'PATCH',
           url: `/ops/dr/switches/${switchId}/checklist/${step.stepKey}`,
+          headers: opsHeaders,
           payload: { status: 'COMPLETED', note: 'Verified in feature test' },
         });
         expect(tickRes.status).toBe(200);
@@ -282,6 +290,7 @@ describe('Feature: Disaster Recovery Ops API (/ops/dr)', () => {
     }>({
       method: 'POST',
       url: `/ops/dr/switches/${switchId}/complete`,
+      headers: opsHeaders,
       payload: {},
     });
     expect(completeRes.status).toBe(200);
@@ -298,6 +307,7 @@ describe('Feature: Disaster Recovery Ops API (/ops/dr)', () => {
     }>({
       method: 'POST',
       url: '/ops/dr/reconciliations/run',
+      headers: opsHeaders,
       payload: {
         scope: 'STORAGE',
         primaryStorageSnapshots: [
@@ -321,6 +331,7 @@ describe('Feature: Disaster Recovery Ops API (/ops/dr)', () => {
     }>({
       method: 'POST',
       url: '/ops/dr/drills/run',
+      headers: opsHeaders,
       payload: {
         drillType: 'TABLETOP',
         scenario: 'Feature test DR drill',
@@ -341,6 +352,7 @@ describe('Feature: Disaster Recovery Ops API (/ops/dr)', () => {
     >({
       method: 'GET',
       url: '/ops/configuration',
+      headers: opsHeaders,
     });
 
     expect(res.status).toBe(200);

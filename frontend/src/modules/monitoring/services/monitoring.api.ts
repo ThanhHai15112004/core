@@ -1,5 +1,5 @@
-import { fetchApi } from '@core/services/api';
-import { API_ROUTES } from '../../../routes/index';
+import { MONITORING_API_PATHS } from '../constants/monitoring.constants';
+import { monitoringFetchApi } from './monitoring-http';
 import type {
   CreateIncidentInput,
   HealthProbeDto,
@@ -16,45 +16,48 @@ import type {
 } from '../types/monitoring.types';
 
 export const monitoringApi = {
-  getOverview: () => fetchApi<SystemOverviewDto>(API_ROUTES.OPS.OVERVIEW),
+  getOverview: () => monitoringFetchApi<SystemOverviewDto>(MONITORING_API_PATHS.OPS.OVERVIEW),
 
-  getRuntimes: () => fetchApi<RuntimesOverviewDto>(API_ROUTES.OPS.RUNTIMES.LIST),
+  getRuntimes: () => monitoringFetchApi<RuntimesOverviewDto>(MONITORING_API_PATHS.OPS.RUNTIMES.LIST),
 
-  getRuntimeMetrics: (range: string) => fetchApi<RuntimeSeriesDto>(API_ROUTES.OPS.RUNTIMES.METRICS_ALL(range)),
+  getRuntimeMetrics: (range: string) =>
+    monitoringFetchApi<RuntimeSeriesDto>(MONITORING_API_PATHS.OPS.RUNTIMES.METRICS_ALL(range)),
 
   getTrafficSummary: (range: string, includeInternal = true) => {
     const qs = new URLSearchParams({ range, internal: String(includeInternal) }).toString();
-    return fetchApi<TrafficSummaryDto>(API_ROUTES.OPS.TRAFFIC.SUMMARY(qs));
+    return monitoringFetchApi<TrafficSummaryDto>(MONITORING_API_PATHS.OPS.TRAFFIC.SUMMARY(qs));
   },
 
   getTrafficTimeseries: (range: string, metric: OverviewChartMetric, includeInternal = true) => {
     const qs = new URLSearchParams({ range, metric, internal: String(includeInternal) }).toString();
-    return fetchApi<TrafficTimeseriesDto>(API_ROUTES.OPS.TRAFFIC.TIMESERIES(qs));
+    return monitoringFetchApi<TrafficTimeseriesDto>(MONITORING_API_PATHS.OPS.TRAFFIC.TIMESERIES(qs));
   },
 
   getSlowEndpoints: (range: string, includeInternal = true) => {
     const qs = new URLSearchParams({ range, sort: 'p95', internal: String(includeInternal) }).toString();
-    return fetchApi<SlowEndpointDto[]>(API_ROUTES.OPS.TRAFFIC.ENDPOINTS(qs));
+    return monitoringFetchApi<SlowEndpointDto[]>(MONITORING_API_PATHS.OPS.TRAFFIC.ENDPOINTS(qs));
   },
 
   getPerformanceOverview: (range: string) => {
     const qs = new URLSearchParams({ range }).toString();
-    return fetchApi<PerformanceOverviewDto>(API_ROUTES.OPS.PERFORMANCE.OVERVIEW(qs));
+    return monitoringFetchApi<PerformanceOverviewDto>(MONITORING_API_PATHS.OPS.PERFORMANCE.OVERVIEW(qs));
   },
 
   getPerformanceTimeseries: (range: string, metric: PerfChartMetric) => {
     const qs = new URLSearchParams({ range, metric }).toString();
-    return fetchApi<PerfTimeseriesDto>(API_ROUTES.OPS.PERFORMANCE.TIMESERIES(qs));
+    return monitoringFetchApi<PerfTimeseriesDto>(MONITORING_API_PATHS.OPS.PERFORMANCE.TIMESERIES(qs));
   },
 
   pingHealth: async (): Promise<{ result: HealthProbeDto; latencyMs: number }> => {
     const start = performance.now();
-    const result = await fetchApi<HealthProbeDto>(API_ROUTES.HEALTH_ENDPOINTS.CHECK);
+    const result = await monitoringFetchApi<HealthProbeDto>(MONITORING_API_PATHS.HEALTH, {
+      public: true,
+    });
     return { result, latencyMs: Math.round(performance.now() - start) };
   },
 
   createIncident: (payload: CreateIncidentInput) =>
-    fetchApi<unknown>(API_ROUTES.OPS.INCIDENTS.path(''), {
+    monitoringFetchApi<unknown>(MONITORING_API_PATHS.OPS.INCIDENTS.path(''), {
       method: 'POST',
       body: JSON.stringify({ ...payload, source: 'MANUAL' }),
     }),

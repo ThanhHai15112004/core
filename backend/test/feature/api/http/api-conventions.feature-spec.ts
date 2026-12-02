@@ -6,13 +6,16 @@ import {
   buildVersionedPath,
 } from '@packages/http/index.js';
 import { JOBS_OPS_ROUTES } from '@modules/jobs-ops/index.js';
+import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 
 describe('Feature: Common API Conventions & Versioning (Task 2.1)', () => {
   let context: TestAppContext;
+  let opsHeaders: Record<string, string>;
 
   beforeAll(async () => {
     context = await createTestApp({ useGlobalPrefix: true });
+    opsHeaders = actingAs(context.app, { roles: ['super_admin'] }).headers;
   });
 
   afterAll(async () => {
@@ -71,7 +74,7 @@ describe('Feature: Common API Conventions & Versioning (Task 2.1)', () => {
     const response = await context.app.inject({
       method: 'GET',
       url: `${buildVersionedPath(JOBS_OPS_ROUTES.PREFIX)}?limit=99999`,
-      headers: { 'accept-language': 'vi' },
+      headers: { 'accept-language': 'vi', ...opsHeaders },
     });
 
     expect(response.statusCode).toBe(HTTP_STATUS_CODE.BAD_REQUEST);
@@ -89,6 +92,7 @@ describe('Feature: Common API Conventions & Versioning (Task 2.1)', () => {
       headers: {
         'content-type': 'application/json',
         'accept-language': 'vi',
+        ...opsHeaders,
       },
       payload: '{"jobs": [invalid_json}',
     });

@@ -1,4 +1,5 @@
 import { describe, beforeAll, afterAll, it, expect } from '@jest/globals';
+import { actingAs, assertEndpointAuthMatrix } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 import { PackageStatus, PackageCategory, CorePackageId } from '@packages/kernel/index.js';
 import { SYSTEM_OPS_ROUTES, SYSTEM_VERSIONING_ROUTES } from '@modules/system-ops/index.js';
@@ -10,11 +11,13 @@ import { LoggingAction, LogLevel } from '@packages/logging/index.js';
 
 describe('Feature: System Ops API (/ops/packages)', () => {
   let context: TestAppContext;
+  let opsHeaders: Record<string, string>;
 
   beforeAll(async () => {
     // Flush cache mặc định tắt (chưa có RBAC) — bật riêng cho test thao tác của Package Registry.
     process.env['OPS_CACHE_FLUSH_ENABLED'] = 'true';
     context = await createTestApp();
+    opsHeaders = actingAs(context.app, { roles: ['super_admin'] }).headers;
   });
 
   afterAll(async () => {
@@ -28,6 +31,7 @@ describe('Feature: System Ops API (/ops/packages)', () => {
     const response = await context.app.inject({
       method: 'GET',
       url: SYSTEM_OPS_ROUTES.buildPackagesPath(),
+      headers: opsHeaders,
     });
 
     expect(response.statusCode).toBe(200);
@@ -64,6 +68,7 @@ describe('Feature: System Ops API (/ops/packages)', () => {
     const response = await context.app.inject({
       method: 'POST',
       url: SYSTEM_OPS_ROUTES.buildExecuteActionPath(CorePackageId.CACHE, CacheAction.FLUSH_ALL),
+      headers: opsHeaders,
     });
 
     expect(response.statusCode).toBe(200);
@@ -85,6 +90,7 @@ describe('Feature: System Ops API (/ops/packages)', () => {
         CorePackageId.LOGGING,
         LoggingAction.SET_LEVEL_DEBUG,
       ),
+      headers: opsHeaders,
     });
 
     expect(response.statusCode).toBe(200);
@@ -104,7 +110,7 @@ describe('Feature: System Ops API (/ops/packages)', () => {
       context.app.inject({
         method: 'POST',
         url: SYSTEM_OPS_ROUTES.buildExecuteActionPath('unknown_pkg_xyz', 'noop'),
-        ...(headers ? { headers } : {}),
+        headers: { ...opsHeaders, ...headers },
       });
 
     it('should translate the unknown-package message into English', async () => {
@@ -128,7 +134,7 @@ describe('Feature: System Ops API (/ops/packages)', () => {
       const response = await context.app.inject({
         method: 'GET',
         url: SYSTEM_OPS_ROUTES.buildPackagesPath(),
-        headers: { 'accept-language': 'en' },
+        headers: { 'accept-language': 'en', ...opsHeaders },
       });
 
       const body = JSON.parse(response.payload) as {
@@ -143,9 +149,11 @@ describe('Feature: System Ops API (/ops/packages)', () => {
 
 describe('Feature: System Ops overview (/ops/overview)', () => {
   let context: TestAppContext;
+  let opsHeaders: Record<string, string>;
 
   beforeAll(async () => {
     context = await createTestApp();
+    opsHeaders = actingAs(context.app, { roles: ['super_admin'] }).headers;
   });
 
   afterAll(async () => {
@@ -156,7 +164,7 @@ describe('Feature: System Ops overview (/ops/overview)', () => {
     const response = await context.app.inject({
       method: 'GET',
       url: SYSTEM_OPS_ROUTES.buildOverviewPath(),
-      headers: { 'accept-language': 'en' },
+      headers: { 'accept-language': 'en', ...opsHeaders },
     });
 
     expect(response.statusCode).toBe(200);
@@ -187,9 +195,11 @@ describe('Feature: System Ops overview (/ops/overview)', () => {
 
 describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
   let context: TestAppContext;
+  let opsHeaders: Record<string, string>;
 
   beforeAll(async () => {
     context = await createTestApp();
+    opsHeaders = actingAs(context.app, { roles: ['super_admin'] }).headers;
   });
 
   afterAll(async () => {
@@ -200,6 +210,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const infoRes = await context.app.inject({
       method: 'GET',
       url: SYSTEM_OPS_ROUTES.buildSystemInfoPath(),
+      headers: opsHeaders,
     });
     expect(infoRes.statusCode).toBe(200);
     const infoBody = JSON.parse(infoRes.payload) as {
@@ -220,6 +231,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const modRes = await context.app.inject({
       method: 'GET',
       url: SYSTEM_OPS_ROUTES.buildModulesPath(),
+      headers: opsHeaders,
     });
     expect(modRes.statusCode).toBe(200);
     const modBody = JSON.parse(modRes.payload) as {
@@ -240,6 +252,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const reportRes = await context.app.inject({
       method: 'POST',
       url: `/${DATABASE_OPS_ROUTES.PREFIX}/${DATABASE_OPS_ROUTES.BACKUP_REPORT}`,
+      headers: opsHeaders,
       payload: {
         status: 'success',
         sizeBytes: 2048,
@@ -258,6 +271,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const backupRes = await context.app.inject({
       method: 'GET',
       url: `/${DATABASE_OPS_ROUTES.PREFIX}/${DATABASE_OPS_ROUTES.BACKUP}`,
+      headers: opsHeaders,
     });
     expect(backupRes.statusCode).toBe(200);
     const backupBody = JSON.parse(backupRes.payload) as { data: { status: string } };
@@ -266,6 +280,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const slowSqlRes = await context.app.inject({
       method: 'GET',
       url: `/${DATABASE_OPS_ROUTES.PREFIX}/${DATABASE_OPS_ROUTES.SLOW_QUERIES}?range=1h&limit=20`,
+      headers: opsHeaders,
     });
     expect(slowSqlRes.statusCode).toBe(200);
     const slowSqlBody = JSON.parse(slowSqlRes.payload) as {
@@ -277,6 +292,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const overviewRes = await context.app.inject({
       method: 'GET',
       url: SYSTEM_OPS_ROUTES.buildOverviewPath(),
+      headers: opsHeaders,
     });
     expect(overviewRes.statusCode).toBe(200);
     const overviewBody = JSON.parse(overviewRes.payload) as {
@@ -293,6 +309,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const slowLogsRes = await context.app.inject({
       method: 'GET',
       url: `/${LOGS_OPS_ROUTES.PREFIX}/${LOGS_OPS_ROUTES.SLOW_REQUESTS}?range=1h&limit=20`,
+      headers: opsHeaders,
     });
     expect(slowLogsRes.statusCode).toBe(200);
     const slowLogsBody = JSON.parse(slowLogsRes.payload) as {
@@ -304,6 +321,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const slowExecRes = await context.app.inject({
       method: 'GET',
       url: `/${SCHEDULER_OPS_ROUTES.PREFIX}/${SCHEDULER_OPS_ROUTES.EXECUTIONS}?range=1h&slowOnly=true&limit=20`,
+      headers: opsHeaders,
     });
     expect(slowExecRes.statusCode).toBe(200);
     const slowExecBody = JSON.parse(slowExecRes.payload) as {
@@ -316,6 +334,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const matrixRes = await context.app.inject({
       method: 'GET',
       url: `/${SYSTEM_VERSIONING_ROUTES.PREFIX}/${SYSTEM_VERSIONING_ROUTES.MATRIX}`,
+      headers: opsHeaders,
     });
     expect(matrixRes.statusCode).toBe(200);
     const matrixBody = JSON.parse(matrixRes.payload) as {
@@ -332,6 +351,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const updatesRes = await context.app.inject({
       method: 'GET',
       url: `/${SYSTEM_VERSIONING_ROUTES.PREFIX}/${SYSTEM_VERSIONING_ROUTES.UPDATES}`,
+      headers: opsHeaders,
     });
     expect(updatesRes.statusCode).toBe(200);
     const updatesBody = JSON.parse(updatesRes.payload) as {
@@ -343,6 +363,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const previewRes = await context.app.inject({
       method: 'POST',
       url: `/${SYSTEM_VERSIONING_ROUTES.PREFIX}/${SYSTEM_VERSIONING_ROUTES.PREVIEW}`,
+      headers: opsHeaders,
       payload: {
         targetType: 'MODULE',
         targetName: 'system-ops',
@@ -366,6 +387,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const deprecationsRes = await context.app.inject({
       method: 'GET',
       url: `/${SYSTEM_VERSIONING_ROUTES.PREFIX}/${SYSTEM_VERSIONING_ROUTES.DEPRECATIONS}`,
+      headers: opsHeaders,
     });
     expect(deprecationsRes.statusCode).toBe(200);
     const deprecationsBody = JSON.parse(deprecationsRes.payload) as {
@@ -376,6 +398,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const rollbackRes = await context.app.inject({
       method: 'GET',
       url: `/${SYSTEM_VERSIONING_ROUTES.PREFIX}/${SYSTEM_VERSIONING_ROUTES.ROLLBACK_GUIDE}?targetType=MODULE&targetName=system-ops&fromVersion=1.0.0&toVersion=1.1.0`,
+      headers: opsHeaders,
     });
     expect(rollbackRes.statusCode).toBe(200);
     const rollbackBody = JSON.parse(rollbackRes.payload) as {
@@ -387,6 +410,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const projectsRes = await context.app.inject({
       method: 'GET',
       url: `/${SYSTEM_VERSIONING_ROUTES.PREFIX}/${SYSTEM_VERSIONING_ROUTES.PROJECTS}`,
+      headers: opsHeaders,
     });
     expect(projectsRes.statusCode).toBe(200);
     const projectsBody = JSON.parse(projectsRes.payload) as {
@@ -397,6 +421,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const invalidUpgradeRes = await context.app.inject({
       method: 'POST',
       url: `/${SYSTEM_VERSIONING_ROUTES.PREFIX}/${SYSTEM_VERSIONING_ROUTES.UPGRADE}`,
+      headers: opsHeaders,
       payload: {
         targetType: 'MODULE',
         targetName: 'system-ops',
@@ -408,6 +433,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const legacyMigRunRes = await context.app.inject({
       method: 'POST',
       url: `/${DATABASE_OPS_ROUTES.PREFIX}/${DATABASE_OPS_ROUTES.MIGRATIONS_RUN}`,
+      headers: opsHeaders,
     });
     expect(legacyMigRunRes.headers['deprecation']).toBeDefined();
     expect(legacyMigRunRes.headers['sunset']).toBeDefined();
@@ -417,6 +443,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const modulesRes = await context.app.inject({
       method: 'GET',
       url: SYSTEM_OPS_ROUTES.buildModulesPath(),
+      headers: opsHeaders,
     });
     expect(modulesRes.statusCode).toBe(200);
     const modulesBody = JSON.parse(modulesRes.payload) as {
@@ -435,6 +462,7 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     const ownershipRes = await context.app.inject({
       method: 'GET',
       url: SYSTEM_OPS_ROUTES.buildOwnershipPath(),
+      headers: opsHeaders,
     });
     expect(ownershipRes.statusCode).toBe(200);
     const ownershipBody = JSON.parse(ownershipRes.payload) as {
@@ -451,5 +479,43 @@ describe('Feature: Operations Console Section 12.5 (/ops/...)', () => {
     expect(ownershipBody.data.missingDocs).toEqual([]);
     expect(ownershipBody.data.codeownersInSync).toBe(true);
     expect(ownershipBody.data.passed).toBe(true);
+  });
+});
+
+describe('RBAC: /ops/* requires super_admin role', () => {
+  let context: TestAppContext;
+
+  beforeAll(async () => {
+    context = await createTestApp();
+  });
+
+  afterAll(async () => {
+    await context?.close();
+  });
+
+  it('enforces 401/403/200 matrix on GET /ops/overview for super_admin', async () => {
+    await assertEndpointAuthMatrix(context.app, {
+      method: 'GET',
+      url: SYSTEM_OPS_ROUTES.buildOverviewPath(),
+      requiredRoles: ['super_admin'],
+    });
+  });
+
+  it('rejects non-super_admin (admin) with 403 and allows SUPER_ADMIN uppercase role with 200', async () => {
+    const adminSession = actingAs(context.app, { roles: ['admin'], permissions: ['*'] });
+    const denied = await context.app.inject({
+      method: 'GET',
+      url: SYSTEM_OPS_ROUTES.buildOverviewPath(),
+      headers: adminSession.headers,
+    });
+    expect(denied.statusCode).toBe(403);
+
+    const upperSession = actingAs(context.app, { roles: ['SUPER_ADMIN'] });
+    const allowed = await context.app.inject({
+      method: 'GET',
+      url: SYSTEM_OPS_ROUTES.buildPackagesPath(),
+      headers: upperSession.headers,
+    });
+    expect(allowed.statusCode).toBe(200);
   });
 });

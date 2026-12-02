@@ -1,4 +1,5 @@
 import { describe, beforeAll, afterAll, it, expect } from '@jest/globals';
+import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 import { sample, stubPrometheus } from '../../../concerns/prometheus.concern.js';
 import {
@@ -38,14 +39,20 @@ function promql(expr: string) {
 
 describe('Performance (/ops/performance)', () => {
   let context: TestAppContext;
+  let opsHeaders: Record<string, string>;
 
   const get = async <T>(url: string, headers: Record<string, string> = {}) => {
-    const res = await context.app.inject({ method: 'GET', url, headers });
+    const res = await context.app.inject({
+      method: 'GET',
+      url,
+      headers: { ...opsHeaders, ...headers },
+    });
     return { status: res.statusCode, body: res.json<Envelope<T>>() };
   };
 
   beforeAll(async () => {
     context = await createTestApp();
+    opsHeaders = actingAs(context.app, { roles: ['super_admin'] }).headers;
   });
 
   afterAll(async () => {

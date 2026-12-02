@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
-import { Public } from '@packages/http/index.js';
+import { RequireRoles } from '@packages/http/index.js';
 import { LONG_RUNNING_RUNTIMES, type LongRunningRuntimeId } from '@packages/runtime/index.js';
 import { RUNTIMES_ROUTES } from '../routes/runtimes.routes.js';
 import { RuntimesService, METRIC_RANGES, type MetricRange } from '../services/runtimes.service.js';
@@ -90,6 +90,7 @@ function parse<T>(schema: z.ZodType<T>, value: unknown): T {
  * Runtime Operations — theo dõi & điều khiển API/Worker/Scheduler/CLI và Autoscaling.
  * Lưu ý: /ops/* chưa có RBAC (TokenService còn là skeleton); action có thể khoá bằng OPS_RUNTIME_ACTIONS_ENABLED.
  */
+@RequireRoles('super_admin', 'SUPER_ADMIN')
 @Controller(RUNTIMES_ROUTES.PREFIX)
 export class RuntimesController {
   constructor(
@@ -99,21 +100,18 @@ export class RuntimesController {
   ) {}
 
   /** Lấy dữ liệu tổng quan trạng thái hệ thống */
-  @Public()
   @Get(RUNTIMES_ROUTES.LIST)
   public getOverview(): Promise<RuntimesOverviewDto> {
     return this.runtimes.getOverview();
   }
 
   /** Lấy toàn bộ các chỉ số đo lường hiệu năng của tất cả các runtimes */
-  @Public()
   @Get(RUNTIMES_ROUTES.METRICS_ALL)
   public getAllMetrics(@Query('range') range?: string): Promise<RuntimeSeriesDto> {
     return this.runtimes.getSeries([...LONG_RUNNING_RUNTIMES], parse(rangeSchema, range));
   }
 
   /** Truy vấn danh sách các sự kiện vận hành gần đây */
-  @Public()
   @Get(RUNTIMES_ROUTES.EVENTS)
   public getEvents(
     @Query('runtime') runtime?: string,
@@ -123,14 +121,12 @@ export class RuntimesController {
   }
 
   /** Trạng thái Autoscaling, tín hiệu CPU/RAM/in-flight/backlog, cấu hình min/max/cooldown và dự báo tải DB. */
-  @Public()
   @Get(RUNTIMES_ROUTES.AUTOSCALING)
   public getAutoscalingOverview(): Promise<AutoscalingOverviewDto> {
     return this.autoscaling.getOverview();
   }
 
   /** Giả lập đánh giá chính sách Autoscaling (min/max, cooldown, tolerance) theo bộ tín hiệu đầu vào. */
-  @Public()
   @Post(RUNTIMES_ROUTES.AUTOSCALING_SIMULATE)
   @HttpCode(HttpStatus.OK)
   public simulateAutoscaling(@Body() body: unknown): AutoscalingSimulateResultDto {
@@ -139,7 +135,6 @@ export class RuntimesController {
   }
 
   /** Sinh manifest Kubernetes HPA (`autoscaling/v2`) khớp chính sách Autoscaling hiện hành. */
-  @Public()
   @Get(RUNTIMES_ROUTES.AUTOSCALING_HPA)
   public getAutoscalingHpa(
     @Query('target') target?: string,
@@ -154,21 +149,18 @@ export class RuntimesController {
   }
 
   /** Lấy thông tin chi tiết một lệnh điều khiển runtime theo ID */
-  @Public()
   @Get(RUNTIMES_ROUTES.COMMAND)
   public getCommand(@Param('commandId') commandId: string): Promise<RuntimeCommandDto> {
     return this.commands.getCommand(commandId);
   }
 
   /** Lấy thông tin chi tiết của một bản ghi theo mã định danh */
-  @Public()
   @Get(RUNTIMES_ROUTES.DETAIL)
   public getDetail(@Param('runtimeId') runtimeId: string): Promise<RuntimeDetailDto> {
     return this.runtimes.getDetail(runtimeId);
   }
 
   /** Lấy các chỉ số đo lường hiệu năng và vận hành của hệ thống */
-  @Public()
   @Get(RUNTIMES_ROUTES.METRICS)
   public async getMetrics(
     @Param('runtimeId') runtimeId: string,
@@ -179,7 +171,6 @@ export class RuntimesController {
   }
 
   /** Lấy danh sách bản ghi log gần đây của runtime process */
-  @Public()
   @Get(RUNTIMES_ROUTES.LOGS)
   public getLogs(
     @Param('runtimeId') runtimeId: string,
@@ -192,7 +183,6 @@ export class RuntimesController {
   }
 
   /** Gửi tín hiệu dừng một runtime process */
-  @Public()
   @Post(RUNTIMES_ROUTES.STOP)
   @HttpCode(HttpStatus.ACCEPTED)
   public stop(
@@ -204,7 +194,6 @@ export class RuntimesController {
   }
 
   /** Gửi tín hiệu khởi động một runtime process */
-  @Public()
   @Post(RUNTIMES_ROUTES.START)
   @HttpCode(HttpStatus.ACCEPTED)
   public start(@Param('runtimeId') runtimeId: string): Promise<RuntimeCommandDto> {

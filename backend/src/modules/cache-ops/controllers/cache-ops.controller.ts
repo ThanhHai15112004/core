@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { Public, extractRequestContext, isPrintableString } from '@packages/http/index.js';
+import { RequireRoles, extractRequestContext, isPrintableString } from '@packages/http/index.js';
 import type { OperationContext } from '@packages/cache/index.js';
 import { CACHE_OPS_ROUTES as R } from '../routes/cache-ops.routes.js';
 import { CACHE_METRICS, CACHE_RANGES, CacheOpsService } from '../services/cache-ops.service.js';
@@ -61,19 +61,18 @@ const context = (req: FastifyRequest): OperationContext => extractRequestContext
  * Cache Monitor — hiệu quả, keyspace/namespace, bộ nhớ, kết nối, lỗi & sự kiện, thao tác.
  * Thao tác xoá yêu cầu body xác nhận và có thể tắt bằng env; chỉ tác động vùng cache của core.
  */
+@RequireRoles('super_admin', 'SUPER_ADMIN')
 @Controller(R.PREFIX)
 export class CacheOpsController {
   constructor(private readonly cache: CacheOpsService) {}
 
   /** Lấy dữ liệu tổng quan cho trang quản trị vận hành */
-  @Public()
   @Get(R.OVERVIEW)
   public overview(@Query() q: Record<string, string>) {
     return this.cache.getOverview(parse(rangeSchema, q).range);
   }
 
   /** Lấy các chỉ số đo lường hiệu năng và vận hành */
-  @Public()
   @Get(R.METRICS)
   public metrics(@Query() q: Record<string, string>) {
     const { range, metric } = parse(metricsSchema, q);
@@ -81,21 +80,18 @@ export class CacheOpsController {
   }
 
   /** Lấy danh sách các namespace trong bộ nhớ đệm */
-  @Public()
   @Get(R.NAMESPACES)
   public namespaces() {
     return this.cache.getNamespaces();
   }
 
   /** Lấy thông tin chi tiết một namespace trong bộ nhớ đệm */
-  @Public()
   @Get(R.NAMESPACE_DETAIL)
   public namespace(@Param('name') name: string) {
     return this.cache.getNamespaceDetail(parse(namespaceSchema, name));
   }
 
   /** Xóa toàn bộ các khóa thuộc một namespace trong bộ nhớ đệm */
-  @Public()
   @Post(R.NAMESPACE_CLEAR)
   @HttpCode(HttpStatus.OK)
   public clearNamespace(
@@ -110,7 +106,6 @@ export class CacheOpsController {
   }
 
   /** Lấy danh sách các khóa trong bộ nhớ đệm */
-  @Public()
   @Get(R.KEYS)
   public keys(@Query() q: Record<string, string>) {
     const { cursor, count, match, type, ttl, namespace } = parse(keysSchema, q);
@@ -122,14 +117,12 @@ export class CacheOpsController {
   }
 
   /** Lấy thông tin chi tiết của một khóa trong bộ nhớ đệm */
-  @Public()
   @Get(R.KEY_DETAIL)
   public key(@Query('key') key: string) {
     return this.cache.getKeyDetail(parse(keySchema, key));
   }
 
   /** Xóa một khóa cụ thể khỏi bộ nhớ đệm */
-  @Public()
   @Delete(R.KEYS)
   @HttpCode(HttpStatus.OK)
   public deleteKey(@Query('key') key: string, @Body() body: unknown, @Req() req: FastifyRequest) {
@@ -138,56 +131,48 @@ export class CacheOpsController {
   }
 
   /** Lấy thông tin phân bổ và sử dụng bộ nhớ */
-  @Public()
   @Get(R.MEMORY)
   public memory() {
     return this.cache.getMemory();
   }
 
   /** Lấy danh sách các client đang kết nối tới dịch vụ */
-  @Public()
   @Get(R.CLIENTS)
   public clients() {
     return this.cache.getClients();
   }
 
   /** Truy vấn danh sách các sự kiện vận hành gần đây */
-  @Public()
   @Get(R.EVENTS)
   public events(@Query() q: Record<string, string>) {
     return this.cache.getEvents(parse(rangeSchema, q).range);
   }
 
   /** Truy vấn danh sách các lỗi và ngoại lệ ghi nhận được */
-  @Public()
   @Get(R.ERRORS)
   public errors(@Query() q: Record<string, string>) {
     return this.cache.getErrors(parse(rangeSchema, q).range);
   }
 
   /** Truy vấn lịch sử các thao tác vận hành đã thực hiện */
-  @Public()
   @Get(R.OPERATIONS)
   public operations() {
     return this.cache.getOperations();
   }
 
   /** Lấy thông tin cấu hình hiện tại của dịch vụ */
-  @Public()
   @Get(R.CONFIG)
   public config() {
     return this.cache.getConfig();
   }
 
   /** Ước lượng mức độ ảnh hưởng trước khi thực hiện xóa bộ nhớ đệm */
-  @Public()
   @Get(R.FLUSH_IMPACT)
   public flushImpact() {
     return this.cache.getFlushImpact();
   }
 
   /** Xóa toàn bộ dữ liệu trong bộ nhớ đệm */
-  @Public()
   @Post(R.FLUSH)
   @HttpCode(HttpStatus.OK)
   public flush(@Body() body: unknown, @Req() req: FastifyRequest) {
@@ -196,7 +181,6 @@ export class CacheOpsController {
   }
 
   /** Kiểm tra trạng thái sẵn sàng và đo độ trễ kết nối */
-  @Public()
   @Post(R.PING)
   @HttpCode(HttpStatus.OK)
   public ping() {

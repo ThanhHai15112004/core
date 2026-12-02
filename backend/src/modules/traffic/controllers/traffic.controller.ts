@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { z } from 'zod';
-import { Public } from '@packages/http/index.js';
+import { RequireRoles } from '@packages/http/index.js';
 import { TRAFFIC_ROUTES } from '../routes/traffic.routes.js';
 import {
   ENDPOINT_SORTS,
@@ -59,19 +59,18 @@ function toTrafficQuery(raw: RawQuery): TrafficQuery {
  * HTTP Traffic — lưu lượng, latency, lỗi theo endpoint (Prometheus). Chi tiết từng request xem ở trang Logs.
  * Lưu ý: /ops/* chưa có RBAC (TokenService còn là skeleton).
  */
+@RequireRoles('super_admin', 'SUPER_ADMIN')
 @Controller(TRAFFIC_ROUTES.PREFIX)
 export class TrafficController {
   constructor(private readonly traffic: TrafficService) {}
 
   /** Lấy dữ liệu tóm tắt lưu lượng và hiệu năng truy cập */
-  @Public()
   @Get(TRAFFIC_ROUTES.SUMMARY)
   public getSummary(@Query() query: RawQuery): Promise<TrafficSummaryDto> {
     return this.traffic.getSummary(toTrafficQuery(query));
   }
 
   /** Lấy dữ liệu chuỗi thời gian của lưu lượng mạng */
-  @Public()
   @Get(TRAFFIC_ROUTES.TIMESERIES)
   public getTimeseries(@Query() query: RawQuery): Promise<TimeseriesDto> {
     const metric = parse(
@@ -82,7 +81,6 @@ export class TrafficController {
   }
 
   /** Lấy danh sách thống kê hiệu năng theo từng endpoint API */
-  @Public()
   @Get(TRAFFIC_ROUTES.ENDPOINTS)
   public getEndpoints(@Query() query: RawQuery): Promise<EndpointRowDto[]> {
     const sort = parse(z.enum(ENDPOINT_SORTS).default('traffic'), query['sort']);
@@ -90,7 +88,6 @@ export class TrafficController {
   }
 
   /** Lấy thông tin chi tiết về lưu lượng và lỗi của một endpoint API */
-  @Public()
   @Get(TRAFFIC_ROUTES.ENDPOINT_DETAIL)
   public getEndpoint(
     @Param('routeId') routeId: string,
@@ -100,21 +97,18 @@ export class TrafficController {
   }
 
   /** Lấy danh sách thống kê các lỗi HTTP ghi nhận được */
-  @Public()
   @Get(TRAFFIC_ROUTES.ERRORS)
   public getErrors(@Query() query: RawQuery): Promise<ErrorAnalysisDto> {
     return this.traffic.getErrors(toTrafficQuery(query));
   }
 
   /** Phân tích và đưa ra các nhận định chuyên sâu về lưu lượng mạng */
-  @Public()
   @Get(TRAFFIC_ROUTES.INSIGHTS)
   public getInsights(@Query() query: RawQuery): Promise<TrafficInsightsDto> {
     return this.traffic.getInsights(toTrafficQuery(query));
   }
 
   /** Lấy cấu hình đồng bộ Load Balancer, Trusted Proxy, Rate Limit Layering và bảng định tuyến tách service */
-  @Public()
   @Get(TRAFFIC_ROUTES.GATEWAY)
   public getGatewayConfig(): TrafficGatewayConfigDto {
     return this.traffic.getGatewayConfig();

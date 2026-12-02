@@ -1,4 +1,5 @@
 import { describe, beforeAll, afterAll, it, expect } from '@jest/globals';
+import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 import { sample, stubPrometheus } from '../../../concerns/prometheus.concern.js';
 import { MESSAGING_OPS_ROUTES, MessagingMonitorService } from '@modules/messaging-ops/index.js';
@@ -35,12 +36,13 @@ function promql(expr: string) {
  */
 describe('Messaging Monitor (/ops/messaging) — broker unavailable', () => {
   let context: TestAppContext;
+  let opsHeaders: Record<string, string>;
 
   const call = async <T>(method: 'GET' | 'POST' | 'DELETE', url: string, payload?: unknown) => {
     const res = await context.app.inject({
       method,
       url,
-      headers: { 'accept-language': 'en' },
+      headers: { 'accept-language': 'en', ...opsHeaders },
       ...(payload ? { payload: payload as object } : {}),
     });
     return { status: res.statusCode, body: res.json<Envelope<T>>() };
@@ -48,6 +50,7 @@ describe('Messaging Monitor (/ops/messaging) — broker unavailable', () => {
 
   beforeAll(async () => {
     context = await createTestApp();
+    opsHeaders = actingAs(context.app, { roles: ['super_admin'] }).headers;
     await context.app.get(MessagingMonitorService).tick();
   });
 
@@ -187,14 +190,16 @@ describe('Messaging Monitor (/ops/messaging) — broker unavailable', () => {
 describe('Messaging Monitor (/ops/messaging) — số liệu từ Prometheus', () => {
   let context: TestAppContext;
   let restore: () => void;
+  let opsHeaders: Record<string, string>;
 
   const get = async <T>(url: string) => {
-    const res = await context.app.inject({ method: 'GET', url });
+    const res = await context.app.inject({ method: 'GET', url, headers: opsHeaders });
     return { status: res.statusCode, body: res.json<Envelope<T>>() };
   };
 
   beforeAll(async () => {
     context = await createTestApp();
+    opsHeaders = actingAs(context.app, { roles: ['super_admin'] }).headers;
     restore = stubPrometheus(context.app, {
       query: promql,
       range: () => [{ labels: {}, points: [{ t: 1_000, v: 0.5 }] }],

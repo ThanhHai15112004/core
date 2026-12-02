@@ -2,6 +2,7 @@ import { describe, beforeAll, afterAll, it, expect } from '@jest/globals';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 import { STORAGE_OPS_ROUTES } from '@modules/storage-ops/index.js';
 import { BaseStorageProvider, StorageConnectionService } from '@packages/storage/index.js';
@@ -25,13 +26,14 @@ const ENV = {
 describe('Storage Monitor (/ops/storage) — local', () => {
   let context: TestAppContext;
   let dir: string;
+  let opsHeaders: Record<string, string>;
   const saved: Record<string, string | undefined> = {};
 
   const call = async <T>(method: 'GET' | 'POST' | 'DELETE', url: string, payload?: unknown) => {
     const res = await context.app.inject({
       method,
       url,
-      headers: { 'accept-language': 'vi' },
+      headers: { 'accept-language': 'vi', ...opsHeaders },
       ...(payload ? { payload: payload as object } : {}),
     });
     return { status: res.statusCode, body: res.json<Envelope<T>>(), raw: res };
@@ -44,6 +46,7 @@ describe('Storage Monitor (/ops/storage) — local', () => {
       process.env[k] = v;
     }
     context = await createTestApp();
+    opsHeaders = actingAs(context.app, { roles: ['super_admin'] }).headers;
     await context.app.get(StorageConnectionService).check();
     const storage = context.app.get(BaseStorageProvider);
     await storage.upload('uploads/users/1/avatar.png', Buffer.alloc(2048, 1));
@@ -126,6 +129,7 @@ describe('Storage Monitor (/ops/storage) — local', () => {
     const dl = await context.app.inject({
       method: 'GET',
       url: `${base}/objects/download?key=readme.txt`,
+      headers: opsHeaders,
     });
     expect(dl.statusCode).toBe(200);
     expect(dl.body).toBe('hello');

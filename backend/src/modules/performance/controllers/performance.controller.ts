@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { z } from 'zod';
-import { Public } from '@packages/http/index.js';
+import { RequireRoles } from '@packages/http/index.js';
 import { PERFORMANCE_ROUTES } from '../routes/performance.routes.js';
 import {
   BASELINE_MODES,
@@ -40,19 +40,18 @@ function parse<T>(schema: z.ZodType<T>, value: unknown): T {
  * Performance — hiệu năng toàn hệ thống: tài nguyên runtime, latency/throughput, database, cache,
  * worker/queue, điểm nghẽn và sự kiện. Chỉ đọc; không có thao tác nguy hiểm.
  */
+@RequireRoles('super_admin', 'SUPER_ADMIN')
 @Controller(PERFORMANCE_ROUTES.PREFIX)
 export class PerformanceController {
   constructor(private readonly performance: PerformanceService) {}
 
   /** Lấy dữ liệu tổng quan cho trang quản trị vận hành */
-  @Public()
   @Get(PERFORMANCE_ROUTES.OVERVIEW)
   public async overview(@Query() raw: Record<string, string>): Promise<PerformanceOverviewDto> {
     return this.performance.getOverview(parse(rangeSchema, raw).range);
   }
 
   /** Lấy dữ liệu chuỗi thời gian cho biểu đồ hiển thị */
-  @Public()
   @Get(PERFORMANCE_ROUTES.TIMESERIES)
   public async timeseries(@Query() raw: Record<string, string>): Promise<PerfTimeseriesDto> {
     const q = parse(timeseriesSchema, raw);
@@ -60,14 +59,12 @@ export class PerformanceController {
   }
 
   /** Truy vấn danh sách các sự kiện vận hành gần đây */
-  @Public()
   @Get(PERFORMANCE_ROUTES.EVENTS)
   public async events(@Query() raw: Record<string, string>): Promise<PerfEventDto[]> {
     return this.performance.getEvents(parse(rangeSchema, raw).range);
   }
 
   /** Lấy thông tin hiệu năng của một thành phần cụ thể */
-  @Public()
   @Get(PERFORMANCE_ROUTES.COMPONENT_DETAIL)
   public async component(
     @Param('componentId') componentId: string,

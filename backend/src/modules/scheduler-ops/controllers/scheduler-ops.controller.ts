@@ -2,7 +2,7 @@ import { Controller, Get, HttpCode, HttpStatus, Param, Post, Query, Req } from '
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
-  Public,
+  RequireRoles,
   booleanQueryParam,
   extractRequestContext,
   isPrintableString,
@@ -74,19 +74,18 @@ const context = (req: FastifyRequest): SchedulerOperationContext => extractReque
  * Scheduler — lịch chạy và vận hành task: tổng quan, task + chi tiết, lịch sử thực thi, lịch sắp tới, timeline,
  * lỗi / lỡ lịch, sự kiện, audit, cấu hình, Cron Inspector; và Run Now / Enable / Disable (bật tắt bằng env, audit).
  */
+@RequireRoles('super_admin', 'SUPER_ADMIN')
 @Controller(R.PREFIX)
 export class SchedulerOpsController {
   constructor(private readonly scheduler: SchedulerOpsService) {}
 
   /** Lấy dữ liệu tổng quan cho trang quản trị vận hành */
-  @Public()
   @Get(R.OVERVIEW)
   public overview(@Query() q: Record<string, string>) {
     return this.scheduler.getOverview(parse(rangeSchema, q).range);
   }
 
   /** Lấy các chỉ số đo lường hiệu năng và vận hành */
-  @Public()
   @Get(R.METRICS)
   public metrics(@Query() q: Record<string, string>) {
     const { range, metric, task } = parse(metricsSchema, q);
@@ -94,21 +93,18 @@ export class SchedulerOpsController {
   }
 
   /** Lấy danh sách các scheduled task đã đăng ký */
-  @Public()
   @Get(R.TASKS)
   public tasks() {
     return this.scheduler.getTasks();
   }
 
   /** Lấy thông tin chi tiết một scheduled task theo ID */
-  @Public()
   @Get(R.TASK_DETAIL)
   public task(@Param('id') id: string, @Query() q: Record<string, string>) {
     return this.scheduler.getTask(parse(idSchema, id), parse(rangeSchema, q).range);
   }
 
   /** Lấy lịch sử các lần thực thi của scheduled task */
-  @Public()
   @Get(R.EXECUTIONS)
   public executions(@Query() q: Record<string, string>) {
     const { range, task, status, trigger, slowOnly, limit } = parse(executionsSchema, q);
@@ -123,63 +119,54 @@ export class SchedulerOpsController {
   }
 
   /** Lấy chi tiết một lần thực thi của scheduled task */
-  @Public()
   @Get(R.EXECUTION_DETAIL)
   public execution(@Param('id') id: string) {
     return this.scheduler.getExecution(parse(idSchema, id));
   }
 
   /** Lấy danh sách các lần thực thi dự kiến sắp tới */
-  @Public()
   @Get(R.UPCOMING)
   public upcoming(@Query() q: Record<string, string>) {
     return this.scheduler.getUpcoming(parse(upcomingSchema, q).hours);
   }
 
   /** Lấy dữ liệu dòng thời gian thực thi của các tác vụ */
-  @Public()
   @Get(R.TIMELINE)
   public timeline(@Query() q: Record<string, string>) {
     return this.scheduler.getTimeline(parse(timelineSchema, q).range);
   }
 
   /** Lấy danh sách các lần thực thi hoặc job bị thất bại */
-  @Public()
   @Get(R.FAILURES)
   public failures(@Query() q: Record<string, string>) {
     return this.scheduler.getFailures(parse(rangeSchema, q).range);
   }
 
   /** Lấy danh sách các công việc định kỳ bị bỏ lỡ (khi server tắt trong thời gian dài) */
-  @Public()
   @Get(R.MISSED)
   public missed() {
     return this.scheduler.getMissedExecutions();
   }
 
   /** Lấy danh sách các cảnh báo thất bại đã gửi cho người phụ trách */
-  @Public()
   @Get(R.FAILURE_ALERTS)
   public failureAlerts() {
     return this.scheduler.getFailureAlerts();
   }
 
   /** Truy vấn lịch sử các thao tác vận hành đã thực hiện */
-  @Public()
   @Get(R.OPERATIONS)
   public operations() {
     return this.scheduler.getOperations();
   }
 
   /** Lấy thông tin cấu hình hiện tại của dịch vụ */
-  @Public()
   @Get(R.CONFIG)
   public config() {
     return this.scheduler.getConfig();
   }
 
   /** Phân tích cú pháp biểu thức Cron và tính toán các mốc chạy tiếp theo */
-  @Public()
   @Get(R.CRON)
   public cron(@Query() q: Record<string, string>) {
     const { expression, timezone } = parse(cronSchema, q);
@@ -187,7 +174,6 @@ export class SchedulerOpsController {
   }
 
   /** Chạy ngay ngoài lịch (trigger = manual); task đang chạy với overlap Prevent → 409. */
-  @Public()
   @Post(R.TASK_RUN)
   @HttpCode(HttpStatus.OK)
   public run(@Param('id') id: string, @Req() req: FastifyRequest) {
@@ -195,7 +181,6 @@ export class SchedulerOpsController {
   }
 
   /** Kích hoạt một tác vụ hoặc module trong hệ thống */
-  @Public()
   @Post(R.TASK_ENABLE)
   @HttpCode(HttpStatus.OK)
   public enable(@Param('id') id: string, @Req() req: FastifyRequest) {
@@ -203,7 +188,6 @@ export class SchedulerOpsController {
   }
 
   /** Không trigger theo lịch nữa; lần đang chạy (nếu có) không bị huỷ; định nghĩa task giữ nguyên. */
-  @Public()
   @Post(R.TASK_DISABLE)
   @HttpCode(HttpStatus.OK)
   public disable(@Param('id') id: string, @Req() req: FastifyRequest) {

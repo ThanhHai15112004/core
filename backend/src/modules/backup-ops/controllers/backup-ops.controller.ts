@@ -11,7 +11,7 @@ import {
   Req,
 } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
-import { Public, extractRequestContext, parseOrThrow } from '@packages/http/index.js';
+import { RequireRoles, extractRequestContext, parseOrThrow } from '@packages/http/index.js';
 import { BACKUP_TRIGGER_SOURCE } from '../enum/backup-ops.enum.js';
 import {
   CreateBackupPolicySchema,
@@ -43,6 +43,7 @@ function resolveActor(req: FastifyRequest): { userId: number | null; name: strin
 }
 
 /** API Backup & Restore Operations (Mục 13.6) cho System Console (`/ops/backups/*`). */
+@RequireRoles('super_admin', 'SUPER_ADMIN')
 @Controller(R.PREFIX)
 export class BackupOpsController {
   constructor(
@@ -50,26 +51,22 @@ export class BackupOpsController {
     private readonly restoreDrill: BackupRestoreDrillService,
   ) {}
 
-  @Public()
   @Get(R.OVERVIEW)
   public overview() {
     return this.orchestrator.getOverview();
   }
 
-  @Public()
   @Get(R.POLICIES)
   public listPolicies() {
     return this.orchestrator.listPolicies();
   }
 
-  @Public()
   @Post(R.POLICIES)
   public createPolicy(@Body() body: unknown) {
     const input = parseOrThrow(CreateBackupPolicySchema, body ?? {}, 'body');
     return this.orchestrator.createPolicy(input);
   }
 
-  @Public()
   @Patch(R.POLICY_BY_ID)
   public updatePolicy(@Param('id') rawId: string, @Body() body: unknown) {
     const id = parseOrThrow(PositiveIdParamSchema, rawId, 'params');
@@ -77,21 +74,18 @@ export class BackupOpsController {
     return this.orchestrator.updatePolicy(id, input);
   }
 
-  @Public()
   @Get(R.RECORDS)
   public listRecords(@Query() raw: Record<string, unknown>) {
     const filter = parseOrThrow(ListBackupRecordsQuerySchema, raw, 'query');
     return this.orchestrator.listRecords(filter);
   }
 
-  @Public()
   @Get(R.RECORD_BY_ID)
   public getRecord(@Param('id') rawId: string) {
     const id = parseOrThrow(PositiveIdParamSchema, rawId, 'params');
     return this.orchestrator.getRecordById(id);
   }
 
-  @Public()
   @Post(R.RUN)
   @HttpCode(HttpStatus.OK)
   public runBackup(@Body() body: unknown, @Req() req: FastifyRequest) {
@@ -105,14 +99,12 @@ export class BackupOpsController {
     });
   }
 
-  @Public()
   @Post(R.PRUNE)
   @HttpCode(HttpStatus.OK)
   public pruneExpired() {
     return this.orchestrator.pruneExpiredBackups();
   }
 
-  @Public()
   @Post(R.RECORD_VERIFY)
   @HttpCode(HttpStatus.OK)
   public verifyRecord(
@@ -130,13 +122,11 @@ export class BackupOpsController {
     });
   }
 
-  @Public()
   @Get(R.STORAGE_VERSIONING)
   public storageVersioning() {
     return this.orchestrator.getStorageVersioningStatus();
   }
 
-  @Public()
   @Post(R.STORAGE_VERSIONING_ENABLE)
   @HttpCode(HttpStatus.OK)
   public enableStorageVersioning(@Body() body: unknown, @Req() req: FastifyRequest) {
@@ -145,14 +135,12 @@ export class BackupOpsController {
     return this.orchestrator.enableStorageVersioning(actor);
   }
 
-  @Public()
   @Get(R.RESTORES)
   public listRestores(@Query() raw: Record<string, unknown>) {
     const filter = parseOrThrow(ListRestoreHistoriesQuerySchema, raw, 'query');
     return this.restoreDrill.listRestoreHistories(filter);
   }
 
-  @Public()
   @Post(R.RESTORES)
   @HttpCode(HttpStatus.CREATED)
   public executeOrRecordRestore(@Body() body: unknown, @Req() req: FastifyRequest) {
@@ -165,7 +153,6 @@ export class BackupOpsController {
     });
   }
 
-  @Public()
   @Get(R.RUNBOOK)
   public runbook() {
     return this.orchestrator.getRunbook();

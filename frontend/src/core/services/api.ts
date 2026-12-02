@@ -56,7 +56,6 @@ const PUBLIC_ENDPOINT_PREFIXES = [
   '/auth/api-clients/token',
   '/federated-identity/providers/public',
   '/payments/callbacks/',
-  '/ops/',
 ] as const;
 
 const PUBLIC_HEALTH_PATHS = new Set(['/health', '/health/live', '/health/ready']);

@@ -11,7 +11,7 @@ import {
   Req,
 } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
-import { Public, extractRequestContext, parseOrThrow } from '@packages/http/index.js';
+import { RequireRoles, extractRequestContext, parseOrThrow } from '@packages/http/index.js';
 import { DR_SWITCH_DIRECTION, DR_SYNC_TRIGGER } from '../enum/dr-ops.enum.js';
 import {
   AbortDrSwitchSchema,
@@ -51,6 +51,7 @@ function resolveActor(req: FastifyRequest): { userId: number | null; name: strin
 }
 
 /** API Disaster Recovery Operations (Mục 13.7) cho System Console (`/ops/dr/*`). */
+@RequireRoles('super_admin', 'SUPER_ADMIN')
 @Controller(R.PREFIX)
 export class DrOpsController {
   constructor(
@@ -61,19 +62,16 @@ export class DrOpsController {
     private readonly drillService: DrDrillService,
   ) {}
 
-  @Public()
   @Get(R.OVERVIEW)
   public overview() {
     return this.profileService.getOverview();
   }
 
-  @Public()
   @Get(R.PROFILE)
   public getProfile() {
     return this.profileService.getProfile();
   }
 
-  @Public()
   @Patch(R.PROFILE)
   public updateProfile(@Body() body: unknown, @Req() req: FastifyRequest) {
     const input = parseOrThrow(UpdateDrProfileSchema, body ?? {}, 'body');
@@ -81,14 +79,12 @@ export class DrOpsController {
     return this.profileService.updateProfile(input, actor);
   }
 
-  @Public()
   @Get(R.SYNC_RUNS)
   public listSyncRuns(@Query() raw: Record<string, unknown>) {
     const filter = parseOrThrow(ListDrSyncRunsQuerySchema, raw, 'query');
     return this.syncService.listSyncRuns(filter);
   }
 
-  @Public()
   @Post(R.SYNC_RUN)
   @HttpCode(HttpStatus.OK)
   public runSync(@Body() body: unknown, @Req() req: FastifyRequest) {
@@ -102,21 +98,18 @@ export class DrOpsController {
     });
   }
 
-  @Public()
   @Get(R.SWITCHES)
   public listSwitches(@Query() raw: Record<string, unknown>) {
     const filter = parseOrThrow(ListDrSwitchesQuerySchema, raw, 'query');
     return this.switchoverService.listSwitches(filter);
   }
 
-  @Public()
   @Get(R.SWITCH_BY_ID)
   public getSwitch(@Param('id') rawId: string) {
     const id = parseOrThrow(PositiveIdParamSchema, rawId, 'params');
     return this.switchoverService.getSwitchById(id);
   }
 
-  @Public()
   @Post(R.SWITCH_FAILOVER)
   @HttpCode(HttpStatus.CREATED)
   public initiateFailover(@Body() body: unknown, @Req() req: FastifyRequest) {
@@ -132,7 +125,6 @@ export class DrOpsController {
     });
   }
 
-  @Public()
   @Post(R.SWITCH_FAILBACK)
   @HttpCode(HttpStatus.CREATED)
   public initiateFailback(@Body() body: unknown, @Req() req: FastifyRequest) {
@@ -148,7 +140,6 @@ export class DrOpsController {
     });
   }
 
-  @Public()
   @Patch(R.SWITCH_CHECKLIST_STEP)
   public updateChecklistStep(
     @Param('id') rawId: string,
@@ -168,7 +159,6 @@ export class DrOpsController {
     });
   }
 
-  @Public()
   @Post(R.SWITCH_COMPLETE)
   @HttpCode(HttpStatus.OK)
   public completeSwitch(
@@ -187,7 +177,6 @@ export class DrOpsController {
     });
   }
 
-  @Public()
   @Post(R.SWITCH_ABORT)
   @HttpCode(HttpStatus.OK)
   public abortSwitch(
@@ -205,14 +194,12 @@ export class DrOpsController {
     });
   }
 
-  @Public()
   @Get(R.RECONCILIATIONS)
   public listReconciliations(@Query() raw: Record<string, unknown>) {
     const filter = parseOrThrow(ListDrReconciliationsQuerySchema, raw, 'query');
     return this.reconciliationService.listReports(filter);
   }
 
-  @Public()
   @Post(R.RECONCILIATION_RUN)
   @HttpCode(HttpStatus.OK)
   public runReconciliation(@Body() body: unknown, @Req() req: FastifyRequest) {
@@ -225,14 +212,12 @@ export class DrOpsController {
     });
   }
 
-  @Public()
   @Get(R.DRILLS)
   public listDrills(@Query() raw: Record<string, unknown>) {
     const filter = parseOrThrow(ListDrDrillsQuerySchema, raw, 'query');
     return this.drillService.listDrills(filter);
   }
 
-  @Public()
   @Post(R.DRILL_RUN)
   @HttpCode(HttpStatus.OK)
   public runDrill(@Body() body: unknown, @Req() req: FastifyRequest) {
@@ -245,7 +230,6 @@ export class DrOpsController {
     });
   }
 
-  @Public()
   @Get(R.RUNBOOK)
   public runbook() {
     return this.profileService.getRunbook();

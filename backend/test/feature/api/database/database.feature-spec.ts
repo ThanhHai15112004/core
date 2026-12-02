@@ -1,4 +1,5 @@
 import { describe, beforeAll, afterAll, it, expect } from '@jest/globals';
+import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 import { DATABASE_OPS_ROUTES } from '@modules/database-ops/index.js';
 
@@ -14,6 +15,7 @@ const base = `/${DATABASE_OPS_ROUTES.PREFIX}`;
 /** Test không có database thật: API vẫn chạy, các phần trả trạng thái "chưa kết nối" thay vì số giả. */
 describe('Database Monitor (/ops/database) — không có database', () => {
   let context: TestAppContext;
+  let opsHeaders: Record<string, string>;
 
   const call = async <T>(
     method: 'GET' | 'POST',
@@ -24,7 +26,7 @@ describe('Database Monitor (/ops/database) — không có database', () => {
     const res = await context.app.inject({
       method,
       url,
-      headers,
+      headers: { ...opsHeaders, ...headers },
       ...(payload ? { payload: payload as object } : {}),
     });
     return { status: res.statusCode, body: res.json<Envelope<T>>() };
@@ -32,6 +34,7 @@ describe('Database Monitor (/ops/database) — không có database', () => {
 
   beforeAll(async () => {
     context = await createTestApp();
+    opsHeaders = actingAs(context.app, { roles: ['super_admin'] }).headers;
   });
 
   afterAll(async () => {

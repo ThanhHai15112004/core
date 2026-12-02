@@ -93,6 +93,8 @@ export class SchedulerOperationsService {
     }
     const granted = new Set(ctx.permissions ?? []);
     if (
+      granted.has('*') ||
+      granted.has('system.admin') ||
       granted.has(requiredPermission) ||
       granted.has('scheduler.manage') ||
       granted.has('system.ops.manage')

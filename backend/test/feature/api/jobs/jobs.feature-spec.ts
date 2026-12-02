@@ -1,4 +1,5 @@
 import { describe, beforeAll, afterAll, it, expect } from '@jest/globals';
+import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 import { JOBS_OPS_ROUTES } from '@modules/jobs-ops/index.js';
 
@@ -16,12 +17,13 @@ const base = `/${JOBS_OPS_ROUTES.PREFIX}`;
  */
 describe('Jobs (/ops/jobs) — backend unavailable', () => {
   let context: TestAppContext;
+  let opsHeaders: Record<string, string>;
 
   const call = async <T>(method: 'GET' | 'POST' | 'DELETE', url: string, payload?: unknown) => {
     const res = await context.app.inject({
       method,
       url,
-      headers: { 'accept-language': 'en' },
+      headers: { 'accept-language': 'en', ...opsHeaders },
       ...(payload ? { payload: payload as object } : {}),
     });
     return { status: res.statusCode, body: res.json<Envelope<T>>() };
@@ -29,6 +31,10 @@ describe('Jobs (/ops/jobs) — backend unavailable', () => {
 
   beforeAll(async () => {
     context = await createTestApp();
+    opsHeaders = actingAs(context.app, {
+      roles: ['super_admin'],
+      permissions: ['system.ops.manage'],
+    }).headers;
   });
 
   afterAll(async () => {

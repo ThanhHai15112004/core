@@ -1,11 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 
 describe('Incidents & SIEM Ops API (/ops/incidents)', () => {
   let context: TestAppContext;
+  let opsHeaders: Record<string, string>;
 
   beforeAll(async () => {
     context = await createTestApp();
+    opsHeaders = actingAs(context.app, { roles: ['super_admin'] }).headers;
   });
 
   afterAll(async () => {
@@ -16,6 +19,7 @@ describe('Incidents & SIEM Ops API (/ops/incidents)', () => {
     const overviewRes = await context.app.inject({
       method: 'GET',
       url: '/ops/incidents/overview',
+      headers: opsHeaders,
     });
     expect(overviewRes.statusCode).toBe(200);
     const overviewBody = JSON.parse(overviewRes.body) as {
@@ -28,6 +32,7 @@ describe('Incidents & SIEM Ops API (/ops/incidents)', () => {
     const policiesRes = await context.app.inject({
       method: 'GET',
       url: '/ops/incidents/policies',
+      headers: opsHeaders,
     });
     expect(policiesRes.statusCode).toBe(200);
     const policiesBody = JSON.parse(policiesRes.body) as {
@@ -40,6 +45,7 @@ describe('Incidents & SIEM Ops API (/ops/incidents)', () => {
     const siemTestRes = await context.app.inject({
       method: 'POST',
       url: '/ops/incidents/siem/test',
+      headers: opsHeaders,
       payload: { driver: 'internal_log' },
     });
     expect(siemTestRes.statusCode).toBe(200);
@@ -52,6 +58,7 @@ describe('Incidents & SIEM Ops API (/ops/incidents)', () => {
     const badEndpointRes = await context.app.inject({
       method: 'POST',
       url: '/ops/incidents/siem/test',
+      headers: opsHeaders,
       payload: { driver: 'webhook', endpoint: 'ftp://invalid.example.com' },
     });
     expect(badEndpointRes.statusCode).toBe(400);
@@ -59,6 +66,7 @@ describe('Incidents & SIEM Ops API (/ops/incidents)', () => {
     const badIncidentRes = await context.app.inject({
       method: 'POST',
       url: '/ops/incidents',
+      headers: opsHeaders,
       payload: { title: 'x' },
     });
     expect(badIncidentRes.statusCode).toBe(400);

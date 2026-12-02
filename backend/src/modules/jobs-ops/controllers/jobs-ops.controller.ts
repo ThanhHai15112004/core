@@ -13,7 +13,7 @@ import {
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
-  Public,
+  RequireRoles,
   extractRequestContext,
   isPrintableString,
   optionalQueryParam,
@@ -82,19 +82,18 @@ const context = (req: FastifyRequest): JobOperationContext => extractRequestCont
  * Jobs — Job Explorer + Job Operations: tổng quan, tìm job (cursor), chi tiết (vòng đời, lần thử, lỗi, log, nguồn),
  * lỗi theo nhóm, báo cáo theo loại job; retry / huỷ / xoá bản ghi bật tắt bằng env, có audit.
  */
+@RequireRoles('super_admin', 'SUPER_ADMIN')
 @Controller(R.PREFIX)
 export class JobsOpsController {
   constructor(private readonly jobs: JobsOpsService) {}
 
   /** Lấy dữ liệu tổng quan cho trang quản trị vận hành */
-  @Public()
   @Get(R.OVERVIEW)
   public overview(@Query() q: Record<string, string>) {
     return this.jobs.getOverview(parse(rangeSchema, q).range);
   }
 
   /** Tìm kiếm các bản ghi theo từ khóa hoặc tiêu chí lọc */
-  @Public()
   @Get(R.SEARCH)
   public search(@Query() q: Record<string, string>) {
     const f = parse(searchSchema, q);
@@ -120,7 +119,6 @@ export class JobsOpsController {
   }
 
   /** Lấy danh sách các lần thực thi hoặc job bị thất bại */
-  @Public()
   @Get(R.FAILURES)
   public failures(@Query() q: Record<string, string>) {
     const { range, queue } = parse(rangeSchema.merge(queueSchema), q);
@@ -128,35 +126,30 @@ export class JobsOpsController {
   }
 
   /** Tạo báo cáo chi tiết về tình trạng hoạt động của dịch vụ */
-  @Public()
   @Get(R.REPORT)
   public report(@Query() q: Record<string, string>) {
     return this.jobs.getReport(parse(rangeSchema, q).range);
   }
 
   /** Truy vấn danh sách các sự kiện vận hành gần đây */
-  @Public()
   @Get(R.EVENTS)
   public events(@Query() q: Record<string, string>) {
     return this.jobs.getEvents(parse(rangeSchema, q).range);
   }
 
   /** Truy vấn lịch sử các thao tác vận hành đã thực hiện */
-  @Public()
   @Get(R.OPERATIONS)
   public operations() {
     return this.jobs.getOperations();
   }
 
   /** Lấy thông tin cấu hình hiện tại của dịch vụ */
-  @Public()
   @Get(R.CONFIG)
   public config() {
     return this.jobs.getConfig();
   }
 
   /** Retry các job lỗi đã chọn (tối đa `OPS_JOBS_BULK_RETRY_MAX`). */
-  @Public()
   @Post(R.BULK_RETRY)
   @HttpCode(HttpStatus.OK)
   public bulkRetry(@Body() body: unknown, @Req() req: FastifyRequest) {
@@ -164,14 +157,12 @@ export class JobsOpsController {
   }
 
   /** Lấy thông tin chi tiết theo mã định danh */
-  @Public()
   @Get(R.DETAIL)
   public detail(@Param('id') id: string, @Query() q: Record<string, string>) {
     return this.jobs.getJob(parse(idSchema, id), parse(queueSchema, q).queue ?? null);
   }
 
   /** Payload đã che field nhạy cảm — quyền riêng (`OPS_JOBS_PAYLOAD_ENABLED`), có audit. */
-  @Public()
   @Get(R.PAYLOAD)
   public payload(
     @Param('id') id: string,
@@ -186,7 +177,6 @@ export class JobsOpsController {
   }
 
   /** Thực hiện thử lại một tác vụ hoặc job thất bại */
-  @Public()
   @Post(R.RETRY)
   @HttpCode(HttpStatus.OK)
   public retry(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
@@ -195,7 +185,6 @@ export class JobsOpsController {
   }
 
   /** Hủy bỏ tác vụ hoặc truy vấn đang thực thi */
-  @Public()
   @Post(R.CANCEL)
   @HttpCode(HttpStatus.OK)
   public cancel(@Param('id') id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
@@ -204,7 +193,6 @@ export class JobsOpsController {
   }
 
   /** Xoá bản ghi job đã kết thúc — không hoàn tác nghiệp vụ (`OPS_JOBS_REMOVE_ENABLED`, mặc định tắt). */
-  @Public()
   @Delete(R.REMOVE)
   public remove(
     @Param('id') id: string,

@@ -1,5 +1,5 @@
-import { fetchApi } from '@core/services/api';
-import { API_ROUTES } from '../../../routes/index';
+import { MONITORING_API_PATHS } from '../constants/monitoring.constants';
+import { monitoringFetchApi } from './monitoring-http';
 import type {
   CompatibilityMatrixDto,
   ConfigItemDto,
@@ -44,35 +44,35 @@ export const SYSTEM_OPS_KEYS = {
 };
 
 export const systemOpsApi = {
-  getSystemInfo: () => fetchApi<SystemInfoDto>(API_ROUTES.OPS.SYSTEM_INFO),
-  getPackages: () => fetchApi<PackageSummaryDto[]>(API_ROUTES.OPS.PACKAGES),
+  getSystemInfo: () => monitoringFetchApi<SystemInfoDto>(MONITORING_API_PATHS.OPS.SYSTEM_INFO),
+  getPackages: () => monitoringFetchApi<PackageSummaryDto[]>(MONITORING_API_PATHS.OPS.PACKAGES),
   executePackageAction: (packageId: string, actionId: string, body?: Record<string, unknown>) =>
-    fetchApi<PackageActionResultDto>(API_ROUTES.OPS.EXECUTE_ACTION(packageId, actionId), {
+    monitoringFetchApi<PackageActionResultDto>(MONITORING_API_PATHS.OPS.EXECUTE_ACTION(packageId, actionId), {
       method: 'POST',
       body: body ? JSON.stringify(body) : JSON.stringify({}),
     }),
-  getModules: () => fetchApi<InstalledModulesResponseDto>(API_ROUTES.OPS.MODULES),
-  getOwnership: () => fetchApi<OwnershipAuditReportDto>(API_ROUTES.OPS.OWNERSHIP),
-  getSecrets: () => fetchApi<SecretItemMetaDto[]>(API_ROUTES.OPS.SECRETS),
-  getConfiguration: () => fetchApi<ConfigItemDto[]>(API_ROUTES.OPS.CONFIGURATION),
+  getModules: () => monitoringFetchApi<InstalledModulesResponseDto>(MONITORING_API_PATHS.OPS.MODULES),
+  getOwnership: () => monitoringFetchApi<OwnershipAuditReportDto>(MONITORING_API_PATHS.OPS.OWNERSHIP),
+  getSecrets: () => monitoringFetchApi<SecretItemMetaDto[]>(MONITORING_API_PATHS.OPS.SECRETS),
+  getConfiguration: () => monitoringFetchApi<ConfigItemDto[]>(MONITORING_API_PATHS.OPS.CONFIGURATION),
 
   // Versioning
-  getMatrix: () => fetchApi<CompatibilityMatrixDto>(API_ROUTES.OPS.VERSIONING.path('matrix')),
-  getUpdates: () => fetchApi<UpdatesReportDto>(API_ROUTES.OPS.VERSIONING.path('updates')),
-  getDeprecations: () => fetchApi<DeprecationItemDto[]>(API_ROUTES.OPS.VERSIONING.path('deprecations')),
+  getMatrix: () => monitoringFetchApi<CompatibilityMatrixDto>(MONITORING_API_PATHS.OPS.VERSIONING.path('matrix')),
+  getUpdates: () => monitoringFetchApi<UpdatesReportDto>(MONITORING_API_PATHS.OPS.VERSIONING.path('updates')),
+  getDeprecations: () => monitoringFetchApi<DeprecationItemDto[]>(MONITORING_API_PATHS.OPS.VERSIONING.path('deprecations')),
   getHistory: (limit = 25) =>
-    fetchApi<UpgradeHistoryItemDto[]>(API_ROUTES.OPS.VERSIONING.path('history', `limit=${limit}`)),
+    monitoringFetchApi<UpgradeHistoryItemDto[]>(MONITORING_API_PATHS.OPS.VERSIONING.path('history', `limit=${limit}`)),
   getProjects: (priority?: string) => {
     const qs = priority ? new URLSearchParams({ priority }).toString() : '';
-    return fetchApi<ProjectFleetReportDto>(API_ROUTES.OPS.VERSIONING.path('projects', qs));
+    return monitoringFetchApi<ProjectFleetReportDto>(MONITORING_API_PATHS.OPS.VERSIONING.path('projects', qs));
   },
   reportProject: (payload: ReportProjectInput) =>
-    fetchApi<unknown>(API_ROUTES.OPS.VERSIONING.path('projects/report'), {
+    monitoringFetchApi<unknown>(MONITORING_API_PATHS.OPS.VERSIONING.path('projects/report'), {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
   previewUpgrade: (payload: { targetType: UpgradeTargetType; targetName: string; toVersion?: string }) =>
-    fetchApi<UpgradePreviewDto>(API_ROUTES.OPS.VERSIONING.path('preview'), {
+    monitoringFetchApi<UpgradePreviewDto>(MONITORING_API_PATHS.OPS.VERSIONING.path('preview'), {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -84,7 +84,7 @@ export const systemOpsApi = {
     allowBreaking?: boolean;
     executedBy?: string;
   }) =>
-    fetchApi<unknown>(API_ROUTES.OPS.VERSIONING.path('upgrade'), {
+    monitoringFetchApi<unknown>(MONITORING_API_PATHS.OPS.VERSIONING.path('upgrade'), {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -95,23 +95,23 @@ export const systemOpsApi = {
     toVersion: string;
   }) => {
     const qs = new URLSearchParams(params).toString();
-    return fetchApi<RollbackGuideDto>(API_ROUTES.OPS.VERSIONING.path('rollback-guide', qs));
+    return monitoringFetchApi<RollbackGuideDto>(MONITORING_API_PATHS.OPS.VERSIONING.path('rollback-guide', qs));
   },
   getReleaseReadiness: () =>
-    fetchApi<ReleaseReadinessDto>(API_ROUTES.OPS.VERSIONING.path('release-readiness')),
+    monitoringFetchApi<ReleaseReadinessDto>(MONITORING_API_PATHS.OPS.VERSIONING.path('release-readiness')),
   getPilotFeedback: (filters?: { severity?: string; status?: string }) => {
     const params = new URLSearchParams();
     if (filters?.severity) params.set('severity', filters.severity);
     if (filters?.status) params.set('status', filters.status);
-    return fetchApi<PilotFeedbackListDto>(API_ROUTES.OPS.VERSIONING.path('pilot-feedback', params.toString()));
+    return monitoringFetchApi<PilotFeedbackListDto>(MONITORING_API_PATHS.OPS.VERSIONING.path('pilot-feedback', params.toString()));
   },
   createPilotFeedback: (payload: CreatePilotFeedbackInput) =>
-    fetchApi<PilotFeedbackItemDto>(API_ROUTES.OPS.VERSIONING.path('pilot-feedback'), {
+    monitoringFetchApi<PilotFeedbackItemDto>(MONITORING_API_PATHS.OPS.VERSIONING.path('pilot-feedback'), {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
   updatePilotFeedback: (id: string | number, payload: UpdatePilotFeedbackInput) =>
-    fetchApi<PilotFeedbackItemDto>(API_ROUTES.OPS.VERSIONING.path(`pilot-feedback/${id}`), {
+    monitoringFetchApi<PilotFeedbackItemDto>(MONITORING_API_PATHS.OPS.VERSIONING.path(`pilot-feedback/${id}`), {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
