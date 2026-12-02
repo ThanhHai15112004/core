@@ -106,108 +106,18 @@ export interface SystemOverviewDto {
   backupStatus?: OverviewBackupSummaryDto;
 }
 
-export interface RuntimesOverviewDto {
-  thresholds?: {
-    memoryPercent: number;
-    cpuPercent: number;
-    eventLoopMs: number;
-  };
-  summary: {
-    running: number;
-    total: number;
-    warnings: number;
-    down: number;
-    restartsToday: number;
-    totalCpuPercent: number | null;
-    totalMemoryMb: number | null;
-    totalMemoryLimitMb: number | null;
-  };
-  runtimes: Array<{
-    id: string;
-    name: string;
-    status: string;
-    pid: number | null;
-    uptimeSec: number | null;
-    restartCount: number;
-    resources: {
-      cpuPercent: number | null;
-      memoryPercent: number | null;
-      rssMb: number | null;
-      heapUsedMb: number | null;
-      memoryLimitMb: number | null;
-      eventLoopP99Ms?: number | null;
-    } | null;
-  }>;
-}
+export type {
+  RuntimeSampleDto,
+  RuntimeSeriesDto,
+  RuntimesOverviewDto,
+} from './runtimes.types';
 
-export interface RuntimeSampleDto {
-  t: number;
-  cpu: number | null;
-  mem: number | null;
-  heap: number | null;
-  elp99: number | null;
-  restarts: number | null;
-}
-
-export type RuntimeSeriesDto = Record<string, RuntimeSampleDto[]>;
-
-export type OverviewChartMetric = 'requests' | 'latency' | 'errors' | 'status';
-
-export interface TrafficTimeseriesDto {
-  metric: OverviewChartMetric;
-  stepSec: number;
-  unit: 'rps' | 'ms' | 'percent';
-  series: Array<{
-    id: string;
-    points: Array<{ t: number; value: number }>;
-  }>;
-  current: number | null;
-  average: number | null;
-  peak: number | null;
-  peakAt: number | null;
-}
-
-export interface TrafficSummaryDto {
-  stats: {
-    requests: number;
-    requestsPerSecond: number;
-    avgLatencyMs: number | null;
-    p50LatencyMs: number | null;
-    p95LatencyMs: number | null;
-    p99LatencyMs: number | null;
-    clientErrors: number;
-    serverErrors: number;
-    errorRatePercent: number;
-    clientErrorRatePercent: number;
-  };
-  comparison: {
-    requestsPercent: number | null;
-    p95Percent: number | null;
-    errorRateDelta: number | null;
-  };
-  requestsToday: number | null;
-  hasTraffic: boolean;
-  statusClasses: Array<{
-    class: '2xx' | '3xx' | '4xx' | '5xx';
-    count: number;
-    percent: number;
-  }>;
-}
-
-export interface SlowEndpointDto {
-  id: string;
-  method: string;
-  route: string;
-  module: string;
-  internal: boolean;
-  status: 'healthy' | 'slow' | 'high_error' | 'failing' | 'idle' | 'low_traffic';
-  stats: {
-    requests: number;
-    requestsPerSecond: number;
-    p95LatencyMs: number | null;
-    errorRatePercent: number;
-  };
-}
+export type {
+  TimeseriesMetric as OverviewChartMetric,
+  EndpointRowDto as SlowEndpointDto,
+  TrafficSummaryDto,
+  TrafficTimeseriesDto,
+} from './traffic.types';
 
 export type PerfChartMetric = 'dbLatency' | 'queueDepth' | 'gc' | 'eventLoop';
 

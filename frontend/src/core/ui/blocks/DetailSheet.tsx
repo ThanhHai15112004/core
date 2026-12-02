@@ -23,14 +23,34 @@ interface DetailSheetProps {
   actions?: React.ReactNode;
   /** Có tabs → hiện thanh tab; không thì render `children`. */
   tabs?: DetailTab[];
+  /** Điều khiển tab đang mở từ bên ngoài (tùy chọn). */
+  activeTab?: string;
+  onTabChange?: (tab: string) => void;
   width?: 'sm' | 'md' | 'lg' | 'xl';
   children?: React.ReactNode;
 }
 
 /** Drawer chi tiết bên phải (Esc để đóng) — dùng cho mọi "xem chi tiết một dòng". */
-export function DetailSheet({ open, onOpenChange, title, subtitle, status, actions, tabs, width = 'md', children }: DetailSheetProps) {
+export function DetailSheet({
+  open,
+  onOpenChange,
+  title,
+  subtitle,
+  status,
+  actions,
+  tabs,
+  activeTab,
+  onTabChange,
+  width = 'md',
+  children,
+}: DetailSheetProps) {
   const [tab, setTab] = useState<string | undefined>(undefined);
-  const active = tab && tabs?.some((t) => t.id === tab) ? tab : tabs?.[0]?.id;
+  const currentTab = activeTab ?? tab;
+  const active = currentTab && tabs?.some((t) => t.id === currentTab) ? currentTab : tabs?.[0]?.id;
+  const handleTabChange = (next: string) => {
+    setTab(next);
+    onTabChange?.(next);
+  };
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent width={width} aria-describedby={subtitle ? undefined : undefined}>
@@ -48,7 +68,7 @@ export function DetailSheet({ open, onOpenChange, title, subtitle, status, actio
           {actions && <div className="mt-2 flex flex-wrap gap-2">{actions}</div>}
         </div>
         {tabs ? (
-          <Tabs value={active} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
+          <Tabs value={active} onValueChange={handleTabChange} className="flex min-h-0 flex-1 flex-col">
             <TabsList className="shrink-0 px-3">
               {tabs.map((t) => (
                 <TabsTrigger key={t.id} value={t.id}>

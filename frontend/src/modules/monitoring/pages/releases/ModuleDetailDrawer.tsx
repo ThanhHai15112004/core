@@ -27,7 +27,11 @@ export const ModuleDetailDrawer: React.FC<{
       width="md"
     >
       <DetailSection title={t('mon.releases.modules.detailOverview')}>
-        {mod.description && <p className="mb-3 text-xs leading-relaxed text-fg-2">{mod.description}</p>}
+        {mod.description && (
+          <p className="mb-3 rounded-xl border border-border bg-panel-2/60 p-3 text-xs leading-relaxed text-fg-2">
+            {mod.description}
+          </p>
+        )}
         <KeyValueGrid
           columns={2}
           items={[
@@ -126,7 +130,7 @@ export const OwnershipAuditDrawer: React.FC<{
 
       {report.missingDocs.length > 0 && (
         <DetailSection title={t('mon.releases.modules.ownershipMissingDocs', { count: report.missingDocs.length })}>
-          <ul className="flex flex-col gap-1 rounded-md border border-border bg-bg p-2.5 font-mono text-xs text-muted">
+          <ul className="flex flex-col gap-1 rounded-xl border border-border bg-panel-2/60 p-3 font-mono text-xs text-muted">
             {report.missingDocs.map((doc) => (
               <li key={doc} className="truncate">
                 {doc}
@@ -139,14 +143,14 @@ export const OwnershipAuditDrawer: React.FC<{
       <DetailSection title={t('mon.releases.modules.ownershipTeams', { count: report.teams.length })}>
         <ul className="flex flex-col gap-2">
           {report.teams.map((team) => (
-            <li key={team.handle} className="rounded-md border border-border bg-bg p-2.5 text-xs">
+            <li key={team.handle} className="rounded-xl border border-border bg-panel-2/60 p-3 text-xs shadow-sm">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-fg">{team.name}</span>
+                <span className="font-semibold text-fg">{team.name}</span>
                 <span className="font-mono text-2xs text-primary-hover">{team.handle}</span>
               </div>
-              <p className="mt-0.5 text-muted">{team.domain}</p>
-              <div className="mt-1 flex flex-wrap gap-3 font-mono text-2xs text-faint">
-                <span>{team.escalationChannel || NO_VALUE}</span>
+              <p className="mt-1 text-muted">{team.domain}</p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-3 text-2xs text-faint">
+                <span className="font-mono">{team.escalationChannel || NO_VALUE}</span>
                 <span>{team.reviewSla}</span>
               </div>
             </li>

@@ -7,6 +7,7 @@ import { MONITORING_BASE_PATH } from '../constants/monitoring.constants';
 import { resolveMonitoringPage, type MonitoringPageId } from '../constants/navigation';
 import { monitoringApi } from '../services/monitoring.api';
 import { SYSTEM_OPS_KEYS, systemOpsApi } from '../services/system-ops.api';
+import { TRAFFIC_KEYS, trafficApi } from '../services/traffic.api';
 import { DeclareIncidentDialog } from '../components/DeclareIncidentDialog';
 import {
   MONITORING_KEYS,
@@ -33,12 +34,27 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const activePage = useMemo(() => pageFromPathname(pathname), [pathname]);
 
-  const navigate = useCallback((target: MonitoringPageId | string) => {
-    const pageId = resolveMonitoringPage(target);
-    const nextPath =
-      pageId === 'overview' ? MONITORING_BASE_PATH : `${MONITORING_BASE_PATH}/${pageId}`;
-    navigateTo(nextPath);
-  }, []);
+  const navigate = useCallback(
+    (target: MonitoringPageId | string, query?: Record<string, string | null | undefined>) => {
+      const qIndex = target.indexOf('?');
+      const rawPage = qIndex >= 0 ? target.slice(0, qIndex) : target;
+      const inlineQs = qIndex >= 0 ? target.slice(qIndex + 1) : '';
+      const pageId = resolveMonitoringPage(rawPage);
+      const basePath =
+        pageId === 'overview' ? MONITORING_BASE_PATH : `${MONITORING_BASE_PATH}/${pageId}`;
+
+      const params = new URLSearchParams(inlineQs);
+      if (query) {
+        for (const [k, v] of Object.entries(query)) {
+          if (v === undefined || v === null || v === '') params.delete(k);
+          else params.set(k, v);
+        }
+      }
+      const qs = params.toString();
+      navigateTo(qs ? `${basePath}?${qs}` : basePath);
+    },
+    [],
+  );
 
   const overviewQuery = useLiveQuery(MONITORING_KEYS.overview, monitoringApi.getOverview);
   const runtimesQuery = useLiveQuery(MONITORING_KEYS.runtimes, monitoringApi.getRuntimes, { tier: 'slow' });
@@ -46,6 +62,16 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const secretsQuery = useLiveQuery(SYSTEM_OPS_KEYS.secrets, systemOpsApi.getSecrets, { tier: 'slow' });
   const updatesQuery = useLiveQuery(SYSTEM_OPS_KEYS.updates, systemOpsApi.getUpdates, { tier: 'slow' });
   const packagesQuery = useLiveQuery(SYSTEM_OPS_KEYS.packages, systemOpsApi.getPackages, { tier: 'slow' });
+  const trafficSummaryQuery = useLiveQuery(
+    TRAFFIC_KEYS.summary('15m', false),
+    () => trafficApi.getSummary({ range: '15m', includeInternal: false }),
+    { tier: 'slow' },
+  );
+  const trafficInsightsQuery = useLiveQuery(
+    TRAFFIC_KEYS.insights('15m', false),
+    () => trafficApi.getInsights({ range: '15m', includeInternal: false }),
+    { tier: 'slow' },
+  );
 
   const {
     data: overview,
@@ -69,6 +95,8 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const secretsData = secretsQuery.data;
   const updatesData = updatesQuery.data;
   const packagesData = packagesQuery.data;
+  const trafficSummaryData = trafficSummaryQuery.data;
+  const trafficInsightsData = trafficInsightsQuery.data;
 
   const signals = useMemo<PlatformSignals>(() => {
     const totalSecrets = secretsData ? secretsData.length : null;
@@ -135,6 +163,27 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       else if (warnings > 0) mergeTone('runtimes', 'warn', t('mon.badge.warn', { count: warnings }));
     }
 
+    if (trafficSummaryData) {
+      const { errorRatePercent } = trafficSummaryData.stats;
+      const { errorRateWarnPercent, errorRateCritPercent } = trafficSummaryData.settings;
+      if (errorRatePercent >= errorRateCritPercent) {
+        mergeTone('traffic', 'crit', `${errorRatePercent.toFixed(1)}%`);
+      } else if (errorRatePercent >= errorRateWarnPercent) {
+        mergeTone('traffic', 'warn', `${errorRatePercent.toFixed(1)}%`);
+      }
+    }
+
+    if (trafficInsightsData && trafficInsightsData.problems.length > 0) {
+      const hasCrit = trafficInsightsData.problems.some((p) => p.severity === 'critical');
+      mergeTone(
+        'traffic',
+        hasCrit ? 'crit' : 'warn',
+        hasCrit
+          ? t('mon.badge.err', { count: trafficInsightsData.problems.length })
+          : t('mon.badge.warn', { count: trafficInsightsData.problems.length }),
+      );
+    }
+
     if (signals.missingSecrets && signals.missingSecrets > 0) {
       mergeTone('security', 'warn', t('mon.badge.miss', { count: signals.missingSecrets }));
     }
@@ -150,7 +199,7 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
 
     return out;
-  }, [overview, runtimes, signals, t]);
+  }, [overview, runtimes, signals, trafficSummaryData, trafficInsightsData, t]);
 
   const value = useMemo<MonitoringContextValue>(
     () => ({

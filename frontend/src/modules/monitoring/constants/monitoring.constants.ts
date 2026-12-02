@@ -32,6 +32,12 @@ export const MONITORING_API_PATHS = {
     ME: '/auth/me',
   },
   HEALTH: HEALTH_PREFIX,
+  HEALTH_ENDPOINTS: {
+    CHECK: HEALTH_PREFIX,
+    LIVE: `${HEALTH_PREFIX}/live`,
+    READY: `${HEALTH_PREFIX}/ready`,
+    DETAILS: `${HEALTH_PREFIX}/details`,
+  },
   OPS: {
     OVERVIEW: `${OPS_PREFIX}/overview`,
     SYSTEM_INFO: `${OPS_PREFIX}/system-info`,
@@ -48,12 +54,29 @@ export const MONITORING_API_PATHS = {
     },
     RUNTIMES: {
       LIST: `${OPS_PREFIX}/runtimes`,
-      METRICS_ALL: (range: string) => `${OPS_PREFIX}/runtimes/metrics?range=${range}`,
+      METRICS_ALL: (range: string) => `${OPS_PREFIX}/runtimes/metrics?range=${encodeURIComponent(range)}`,
+      EVENTS: (qs: string) => `${OPS_PREFIX}/runtimes/events${qs ? `?${qs}` : ''}`,
+      DETAIL: (runtimeId: string) => `${OPS_PREFIX}/runtimes/${encodeURIComponent(runtimeId)}`,
+      METRICS: (runtimeId: string, range: string) =>
+        `${OPS_PREFIX}/runtimes/${encodeURIComponent(runtimeId)}/metrics?range=${encodeURIComponent(range)}`,
+      LOGS: (runtimeId: string, qs: string) =>
+        `${OPS_PREFIX}/runtimes/${encodeURIComponent(runtimeId)}/logs${qs ? `?${qs}` : ''}`,
+      COMMAND: (commandId: string) => `${OPS_PREFIX}/runtimes/commands/${encodeURIComponent(commandId)}`,
+      START: (runtimeId: string) => `${OPS_PREFIX}/runtimes/${encodeURIComponent(runtimeId)}/start`,
+      STOP: (runtimeId: string) => `${OPS_PREFIX}/runtimes/${encodeURIComponent(runtimeId)}/stop`,
+      AUTOSCALING: `${OPS_PREFIX}/runtimes/autoscaling`,
+      AUTOSCALING_SIMULATE: `${OPS_PREFIX}/runtimes/autoscaling/simulate`,
+      AUTOSCALING_HPA: (qs: string) => `${OPS_PREFIX}/runtimes/autoscaling/hpa${qs ? `?${qs}` : ''}`,
     },
     TRAFFIC: {
-      SUMMARY: (qs: string) => `${OPS_PREFIX}/traffic/summary?${qs}`,
-      TIMESERIES: (qs: string) => `${OPS_PREFIX}/traffic/timeseries?${qs}`,
-      ENDPOINTS: (qs: string) => `${OPS_PREFIX}/traffic/endpoints?${qs}`,
+      SUMMARY: (qs: string) => `${OPS_PREFIX}/traffic/summary${qs ? `?${qs}` : ''}`,
+      TIMESERIES: (qs: string) => `${OPS_PREFIX}/traffic/timeseries${qs ? `?${qs}` : ''}`,
+      ENDPOINTS: (qs: string) => `${OPS_PREFIX}/traffic/endpoints${qs ? `?${qs}` : ''}`,
+      ENDPOINT_DETAIL: (routeId: string, qs: string) =>
+        `${OPS_PREFIX}/traffic/endpoints/${encodeURIComponent(routeId)}${qs ? `?${qs}` : ''}`,
+      ERRORS: (qs: string) => `${OPS_PREFIX}/traffic/errors${qs ? `?${qs}` : ''}`,
+      INSIGHTS: (qs: string) => `${OPS_PREFIX}/traffic/insights${qs ? `?${qs}` : ''}`,
+      GATEWAY: `${OPS_PREFIX}/traffic/gateway`,
     },
     PERFORMANCE: {
       OVERVIEW: (qs: string) => `${OPS_PREFIX}/performance/overview?${qs}`,

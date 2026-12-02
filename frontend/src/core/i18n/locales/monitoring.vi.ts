@@ -1,4 +1,7 @@
 import { monitoringSystemOpsVi } from './monitoring-system-ops.vi';
+import { monitoringHealthVi } from './monitoring-health.vi';
+import { monitoringRuntimesVi } from './monitoring-runtimes.vi';
+import { monitoringTrafficVi } from './monitoring-traffic.vi';
 
 export const monitoringVi = {
   brand: {
@@ -265,4 +268,7 @@ export const monitoringVi = {
     },
   },
   ...monitoringSystemOpsVi,
+  health: monitoringHealthVi,
+  runtimes: monitoringRuntimesVi,
+  traffic: monitoringTrafficVi,
 };

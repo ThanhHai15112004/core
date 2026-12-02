@@ -169,14 +169,17 @@ export interface MonitoringFetchOptions extends RequestInit {
   timeoutMs?: number;
 }
 
-/**
- * HTTP Client cô lập hoàn toàn cho `/monitoring`:
- * chỉ sử dụng token từ `core_monitoring_*`, không chạm `core_iam_*` của app chính.
- */
-export async function monitoringFetchApi<T>(
+export interface MonitoringProbeResult<T> {
+  data: T;
+  httpStatus: number;
+  latencyMs: number;
+}
+
+async function runMonitoringRequest<T>(
   endpoint: string,
-  options: MonitoringFetchOptions = {},
-): Promise<T> {
+  options: MonitoringFetchOptions,
+  allowServiceUnavailable: boolean,
+): Promise<MonitoringProbeResult<T>> {
   const { public: isPublic = false, timeoutMs, ...requestInit } = options;
   const effectiveTimeoutMs = timeoutMs ?? frontendConfig.apiTimeoutMs;
   const controller = new AbortController();
@@ -224,6 +227,7 @@ export async function monitoringFetchApi<T>(
     });
   };
 
+  const startedAt = performance.now();
   try {
     let response = await executeRequest(accessToken);
 
@@ -238,19 +242,22 @@ export async function monitoringFetchApi<T>(
       }
     }
 
+    const latencyMs = Math.round(performance.now() - startedAt);
     const body: unknown = await response.json().catch(() => null);
+    const isAccepted503 = allowServiceUnavailable && response.status === 503 && body !== null && typeof body === 'object';
 
-    if (!response.ok) {
+    if (!response.ok && !isAccepted503) {
       const message = isErrorEnvelope(body) ? body.error.message : response.statusText;
       const code = isErrorEnvelope(body) ? body.error.code : undefined;
       throw new ApiError(message, response.status, code);
     }
 
-    if (isEnvelope<T>(body)) {
-      return body.data;
-    }
-
-    return body as T;
+    const data = isEnvelope<T>(body) ? body.data : (body as T);
+    return {
+      data,
+      httpStatus: response.status,
+      latencyMs,
+    };
   } catch (err) {
     if (err instanceof ApiError) {
       throw err;
@@ -274,4 +281,27 @@ export async function monitoringFetchApi<T>(
   } finally {
     clearTimeout(timeoutId);
   }
+}
+
+/**
+ * HTTP Client cô lập hoàn toàn cho `/monitoring`:
+ * chỉ sử dụng token từ `core_monitoring_*`, không chạm `core_iam_*` của app chính.
+ */
+export async function monitoringFetchApi<T>(
+  endpoint: string,
+  options: MonitoringFetchOptions = {},
+): Promise<T> {
+  const result = await runMonitoringRequest<T>(endpoint, options, false);
+  return result.data;
+}
+
+/**
+ * Biến thể probe cho `/health`, `/health/live`, `/health/ready`:
+ * giữ nguyên payload JSON và mã HTTP `503` khi tiến trình/dependency chưa sẵn sàng.
+ */
+export async function monitoringProbeApi<T>(
+  endpoint: string,
+  options: MonitoringFetchOptions = {},
+): Promise<MonitoringProbeResult<T>> {
+  return runMonitoringRequest<T>(endpoint, options, true);
 }

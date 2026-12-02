@@ -3,6 +3,8 @@ import { Play, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocale } from '@core/i18n/index';
 import { useAppMutation } from '@core/data';
+import { cn } from '@core/lib/cn';
+import { NO_VALUE } from '@core/lib/format';
 import { toneOf } from '@core/theme';
 import { Badge, Button } from '@core/ui/primitives';
 import { ConfirmDialog, DetailSection, DetailSheet, KeyValueGrid } from '@core/ui/blocks';
@@ -16,7 +18,7 @@ interface PackageActionDrawerProps {
 }
 
 function formatMetricValue(v: unknown): string {
-  if (v === null || v === undefined) return '—';
+  if (v === null || v === undefined) return NO_VALUE;
   if (typeof v === 'boolean') return v ? 'true' : 'false';
   if (typeof v === 'number' || typeof v === 'string') return String(v);
   try {
@@ -71,7 +73,12 @@ export const PackageActionDrawer: React.FC<PackageActionDrawerProps> = ({ pkg, o
         }}
         title={pkg.displayName}
         subtitle={`${pkg.packageId} · ${pkg.statusReport.summary}`}
-        status={{ tone, label: t(`mon.status.${pkg.statusReport.status === 'error' ? 'critical' : pkg.statusReport.status === 'idle' ? 'unknown' : pkg.statusReport.status}`) }}
+        status={{
+          tone,
+          label: t(
+            `mon.status.${pkg.statusReport.status === 'error' ? 'critical' : pkg.statusReport.status === 'idle' ? 'unknown' : pkg.statusReport.status}`,
+          ),
+        }}
         width="md"
       >
         <DetailSection title={t('mon.releases.packages.metricsTitle')}>
@@ -84,27 +91,31 @@ export const PackageActionDrawer: React.FC<PackageActionDrawerProps> = ({ pkg, o
 
         <DetailSection title={t('mon.releases.packages.actionsTitle')}>
           {pkg.actions.length === 0 ? (
-            <div className="rounded-md border border-dashed border-border px-3 py-4 text-center text-xs text-muted">
+            <div className="rounded-xl border border-dashed border-border bg-panel-2/40 px-3 py-4 text-center text-xs text-muted">
               {t('mon.releases.packages.noActions')}
             </div>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-2.5">
               {pkg.actions.map((action) => (
                 <li
                   key={action.id}
-                  className="flex items-start justify-between gap-3 rounded-md border border-border bg-bg p-3"
+                  className={cn(
+                    'flex items-start justify-between gap-3 rounded-xl border border-border bg-panel-2/60 p-3.5 shadow-sm',
+                    action.isDanger && 'border-l-[3px] border-l-crit border-crit-border/60',
+                  )}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-fg">{action.label}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-fg">{action.label}</span>
                       {action.isDanger && (
-                        <Badge tone="crit" size="xs" className="font-mono">
+                        <Badge tone="crit" size="xs">
                           <ShieldAlert className="size-3" />
+                          <span>{t('mon.releases.packages.dangerTag')}</span>
                         </Badge>
                       )}
                     </div>
                     {action.description && (
-                      <p className="mt-0.5 text-xs text-muted">{action.description}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-muted">{action.description}</p>
                     )}
                   </div>
                   <Button

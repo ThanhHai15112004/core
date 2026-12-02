@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Rocket } from 'lucide-react';
 import { useLocale } from '@core/i18n/index';
 import { useAppMutation, useLiveQuery } from '@core/data';
-import { Badge, Button } from '@core/ui/primitives';
+import { cn } from '@core/lib/cn';
+import { Badge, Button, Switch } from '@core/ui/primitives';
 import { CodeBlock, ConfirmDialog, DetailSection, DetailSheet, PanelState } from '@core/ui/blocks';
 import { SYSTEM_OPS_KEYS, systemOpsApi } from '../../services/system-ops.api';
 import type { RollbackGuideDto, UpgradePreviewDto, UpgradeTargetType } from '../../types/system-ops.types';
@@ -30,26 +31,27 @@ const RollbackGuideView: React.FC<{ guide: RollbackGuideDto }> = ({ guide }) => 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <Badge tone="info" size="xs" className="font-mono">
-          {`${t('mon.releases.upgrades.rollbackStrategy')}: ${guide.strategy}`}
+        <Badge tone="info" size="xs">
+          <span>{t('mon.releases.upgrades.rollbackStrategy')}</span>
+          <span className="font-mono">{guide.strategy}</span>
         </Badge>
         <span className="font-mono text-muted">{`v${guide.toVersion} → v${guide.fromVersion}`}</span>
       </div>
 
       {guide.schemaImpactWarning && (
-        <div className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-bg p-3 text-xs text-warn-fg">
+        <div className="flex items-start gap-2.5 rounded-xl border border-warn-border/60 border-l-[3px] border-l-warn bg-warn-bg/60 p-3.5 text-xs text-warn-fg shadow-sm">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          <span>{guide.schemaImpactWarning}</span>
+          <span className="leading-relaxed">{guide.schemaImpactWarning}</span>
         </div>
       )}
 
       <DetailSection title={t('mon.releases.upgrades.rollbackSteps')}>
         <ol className="flex flex-col gap-2.5">
           {guide.steps.map((step) => (
-            <li key={step.order} className="rounded-md border border-border bg-bg p-3 text-xs">
+            <li key={step.order} className="rounded-xl border border-border bg-panel-2/60 p-3.5 text-xs shadow-sm">
               <div className="font-semibold text-fg">{`${step.order}. ${step.title}`}</div>
-              <p className="mt-1 text-muted">{step.detail}</p>
-              {step.command && <CodeBlock code={step.command} wrap className="mt-2" />}
+              <p className="mt-1 leading-relaxed text-muted">{step.detail}</p>
+              {step.command && <CodeBlock code={step.command} wrap className="mt-2.5" />}
             </li>
           ))}
         </ol>
@@ -122,14 +124,21 @@ export const UpgradeWizardDrawer: React.FC<UpgradeWizardDrawerProps> = ({ target
     <PanelState status="error" error={previewMut.error} onRetry={() => runPreview(target)} />
   ) : !preview ? null : (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-bg p-3 text-xs">
+      <div
+        className={cn(
+          'flex items-center justify-between gap-2 rounded-xl border border-l-[3px] p-3.5 text-xs shadow-sm',
+          preview.canUpgrade
+            ? 'border-border border-l-ok bg-panel-2/60'
+            : 'border-crit-border/60 border-l-crit bg-crit-bg/60',
+        )}
+      >
         <div className="flex items-center gap-2">
           {preview.canUpgrade ? (
-            <CheckCircle2 className="size-4 text-ok-fg" />
+            <CheckCircle2 className="size-4 shrink-0 text-ok-fg" />
           ) : (
-            <AlertTriangle className="size-4 text-crit-fg" />
+            <AlertTriangle className="size-4 shrink-0 text-crit-fg" />
           )}
-          <span className="font-medium text-fg">
+          <span className="font-semibold text-fg">
             {t(preview.canUpgrade ? 'mon.releases.upgrades.wizardCanUpgrade' : 'mon.releases.upgrades.wizardBlocked')}
           </span>
         </div>
@@ -139,7 +148,7 @@ export const UpgradeWizardDrawer: React.FC<UpgradeWizardDrawerProps> = ({ target
       </div>
 
       {preview.blockers.length > 0 && (
-        <ul className="flex flex-col gap-1 rounded-md border border-crit-border bg-crit-bg p-3 text-xs text-crit-fg">
+        <ul className="flex flex-col gap-1.5 rounded-xl border border-crit-border/60 border-l-[3px] border-l-crit bg-crit-bg/60 p-3.5 text-xs text-crit-fg shadow-sm">
           {preview.blockers.map((b, i) => (
             <li key={i}>{b}</li>
           ))}
@@ -147,7 +156,7 @@ export const UpgradeWizardDrawer: React.FC<UpgradeWizardDrawerProps> = ({ target
       )}
 
       {preview.warnings.length > 0 && (
-        <ul className="flex flex-col gap-1 rounded-md border border-warn-border bg-warn-bg p-3 text-xs text-warn-fg">
+        <ul className="flex flex-col gap-1.5 rounded-xl border border-warn-border/60 border-l-[3px] border-l-warn bg-warn-bg/60 p-3.5 text-xs text-warn-fg shadow-sm">
           {preview.warnings.map((w, i) => (
             <li key={i}>{w}</li>
           ))}
@@ -155,14 +164,14 @@ export const UpgradeWizardDrawer: React.FC<UpgradeWizardDrawerProps> = ({ target
       )}
 
       <DetailSection title={t('mon.releases.upgrades.wizardPreflight')}>
-        <div className="rounded-md border border-border bg-bg px-3 py-2 font-mono text-xs text-fg-2">
+        <div className="rounded-xl border border-border bg-panel-2/60 px-3.5 py-2.5 font-mono text-xs text-fg-2">
           {preview.migrationPreflightSummary}
         </div>
       </DetailSection>
 
       {preview.migrations.length > 0 && (
         <DetailSection title={t('mon.releases.upgrades.wizardMigrations', { count: preview.migrations.length })}>
-          <ul className="flex flex-col gap-1 rounded-md border border-border bg-bg p-2.5 font-mono text-xs text-fg-2">
+          <ul className="flex flex-col gap-1 rounded-xl border border-border bg-panel-2/60 p-3 font-mono text-xs text-fg-2">
             {preview.migrations.map((m) => (
               <li key={m} className="truncate">
                 {m}
@@ -174,16 +183,16 @@ export const UpgradeWizardDrawer: React.FC<UpgradeWizardDrawerProps> = ({ target
 
       {preview.configChanges.length > 0 && (
         <DetailSection title={t('mon.releases.upgrades.wizardConfigChanges', { count: preview.configChanges.length })}>
-          <ul className="flex flex-col gap-1.5">
+          <ul className="flex flex-col gap-2">
             {preview.configChanges.map((cfg) => (
-              <li key={cfg.key} className="rounded-md border border-border bg-bg p-2.5 text-xs">
+              <li key={cfg.key} className="rounded-xl border border-border bg-panel-2/60 p-3 text-xs shadow-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-medium text-fg">{cfg.key}</span>
+                  <span className="font-mono font-semibold text-fg">{cfg.key}</span>
                   <Badge tone={cfg.required ? 'warn' : 'info'} size="xs" className="font-mono">
                     {cfg.action}
                   </Badge>
                 </div>
-                {cfg.description && <p className="mt-0.5 text-muted">{cfg.description}</p>}
+                {cfg.description && <p className="mt-1 leading-relaxed text-muted">{cfg.description}</p>}
               </li>
             ))}
           </ul>
@@ -192,19 +201,21 @@ export const UpgradeWizardDrawer: React.FC<UpgradeWizardDrawerProps> = ({ target
 
       {preview.hasBreakingChanges && (
         <DetailSection title={t('mon.releases.upgrades.wizardBreaking', { count: preview.breakingChanges.length })}>
-          <ul className="mb-2 flex flex-col gap-1 rounded-md border border-crit-border bg-crit-bg p-2.5 text-xs text-crit-fg">
+          <ul className="mb-2.5 flex flex-col gap-1.5 rounded-xl border border-crit-border/60 border-l-[3px] border-l-crit bg-crit-bg/60 p-3 text-xs text-crit-fg shadow-sm">
             {preview.breakingChanges.map((bc, idx) => (
               <li key={idx}>{bc}</li>
             ))}
           </ul>
-          <label className="flex items-center gap-2 text-xs text-fg-2">
-            <input
-              type="checkbox"
-              checked={allowBreaking}
-              onChange={(e) => setAllowBreaking(e.target.checked)}
-              className="size-3.5"
-            />
+          <label
+            htmlFor="upgrade-allow-breaking-switch"
+            className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-crit-border/50 bg-crit-bg/40 p-3 text-xs text-fg-2"
+          >
             <span>{t('mon.releases.upgrades.wizardAllowBreaking')}</span>
+            <Switch
+              id="upgrade-allow-breaking-switch"
+              checked={allowBreaking}
+              onCheckedChange={setAllowBreaking}
+            />
           </label>
         </DetailSection>
       )}

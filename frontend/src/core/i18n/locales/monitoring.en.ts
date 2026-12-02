@@ -1,5 +1,8 @@
 import type { monitoringVi } from './monitoring.vi';
 import { monitoringSystemOpsEn } from './monitoring-system-ops.en';
+import { monitoringHealthEn } from './monitoring-health.en';
+import { monitoringRuntimesEn } from './monitoring-runtimes.en';
+import { monitoringTrafficEn } from './monitoring-traffic.en';
 
 export const monitoringEn: typeof monitoringVi = {
   brand: {
@@ -266,4 +269,7 @@ export const monitoringEn: typeof monitoringVi = {
     },
   },
   ...monitoringSystemOpsEn,
+  health: monitoringHealthEn,
+  runtimes: monitoringRuntimesEn,
+  traffic: monitoringTrafficEn,
 };

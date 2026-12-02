@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, Plus, XCircle } from 'lucide-react';
+import { CheckCircle2, MessageSquare, Plus, ShieldCheck, XCircle } from 'lucide-react';
 import { useLocale } from '@core/i18n/index';
 import { useAppMutation, useLiveQuery } from '@core/data';
+import { NO_VALUE } from '@core/lib/format';
 import { cn } from '@core/lib/cn';
 import type { Tone } from '@core/theme';
 import {
@@ -19,8 +20,17 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Textarea,
 } from '@core/ui/primitives';
-import { DataTable, DetailSection, DetailSheet, Panel, PanelState, type ColumnDef } from '@core/ui/blocks';
+import {
+  DataTable,
+  DetailSection,
+  DetailSheet,
+  KeyValueGrid,
+  Panel,
+  PanelState,
+  type ColumnDef,
+} from '@core/ui/blocks';
 import { SYSTEM_OPS_KEYS, systemOpsApi } from '../../services/system-ops.api';
 import type {
   CreatePilotFeedbackInput,
@@ -49,10 +59,19 @@ const STATUS_TONE: Record<PilotFeedbackStatus, Tone> = {
   WONT_FIX: 'unknown',
 };
 
-export const ReadinessPilotTab: React.FC<{
+interface ReadinessPilotTabProps {
   readiness: ReleaseReadinessDto | undefined;
   readinessLoading: boolean;
-}> = ({ readiness, readinessLoading }) => {
+  readinessError: unknown;
+  onRetryReadiness: () => void;
+}
+
+export const ReadinessPilotTab: React.FC<ReadinessPilotTabProps> = ({
+  readiness,
+  readinessLoading,
+  readinessError,
+  onRetryReadiness,
+}) => {
   const { t } = useLocale();
   const [sevFilter, setSevFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -138,8 +157,8 @@ export const ReadinessPilotTab: React.FC<{
         header: t('mon.releases.readiness.colFeedbackTitle'),
         cell: ({ row }) => (
           <div className="min-w-0">
-            <div className="truncate text-xs font-medium text-fg">{row.original.title}</div>
-            <div className="truncate font-mono text-2xs text-faint">
+            <div className="truncate text-xs font-semibold text-fg">{row.original.title}</div>
+            <div className="truncate font-mono text-2xs text-muted">
               {row.original.moduleName ? `${row.original.projectCode} · ${row.original.moduleName}` : row.original.projectCode}
             </div>
           </div>
@@ -184,6 +203,10 @@ export const ReadinessPilotTab: React.FC<{
     return <PanelState status="loading" skeleton="rows" />;
   }
 
+  if (readinessError && !readiness) {
+    return <PanelState status="error" error={readinessError} onRetry={onRetryReadiness} />;
+  }
+
   const summary = readiness?.summary;
   const totalScope =
     (summary?.stableIncludedCount ?? 0) +
@@ -193,13 +216,18 @@ export const ReadinessPilotTab: React.FC<{
 
   return (
     <div className="flex flex-col gap-4">
-      {/* 1. Readiness Status + 7 Gates */}
+      {/* 1. Readiness Status + Release Gates */}
       {readiness && (
         <Panel
           title={t('mon.releases.readiness.gatesTitle')}
+          icon={<ShieldCheck className="size-4" />}
+          hint={t('mon.releases.readiness.gatesHint')}
           actions={
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-2xs text-muted">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="unknown" size="xs">
+                {t('mon.releases.common.readOnly')}
+              </Badge>
+              <span className="text-xs tabular-nums text-muted">
                 {t('mon.releases.readiness.freezeDate', { date: readiness.freezeDate })}
               </span>
               <Badge tone={readiness.readyForStable ? 'ok' : 'warn'} size="xs">
@@ -210,37 +238,37 @@ export const ReadinessPilotTab: React.FC<{
             </div>
           }
         >
-          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {readiness.gates.map((gate) => (
               <div
                 key={gate.id}
                 className={cn(
-                  'flex items-start justify-between gap-2.5 rounded-md border p-3 text-xs',
+                  'flex items-start justify-between gap-3 rounded-xl border border-l-[3px] p-3.5 text-xs shadow-sm',
                   gate.passed
-                    ? 'border-border bg-bg'
+                    ? 'border-border border-l-ok bg-panel-2/60'
                     : gate.blocking
-                      ? 'border-crit-border bg-crit-bg'
-                      : 'border-warn-border bg-warn-bg',
+                      ? 'border-crit-border/60 border-l-crit bg-crit-bg/60'
+                      : 'border-warn-border/60 border-l-warn bg-warn-bg/60',
                 )}
               >
-                <div className="flex min-w-0 flex-1 items-start gap-2">
+                <div className="flex min-w-0 flex-1 items-start gap-2.5">
                   {gate.passed ? (
                     <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok-fg" />
                   ) : (
                     <XCircle className={cn('mt-0.5 size-4 shrink-0', gate.blocking ? 'text-crit-fg' : 'text-warn-fg')} />
                   )}
                   <div className="min-w-0">
-                    <div className="font-medium text-fg">{gate.name}</div>
-                    <p className="mt-0.5 line-clamp-2 text-muted" title={gate.detail}>
+                    <div className="font-semibold text-fg">{gate.name}</div>
+                    <p className="mt-1 line-clamp-2 leading-relaxed text-muted" title={gate.detail}>
                       {gate.detail}
                     </p>
                   </div>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
-                  <Badge tone={gate.passed ? 'ok' : gate.blocking ? 'crit' : 'warn'} size="xs" className="font-mono">
+                  <Badge tone={gate.passed ? 'ok' : gate.blocking ? 'crit' : 'warn'} size="xs">
                     {t(gate.passed ? 'mon.releases.readiness.gatePass' : 'mon.releases.readiness.gateFail')}
                   </Badge>
-                  <span className="font-mono text-2xs text-faint">
+                  <span className="text-2xs text-faint">
                     {t(gate.blocking ? 'mon.releases.readiness.gateBlocking' : 'mon.releases.readiness.gateAdvisory')}
                   </span>
                 </div>
@@ -250,14 +278,26 @@ export const ReadinessPilotTab: React.FC<{
 
           {/* Scope Distribution Bar */}
           {summary && totalScope > 0 && (
-            <div className="mt-4 border-t border-border pt-3">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="mt-4 border-t border-border/60 pt-3.5">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-medium text-muted">{t('mon.releases.readiness.scopeTitle')}</span>
-                <div className="flex flex-wrap items-center gap-3 font-mono text-2xs">
-                  <span className="text-ok-fg">{`${t('mon.releases.readiness.scopeStable')}: ${summary.stableIncludedCount}`}</span>
-                  <span className="text-info-fg">{`${t('mon.releases.readiness.scopeOptional')}: ${summary.optionalEnterpriseCount}`}</span>
-                  <span className="text-warn-fg">{`${t('mon.releases.readiness.scopeProject')}: ${summary.sampleProjectModulesCount}`}</span>
-                  <span className="text-muted">{`${t('mon.releases.readiness.scopeExcluded')}: ${summary.excludedCount}`}</span>
+                <div className="flex flex-wrap items-center gap-3.5 text-2xs tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 text-ok-fg">
+                    <span className="size-2 rounded-full bg-ok" aria-hidden="true" />
+                    <span>{`${t('mon.releases.readiness.scopeStable')}: ${summary.stableIncludedCount}`}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-info-fg">
+                    <span className="size-2 rounded-full bg-info" aria-hidden="true" />
+                    <span>{`${t('mon.releases.readiness.scopeOptional')}: ${summary.optionalEnterpriseCount}`}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-warn-fg">
+                    <span className="size-2 rounded-full bg-warn" aria-hidden="true" />
+                    <span>{`${t('mon.releases.readiness.scopeProject')}: ${summary.sampleProjectModulesCount}`}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-muted">
+                    <span className="size-2 rounded-full bg-unknown" aria-hidden="true" />
+                    <span>{`${t('mon.releases.readiness.scopeExcluded')}: ${summary.excludedCount}`}</span>
+                  </span>
                 </div>
               </div>
               <div className="flex h-2 w-full overflow-hidden rounded-full bg-panel-3">
@@ -275,8 +315,12 @@ export const ReadinessPilotTab: React.FC<{
       <Panel
         flush
         title={t('mon.releases.readiness.feedbackTitle')}
+        icon={<MessageSquare className="size-4" />}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="ok" size="xs">
+              {t('mon.releases.common.editable')}
+            </Badge>
             <Select value={sevFilter} onValueChange={setSevFilter}>
               <SelectTrigger className="h-7 w-32 text-xs">
                 <SelectValue />
@@ -310,14 +354,24 @@ export const ReadinessPilotTab: React.FC<{
           </div>
         }
       >
-        <DataTable
-          data={feedbackQuery.data?.items ?? []}
-          columns={columns}
-          getRowId={(r) => String(r.id)}
-          onRowClick={openUpdateDrawer}
-          activeRowId={activeFeedback ? String(activeFeedback.id) : null}
-          emptyMessage={t('mon.releases.readiness.feedbackEmpty')}
-        />
+        {feedbackQuery.isPending && !feedbackQuery.data ? (
+          <div className="p-4">
+            <PanelState status="loading" skeleton="rows" />
+          </div>
+        ) : feedbackQuery.error && !feedbackQuery.data ? (
+          <div className="p-4">
+            <PanelState status="error" error={feedbackQuery.error} onRetry={() => void feedbackQuery.refetch()} />
+          </div>
+        ) : (
+          <DataTable
+            data={feedbackQuery.data?.items ?? []}
+            columns={columns}
+            getRowId={(r) => String(r.id)}
+            onRowClick={openUpdateDrawer}
+            activeRowId={activeFeedback ? String(activeFeedback.id) : null}
+            emptyMessage={t('mon.releases.readiness.feedbackEmpty')}
+          />
+        )}
       </Panel>
 
       {/* Create Feedback Dialog */}
@@ -394,12 +448,7 @@ export const ReadinessPilotTab: React.FC<{
               </label>
               <label className="flex flex-col gap-1 text-xs font-medium text-muted">
                 {t('mon.releases.readiness.createDesc')}
-                <textarea
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  rows={3}
-                  className="w-full rounded-md border border-border-strong bg-bg px-2.5 py-2 text-sm text-fg focus-visible:border-focus focus-visible:outline-none"
-                />
+                <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
               </label>
             </DialogBody>
             <DialogFooter>
@@ -434,11 +483,35 @@ export const ReadinessPilotTab: React.FC<{
       >
         {activeFeedback && (
           <div className="flex flex-col gap-4">
+            <DetailSection title={t('mon.releases.readiness.feedbackMetaTitle')}>
+              <KeyValueGrid
+                columns={2}
+                items={[
+                  { label: t('mon.releases.readiness.createProjectCode'), value: activeFeedback.projectCode, mono: true },
+                  { label: t('mon.releases.readiness.createModule'), value: activeFeedback.moduleName ?? NO_VALUE, mono: Boolean(activeFeedback.moduleName) },
+                  {
+                    label: t('mon.releases.readiness.colSeverity'),
+                    value: (
+                      <Badge tone={SEV_TONE[activeFeedback.severity]} size="xs">
+                        {labelWithFallback('mon.releases.readiness.severities', activeFeedback.severity)}
+                      </Badge>
+                    ),
+                  },
+                  {
+                    label: t('mon.releases.readiness.colCategory'),
+                    value: labelWithFallback('mon.releases.readiness.categories', activeFeedback.category),
+                  },
+                  { label: t('mon.releases.readiness.colReporter'), value: activeFeedback.reporter },
+                ]}
+              />
+            </DetailSection>
+
             {activeFeedback.description && (
-              <p className="rounded-md border border-border bg-bg p-3 text-xs leading-relaxed text-fg-2">
+              <p className="rounded-xl border border-border bg-panel-2/60 p-3.5 text-xs leading-relaxed text-fg-2">
                 {activeFeedback.description}
               </p>
             )}
+
             <DetailSection title={t('mon.releases.readiness.updateTitle')}>
               <form
                 className="flex flex-col gap-3"
@@ -473,12 +546,7 @@ export const ReadinessPilotTab: React.FC<{
                 </label>
                 <label className="flex flex-col gap-1 text-xs font-medium text-muted">
                   {t('mon.releases.readiness.updateNote')}
-                  <textarea
-                    value={resolutionNote}
-                    onChange={(e) => setResolutionNote(e.target.value)}
-                    rows={3}
-                    className="w-full rounded-md border border-border-strong bg-bg px-2.5 py-2 text-sm text-fg focus-visible:border-focus focus-visible:outline-none"
-                  />
+                  <Textarea value={resolutionNote} onChange={(e) => setResolutionNote(e.target.value)} rows={3} />
                 </label>
                 <div className="flex justify-end">
                   <Button type="submit" variant="primary" size="sm" disabled={updateMut.isPending}>

@@ -23,7 +23,7 @@ import {
   ShieldCheck,
   Zap,
 } from 'lucide-react';
-import type { TimeRange } from '@core/constants/ui.constants';
+import { TIME_RANGES, type TimeRange } from '@core/constants/ui.constants';
 
 export type MonitoringGroupId = 'watch' | 'debug' | 'traffic' | 'data' | 'background' | 'platform';
 
@@ -84,7 +84,7 @@ export const MONITORING_PAGES: readonly MonitoringPageDef[] = [
   { id: 'audit', group: 'debug', icon: FileSearch, specFile: '17-logs-ops.md', keywords: ['operations', 'history', 'actor', 'security'] },
 
   // 3. Traffic & Runtimes
-  { id: 'traffic', group: 'traffic', icon: Globe, specFile: '04-traffic.md', ranges: OVERVIEW_RANGES, keywords: ['http', 'endpoints', 'gateway', 'rps', '5xx'] },
+  { id: 'traffic', group: 'traffic', icon: Globe, specFile: '04-traffic.md', ranges: TIME_RANGES, keywords: ['http', 'endpoints', 'gateway', 'rps', '5xx'] },
   { id: 'performance', group: 'traffic', icon: Gauge, specFile: '05-performance.md', ranges: OVERVIEW_RANGES, keywords: ['bottleneck', 'slo', 'gc', 'memory', 'cpu'] },
   { id: 'resilience', group: 'traffic', icon: Network, specFile: '13-http-client-ops.md', keywords: ['http-client', 'circuit', 'retry', 'bulkhead', 'outbound'] },
   { id: 'runtimes', group: 'traffic', icon: Cpu, specFile: '03-runtimes.md', ranges: OVERVIEW_RANGES, keywords: ['api', 'worker', 'scheduler', 'cli', 'hpa', 'autoscaling'] },

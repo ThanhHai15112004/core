@@ -1,10 +1,19 @@
-import React, { useMemo, useState } from 'react';
-import { ShieldCheck, Wrench } from 'lucide-react';
+import React, { useDeferredValue, useMemo, useState } from 'react';
+import { Boxes, CircleAlert, Layers, ShieldCheck, Wrench } from 'lucide-react';
 import { useLocale } from '@core/i18n/index';
 import { NO_VALUE } from '@core/lib/format';
 import { cn } from '@core/lib/cn';
 import { toneOf } from '@core/theme';
-import { Badge, Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@core/ui/primitives';
+import {
+  Badge,
+  Button,
+  Hint,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@core/ui/primitives';
 import { DataTable, Panel, PanelState, SearchInput, StatusDot, type ColumnDef } from '@core/ui/blocks';
 import type {
   InstalledModuleDto,
@@ -21,10 +30,19 @@ interface PackagesModulesTabProps {
   onRetryPackages: () => void;
   modules: InstalledModuleDto[];
   modulesLoading: boolean;
+  modulesError: unknown;
+  onRetryModules: () => void;
   ownership: OwnershipAuditReportDto | undefined;
 }
 
 type TypeFilter = 'all' | 'core' | 'project';
+
+const PACKAGE_STATUS_ORDER: Record<PackageSummaryDto['statusReport']['status'], number> = {
+  error: 0,
+  warning: 1,
+  healthy: 2,
+  idle: 3,
+};
 
 export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
   packages,
@@ -33,6 +51,8 @@ export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
   onRetryPackages,
   modules,
   modulesLoading,
+  modulesError,
+  onRetryModules,
   ownership,
 }) => {
   const { t } = useLocale();
@@ -41,8 +61,20 @@ export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
   const [ownershipOpen, setOwnershipOpen] = useState(false);
 
   const [search, setSearch] = useState('');
+  const deferredSearch = useDeferredValue(search);
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [teamFilter, setTeamFilter] = useState('all');
+
+  const sortedPackages = useMemo(() => {
+    if (!packages) return [];
+    return [...packages].sort((a, b) => {
+      const rankDiff =
+        (PACKAGE_STATUS_ORDER[a.statusReport.status] ?? 9) -
+        (PACKAGE_STATUS_ORDER[b.statusReport.status] ?? 9);
+      if (rankDiff !== 0) return rankDiff;
+      return a.displayName.localeCompare(b.displayName);
+    });
+  }, [packages]);
 
   const teams = useMemo(() => {
     const map = new Map<string, string>();
@@ -56,7 +88,7 @@ export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
   const projectCount = useMemo(() => modules.filter((m) => m.type === 'project').length, [modules]);
 
   const filteredModules = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     return modules.filter((m) => {
       if (typeFilter !== 'all' && m.type !== typeFilter) return false;
       if (teamFilter !== 'all' && m.ownership?.team !== teamFilter) return false;
@@ -68,7 +100,7 @@ export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
         (m.ownership?.team.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [modules, search, typeFilter, teamFilter]);
+  }, [modules, deferredSearch, typeFilter, teamFilter]);
 
   const columns: ColumnDef<InstalledModuleDto>[] = useMemo(
     () => [
@@ -77,8 +109,20 @@ export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
         header: t('mon.releases.modules.colModule'),
         cell: ({ row }) => (
           <div className="min-w-0">
-            <div className="truncate text-xs font-medium text-fg">{row.original.displayName}</div>
-            <div className="truncate font-mono text-2xs text-faint">{row.original.name}</div>
+            <div className="flex items-center gap-1.5">
+              <span className="truncate text-xs font-semibold text-fg">{row.original.displayName}</span>
+              {row.original.description && (
+                <Hint content={row.original.description}>
+                  <span
+                    className="inline-flex shrink-0 cursor-help items-center text-muted transition-colors hover:text-info-fg"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <CircleAlert className="size-3.5" />
+                  </span>
+                </Hint>
+              )}
+            </div>
+            <div className="truncate font-mono text-2xs text-muted">{row.original.name}</div>
           </div>
         ),
       },
@@ -108,10 +152,10 @@ export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
       {
         accessorKey: 'tablesCount',
         header: t('mon.releases.modules.colTables'),
-        meta: { align: 'right', mono: true, width: '120px' },
+        meta: { align: 'right', width: '132px' },
         cell: ({ row }) => (
-          <span className="inline-flex items-center gap-1.5">
-            <span>{row.original.tablesCount}</span>
+          <span className="inline-flex items-center gap-1.5 tabular-nums">
+            <span className="font-mono text-xs">{row.original.tablesCount}</span>
             {row.original.hasMigrations && (
               <Badge tone="unknown" size="xs">
                 {t('mon.releases.modules.migrationBadge')}
@@ -123,7 +167,7 @@ export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
       {
         accessorKey: 'status',
         header: t('mon.releases.modules.colStatus'),
-        meta: { align: 'right', width: '100px' },
+        meta: { align: 'right', width: '108px' },
         cell: ({ row }) => (
           <Badge tone={row.original.status === 'enabled' ? 'ok' : 'unknown'} size="xs">
             {t(row.original.status === 'enabled' ? 'mon.releases.modules.statusEnabled' : 'mon.releases.modules.statusDisabled')}
@@ -136,44 +180,60 @@ export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* 1. 12 Infrastructure Packages */}
-      <Panel title={t('mon.releases.packages.title')} hint={t('mon.releases.packages.hint')}>
+      {/* 1. Infrastructure Packages */}
+      <Panel
+        title={t('mon.releases.packages.title')}
+        icon={<Boxes className="size-4" />}
+        hint={t('mon.releases.packages.hint')}
+        actions={
+          <Badge tone="ok" size="xs">
+            {t('mon.releases.common.actionable')}
+          </Badge>
+        }
+      >
         {packagesLoading && !packages ? (
           <PanelState status="loading" skeleton="block" />
         ) : packagesError && !packages ? (
           <PanelState status="error" error={packagesError} onRetry={onRetryPackages} />
-        ) : !packages || packages.length === 0 ? (
+        ) : sortedPackages.length === 0 ? (
           <PanelState status="empty" compact message={t('mon.releases.packages.empty')} />
         ) : (
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {packages.map((pkg) => {
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {sortedPackages.map((pkg) => {
               const tone = toneOf(pkg.statusReport.status);
               return (
                 <button
                   key={pkg.packageId}
                   type="button"
                   onClick={() => setSelectedPkg(pkg)}
-                  className="flex min-w-0 flex-col justify-between gap-2 rounded-md border border-border bg-bg p-3 text-left transition-colors hover:border-border-strong hover:bg-panel-2"
+                  className={cn(
+                    'flex min-w-0 flex-col justify-between gap-2.5 rounded-xl border border-border bg-panel-2/60 p-3.5 text-left shadow-sm transition-all hover:border-border-strong hover:bg-panel-2 hover:shadow-md',
+                    tone === 'crit' && 'border-l-[3px] border-l-crit border-crit-border/60',
+                    tone === 'warn' && 'border-l-[3px] border-l-warn border-warn-border/60',
+                  )}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <StatusDot tone={tone} size="sm" />
-                      <span className="truncate text-xs font-semibold text-fg">{pkg.displayName}</span>
-                    </span>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <StatusDot tone={tone} size="sm" />
+                        <span className="truncate text-sm font-semibold text-fg">{pkg.displayName}</span>
+                      </div>
+                      <div className="mt-0.5 truncate pl-4 font-mono text-2xs text-muted">{pkg.packageId}</div>
+                    </div>
                     {pkg.actions.length > 0 ? (
-                      <Badge tone="info" size="xs" className="shrink-0 font-mono">
+                      <Badge tone="info" size="xs" className="shrink-0 tabular-nums">
                         <Wrench className="size-2.5" />
-                        {t('mon.releases.packages.actionsCount', { count: pkg.actions.length })}
+                        <span>{t('mon.releases.packages.actionsCount', { count: pkg.actions.length })}</span>
                       </Badge>
                     ) : (
-                      <span className="shrink-0 font-mono text-2xs text-faint">
+                      <Badge tone="unknown" size="xs" className="shrink-0">
                         {t('mon.releases.packages.noActions')}
-                      </span>
+                      </Badge>
                     )}
                   </div>
                   <p
                     className={cn(
-                      'line-clamp-2 font-mono text-2xs',
+                      'line-clamp-2 text-xs leading-relaxed',
                       tone === 'crit' ? 'text-crit-fg' : tone === 'warn' ? 'text-warn-fg' : 'text-muted',
                     )}
                     title={pkg.statusReport.summary}
@@ -187,33 +247,33 @@ export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
         )}
       </Panel>
 
-      {/* 2. 61 Installed Modules + Ownership Audit */}
+      {/* 2. Installed Modules + Ownership Audit */}
       <Panel
         flush
         title={t('mon.releases.modules.title')}
+        icon={<Layers className="size-4" />}
+        hint={t('mon.releases.modules.hint')}
         actions={
-          ownership && (
-            <div className="flex items-center gap-2">
-              <Badge tone={ownership.codeownersInSync ? 'ok' : 'warn'} size="xs">
-                {t(ownership.codeownersInSync ? 'mon.releases.modules.codeownersSync' : 'mon.releases.modules.codeownersDrift')}
-              </Badge>
-              <Button size="xs" variant="secondary" onClick={() => setOwnershipOpen(true)}>
-                <ShieldCheck />
-                <span>{t('mon.releases.modules.ownershipAuditBtn')}</span>
-              </Button>
-            </div>
-          )
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="unknown" size="xs">
+              {t('mon.releases.common.readOnly')}
+            </Badge>
+            {ownership && (
+              <>
+                <Badge tone={ownership.codeownersInSync ? 'ok' : 'warn'} size="xs">
+                  {t(ownership.codeownersInSync ? 'mon.releases.modules.codeownersSync' : 'mon.releases.modules.codeownersDrift')}
+                </Badge>
+                <Button size="xs" variant="secondary" onClick={() => setOwnershipOpen(true)}>
+                  <ShieldCheck />
+                  <span>{t('mon.releases.modules.ownershipAuditBtn')}</span>
+                </Button>
+              </>
+            )}
+          </div>
         }
       >
-        <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2.5">
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder={t('mon.releases.modules.searchPlaceholder')}
-            className="w-60 flex-1 sm:flex-none"
-          />
-
-          <div className="inline-flex h-8 items-center rounded-md border border-border-strong bg-bg p-0.5">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border px-3.5 py-2.5">
+          <div className="inline-flex rounded-lg border border-border bg-panel-2 p-0.5">
             {(
               [
                 ['all', t('mon.releases.modules.filterAll', { count: modules.length })],
@@ -226,14 +286,21 @@ export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
                 type="button"
                 onClick={() => setTypeFilter(val)}
                 className={cn(
-                  'h-full rounded-sm px-2.5 text-xs transition-colors',
-                  typeFilter === val ? 'bg-panel-3 font-medium text-fg' : 'text-muted hover:text-fg',
+                  'rounded-md px-2.5 py-1 text-xs font-medium tabular-nums transition-colors',
+                  typeFilter === val ? 'bg-panel text-fg shadow-sm' : 'text-muted hover:text-fg',
                 )}
               >
                 {label}
               </button>
             ))}
           </div>
+
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder={t('mon.releases.modules.searchPlaceholder')}
+            className="w-60 flex-1 sm:flex-none"
+          />
 
           {teams.length > 0 && (
             <Select value={teamFilter} onValueChange={setTeamFilter}>
@@ -253,8 +320,12 @@ export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
         </div>
 
         {modulesLoading && modules.length === 0 ? (
-          <div className="p-3">
+          <div className="p-4">
             <PanelState status="loading" skeleton="rows" />
+          </div>
+        ) : modulesError && modules.length === 0 ? (
+          <div className="p-4">
+            <PanelState status="error" error={modulesError} onRetry={onRetryModules} />
           </div>
         ) : (
           <DataTable
@@ -263,6 +334,7 @@ export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
             getRowId={(r) => r.name}
             onRowClick={setSelectedMod}
             activeRowId={selectedMod?.name}
+            emptyMessage={t('mon.releases.modules.empty')}
             maxHeight={480}
             virtual={filteredModules.length > 40}
           />
