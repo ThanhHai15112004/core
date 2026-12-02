@@ -7,6 +7,8 @@ import { MONITORING_BASE_PATH } from '../constants/monitoring.constants';
 import { resolveMonitoringPage, type MonitoringPageId } from '../constants/navigation';
 import { monitoringApi } from '../services/monitoring.api';
 import { BACKUP_OPS_KEYS, backupOpsApi } from '../services/backup-ops.api';
+import { DR_OPS_KEYS, drOpsApi } from '../services/dr-ops.api';
+import { MESSAGING_OPS_KEYS, messagingOpsApi } from '../services/messaging-ops.api';
 import { METRICS_OPS_KEYS, metricsOpsApi } from '../services/metrics-ops.api';
 import { SYSTEM_OPS_KEYS, systemOpsApi } from '../services/system-ops.api';
 import { TRAFFIC_KEYS, trafficApi } from '../services/traffic.api';
@@ -84,6 +86,21 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     backupOpsApi.getOverview,
     { tier: 'slow' },
   );
+  const drOverviewQuery = useLiveQuery(
+    DR_OPS_KEYS.overview,
+    drOpsApi.getOverview,
+    { tier: 'slow' },
+  );
+  const messagingOverviewQuery = useLiveQuery(
+    MESSAGING_OPS_KEYS.overview('15m'),
+    () => messagingOpsApi.getOverview('15m'),
+    { tier: 'slow' },
+  );
+  const domainEventsQuery = useLiveQuery(
+    MESSAGING_OPS_KEYS.domainEvents,
+    messagingOpsApi.getDomainEvents,
+    { tier: 'slow' },
+  );
 
   const {
     data: overview,
@@ -111,6 +128,9 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const trafficInsightsData = trafficInsightsQuery.data;
   const metricsOverviewData = metricsOverviewQuery.data;
   const backupOverviewData = backupOverviewQuery.data;
+  const drOverviewData = drOverviewQuery.data;
+  const messagingOverviewData = messagingOverviewQuery.data;
+  const domainEventsData = domainEventsQuery.data;
 
   const signals = useMemo<PlatformSignals>(() => {
     const totalSecrets = secretsData ? secretsData.length : null;
@@ -191,6 +211,39 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       mergeTone('backups', 'crit', bkp.stale ? t('mon.badge.stale') : t('mon.badge.bkpErr'));
     }
 
+    if (drOverviewData?.effectiveEnabled) {
+      if (drOverviewData.activeSwitch) {
+        mergeTone(
+          'dr',
+          drOverviewData.activeSwitch.mode === 'LIVE' ? 'crit' : 'warn',
+          t('mon.badge.drSwitching'),
+        );
+      } else if (drOverviewData.profile.activeSite === 'DR') {
+        mergeTone('dr', 'warn', t('mon.badge.drOnDr'));
+      } else if (drOverviewData.healthStatus === 'critical') {
+        mergeTone('dr', 'crit', t('mon.badge.drCrit'));
+      } else if (
+        drOverviewData.rpoStatus === 'BREACHED' ||
+        drOverviewData.rtoStatus === 'BREACHED'
+      ) {
+        mergeTone('dr', 'warn', t('mon.badge.drSla'));
+      } else if (drOverviewData.drillOverdue) {
+        mergeTone('dr', 'warn', t('mon.badge.stale'));
+      }
+    }
+
+    const reqFailures = domainEventsData?.stats.totalRequiredFailures ?? 0;
+    const msgDlq = messagingOverviewData?.kpis.deadLetter ?? 0;
+    if (reqFailures > 0) {
+      mergeTone('messaging', 'crit', t('mon.badge.err', { count: reqFailures }));
+    } else if (messagingOverviewData?.health.status === 'unavailable') {
+      mergeTone('messaging', 'crit', t('mon.badge.down', { count: 1 }));
+    } else if (msgDlq > 0) {
+      mergeTone('messaging', 'crit', t('mon.badge.dlq', { count: msgDlq }));
+    } else if (messagingOverviewData?.balance.state === 'growing') {
+      mergeTone('messaging', 'warn', t('mon.badge.growing'));
+    }
+
     if (runtimes?.summary) {
       const { down, warnings } = runtimes.summary;
       if (down > 0) mergeTone('runtimes', 'crit', t('mon.badge.down', { count: down }));
@@ -233,7 +286,7 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
 
     return out;
-  }, [overview, runtimes, signals, trafficSummaryData, trafficInsightsData, metricsOverviewData, backupOverviewData, t]);
+  }, [overview, runtimes, signals, trafficSummaryData, trafficInsightsData, metricsOverviewData, backupOverviewData, drOverviewData, messagingOverviewData, domainEventsData, t]);
 
   const value = useMemo<MonitoringContextValue>(
     () => ({

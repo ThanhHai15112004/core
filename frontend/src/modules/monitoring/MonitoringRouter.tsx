@@ -10,6 +10,8 @@ import { DatabasePage } from './pages/database/DatabasePage';
 import { CachePage } from './pages/cache/CachePage';
 import { StoragePage } from './pages/storage/StoragePage';
 import { BackupsPage } from './pages/backups/BackupsPage';
+import { DrPage } from './pages/dr/DrPage';
+import { MessagingPage } from './pages/messaging/MessagingPage';
 import { TrafficPage } from './pages/traffic/TrafficPage';
 import { PerformancePage } from './pages/performance/PerformancePage';
 import { ReleasesPage } from './pages/releases/ReleasesPage';
@@ -40,8 +42,12 @@ export const MonitoringRouter: React.FC = () => {
         return <CachePage />;
       case 'storage':
         return <StoragePage />;
+      case 'messaging':
+        return <MessagingPage />;
       case 'backups':
         return <BackupsPage />;
+      case 'dr':
+        return <DrPage />;
       case 'releases':
         return <ReleasesPage />;
       case 'security':

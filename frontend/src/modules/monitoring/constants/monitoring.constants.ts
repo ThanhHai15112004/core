@@ -191,6 +191,55 @@ export const MONITORING_API_PATHS = {
       RESTORES: (qs = '') => `${OPS_PREFIX}/backups/restores${qs ? `?${qs}` : ''}`,
       RUNBOOK: `${OPS_PREFIX}/backups/runbook`,
     },
+    DR: {
+      OVERVIEW: `${OPS_PREFIX}/dr/overview`,
+      PROFILE: `${OPS_PREFIX}/dr/profile`,
+      SYNC_RUNS: (qs = '') => `${OPS_PREFIX}/dr/sync/runs${qs ? `?${qs}` : ''}`,
+      SYNC_RUN: `${OPS_PREFIX}/dr/sync/run`,
+      SWITCHES: (qs = '') => `${OPS_PREFIX}/dr/switches${qs ? `?${qs}` : ''}`,
+      SWITCH_BY_ID: (id: number) => `${OPS_PREFIX}/dr/switches/${id}`,
+      SWITCH_FAILOVER: `${OPS_PREFIX}/dr/switches/failover`,
+      SWITCH_FAILBACK: `${OPS_PREFIX}/dr/switches/failback`,
+      SWITCH_CHECKLIST_STEP: (id: number, stepKey: string) =>
+        `${OPS_PREFIX}/dr/switches/${id}/checklist/${encodeURIComponent(stepKey)}`,
+      SWITCH_COMPLETE: (id: number) => `${OPS_PREFIX}/dr/switches/${id}/complete`,
+      SWITCH_ABORT: (id: number) => `${OPS_PREFIX}/dr/switches/${id}/abort`,
+      RECONCILIATIONS: (qs = '') => `${OPS_PREFIX}/dr/reconciliations${qs ? `?${qs}` : ''}`,
+      RECONCILIATION_RUN: `${OPS_PREFIX}/dr/reconciliations/run`,
+      DRILLS: (qs = '') => `${OPS_PREFIX}/dr/drills${qs ? `?${qs}` : ''}`,
+      DRILL_RUN: `${OPS_PREFIX}/dr/drills/run`,
+      RUNBOOK: `${OPS_PREFIX}/dr/runbook`,
+    },
+    MESSAGING: {
+      OVERVIEW: (qs: string) => `${OPS_PREFIX}/messaging/overview${qs ? `?${qs}` : ''}`,
+      METRICS: (qs: string) => `${OPS_PREFIX}/messaging/metrics${qs ? `?${qs}` : ''}`,
+      CHANNELS: (qs: string) => `${OPS_PREFIX}/messaging/channels${qs ? `?${qs}` : ''}`,
+      CHANNEL_DETAIL: (id: string, qs: string) =>
+        `${OPS_PREFIX}/messaging/channels/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}`,
+      CONSUMERS: (qs: string) => `${OPS_PREFIX}/messaging/consumers${qs ? `?${qs}` : ''}`,
+      CONSUMER_DETAIL: (id: string, qs: string) =>
+        `${OPS_PREFIX}/messaging/consumers/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}`,
+      MESSAGES: (qs = '') => `${OPS_PREFIX}/messaging/messages${qs ? `?${qs}` : ''}`,
+      MESSAGE_DETAIL: (id: string, qs = '') =>
+        `${OPS_PREFIX}/messaging/messages/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}`,
+      MESSAGE_PAYLOAD: (id: string, qs = '') =>
+        `${OPS_PREFIX}/messaging/messages/${encodeURIComponent(id)}/payload${qs ? `?${qs}` : ''}`,
+      MESSAGE_RETRY: (id: string) =>
+        `${OPS_PREFIX}/messaging/messages/${encodeURIComponent(id)}/retry`,
+      RETRIES: `${OPS_PREFIX}/messaging/retries`,
+      DEAD_LETTER: `${OPS_PREFIX}/messaging/dead-letter`,
+      DEAD_LETTER_REPLAY: (id: string) =>
+        `${OPS_PREFIX}/messaging/dead-letter/${encodeURIComponent(id)}/replay`,
+      DEAD_LETTER_DISCARD: (id: string) =>
+        `${OPS_PREFIX}/messaging/dead-letter/${encodeURIComponent(id)}`,
+      BROKER: `${OPS_PREFIX}/messaging/broker`,
+      ERRORS: (qs: string) => `${OPS_PREFIX}/messaging/errors${qs ? `?${qs}` : ''}`,
+      EVENTS: (qs: string) => `${OPS_PREFIX}/messaging/events${qs ? `?${qs}` : ''}`,
+      DOMAIN_EVENTS: `${OPS_PREFIX}/messaging/domain-events`,
+      OPERATIONS: `${OPS_PREFIX}/messaging/operations`,
+      CONFIG: `${OPS_PREFIX}/messaging/config`,
+      TEST: `${OPS_PREFIX}/messaging/test`,
+    },
     INCIDENTS: {
       path: (path = '', qs = '') =>
         `${OPS_PREFIX}/incidents${path ? `/${path}` : ''}${qs ? `?${qs}` : ''}`,

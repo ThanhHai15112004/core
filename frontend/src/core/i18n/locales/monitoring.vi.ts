@@ -8,6 +8,8 @@ import { monitoringDatabaseVi } from './monitoring-database.vi';
 import { monitoringCacheVi } from './monitoring-cache.vi';
 import { monitoringStorageVi } from './monitoring-storage.vi';
 import { monitoringBackupsVi } from './monitoring-backups.vi';
+import { monitoringDrVi } from './monitoring-dr.vi';
+import { monitoringMessagingVi } from './monitoring-messaging.vi';
 
 export const monitoringVi = {
   brand: {
@@ -60,6 +62,12 @@ export const monitoringVi = {
     miss: '{{count}} thiếu',
     sec: '{{count}} bảo mật',
     upd: '{{count}} mới',
+    drSwitching: 'Đang chuyển',
+    drOnDr: 'Site DR',
+    drCrit: 'DR lỗi',
+    drSla: 'Vượt SLA',
+    dlq: '{{count}} DLQ',
+    growing: 'Tăng lag',
   },
   env: {
     production: 'PROD',
@@ -283,4 +291,6 @@ export const monitoringVi = {
   cache: monitoringCacheVi,
   storage: monitoringStorageVi,
   backups: monitoringBackupsVi,
+  dr: monitoringDrVi,
+  messaging: monitoringMessagingVi,
 };

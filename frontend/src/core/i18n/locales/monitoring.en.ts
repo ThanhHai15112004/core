@@ -9,6 +9,8 @@ import { monitoringDatabaseEn } from './monitoring-database.en';
 import { monitoringCacheEn } from './monitoring-cache.en';
 import { monitoringStorageEn } from './monitoring-storage.en';
 import { monitoringBackupsEn } from './monitoring-backups.en';
+import { monitoringDrEn } from './monitoring-dr.en';
+import { monitoringMessagingEn } from './monitoring-messaging.en';
 
 export const monitoringEn: typeof monitoringVi = {
   brand: {
@@ -61,6 +63,12 @@ export const monitoringEn: typeof monitoringVi = {
     miss: '{{count}} miss',
     sec: '{{count}} sec',
     upd: '{{count}} upd',
+    drSwitching: 'Switching',
+    drOnDr: 'On DR',
+    drCrit: 'DR err',
+    drSla: 'SLA breach',
+    dlq: '{{count}} DLQ',
+    growing: 'Growing',
   },
   env: {
     production: 'PROD',
@@ -284,4 +292,6 @@ export const monitoringEn: typeof monitoringVi = {
   cache: monitoringCacheEn,
   storage: monitoringStorageEn,
   backups: monitoringBackupsEn,
+  dr: monitoringDrEn,
+  messaging: monitoringMessagingEn,
 };
