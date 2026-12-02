@@ -41,7 +41,12 @@
   },
   "database": {
     "hasMigrations": true,
-    "tables": ["file_folders", "files", "file_usages", "file_permissions"]
+    "tables": [
+      "file_folders",
+      "files",
+      "file_usages",
+      "file_permissions"
+    ]
   },
   "codeTypes": [
     {
@@ -56,8 +61,15 @@
           "code": "ACTIVE",
           "behaviorCode": "ACTIVE",
           "name": "Đang hoạt động",
-          "labels": { "vi": "Đang hoạt động", "en": "Active" },
-          "aliases": ["ACTIVE", "HOẠT ĐỘNG", "HOAT DONG"],
+          "labels": {
+            "vi": "Đang hoạt động",
+            "en": "Active"
+          },
+          "aliases": [
+            "ACTIVE",
+            "HOẠT ĐỘNG",
+            "HOAT DONG"
+          ],
           "badgeTone": "success",
           "color": "emerald",
           "sortOrder": 1,
@@ -69,8 +81,16 @@
           "code": "TRASHED",
           "behaviorCode": "TRASHED",
           "name": "Trong thùng rác",
-          "labels": { "vi": "Trong thùng rác", "en": "In Trash" },
-          "aliases": ["TRASH", "TRASHED", "THÙNG RÁC", "THUNG RAC"],
+          "labels": {
+            "vi": "Trong thùng rác",
+            "en": "In Trash"
+          },
+          "aliases": [
+            "TRASH",
+            "TRASHED",
+            "THÙNG RÁC",
+            "THUNG RAC"
+          ],
           "badgeTone": "warning",
           "color": "amber",
           "sortOrder": 2,
@@ -81,8 +101,15 @@
           "code": "PURGED",
           "behaviorCode": "PURGED",
           "name": "Đã xóa vĩnh viễn",
-          "labels": { "vi": "Đã xóa vĩnh viễn", "en": "Purged" },
-          "aliases": ["PURGED", "DELETED", "ĐÃ XÓA"],
+          "labels": {
+            "vi": "Đã xóa vĩnh viễn",
+            "en": "Purged"
+          },
+          "aliases": [
+            "PURGED",
+            "DELETED",
+            "ĐÃ XÓA"
+          ],
           "badgeTone": "danger",
           "color": "red",
           "sortOrder": 3,
@@ -93,8 +120,16 @@
           "code": "MISSING",
           "behaviorCode": "MISSING",
           "name": "Mất file vật lý",
-          "labels": { "vi": "Mất file vật lý", "en": "Missing File" },
-          "aliases": ["MISSING", "LOST", "MẤT FILE", "MAT FILE"],
+          "labels": {
+            "vi": "Mất file vật lý",
+            "en": "Missing File"
+          },
+          "aliases": [
+            "MISSING",
+            "LOST",
+            "MẤT FILE",
+            "MAT FILE"
+          ],
           "badgeTone": "danger",
           "color": "rose",
           "sortOrder": 4,
@@ -105,8 +140,16 @@
           "code": "PENDING_SCAN",
           "behaviorCode": "PENDING_SCAN",
           "name": "Chờ kiểm duyệt / Quét an toàn",
-          "labels": { "vi": "Chờ kiểm duyệt / Quét an toàn", "en": "Pending Scan / Staging" },
-          "aliases": ["PENDING", "PENDING_SCAN", "CHỜ QUÉT", "KHU VỰC CHỜ"],
+          "labels": {
+            "vi": "Chờ kiểm duyệt / Quét an toàn",
+            "en": "Pending Scan / Staging"
+          },
+          "aliases": [
+            "PENDING",
+            "PENDING_SCAN",
+            "CHỜ QUÉT",
+            "KHU VỰC CHỜ"
+          ],
           "badgeTone": "info",
           "color": "blue",
           "sortOrder": 5,
@@ -117,8 +160,16 @@
           "code": "QUARANTINED",
           "behaviorCode": "QUARANTINED",
           "name": "Đã cách ly (Nghi ngờ mã độc)",
-          "labels": { "vi": "Đã cách ly (Nghi ngờ mã độc)", "en": "Quarantined (Malware Suspected)" },
-          "aliases": ["QUARANTINE", "QUARANTINED", "CÁCH LY", "MÃ ĐỘC"],
+          "labels": {
+            "vi": "Đã cách ly (Nghi ngờ mã độc)",
+            "en": "Quarantined (Malware Suspected)"
+          },
+          "aliases": [
+            "QUARANTINE",
+            "QUARANTINED",
+            "CÁCH LY",
+            "MÃ ĐỘC"
+          ],
           "badgeTone": "danger",
           "color": "red",
           "sortOrder": 6,
@@ -138,8 +189,15 @@
           "code": "IMAGE",
           "behaviorCode": "IMAGE",
           "name": "Hình ảnh",
-          "labels": { "vi": "Hình ảnh", "en": "Image" },
-          "aliases": ["IMAGE", "HÌNH ẢNH", "HINH ANH"],
+          "labels": {
+            "vi": "Hình ảnh",
+            "en": "Image"
+          },
+          "aliases": [
+            "IMAGE",
+            "HÌNH ẢNH",
+            "HINH ANH"
+          ],
           "badgeTone": "info",
           "color": "blue",
           "sortOrder": 1,
@@ -150,8 +208,14 @@
           "code": "VIDEO",
           "behaviorCode": "VIDEO",
           "name": "Video",
-          "labels": { "vi": "Video", "en": "Video" },
-          "aliases": ["VIDEO", "PHIM"],
+          "labels": {
+            "vi": "Video",
+            "en": "Video"
+          },
+          "aliases": [
+            "VIDEO",
+            "PHIM"
+          ],
           "badgeTone": "info",
           "color": "indigo",
           "sortOrder": 2,
@@ -162,8 +226,15 @@
           "code": "AUDIO",
           "behaviorCode": "AUDIO",
           "name": "Âm thanh",
-          "labels": { "vi": "Âm thanh", "en": "Audio" },
-          "aliases": ["AUDIO", "ÂM THANH", "AM THANH"],
+          "labels": {
+            "vi": "Âm thanh",
+            "en": "Audio"
+          },
+          "aliases": [
+            "AUDIO",
+            "ÂM THANH",
+            "AM THANH"
+          ],
           "badgeTone": "info",
           "color": "violet",
           "sortOrder": 3,
@@ -174,8 +245,15 @@
           "code": "DOCUMENT",
           "behaviorCode": "DOCUMENT",
           "name": "Tài liệu văn bản",
-          "labels": { "vi": "Tài liệu văn bản", "en": "Document" },
-          "aliases": ["DOC", "DOCUMENT", "TÀI LIỆU"],
+          "labels": {
+            "vi": "Tài liệu văn bản",
+            "en": "Document"
+          },
+          "aliases": [
+            "DOC",
+            "DOCUMENT",
+            "TÀI LIỆU"
+          ],
           "badgeTone": "neutral",
           "color": "emerald",
           "sortOrder": 4,
@@ -186,8 +264,15 @@
           "code": "SPREADSHEET",
           "behaviorCode": "SPREADSHEET",
           "name": "Bảng tính & Dữ liệu",
-          "labels": { "vi": "Bảng tính & Dữ liệu", "en": "Spreadsheet & Data" },
-          "aliases": ["EXCEL", "CSV", "SPREADSHEET"],
+          "labels": {
+            "vi": "Bảng tính & Dữ liệu",
+            "en": "Spreadsheet & Data"
+          },
+          "aliases": [
+            "EXCEL",
+            "CSV",
+            "SPREADSHEET"
+          ],
           "badgeTone": "success",
           "color": "green",
           "sortOrder": 5,
@@ -198,8 +283,15 @@
           "code": "ARCHIVE",
           "behaviorCode": "ARCHIVE",
           "name": "Tệp nén",
-          "labels": { "vi": "Tệp nén", "en": "Archive" },
-          "aliases": ["ZIP", "RAR", "ARCHIVE"],
+          "labels": {
+            "vi": "Tệp nén",
+            "en": "Archive"
+          },
+          "aliases": [
+            "ZIP",
+            "RAR",
+            "ARCHIVE"
+          ],
           "badgeTone": "warning",
           "color": "amber",
           "sortOrder": 6,
@@ -210,8 +302,14 @@
           "code": "OTHER",
           "behaviorCode": "OTHER",
           "name": "Khác",
-          "labels": { "vi": "Khác", "en": "Other" },
-          "aliases": ["OTHER", "KHÁC"],
+          "labels": {
+            "vi": "Khác",
+            "en": "Other"
+          },
+          "aliases": [
+            "OTHER",
+            "KHÁC"
+          ],
           "badgeTone": "neutral",
           "color": "slate",
           "sortOrder": 7,
@@ -232,8 +330,14 @@
           "code": "PRIVATE",
           "behaviorCode": "PRIVATE",
           "name": "Riêng tư (Kiểm tra quyền & đơn vị)",
-          "labels": { "vi": "Riêng tư (Kiểm tra quyền & đơn vị)", "en": "Private (RBAC & Scope)" },
-          "aliases": ["PRIVATE", "RIÊNG TƯ"],
+          "labels": {
+            "vi": "Riêng tư (Kiểm tra quyền & đơn vị)",
+            "en": "Private (RBAC & Scope)"
+          },
+          "aliases": [
+            "PRIVATE",
+            "RIÊNG TƯ"
+          ],
           "badgeTone": "warning",
           "color": "amber",
           "sortOrder": 1,
@@ -245,8 +349,14 @@
           "code": "INTERNAL",
           "behaviorCode": "INTERNAL",
           "name": "Nội bộ (Người dùng đã đăng nhập)",
-          "labels": { "vi": "Nội bộ (Người dùng đã đăng nhập)", "en": "Internal (Authenticated)" },
-          "aliases": ["INTERNAL", "NỘI BỘ"],
+          "labels": {
+            "vi": "Nội bộ (Người dùng đã đăng nhập)",
+            "en": "Internal (Authenticated)"
+          },
+          "aliases": [
+            "INTERNAL",
+            "NỘI BỘ"
+          ],
           "badgeTone": "info",
           "color": "blue",
           "sortOrder": 2,
@@ -257,8 +367,14 @@
           "code": "PUBLIC",
           "behaviorCode": "PUBLIC",
           "name": "Công khai",
-          "labels": { "vi": "Công khai", "en": "Public" },
-          "aliases": ["PUBLIC", "CÔNG KHAI"],
+          "labels": {
+            "vi": "Công khai",
+            "en": "Public"
+          },
+          "aliases": [
+            "PUBLIC",
+            "CÔNG KHAI"
+          ],
           "badgeTone": "success",
           "color": "emerald",
           "sortOrder": 3,
@@ -278,8 +394,15 @@
           "code": "USER",
           "behaviorCode": "USER",
           "name": "Người dùng",
-          "labels": { "vi": "Người dùng", "en": "User" },
-          "aliases": ["USER", "NGƯỜI DÙNG", "NGUOI DUNG"],
+          "labels": {
+            "vi": "Người dùng",
+            "en": "User"
+          },
+          "aliases": [
+            "USER",
+            "NGƯỜI DÙNG",
+            "NGUOI DUNG"
+          ],
           "badgeTone": "info",
           "color": "blue",
           "sortOrder": 1,
@@ -291,8 +414,15 @@
           "code": "ROLE",
           "behaviorCode": "ROLE",
           "name": "Vai trò",
-          "labels": { "vi": "Vai trò", "en": "Role" },
-          "aliases": ["ROLE", "VAI TRÒ", "VAI TRO"],
+          "labels": {
+            "vi": "Vai trò",
+            "en": "Role"
+          },
+          "aliases": [
+            "ROLE",
+            "VAI TRÒ",
+            "VAI TRO"
+          ],
           "badgeTone": "warning",
           "color": "amber",
           "sortOrder": 2,
@@ -303,8 +433,16 @@
           "code": "ORG_UNIT",
           "behaviorCode": "ORG_UNIT",
           "name": "Đơn vị tổ chức",
-          "labels": { "vi": "Đơn vị tổ chức", "en": "Organization Unit" },
-          "aliases": ["ORG", "ORG_UNIT", "ĐƠN VỊ", "DON VI"],
+          "labels": {
+            "vi": "Đơn vị tổ chức",
+            "en": "Organization Unit"
+          },
+          "aliases": [
+            "ORG",
+            "ORG_UNIT",
+            "ĐƠN VỊ",
+            "DON VI"
+          ],
           "badgeTone": "success",
           "color": "emerald",
           "sortOrder": 3,
@@ -321,7 +459,15 @@
       "description": "Thiết lập dung lượng tải lên tối đa, định dạng file cho phép, hạn mức lưu trữ và chính sách thùng rác",
       "icon": "folder",
       "sortOrder": 2,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Cấu hình Tệp tin & Lưu trữ",
+        "en": "Files & Storage"
+      },
+      "descriptions": {
+        "vi": "Thiết lập dung lượng tải lên tối đa, định dạng file cho phép, hạn mức lưu trữ và chính sách thùng rác",
+        "en": "Configure max upload sizes, allowed file extensions, storage quotas, image optimization, and trash retention."
+      }
     }
   ],
   "settings": [
@@ -334,11 +480,23 @@
       "description": "Giới hạn kích thước tối đa cho một tệp tải lên hệ thống",
       "valueType": "NUMBER",
       "defaultValue": 5120,
-      "validationRules": { "min": 1, "max": 102400, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 102400,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Dung lượng tải lên tối đa (MB)",
+        "en": "Max File Upload Size (MB)"
+      },
+      "descriptions": {
+        "vi": "Giới hạn kích thước tối đa cho một tệp tải lên hệ thống",
+        "en": "Maximum allowed file size per uploaded file."
+      }
     },
     {
       "key": "file.upload.allowed_extensions",
@@ -369,7 +527,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Danh sách đuôi tệp cho phép",
+        "en": "Allowed File Extensions"
+      },
+      "descriptions": {
+        "vi": "Mảng JSON các phần mở rộng tệp được phép tải lên",
+        "en": "JSON array of permitted file extensions for upload."
+      }
     },
     {
       "key": "file.upload.max_batch_files",
@@ -380,11 +546,23 @@
       "description": "Giới hạn số lượng tệp tối đa được gửi trong một yêu cầu Batch Upload",
       "valueType": "NUMBER",
       "defaultValue": 20,
-      "validationRules": { "min": 1, "max": 200, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 200,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Số lượng tệp tối đa mỗi lần tải lên hàng loạt",
+        "en": "Max Files per Batch Upload"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số lượng tệp tối đa được gửi trong một yêu cầu Batch Upload",
+        "en": "Maximum number of files accepted in a single batch upload request."
+      }
     },
     {
       "key": "file.upload.verify_magic_bytes",
@@ -398,7 +576,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 4
+      "sortOrder": 4,
+      "labels": {
+        "vi": "Kiểm tra chữ ký nhị phân (Magic Bytes) khi tải lên",
+        "en": "Verify File Magic Bytes on Upload"
+      },
+      "descriptions": {
+        "vi": "Bật/tắt đối chiếu chữ ký byte đầu của tệp để chặn giả mạo định dạng hoặc tệp thực thi độc hại",
+        "en": "Inspect leading binary signatures to block spoofed extensions or malicious executables."
+      }
     },
     {
       "key": "file.upload.default_visibility",
@@ -409,11 +595,23 @@
       "description": "Mức độ truy cập mặc định của tệp nếu người tải không chỉ định (1: PRIVATE, 2: INTERNAL, 3: PUBLIC)",
       "valueType": "NUMBER",
       "defaultValue": 1,
-      "validationRules": { "min": 1, "max": 3, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 3,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 5
+      "sortOrder": 5,
+      "labels": {
+        "vi": "Mức hiển thị mặc định khi tải tệp lên",
+        "en": "Default Upload Visibility"
+      },
+      "descriptions": {
+        "vi": "Mức độ truy cập mặc định của tệp nếu người tải không chỉ định (1: PRIVATE, 2: INTERNAL, 3: PUBLIC)",
+        "en": "Default visibility assigned when unspecified (1: PRIVATE, 2: INTERNAL, 3: PUBLIC)."
+      }
     },
     {
       "key": "file.trash.retention_days",
@@ -424,11 +622,23 @@
       "description": "Số ngày chờ trong thùng rác trước khi cho phép dọn dẹp / xóa vĩnh viễn tự động",
       "valueType": "NUMBER",
       "defaultValue": 30,
-      "validationRules": { "min": 1, "max": 365, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 365,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 6
+      "sortOrder": 6,
+      "labels": {
+        "vi": "Thời gian lưu file trong thùng rác (Ngày)",
+        "en": "Trash Retention Period (days)"
+      },
+      "descriptions": {
+        "vi": "Số ngày chờ trong thùng rác trước khi cho phép dọn dẹp / xóa vĩnh viễn tự động",
+        "en": "Days deleted files remain in Trash before automatic permanent purge."
+      }
     },
     {
       "key": "file.storage.quota_mb",
@@ -439,11 +649,23 @@
       "description": "Tổng dung lượng lưu trữ tối đa cho phép (0 = không giới hạn, hỗ trợ cấu hình riêng theo từng đơn vị)",
       "valueType": "NUMBER",
       "defaultValue": 102400,
-      "validationRules": { "min": 0, "max": 10485760, "integerOnly": true },
+      "validationRules": {
+        "min": 0,
+        "max": 10485760,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 7
+      "sortOrder": 7,
+      "labels": {
+        "vi": "Hạn mức tổng dung lượng lưu trữ (MB)",
+        "en": "Global Storage Quota (MB)"
+      },
+      "descriptions": {
+        "vi": "Tổng dung lượng lưu trữ tối đa cho phép (0 = không giới hạn, hỗ trợ cấu hình riêng theo từng đơn vị)",
+        "en": "Total allowed storage capacity in MB (0 = unlimited; overridable per org unit)."
+      }
     },
     {
       "key": "file.storage.user_quota_mb",
@@ -454,11 +676,23 @@
       "description": "Tổng dung lượng lưu trữ tối đa cho mỗi người dùng (0 = không giới hạn, hỗ trợ cấu hình riêng theo từng đơn vị)",
       "valueType": "NUMBER",
       "defaultValue": 0,
-      "validationRules": { "min": 0, "max": 10485760, "integerOnly": true },
+      "validationRules": {
+        "min": 0,
+        "max": 10485760,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 8
+      "sortOrder": 8,
+      "labels": {
+        "vi": "Hạn mức dung lượng lưu trữ theo người dùng (MB)",
+        "en": "Per-User Storage Quota (MB)"
+      },
+      "descriptions": {
+        "vi": "Tổng dung lượng lưu trữ tối đa cho mỗi người dùng (0 = không giới hạn, hỗ trợ cấu hình riêng theo từng đơn vị)",
+        "en": "Maximum storage capacity per user in MB (0 = unlimited; overridable per org unit)."
+      }
     },
     {
       "key": "file.download.temp_link_default_ttl_sec",
@@ -469,11 +703,23 @@
       "description": "Thời gian hiệu lực mặc định khi tạo đường dẫn tải file tạm thời tự hết hạn",
       "valueType": "NUMBER",
       "defaultValue": 3600,
-      "validationRules": { "min": 30, "max": 604800, "integerOnly": true },
+      "validationRules": {
+        "min": 30,
+        "max": 604800,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 9
+      "sortOrder": 9,
+      "labels": {
+        "vi": "Thời hạn mặc định của đường dẫn tải tạm thời (Giây)",
+        "en": "Default Temporary Download Link TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian hiệu lực mặc định khi tạo đường dẫn tải file tạm thời tự hết hạn",
+        "en": "Default expiration time when generating expiring temporary download links."
+      }
     },
     {
       "key": "file.download.temp_link_max_ttl_sec",
@@ -484,11 +730,23 @@
       "description": "Giới hạn thời gian sống tối đa được phép cấu hình cho một đường dẫn tải tạm thời",
       "valueType": "NUMBER",
       "defaultValue": 604800,
-      "validationRules": { "min": 60, "max": 2592000, "integerOnly": true },
+      "validationRules": {
+        "min": 60,
+        "max": 2592000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 10
+      "sortOrder": 10,
+      "labels": {
+        "vi": "Thời hạn tối đa của đường dẫn tải tạm thời (Giây)",
+        "en": "Max Temporary Download Link TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Giới hạn thời gian sống tối đa được phép cấu hình cho một đường dẫn tải tạm thời",
+        "en": "Maximum configurable expiration lifetime for temporary download links."
+      }
     },
     {
       "key": "file.storage.reconcile_on_list",
@@ -502,7 +760,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 11
+      "sortOrder": 11,
+      "labels": {
+        "vi": "Tự động đối soát file vật lý khi xem danh sách",
+        "en": "Reconcile Physical Storage on List"
+      },
+      "descriptions": {
+        "vi": "Kiểm tra sự tồn tại của đối tượng trên Storage khi liệt kê danh sách để tự động đánh dấu MISSING",
+        "en": "Verify object existence in storage when listing files and automatically mark missing objects as MISSING."
+      }
     },
     {
       "key": "file.storage.key_prefix",
@@ -516,7 +782,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 12
+      "sortOrder": 12,
+      "labels": {
+        "vi": "Tiền tố đường dẫn lưu trữ vật lý (Storage Key Prefix)",
+        "en": "Storage Object Key Prefix"
+      },
+      "descriptions": {
+        "vi": "Thư mục gốc để sinh đường dẫn lưu trữ bất biến (<prefix>/YYYY/MM/DD/<uuid>.<ext>)",
+        "en": "Root folder prefix for immutable storage paths (<prefix>/YYYY/MM/DD/<uuid>.<ext>)."
+      }
     },
     {
       "key": "files.pagination.default_page_size",
@@ -527,11 +801,23 @@
       "description": "Số lượng bản ghi tệp tin trả về mặc định khi truy vấn danh sách trong Media Library",
       "valueType": "NUMBER",
       "defaultValue": 20,
-      "validationRules": { "min": 1, "max": 200, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 200,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 13
+      "sortOrder": 13,
+      "labels": {
+        "vi": "Số lượng tệp mặc định mỗi trang",
+        "en": "Default Media Library Page Size"
+      },
+      "descriptions": {
+        "vi": "Số lượng bản ghi tệp tin trả về mặc định khi truy vấn danh sách trong Media Library",
+        "en": "Default number of file records returned per page in the Media Library."
+      }
     },
     {
       "key": "files.pagination.max_page_size",
@@ -542,11 +828,23 @@
       "description": "Giới hạn số lượng bản ghi tệp tin tối đa được phép lấy trong 1 trang",
       "valueType": "NUMBER",
       "defaultValue": 100,
-      "validationRules": { "min": 10, "max": 500, "integerOnly": true },
+      "validationRules": {
+        "min": 10,
+        "max": 500,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 14
+      "sortOrder": 14,
+      "labels": {
+        "vi": "Số lượng tệp tối đa mỗi trang",
+        "en": "Max Media Library Page Size"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số lượng bản ghi tệp tin tối đa được phép lấy trong 1 trang",
+        "en": "Maximum number of file records allowed per page."
+      }
     },
     {
       "key": "file.upload.category_allowed_extensions",
@@ -557,18 +855,78 @@
       "description": "Cấu hình JSON quy định các định dạng đuôi tệp được chấp nhận cho từng nhóm phân loại (IMAGE, VIDEO, AUDIO, DOCUMENT, SPREADSHEET, ARCHIVE, OTHER)",
       "valueType": "JSON",
       "defaultValue": {
-        "IMAGE": ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"],
-        "VIDEO": ["mp4", "webm", "mov", "mkv", "avi"],
-        "AUDIO": ["mp3", "wav", "ogg", "m4a", "flac"],
-        "DOCUMENT": ["pdf", "doc", "docx", "ppt", "pptx", "txt", "md", "rtf"],
-        "SPREADSHEET": ["xlsx", "xls", "csv", "tsv", "json"],
-        "ARCHIVE": ["zip", "rar", "7z", "tar", "gz", "iso", "tgz", "bz2"],
-        "OTHER": ["bin", "dat", "sql", "bak", "dmg", "apk"]
+        "IMAGE": [
+          "png",
+          "jpg",
+          "jpeg",
+          "gif",
+          "webp",
+          "svg",
+          "bmp",
+          "avif"
+        ],
+        "VIDEO": [
+          "mp4",
+          "webm",
+          "mov",
+          "mkv",
+          "avi"
+        ],
+        "AUDIO": [
+          "mp3",
+          "wav",
+          "ogg",
+          "m4a",
+          "flac"
+        ],
+        "DOCUMENT": [
+          "pdf",
+          "doc",
+          "docx",
+          "ppt",
+          "pptx",
+          "txt",
+          "md",
+          "rtf"
+        ],
+        "SPREADSHEET": [
+          "xlsx",
+          "xls",
+          "csv",
+          "tsv",
+          "json"
+        ],
+        "ARCHIVE": [
+          "zip",
+          "rar",
+          "7z",
+          "tar",
+          "gz",
+          "iso",
+          "tgz",
+          "bz2"
+        ],
+        "OTHER": [
+          "bin",
+          "dat",
+          "sql",
+          "bak",
+          "dmg",
+          "apk"
+        ]
       },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 15
+      "sortOrder": 15,
+      "labels": {
+        "vi": "Định dạng đuôi tệp cho phép theo từng loại file (Category)",
+        "en": "Allowed Extensions by File Category (JSON)"
+      },
+      "descriptions": {
+        "vi": "Cấu hình JSON quy định các định dạng đuôi tệp được chấp nhận cho từng nhóm phân loại (IMAGE, VIDEO, AUDIO, DOCUMENT, SPREADSHEET, ARCHIVE, OTHER)",
+        "en": "JSON map of accepted extensions per category (IMAGE, VIDEO, AUDIO, DOCUMENT, SPREADSHEET, ARCHIVE, OTHER)."
+      }
     },
     {
       "key": "file.upload.category_max_size_mb",
@@ -590,7 +948,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 16
+      "sortOrder": 16,
+      "labels": {
+        "vi": "Giới hạn dung lượng tối đa theo loại file (MB)",
+        "en": "Max Size by File Category (MB)"
+      },
+      "descriptions": {
+        "vi": "Cấu hình JSON quy định dung lượng tối đa (MB) cho từng loại file (IMAGE, VIDEO, AUDIO, DOCUMENT, SPREADSHEET, ARCHIVE, OTHER)",
+        "en": "JSON map of max upload sizes (MB) per category (IMAGE, VIDEO, AUDIO, DOCUMENT, SPREADSHEET, ARCHIVE, OTHER)."
+      }
     },
     {
       "key": "file.upload.module_max_size_mb",
@@ -608,7 +974,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 17
+      "sortOrder": 17,
+      "labels": {
+        "vi": "Giới hạn dung lượng tối đa theo module nghiệp vụ (MB)",
+        "en": "Max Size by Business Module (MB)"
+      },
+      "descriptions": {
+        "vi": "Cấu hình JSON quy định dung lượng tối đa (MB) cho phép tải lên theo từng module (ví dụ: users, organizations, courses)",
+        "en": "JSON map of upload size limits (MB) per module (e.g. users, organizations, courses)."
+      }
     },
     {
       "key": "file.security.malware_scan_enabled",
@@ -622,7 +996,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 18
+      "sortOrder": 18,
+      "labels": {
+        "vi": "Bật quét mã độc tệp tin khi tải lên",
+        "en": "Enable Upload Malware Scanning"
+      },
+      "descriptions": {
+        "vi": "Quét chữ ký thực thi (PE/ELF/Shebang), mẫu virus EICAR và kịch bản độc hại (script/macro) nhúng trong tệp",
+        "en": "Scan uploaded files for PE/ELF/Shebang executables, EICAR signatures, and embedded malicious scripts/macros."
+      }
     },
     {
       "key": "file.security.stage_before_publish",
@@ -636,7 +1018,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 19
+      "sortOrder": 19,
+      "labels": {
+        "vi": "Đưa tệp vào khu vực chờ (Staging) trước khi công bố",
+        "en": "Stage Uploads Before Publishing"
+      },
+      "descriptions": {
+        "vi": "Khi bật, tệp mới tải lên sẽ ở trạng thái PENDING_SCAN (5) chờ kiểm duyệt/quét an toàn xong mới chuyển sang ACTIVE (1)",
+        "en": "Hold new uploads in PENDING_SCAN (5) until security scanning clears them to ACTIVE (1)."
+      }
     },
     {
       "key": "file.security.duplicate_policy",
@@ -650,7 +1040,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 20
+      "sortOrder": 20,
+      "labels": {
+        "vi": "Chính sách xử lý tệp trùng lặp theo Checksum SHA-256",
+        "en": "SHA-256 Duplicate File Policy"
+      },
+      "descriptions": {
+        "vi": "Quy định hành vi khi phát hiện tệp tải lên trùng mã băm SHA-256: ALLOW (Cho phép & gắn cảnh báo), REJECT (Chặn tải trùng), REUSE (Tái sử dụng tệp sẵn có)",
+        "en": "Behavior on matching SHA-256 checksums: ALLOW (permit with warning), REJECT (block duplicate), or REUSE (reuse existing file)."
+      }
     },
     {
       "key": "file.image.thumbnail_enabled",
@@ -664,7 +1062,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 21
+      "sortOrder": 21,
+      "labels": {
+        "vi": "Tự động tạo ảnh thu nhỏ (Thumbnail) khi tải ảnh lên",
+        "en": "Auto-Generate Image Thumbnails"
+      },
+      "descriptions": {
+        "vi": "Tạo bản sao ảnh thu nhỏ để hiển thị nhanh trên danh sách và lưới thư viện Media",
+        "en": "Create thumbnail copies for fast previews in Media Library lists and grids."
+      }
     },
     {
       "key": "file.image.thumbnail_max_dim",
@@ -675,11 +1081,23 @@
       "description": "Chiều rộng/cao tối đa (pixel) khi tạo ảnh thumbnail hiển thị nhanh",
       "valueType": "NUMBER",
       "defaultValue": 320,
-      "validationRules": { "min": 64, "max": 1024, "integerOnly": true },
+      "validationRules": {
+        "min": 64,
+        "max": 1024,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 22
+      "sortOrder": 22,
+      "labels": {
+        "vi": "Kích thước cạnh tối đa của ảnh Thumbnail (px)",
+        "en": "Thumbnail Max Dimension (px)"
+      },
+      "descriptions": {
+        "vi": "Chiều rộng/cao tối đa (pixel) khi tạo ảnh thumbnail hiển thị nhanh",
+        "en": "Maximum width or height in pixels for generated thumbnails."
+      }
     },
     {
       "key": "file.image.optimize_enabled",
@@ -693,7 +1111,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 23
+      "sortOrder": 23,
+      "labels": {
+        "vi": "Tự động Resize và tối ưu dung lượng ảnh",
+        "en": "Auto-Resize and Optimize Images"
+      },
+      "descriptions": {
+        "vi": "Loại bỏ metadata thừa, chuẩn hóa kích thước tối đa và nén tối ưu chất lượng ảnh khi tải lên",
+        "en": "Strip excess metadata, enforce max dimensions, and compress uploaded images."
+      }
     },
     {
       "key": "file.image.max_width",
@@ -704,11 +1130,23 @@
       "description": "Giới hạn chiều rộng tối đa (pixel) khi tối ưu ảnh tải lên",
       "valueType": "NUMBER",
       "defaultValue": 1920,
-      "validationRules": { "min": 200, "max": 8192, "integerOnly": true },
+      "validationRules": {
+        "min": 200,
+        "max": 8192,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 24
+      "sortOrder": 24,
+      "labels": {
+        "vi": "Chiều rộng tối đa khi Resize ảnh (px)",
+        "en": "Max Resized Image Width (px)"
+      },
+      "descriptions": {
+        "vi": "Giới hạn chiều rộng tối đa (pixel) khi tối ưu ảnh tải lên",
+        "en": "Maximum width in pixels when optimizing uploaded images."
+      }
     },
     {
       "key": "file.image.max_height",
@@ -719,11 +1157,23 @@
       "description": "Giới hạn chiều cao tối đa (pixel) khi tối ưu ảnh tải lên",
       "valueType": "NUMBER",
       "defaultValue": 1080,
-      "validationRules": { "min": 200, "max": 8192, "integerOnly": true },
+      "validationRules": {
+        "min": 200,
+        "max": 8192,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 25
+      "sortOrder": 25,
+      "labels": {
+        "vi": "Chiều cao tối đa khi Resize ảnh (px)",
+        "en": "Max Resized Image Height (px)"
+      },
+      "descriptions": {
+        "vi": "Giới hạn chiều cao tối đa (pixel) khi tối ưu ảnh tải lên",
+        "en": "Maximum height in pixels when optimizing uploaded images."
+      }
     },
     {
       "key": "file.image.quality",
@@ -734,11 +1184,23 @@
       "description": "Mức chất lượng mục tiêu (1-100) khi nén tối ưu dung lượng ảnh",
       "valueType": "NUMBER",
       "defaultValue": 82,
-      "validationRules": { "min": 10, "max": 100, "integerOnly": true },
+      "validationRules": {
+        "min": 10,
+        "max": 100,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 26
+      "sortOrder": 26,
+      "labels": {
+        "vi": "Chất lượng nén tối ưu ảnh (%)",
+        "en": "Image Compression Quality (%)"
+      },
+      "descriptions": {
+        "vi": "Mức chất lượng mục tiêu (1-100) khi nén tối ưu dung lượng ảnh",
+        "en": "Target compression quality (1-100) for image optimization."
+      }
     },
     {
       "key": "file.cleanup.unused_retention_days",
@@ -749,11 +1211,23 @@
       "description": "Số ngày tối thiểu một tệp không có liên kết sử dụng (usageCount = 0) được giữ an toàn trước khi dọn dẹp",
       "valueType": "NUMBER",
       "defaultValue": 30,
-      "validationRules": { "min": 1, "max": 3650, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 3650,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 27
+      "sortOrder": 27,
+      "labels": {
+        "vi": "Thời gian an toàn trước khi dọn file không sử dụng (Ngày)",
+        "en": "Orphaned File Grace Period (days)"
+      },
+      "descriptions": {
+        "vi": "Số ngày tối thiểu một tệp không có liên kết sử dụng (usageCount = 0) được giữ an toàn trước khi dọn dẹp",
+        "en": "Minimum days an unreferenced file (usageCount = 0) is retained safely before cleanup."
+      }
     },
     {
       "key": "file.storage.cdn_base_url",
@@ -767,7 +1241,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 28
+      "sortOrder": 28,
+      "labels": {
+        "vi": "Domain CDN hoặc URL công khai gốc (CDN Base URL)",
+        "en": "CDN Base URL"
+      },
+      "descriptions": {
+        "vi": "Tên miền CDN hoặc tiền tố URL công khai (ví dụ: https://cdn.example.com) chỉ áp dụng cho các tệp tin có mức hiển thị PUBLIC (3)",
+        "en": "Public CDN domain or URL prefix (e.g. https://cdn.example.com) applied strictly to PUBLIC (3) files."
+      }
     }
   ],
   "sequences": [

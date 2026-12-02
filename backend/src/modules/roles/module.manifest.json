@@ -8,15 +8,31 @@
   "category": "core",
   "author": "Core Platform Team",
   "entryModule": "RolesModule",
-  "dependencies": ["database", "permissions", "audit"],
-  "permissions": ["roles.read", "roles.manage"],
+  "dependencies": [
+    "database",
+    "permissions",
+    "audit"
+  ],
+  "permissions": [
+    "roles.read",
+    "roles.manage"
+  ],
   "events": {
-    "published": ["role.created", "role.updated", "role.deleted", "role.permissions_updated"],
+    "published": [
+      "role.created",
+      "role.updated",
+      "role.deleted",
+      "role.permissions_updated"
+    ],
     "subscribed": []
   },
   "database": {
     "hasMigrations": true,
-    "tables": ["roles", "role_permissions", "user_roles"]
+    "tables": [
+      "roles",
+      "role_permissions",
+      "user_roles"
+    ]
   },
   "codeTypes": [
     {
@@ -31,7 +47,10 @@
           "code": "ACTIVE",
           "behaviorCode": "ACTIVE",
           "name": "Đang hoạt động",
-          "labels": { "vi": "Đang hoạt động", "en": "Active" },
+          "labels": {
+            "vi": "Đang hoạt động",
+            "en": "Active"
+          },
           "badgeTone": "success",
           "color": "emerald",
           "sortOrder": 1,
@@ -43,7 +62,10 @@
           "code": "INACTIVE",
           "behaviorCode": "INACTIVE",
           "name": "Ngừng hoạt động",
-          "labels": { "vi": "Ngừng hoạt động", "en": "Inactive" },
+          "labels": {
+            "vi": "Ngừng hoạt động",
+            "en": "Inactive"
+          },
           "badgeTone": "warning",
           "color": "slate",
           "sortOrder": 2,
@@ -63,8 +85,15 @@
           "code": "ALL",
           "behaviorCode": "ALL",
           "name": "Toàn hệ thống",
-          "labels": { "vi": "Toàn hệ thống", "en": "All System Data" },
-          "aliases": ["GLOBAL", "SYSTEM", "TOÀN HỆ THỐNG"],
+          "labels": {
+            "vi": "Toàn hệ thống",
+            "en": "All System Data"
+          },
+          "aliases": [
+            "GLOBAL",
+            "SYSTEM",
+            "TOÀN HỆ THỐNG"
+          ],
           "badgeTone": "danger",
           "color": "purple",
           "sortOrder": 1,
@@ -79,7 +108,14 @@
             "vi": "Theo đơn vị / chi nhánh / phòng ban",
             "en": "Organization Unit / Department"
           },
-          "aliases": ["ORGANIZATION_UNIT", "UNIT", "BRANCH", "DEPARTMENT", "DEPT", "TEAM"],
+          "aliases": [
+            "ORGANIZATION_UNIT",
+            "UNIT",
+            "BRANCH",
+            "DEPARTMENT",
+            "DEPT",
+            "TEAM"
+          ],
           "badgeTone": "info",
           "color": "indigo",
           "sortOrder": 2,
@@ -90,8 +126,15 @@
           "code": "SUBORDINATES",
           "behaviorCode": "SUBORDINATES",
           "name": "Theo cấp dưới quản lý",
-          "labels": { "vi": "Theo cấp dưới quản lý", "en": "Subordinates" },
-          "aliases": ["MANAGER", "SUBORDINATE", "TEAM_SUBORDINATES"],
+          "labels": {
+            "vi": "Theo cấp dưới quản lý",
+            "en": "Subordinates"
+          },
+          "aliases": [
+            "MANAGER",
+            "SUBORDINATE",
+            "TEAM_SUBORDINATES"
+          ],
           "badgeTone": "warning",
           "color": "teal",
           "sortOrder": 3,
@@ -102,8 +145,15 @@
           "code": "SELF",
           "behaviorCode": "SELF",
           "name": "Chỉ dữ liệu cá nhân",
-          "labels": { "vi": "Chỉ dữ liệu cá nhân", "en": "Own Data Only (Self)" },
-          "aliases": ["PERSONAL", "OWN", "ME"],
+          "labels": {
+            "vi": "Chỉ dữ liệu cá nhân",
+            "en": "Own Data Only (Self)"
+          },
+          "aliases": [
+            "PERSONAL",
+            "OWN",
+            "ME"
+          ],
           "badgeTone": "neutral",
           "color": "slate",
           "sortOrder": 4,
@@ -135,7 +185,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 40
+      "sortOrder": 40,
+      "labels": {
+        "vi": "Mẫu mã vai trò được phép gán Phạm vi dữ liệu Toàn hệ thống (ALL)",
+        "en": "Role Patterns Eligible for ALL Data Scope"
+      },
+      "descriptions": {
+        "vi": "Danh sách mã vai trò hoặc mẫu tiền tố (kết thúc bằng *) được phép gán DATA_SCOPE.ALL mà không cần quyền cấp hệ thống",
+        "en": "Role codes or wildcard prefixes (ending in *) permitted to hold DATA_SCOPE.ALL without system-level permission."
+      }
     },
     {
       "key": "roles.data_scope.all_allowed_permissions",
@@ -154,7 +212,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 41
+      "sortOrder": 41,
+      "labels": {
+        "vi": "Danh sách quyền hạn cho phép gán Phạm vi dữ liệu Toàn hệ thống (ALL)",
+        "en": "Permissions Eligible for ALL Data Scope"
+      },
+      "descriptions": {
+        "vi": "Danh sách mã quyền hoặc nhóm quyền (kết thúc bằng *) cho phép vai trò tùy chỉnh được nhận DATA_SCOPE.ALL",
+        "en": "Permission codes or groups (ending in *) eligible for DATA_SCOPE.ALL on custom roles."
+      }
     }
   ],
   "menus": [

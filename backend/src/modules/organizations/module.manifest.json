@@ -8,15 +8,26 @@
   "category": "core",
   "author": "Core Platform Team",
   "entryModule": "OrganizationsModule",
-  "dependencies": ["database"],
-  "permissions": ["organizations.read", "organizations.manage"],
+  "dependencies": [
+    "database"
+  ],
+  "permissions": [
+    "organizations.read",
+    "organizations.manage"
+  ],
   "events": {
-    "published": ["organization.created", "organization.updated", "organization.deleted"],
+    "published": [
+      "organization.created",
+      "organization.updated",
+      "organization.deleted"
+    ],
     "subscribed": []
   },
   "database": {
     "hasMigrations": true,
-    "tables": ["organization_units"]
+    "tables": [
+      "organization_units"
+    ]
   },
   "codeTypes": [
     {
@@ -31,8 +42,17 @@
           "code": "HEADQUARTERS",
           "behaviorCode": "HEADQUARTERS",
           "name": "Trụ sở chính",
-          "labels": { "vi": "Trụ sở chính", "en": "Headquarters" },
-          "aliases": ["UNIT", "HQ", "TRỤ SỞ", "TRU SO", "TRỤ SỞ CHÍNH"],
+          "labels": {
+            "vi": "Trụ sở chính",
+            "en": "Headquarters"
+          },
+          "aliases": [
+            "UNIT",
+            "HQ",
+            "TRỤ SỞ",
+            "TRU SO",
+            "TRỤ SỞ CHÍNH"
+          ],
           "badgeTone": "info",
           "color": "indigo",
           "sortOrder": 1,
@@ -43,8 +63,14 @@
           "code": "BRANCH",
           "behaviorCode": "BRANCH",
           "name": "Chi nhánh",
-          "labels": { "vi": "Chi nhánh", "en": "Branch" },
-          "aliases": ["CHI NHÁNH", "CHI NHANH"],
+          "labels": {
+            "vi": "Chi nhánh",
+            "en": "Branch"
+          },
+          "aliases": [
+            "CHI NHÁNH",
+            "CHI NHANH"
+          ],
           "badgeTone": "success",
           "color": "blue",
           "sortOrder": 2,
@@ -56,8 +82,17 @@
           "code": "DEPARTMENT",
           "behaviorCode": "DEPARTMENT",
           "name": "Phòng ban",
-          "labels": { "vi": "Phòng ban", "en": "Department" },
-          "aliases": ["DEPT", "PHÒNG BAN", "PHONG BAN", "KHỐI", "KHOI"],
+          "labels": {
+            "vi": "Phòng ban",
+            "en": "Department"
+          },
+          "aliases": [
+            "DEPT",
+            "PHÒNG BAN",
+            "PHONG BAN",
+            "KHỐI",
+            "KHOI"
+          ],
           "badgeTone": "neutral",
           "color": "emerald",
           "sortOrder": 3,
@@ -68,8 +103,18 @@
           "code": "TEAM",
           "behaviorCode": "TEAM",
           "name": "Đội nhóm / Tổ chuyên môn",
-          "labels": { "vi": "Đội nhóm / Tổ chuyên môn", "en": "Team" },
-          "aliases": ["ĐỘI NHÓM", "DOI NHOM", "NHÓM", "NHOM", "TỔ", "TO"],
+          "labels": {
+            "vi": "Đội nhóm / Tổ chuyên môn",
+            "en": "Team"
+          },
+          "aliases": [
+            "ĐỘI NHÓM",
+            "DOI NHOM",
+            "NHÓM",
+            "NHOM",
+            "TỔ",
+            "TO"
+          ],
           "badgeTone": "neutral",
           "color": "amber",
           "sortOrder": 4,
@@ -89,8 +134,15 @@
           "code": "ACTIVE",
           "behaviorCode": "ACTIVE",
           "name": "Đang hoạt động",
-          "labels": { "vi": "Đang hoạt động", "en": "Active" },
-          "aliases": ["HOẠT ĐỘNG", "HOAT DONG", "ON"],
+          "labels": {
+            "vi": "Đang hoạt động",
+            "en": "Active"
+          },
+          "aliases": [
+            "HOẠT ĐỘNG",
+            "HOAT DONG",
+            "ON"
+          ],
           "badgeTone": "success",
           "color": "emerald",
           "sortOrder": 1,
@@ -102,8 +154,17 @@
           "code": "INACTIVE",
           "behaviorCode": "INACTIVE",
           "name": "Ngừng hoạt động",
-          "labels": { "vi": "Ngừng hoạt động", "en": "Inactive" },
-          "aliases": ["TẠM NGƯNG", "TAM NGUNG", "NGỪNG", "TẮT", "OFF"],
+          "labels": {
+            "vi": "Ngừng hoạt động",
+            "en": "Inactive"
+          },
+          "aliases": [
+            "TẠM NGƯNG",
+            "TAM NGUNG",
+            "NGỪNG",
+            "TẮT",
+            "OFF"
+          ],
           "badgeTone": "warning",
           "color": "slate",
           "sortOrder": 2,
@@ -114,8 +175,15 @@
           "code": "ARCHIVED",
           "behaviorCode": "ARCHIVED",
           "name": "Đã lưu trữ / Giải thể",
-          "labels": { "vi": "Đã lưu trữ / Giải thể", "en": "Archived" },
-          "aliases": ["LƯU TRỮ", "LUU TRU", "GIẢI THỂ"],
+          "labels": {
+            "vi": "Đã lưu trữ / Giải thể",
+            "en": "Archived"
+          },
+          "aliases": [
+            "LƯU TRỮ",
+            "LUU TRU",
+            "GIẢI THỂ"
+          ],
           "badgeTone": "neutral",
           "color": "zinc",
           "sortOrder": 3,
@@ -134,11 +202,23 @@
       "description": "Giới hạn số tầng cấp bậc tối đa cho phép trong cây đơn vị tổ chức (Trụ sở -> Chi nhánh -> Phòng ban -> Đội nhóm...)",
       "valueType": "NUMBER",
       "defaultValue": 10,
-      "validationRules": { "min": 1, "max": 50, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 50,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 10
+      "sortOrder": 10,
+      "labels": {
+        "vi": "Độ sâu tối đa của cây sơ đồ tổ chức",
+        "en": "Max Organization Tree Depth"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số tầng cấp bậc tối đa cho phép trong cây đơn vị tổ chức (Trụ sở -> Chi nhánh -> Phòng ban -> Đội nhóm...)",
+        "en": "Maximum nesting depth allowed in the organization unit hierarchy (HQ -> Branch -> Dept -> Team)."
+      }
     },
     {
       "key": "organizations.hierarchy.include_inactive_in_scope",
@@ -152,7 +232,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 11
+      "sortOrder": 11,
+      "labels": {
+        "vi": "Bao gồm đơn vị tạm ngưng (INACTIVE) trong phạm vi dữ liệu cấp dưới",
+        "en": "Include Inactive Units in Subordinate Scope"
+      },
+      "descriptions": {
+        "vi": "Khi bật, việc phân giải cây đơn vị con cho Data Scope SUBORDINATES vẫn bao gồm các đơn vị đang tạm ngưng (chỉ loại trừ đơn vị ARCHIVED)",
+        "en": "Include INACTIVE units (excluding ARCHIVED) when resolving SUBORDINATES data scope."
+      }
     }
   ],
   "sequences": [
@@ -214,7 +302,11 @@
       "name": "Mã trung tâm chi phí (Cost Center)",
       "description": "Mã hạch toán trung tâm chi phí của đơn vị/phòng ban",
       "dataType": "TEXT",
-      "validationRules": { "minLength": 3, "maxLength": 20, "pattern": "^[A-Z0-9-]+$" },
+      "validationRules": {
+        "minLength": 3,
+        "maxLength": 20,
+        "pattern": "^[A-Z0-9-]+$"
+      },
       "isRequired": false,
       "isIndexed": true,
       "showInApi": true,
@@ -232,7 +324,11 @@
       "name": "Định biên nhân sự tối đa (Headcount Quota)",
       "description": "Chỉ tiêu định biên nhân sự được phê duyệt cho đơn vị",
       "dataType": "NUMBER",
-      "validationRules": { "min": 1, "max": 10000, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 10000,
+        "integerOnly": true
+      },
       "isRequired": false,
       "isIndexed": true,
       "showInApi": true,
@@ -252,10 +348,34 @@
       "dataType": "SELECT",
       "defaultValue": "TIER_1",
       "options": [
-        { "optionCode": "TIER_1", "label": "Vùng trọng điểm 1 (Tier 1)", "sortOrder": 1, "isDefault": true, "status": 1 },
-        { "optionCode": "TIER_2", "label": "Vùng phát triển 2 (Tier 2)", "sortOrder": 2, "isDefault": false, "status": 1 },
-        { "optionCode": "TIER_3", "label": "Vùng mở rộng 3 (Tier 3)", "sortOrder": 3, "isDefault": false, "status": 1 },
-        { "optionCode": "DEPRECATED_ZONE", "label": "Vùng quy hoạch cũ (Ngừng dùng)", "sortOrder": 4, "isDefault": false, "status": 2 }
+        {
+          "optionCode": "TIER_1",
+          "label": "Vùng trọng điểm 1 (Tier 1)",
+          "sortOrder": 1,
+          "isDefault": true,
+          "status": 1
+        },
+        {
+          "optionCode": "TIER_2",
+          "label": "Vùng phát triển 2 (Tier 2)",
+          "sortOrder": 2,
+          "isDefault": false,
+          "status": 1
+        },
+        {
+          "optionCode": "TIER_3",
+          "label": "Vùng mở rộng 3 (Tier 3)",
+          "sortOrder": 3,
+          "isDefault": false,
+          "status": 1
+        },
+        {
+          "optionCode": "DEPRECATED_ZONE",
+          "label": "Vùng quy hoạch cũ (Ngừng dùng)",
+          "sortOrder": 4,
+          "isDefault": false,
+          "status": 2
+        }
       ],
       "isRequired": false,
       "isIndexed": true,

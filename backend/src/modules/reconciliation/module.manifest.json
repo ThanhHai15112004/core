@@ -41,7 +41,10 @@
           "numericCode": 1,
           "code": "QUEUED",
           "name": "Đang chờ chạy",
-          "labels": { "vi": "Đang chờ chạy", "en": "Queued" },
+          "labels": {
+            "vi": "Đang chờ chạy",
+            "en": "Queued"
+          },
           "behaviorCode": "QUEUED",
           "badgeTone": "neutral",
           "sortOrder": 1,
@@ -51,7 +54,10 @@
           "numericCode": 2,
           "code": "RUNNING",
           "name": "Đang đối soát",
-          "labels": { "vi": "Đang đối soát", "en": "Running" },
+          "labels": {
+            "vi": "Đang đối soát",
+            "en": "Running"
+          },
           "behaviorCode": "RUNNING",
           "badgeTone": "info",
           "sortOrder": 2,
@@ -61,7 +67,10 @@
           "numericCode": 3,
           "code": "COMPLETED",
           "name": "Hoàn tất",
-          "labels": { "vi": "Hoàn tất", "en": "Completed" },
+          "labels": {
+            "vi": "Hoàn tất",
+            "en": "Completed"
+          },
           "behaviorCode": "COMPLETED",
           "badgeTone": "success",
           "sortOrder": 3,
@@ -71,7 +80,10 @@
           "numericCode": 4,
           "code": "FAILED",
           "name": "Thất bại",
-          "labels": { "vi": "Thất bại", "en": "Failed" },
+          "labels": {
+            "vi": "Thất bại",
+            "en": "Failed"
+          },
           "behaviorCode": "FAILED",
           "badgeTone": "danger",
           "sortOrder": 4,
@@ -90,7 +102,10 @@
           "numericCode": 1,
           "code": "MISSING_INTERNAL",
           "name": "Thiếu nội bộ",
-          "labels": { "vi": "Thiếu nội bộ", "en": "Missing Internally" },
+          "labels": {
+            "vi": "Thiếu nội bộ",
+            "en": "Missing Internally"
+          },
           "behaviorCode": "MISSING_INTERNAL",
           "badgeTone": "danger",
           "sortOrder": 1,
@@ -100,7 +115,10 @@
           "numericCode": 2,
           "code": "MISSING_EXTERNAL",
           "name": "Thiếu nguồn ngoài",
-          "labels": { "vi": "Thiếu nguồn ngoài", "en": "Missing Externally" },
+          "labels": {
+            "vi": "Thiếu nguồn ngoài",
+            "en": "Missing Externally"
+          },
           "behaviorCode": "MISSING_EXTERNAL",
           "badgeTone": "danger",
           "sortOrder": 2,
@@ -110,7 +128,10 @@
           "numericCode": 3,
           "code": "DUPLICATE_INTERNAL",
           "name": "Trùng dữ liệu nội bộ",
-          "labels": { "vi": "Trùng nội bộ", "en": "Duplicate Internal" },
+          "labels": {
+            "vi": "Trùng nội bộ",
+            "en": "Duplicate Internal"
+          },
           "behaviorCode": "DUPLICATE_INTERNAL",
           "badgeTone": "warning",
           "sortOrder": 3,
@@ -120,7 +141,10 @@
           "numericCode": 4,
           "code": "DUPLICATE_EXTERNAL",
           "name": "Trùng dữ liệu nguồn ngoài",
-          "labels": { "vi": "Trùng nguồn ngoài", "en": "Duplicate External" },
+          "labels": {
+            "vi": "Trùng nguồn ngoài",
+            "en": "Duplicate External"
+          },
           "behaviorCode": "DUPLICATE_EXTERNAL",
           "badgeTone": "warning",
           "sortOrder": 4,
@@ -130,7 +154,10 @@
           "numericCode": 5,
           "code": "STATUS_MISMATCH",
           "name": "Sai trạng thái",
-          "labels": { "vi": "Sai trạng thái", "en": "Status Mismatch" },
+          "labels": {
+            "vi": "Sai trạng thái",
+            "en": "Status Mismatch"
+          },
           "behaviorCode": "STATUS_MISMATCH",
           "badgeTone": "warning",
           "sortOrder": 5,
@@ -140,7 +167,10 @@
           "numericCode": 6,
           "code": "AMOUNT_MISMATCH",
           "name": "Sai số tiền",
-          "labels": { "vi": "Sai số tiền", "en": "Amount Mismatch" },
+          "labels": {
+            "vi": "Sai số tiền",
+            "en": "Amount Mismatch"
+          },
           "behaviorCode": "AMOUNT_MISMATCH",
           "badgeTone": "danger",
           "sortOrder": 6,
@@ -150,7 +180,10 @@
           "numericCode": 7,
           "code": "DATA_MISMATCH",
           "name": "Sai trường dữ liệu",
-          "labels": { "vi": "Sai dữ liệu khác", "en": "Data Mismatch" },
+          "labels": {
+            "vi": "Sai dữ liệu khác",
+            "en": "Data Mismatch"
+          },
           "behaviorCode": "DATA_MISMATCH",
           "badgeTone": "info",
           "sortOrder": 7,
@@ -169,7 +202,10 @@
           "numericCode": 1,
           "code": "LOW",
           "name": "Thấp",
-          "labels": { "vi": "Thấp", "en": "Low" },
+          "labels": {
+            "vi": "Thấp",
+            "en": "Low"
+          },
           "behaviorCode": "LOW",
           "badgeTone": "neutral",
           "sortOrder": 1,
@@ -179,7 +215,10 @@
           "numericCode": 2,
           "code": "MEDIUM",
           "name": "Trung bình",
-          "labels": { "vi": "Trung bình", "en": "Medium" },
+          "labels": {
+            "vi": "Trung bình",
+            "en": "Medium"
+          },
           "behaviorCode": "MEDIUM",
           "badgeTone": "info",
           "sortOrder": 2,
@@ -189,7 +228,10 @@
           "numericCode": 3,
           "code": "HIGH",
           "name": "Cao",
-          "labels": { "vi": "Cao", "en": "High" },
+          "labels": {
+            "vi": "Cao",
+            "en": "High"
+          },
           "behaviorCode": "HIGH",
           "badgeTone": "warning",
           "sortOrder": 3,
@@ -199,7 +241,10 @@
           "numericCode": 4,
           "code": "CRITICAL",
           "name": "Nghiêm trọng",
-          "labels": { "vi": "Nghiêm trọng", "en": "Critical" },
+          "labels": {
+            "vi": "Nghiêm trọng",
+            "en": "Critical"
+          },
           "behaviorCode": "CRITICAL",
           "badgeTone": "danger",
           "sortOrder": 4,
@@ -218,7 +263,10 @@
           "numericCode": 1,
           "code": "OPEN",
           "name": "Mở",
-          "labels": { "vi": "Mở", "en": "Open" },
+          "labels": {
+            "vi": "Mở",
+            "en": "Open"
+          },
           "behaviorCode": "OPEN",
           "badgeTone": "danger",
           "sortOrder": 1,
@@ -228,7 +276,10 @@
           "numericCode": 2,
           "code": "ASSIGNED",
           "name": "Đã giao phụ trách",
-          "labels": { "vi": "Đã giao", "en": "Assigned" },
+          "labels": {
+            "vi": "Đã giao",
+            "en": "Assigned"
+          },
           "behaviorCode": "ASSIGNED",
           "badgeTone": "info",
           "sortOrder": 2,
@@ -238,7 +289,10 @@
           "numericCode": 3,
           "code": "IN_REPAIR",
           "name": "Đang sửa dữ liệu",
-          "labels": { "vi": "Đang sửa", "en": "In Repair" },
+          "labels": {
+            "vi": "Đang sửa",
+            "en": "In Repair"
+          },
           "behaviorCode": "IN_REPAIR",
           "badgeTone": "warning",
           "sortOrder": 3,
@@ -248,7 +302,10 @@
           "numericCode": 4,
           "code": "RESOLVED",
           "name": "Đã xử lý",
-          "labels": { "vi": "Đã xử lý", "en": "Resolved" },
+          "labels": {
+            "vi": "Đã xử lý",
+            "en": "Resolved"
+          },
           "behaviorCode": "RESOLVED",
           "badgeTone": "success",
           "sortOrder": 4,
@@ -258,7 +315,10 @@
           "numericCode": 5,
           "code": "COMPENSATED",
           "name": "Đã bù dữ liệu",
-          "labels": { "vi": "Đã bù", "en": "Compensated" },
+          "labels": {
+            "vi": "Đã bù",
+            "en": "Compensated"
+          },
           "behaviorCode": "COMPENSATED",
           "badgeTone": "success",
           "sortOrder": 5,
@@ -268,7 +328,10 @@
           "numericCode": 6,
           "code": "IGNORED",
           "name": "Bỏ qua",
-          "labels": { "vi": "Bỏ qua", "en": "Ignored" },
+          "labels": {
+            "vi": "Bỏ qua",
+            "en": "Ignored"
+          },
           "behaviorCode": "IGNORED",
           "badgeTone": "neutral",
           "sortOrder": 6,
@@ -287,7 +350,10 @@
           "numericCode": 1,
           "code": "DRAFT_PREVIEW",
           "name": "Đã xem trước (Dry-Run)",
-          "labels": { "vi": "Đã Dry-Run", "en": "Previewed" },
+          "labels": {
+            "vi": "Đã Dry-Run",
+            "en": "Previewed"
+          },
           "behaviorCode": "DRAFT_PREVIEW",
           "badgeTone": "info",
           "sortOrder": 1,
@@ -297,7 +363,10 @@
           "numericCode": 2,
           "code": "PENDING_APPROVAL",
           "name": "Chờ phê duyệt",
-          "labels": { "vi": "Chờ duyệt", "en": "Pending Approval" },
+          "labels": {
+            "vi": "Chờ duyệt",
+            "en": "Pending Approval"
+          },
           "behaviorCode": "PENDING_APPROVAL",
           "badgeTone": "warning",
           "sortOrder": 2,
@@ -307,7 +376,10 @@
           "numericCode": 3,
           "code": "APPROVED",
           "name": "Đã phê duyệt",
-          "labels": { "vi": "Đã duyệt", "en": "Approved" },
+          "labels": {
+            "vi": "Đã duyệt",
+            "en": "Approved"
+          },
           "behaviorCode": "APPROVED",
           "badgeTone": "success",
           "sortOrder": 3,
@@ -317,7 +389,10 @@
           "numericCode": 4,
           "code": "REJECTED",
           "name": "Bị từ chối",
-          "labels": { "vi": "Từ chối", "en": "Rejected" },
+          "labels": {
+            "vi": "Từ chối",
+            "en": "Rejected"
+          },
           "behaviorCode": "REJECTED",
           "badgeTone": "danger",
           "sortOrder": 4,
@@ -327,7 +402,10 @@
           "numericCode": 5,
           "code": "EXECUTED",
           "name": "Đã thực thi",
-          "labels": { "vi": "Đã thực thi", "en": "Executed" },
+          "labels": {
+            "vi": "Đã thực thi",
+            "en": "Executed"
+          },
           "behaviorCode": "EXECUTED",
           "badgeTone": "success",
           "sortOrder": 5,
@@ -337,7 +415,10 @@
           "numericCode": 6,
           "code": "FAILED",
           "name": "Thực thi lỗi",
-          "labels": { "vi": "Lỗi", "en": "Failed" },
+          "labels": {
+            "vi": "Lỗi",
+            "en": "Failed"
+          },
           "behaviorCode": "FAILED",
           "badgeTone": "danger",
           "sortOrder": 6,
@@ -347,7 +428,10 @@
           "numericCode": 7,
           "code": "COMPENSATED",
           "name": "Đã tạo hành động bù",
-          "labels": { "vi": "Đã bù", "en": "Compensated" },
+          "labels": {
+            "vi": "Đã bù",
+            "en": "Compensated"
+          },
           "behaviorCode": "COMPENSATED",
           "badgeTone": "neutral",
           "sortOrder": 7,
@@ -363,7 +447,15 @@
       "description": "Cấu hình ngưỡng mức độ sai lệch tiền, ngưỡng dữ liệu nhạy cảm yêu cầu duyệt 2 lớp (Maker-Checker), bắt buộc Dry-Run và giới hạn bản ghi mỗi phiên đối soát",
       "icon": "Scale",
       "sortOrder": 71,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Đối soát & Sửa dữ liệu",
+        "en": "Data Reconciliation & Repair"
+      },
+      "descriptions": {
+        "vi": "Cấu hình ngưỡng mức độ sai lệch tiền, ngưỡng dữ liệu nhạy cảm yêu cầu duyệt 2 lớp (Maker-Checker), bắt buộc Dry-Run và giới hạn bản ghi mỗi phiên đối soát",
+        "en": "Amount discrepancy thresholds, sensitive repair Maker-Checker approvals, mandatory Dry-Run, and per-run record caps."
+      }
     }
   ],
   "settings": [
@@ -376,11 +468,23 @@
       "description": "Giá trị tuyệt đối chênh lệch số tiền đạt ngưỡng này sẽ gắn mức độ HIGH",
       "valueType": "NUMBER",
       "defaultValue": 1000000,
-      "validationRules": { "min": 1, "max": 1000000000000, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 1000000000000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Ngưỡng chênh lệch số tiền mức Cao (HIGH)",
+        "en": "High Amount Discrepancy Threshold"
+      },
+      "descriptions": {
+        "vi": "Giá trị tuyệt đối chênh lệch số tiền đạt ngưỡng này sẽ gắn mức độ HIGH",
+        "en": "Flag reconciliation discrepancies reaching this absolute amount difference as HIGH severity."
+      }
     },
     {
       "key": "reconciliation.critical_amount_diff_threshold",
@@ -391,11 +495,23 @@
       "description": "Giá trị tuyệt đối chênh lệch số tiền đạt ngưỡng này sẽ gắn mức độ CRITICAL",
       "valueType": "NUMBER",
       "defaultValue": 10000000,
-      "validationRules": { "min": 1, "max": 1000000000000, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 1000000000000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Ngưỡng chênh lệch số tiền mức Nghiêm trọng (CRITICAL)",
+        "en": "Critical Amount Discrepancy Threshold"
+      },
+      "descriptions": {
+        "vi": "Giá trị tuyệt đối chênh lệch số tiền đạt ngưỡng này sẽ gắn mức độ CRITICAL",
+        "en": "Flag reconciliation discrepancies reaching this absolute amount difference as CRITICAL severity."
+      }
     },
     {
       "key": "reconciliation.sensitive_amount_threshold",
@@ -406,11 +522,23 @@
       "description": "Mọi lệnh sửa có chênh lệch số tiền đạt ngưỡng này bắt buộc qua duyệt 2 người (Maker-Checker)",
       "valueType": "NUMBER",
       "defaultValue": 1000000,
-      "validationRules": { "min": 0, "max": 1000000000000, "integerOnly": true },
+      "validationRules": {
+        "min": 0,
+        "max": 1000000000000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Ngưỡng số tiền yêu cầu phê duyệt nhạy cảm",
+        "en": "Sensitive Repair Approval Threshold"
+      },
+      "descriptions": {
+        "vi": "Mọi lệnh sửa có chênh lệch số tiền đạt ngưỡng này bắt buộc qua duyệt 2 người (Maker-Checker)",
+        "en": "Repairs with an amount discrepancy at or above this threshold require Maker-Checker approval."
+      }
     },
     {
       "key": "reconciliation.require_dry_run_before_apply",
@@ -424,7 +552,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 4
+      "sortOrder": 4,
+      "labels": {
+        "vi": "Bắt buộc chạy thử Dry-Run trước khi áp dụng sửa dữ liệu",
+        "en": "Require Dry-Run Before Repair Execution"
+      },
+      "descriptions": {
+        "vi": "Chặn thực thi lệnh sửa nếu chưa có bản xem trước Dry-Run hợp lệ",
+        "en": "Block repair execution unless a valid Dry-Run preview exists."
+      }
     },
     {
       "key": "reconciliation.require_approval_for_all_repairs",
@@ -438,7 +574,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 5
+      "sortOrder": 5,
+      "labels": {
+        "vi": "Bắt buộc phê duyệt Maker-Checker cho mọi lệnh sửa dữ liệu",
+        "en": "Require Maker-Checker Approval for All Repairs"
+      },
+      "descriptions": {
+        "vi": "Khi bật, ngay cả lệnh sửa dữ liệu thông thường cũng cần người thứ hai phê duyệt",
+        "en": "When enabled, even standard data repairs require a second approver."
+      }
     },
     {
       "key": "reconciliation.max_records_per_run",
@@ -449,11 +593,23 @@
       "description": "Giới hạn số bản ghi tải từ mỗi nguồn trong một phiên đối soát để bảo vệ bộ nhớ",
       "valueType": "NUMBER",
       "defaultValue": 5000,
-      "validationRules": { "min": 50, "max": 100000, "integerOnly": true },
+      "validationRules": {
+        "min": 50,
+        "max": 100000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 6
+      "sortOrder": 6,
+      "labels": {
+        "vi": "Số bản ghi tối đa mỗi phiên đối soát",
+        "en": "Max Records per Reconciliation Run"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số bản ghi tải từ mỗi nguồn trong một phiên đối soát để bảo vệ bộ nhớ",
+        "en": "Cap on records loaded per source during a single reconciliation job to protect memory."
+      }
     },
     {
       "key": "reconciliation.retention_days",
@@ -464,11 +620,23 @@
       "description": "Thời gian lưu giữ kết quả đối soát phục vụ kiểm toán",
       "valueType": "NUMBER",
       "defaultValue": 90,
-      "validationRules": { "min": 7, "max": 3650, "integerOnly": true },
+      "validationRules": {
+        "min": 7,
+        "max": 3650,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 7
+      "sortOrder": 7,
+      "labels": {
+        "vi": "Số ngày lưu trữ lịch sử phiên đối soát",
+        "en": "Reconciliation History Retention (days)"
+      },
+      "descriptions": {
+        "vi": "Thời gian lưu giữ kết quả đối soát phục vụ kiểm toán",
+        "en": "Number of days reconciliation results are retained for audit."
+      }
     }
   ],
   "sequences": [

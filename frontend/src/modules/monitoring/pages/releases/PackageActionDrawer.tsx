@@ -76,7 +76,7 @@ export const PackageActionDrawer: React.FC<PackageActionDrawerProps> = ({ pkg, o
       >
         <DetailSection title={t('mon.releases.packages.metricsTitle')}>
           {metricItems.length === 0 ? (
-            <div className="text-xs text-muted">{t('ui.empty.noData')}</div>
+            <div className="text-xs text-muted">{t('ui.state.empty')}</div>
           ) : (
             <KeyValueGrid items={metricItems} columns={2} />
           )}

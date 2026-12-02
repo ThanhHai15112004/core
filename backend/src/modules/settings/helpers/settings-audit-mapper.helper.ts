@@ -9,8 +9,11 @@ import {
   deserializeSettingValue,
   getSettingEnvironmentName,
   getSettingValueTypeName,
+  mergeSettingI18nMaps,
+  normalizeSettingI18nMap,
   parseSettingEnvironmentCode,
   parseSettingValueTypeCode,
+  resolveLocalizedSettingText,
   validateAndSerializeSettingValue,
 } from '@packages/kernel/index.js';
 import { RequestContextService } from '@packages/logging/index.js';
@@ -53,7 +56,8 @@ export function formatMaskedOrDeserializedSettingValue(params: {
 export function buildSystemSettingSummary(
   params: BuildSystemSettingSummaryParams,
 ): SystemSettingSummary {
-  const { def, context, fallbackId = 1, registry, encryptionService, decryptIfNeeded } = params;
+  const { def, context, locale, fallbackId = 1, registry, encryptionService, decryptIfNeeded } =
+    params;
 
   const resolved = registry.resolve(def.key, context, {
     maskSensitive: true,
@@ -101,6 +105,13 @@ export function buildSystemSettingSummary(
     decryptIfNeeded,
   });
 
+  const localizedName = resolveLocalizedSettingText(def.name, def.labels, locale) ?? def.name;
+  const localizedDescription = resolveLocalizedSettingText(
+    def.description,
+    def.descriptions,
+    locale,
+  );
+
   return {
     id: def.id ?? fallbackId,
     groupId: def.groupId,
@@ -108,8 +119,10 @@ export function buildSystemSettingSummary(
     groupCode: def.groupCode,
     module: def.module,
     namespace: def.namespace,
-    name: def.name,
-    description: def.description,
+    name: localizedName,
+    description: localizedDescription,
+    labels: def.labels,
+    descriptions: def.descriptions,
     valueType: def.valueType,
     valueTypeName: def.valueTypeName,
     value: resolved ? resolved.value : globalFormatted,
@@ -352,6 +365,9 @@ export async function buildAndPersistNewSettingDefinition(
     .trim()
     .toLowerCase();
 
+  const initialLabels = normalizeSettingI18nMap(dto.labels);
+  const initialDescriptions = normalizeSettingI18nMap(dto.descriptions);
+
   let savedEntity: SystemSettingEntity | null = null;
   if (settingRepository) {
     try {
@@ -362,6 +378,8 @@ export async function buildAndPersistNewSettingDefinition(
         namespace,
         name: dto.name.trim(),
         description: dto.description ?? null,
+        labelsJson: initialLabels ? JSON.stringify(initialLabels) : null,
+        descriptionsJson: initialDescriptions ? JSON.stringify(initialDescriptions) : null,
         valueType,
         defaultValue: validatedDefault.serialized,
         globalValue: storedGlobalValue,
@@ -388,6 +406,8 @@ export async function buildAndPersistNewSettingDefinition(
     namespace,
     name: dto.name.trim(),
     description: dto.description ?? null,
+    labels: initialLabels,
+    descriptions: initialDescriptions,
     valueType,
     valueTypeName: getSettingValueTypeName(valueType),
     defaultSerializedValue: validatedDefault.serialized,
@@ -431,10 +451,19 @@ export async function persistGlobalSettingUpdateRecord(
   } = params;
   const oldPlainSerialized = decryptIfNeeded(def.globalSerializedValue, def.isEncrypted);
 
+  const updatedLabels =
+    dto.labels !== undefined ? mergeSettingI18nMaps(def.labels, dto.labels) : def.labels;
+  const updatedDescriptions =
+    dto.descriptions !== undefined
+      ? mergeSettingI18nMaps(def.descriptions, dto.descriptions)
+      : def.descriptions;
+
   const updatedDef: RegisteredSettingDefinition = {
     ...def,
     name: dto.name?.trim() || def.name,
     description: dto.description !== undefined ? dto.description : def.description,
+    labels: updatedLabels,
+    descriptions: updatedDescriptions,
     allowUnitOverride:
       dto.allowUnitOverride !== undefined ? dto.allowUnitOverride : def.allowUnitOverride,
     validationRules: effectiveRules,
@@ -451,6 +480,8 @@ export async function persistGlobalSettingUpdateRecord(
           ...existingDb,
           name: updatedDef.name,
           description: updatedDef.description,
+          labelsJson: updatedLabels ? JSON.stringify(updatedLabels) : null,
+          descriptionsJson: updatedDescriptions ? JSON.stringify(updatedDescriptions) : null,
           allowUnitOverride: updatedDef.allowUnitOverride,
           validationRulesJson: updatedDef.validationRules
             ? JSON.stringify(updatedDef.validationRules)

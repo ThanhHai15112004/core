@@ -1,38 +1,97 @@
 import React, { useMemo, useState } from 'react';
-import { KeyRound, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import {
+  AlertTriangle,
+  KeyRound,
+  Settings2,
+  ShieldCheck,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { useLocale } from '@core/i18n/index';
-import { useLiveQuery } from '@core/data';
+import { useAppMutation, useLiveQuery } from '@core/data';
 import { NO_VALUE } from '@core/lib/format';
-import { cn } from '@core/lib/cn';
-import { toneOf } from '@core/theme';
-import { PageTabs, type PageTab } from '@core/ui/blocks';
+import { toneOf, type Tone } from '@core/theme';
+import { PageTabs, StatGrid, StatTile, type PageTab } from '@core/ui/blocks';
 import { SYSTEM_OPS_KEYS, systemOpsApi } from '../../services/system-ops.api';
-import { SecretsTab } from './SecretsTab';
+import { SecretsTab, type SecretsFilterMode } from './SecretsTab';
+import { DynamicSettingsTab } from './DynamicSettingsTab';
 import { EnvConfigTab } from './EnvConfigTab';
 import { SecurityJwtTab } from './SecurityJwtTab';
 
-type SecurityTab = 'secrets' | 'config' | 'jwt';
+type SecurityTab = 'secrets' | 'dynamic' | 'config' | 'jwt';
 
-/** Trang Security & Config (/monitoring/security) — 3 tab phẳng: Secrets · Env Config · Security & JWT. */
+function normalizePackageStatusKey(
+  raw: string | undefined,
+): 'healthy' | 'warning' | 'critical' | 'unknown' {
+  if (raw === 'healthy' || raw === 'warning') return raw;
+  if (raw === 'error') return 'critical';
+  return 'unknown';
+}
+
+/** Trang Security & Config (/monitoring/security) — 4 thẻ KPI chuẩn + 4 tab tách rõ sửa trực tiếp / chỉ xem. */
 export const SecurityConfigPage: React.FC = () => {
   const { t } = useLocale();
   const [tab, setTab] = useState<SecurityTab>('secrets');
+  const [secretsFilter, setSecretsFilter] = useState<SecretsFilterMode>('all');
 
-  const secretsQuery = useLiveQuery(SYSTEM_OPS_KEYS.secrets, systemOpsApi.getSecrets, { tier: 'slow' });
-  const configQuery = useLiveQuery(SYSTEM_OPS_KEYS.configuration, systemOpsApi.getConfiguration, { tier: 'slow' });
-  const packagesQuery = useLiveQuery(SYSTEM_OPS_KEYS.packages, systemOpsApi.getPackages, { tier: 'slow' });
+  const secretsQuery = useLiveQuery(SYSTEM_OPS_KEYS.secrets, systemOpsApi.getSecrets, {
+    tier: 'slow',
+  });
+  const packagesQuery = useLiveQuery(SYSTEM_OPS_KEYS.packages, systemOpsApi.getPackages, {
+    tier: 'slow',
+  });
+  const dynamicGroupsQuery = useLiveQuery(
+    SYSTEM_OPS_KEYS.dynamicSettingGroups,
+    systemOpsApi.getDynamicSettingGroups,
+    { tier: 'slow' },
+  );
+
+  // Chỉ tải danh sách nặng khi operator mở đúng tab tương ứng
+  const dynamicSettingsQuery = useLiveQuery(
+    SYSTEM_OPS_KEYS.dynamicSettings,
+    systemOpsApi.getDynamicSettings,
+    { tier: 'slow', enabled: tab === 'dynamic' },
+  );
+  const configQuery = useLiveQuery(SYSTEM_OPS_KEYS.configuration, systemOpsApi.getConfiguration, {
+    tier: 'slow',
+    enabled: tab === 'config',
+  });
+
+  const bulkUpdateMutation = useAppMutation({
+    mutationFn: (items: Array<{ key: string; value: unknown }>) =>
+      systemOpsApi.bulkUpdateDynamicSettings(items),
+    invalidate: [
+      [...SYSTEM_OPS_KEYS.dynamicSettings],
+      [...SYSTEM_OPS_KEYS.dynamicSettingGroups],
+    ],
+    success: (_data, vars) => t('mon.security.dynamic.bulkSaved', { count: vars.length }),
+    error: t('mon.security.dynamic.saveError'),
+  });
 
   const secrets = secretsQuery.data;
   const totalSecrets = secrets?.length ?? 0;
   const presentSecrets = secrets ? secrets.filter((s) => s.present).length : 0;
   const missingSecrets = totalSecrets - presentSecrets;
+  const readyPercent = totalSecrets > 0 ? Math.round((presentSecrets / totalSecrets) * 100) : null;
+  const secretDrivers = useMemo(
+    () => [...new Set((secrets ?? []).map((s) => s.driver))].sort(),
+    [secrets],
+  );
+
+  const dynamicGroups = dynamicGroupsQuery.data;
+  const dynamicSettings = dynamicSettingsQuery.data;
+  const groupTotalCount = useMemo(
+    () => dynamicGroups?.reduce((sum, g) => sum + g.settingCount, 0) ?? 0,
+    [dynamicGroups],
+  );
+  const editableCount = dynamicSettings?.length ?? groupTotalCount;
+  const groupCount = dynamicGroups?.length ?? 0;
 
   const configItems = configQuery.data;
-  const envCount = configItems ? configItems.filter((c) => c.source === 'env').length : 0;
-  const sensitiveCount = configItems ? configItems.filter((c) => c.sensitive).length : 0;
+  const envCount = configItems?.length ?? 0;
 
   const securityPkg = (packagesQuery.data ?? []).find((p) => p.packageId === 'security');
-  const secTone = toneOf(securityPkg?.statusReport.status);
+  const secTone: Tone = toneOf(securityPkg?.statusReport.status);
+  const secStatusKey = normalizePackageStatusKey(securityPkg?.statusReport.status);
 
   const tabs: PageTab<SecurityTab>[] = useMemo(
     () => [
@@ -44,10 +103,17 @@ export const SecurityConfigPage: React.FC = () => {
         countTone: 'crit',
       },
       {
+        id: 'dynamic',
+        label: t('mon.security.tabs.dynamicConfig'),
+        icon: Settings2,
+        count: editableCount || null,
+        countTone: 'neutral',
+      },
+      {
         id: 'config',
         label: t('mon.security.tabs.envConfig'),
         icon: SlidersHorizontal,
-        count: configItems?.length || null,
+        count: envCount || null,
         countTone: 'neutral',
       },
       {
@@ -56,63 +122,76 @@ export const SecurityConfigPage: React.FC = () => {
         icon: ShieldCheck,
       },
     ],
-    [t, missingSecrets, configItems?.length],
+    [t, missingSecrets, editableCount, envCount],
   );
 
   return (
     <div className="mx-auto w-full max-w-[1600px]">
-      {/* 4 KPI Strip */}
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-lg border border-border bg-panel p-3.5">
-          <div className="text-xs font-medium text-muted">{t('mon.security.kpi.guard')}</div>
-          <div
-            className={cn(
-              'mt-1 font-mono text-xl font-semibold uppercase',
-              secTone === 'ok' ? 'text-ok-fg' : secTone === 'warn' ? 'text-warn-fg' : secTone === 'crit' ? 'text-crit-fg' : 'text-fg',
-            )}
-          >
-            {securityPkg ? t(`mon.status.${securityPkg.statusReport.status === 'error' ? 'critical' : securityPkg.statusReport.status === 'idle' ? 'unknown' : securityPkg.statusReport.status}`) : NO_VALUE}
-          </div>
-          <div className="mt-1 truncate text-2xs text-faint">
-            {securityPkg?.statusReport.summary ?? t('mon.security.kpi.guardSub')}
-          </div>
-        </div>
+      <StatGrid
+        columns={4}
+        className="mb-4 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4"
+      >
+        <StatTile
+          icon={<ShieldCheck className="size-5" />}
+          iconTone={secTone === 'unknown' ? 'ok' : secTone}
+          tone={secTone}
+          label={t('mon.security.kpi.guard')}
+          value={securityPkg ? t(`mon.status.${secStatusKey}`) : NO_VALUE}
+          sub={securityPkg?.statusReport.summary ?? t('mon.security.kpi.guardSub')}
+          loading={packagesQuery.isPending && !securityPkg}
+          onClick={() => setTab('jwt')}
+        />
 
-        <div className="rounded-lg border border-border bg-panel p-3.5">
-          <div className="text-xs font-medium text-muted">{t('mon.security.kpi.secretsOk')}</div>
-          <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-ok-fg">
-            {secrets ? `${presentSecrets}/${totalSecrets}` : NO_VALUE}
-          </div>
-          <div className="mt-1 text-2xs text-faint">
-            {t('mon.security.kpi.secretsOkSub', { present: presentSecrets, total: totalSecrets })}
-          </div>
-        </div>
+        <StatTile
+          icon={<KeyRound className="size-5" />}
+          iconTone="ok"
+          tone="ok"
+          label={t('mon.security.kpi.secretsOk')}
+          value={secrets ? `${presentSecrets} / ${totalSecrets}` : NO_VALUE}
+          inlineNote={readyPercent !== null ? `${readyPercent}%` : undefined}
+          inlineNoteTone={missingSecrets > 0 ? 'warn' : 'ok'}
+          sub={
+            secretDrivers.length > 0
+              ? t('mon.security.kpi.secretsDrivers', { drivers: secretDrivers.join(', ') })
+              : undefined
+          }
+          loading={secretsQuery.isPending && !secrets}
+          onClick={() => {
+            setTab('secrets');
+            setSecretsFilter('set');
+          }}
+        />
 
-        <div className="rounded-lg border border-border bg-panel p-3.5">
-          <div className="text-xs font-medium text-muted">{t('mon.security.kpi.secretsMissing')}</div>
-          <div
-            className={cn(
-              'mt-1 font-mono text-xl font-semibold tabular-nums',
-              missingSecrets > 0 ? 'text-crit-fg' : 'text-ok-fg',
-            )}
-          >
-            {secrets ? String(missingSecrets) : NO_VALUE}
-          </div>
-          <div className="mt-1 text-2xs text-faint">
-            {missingSecrets > 0 ? t('mon.security.kpi.secretsMissingWarn') : t('mon.security.kpi.secretsMissingAllGood')}
-          </div>
-        </div>
+        <StatTile
+          icon={<AlertTriangle className="size-5" />}
+          iconTone={missingSecrets > 0 ? 'crit' : 'ok'}
+          tone={missingSecrets > 0 ? 'crit' : 'ok'}
+          label={t('mon.security.kpi.secretsMissing')}
+          value={secrets ? String(missingSecrets) : NO_VALUE}
+          sub={
+            missingSecrets > 0
+              ? t('mon.security.kpi.secretsMissingWarn')
+              : t('mon.security.kpi.secretsMissingAllGood')
+          }
+          loading={secretsQuery.isPending && !secrets}
+          className={missingSecrets > 0 ? 'border-crit-border/60' : undefined}
+          onClick={() => {
+            setTab('secrets');
+            setSecretsFilter(missingSecrets > 0 ? 'missing' : 'all');
+          }}
+        />
 
-        <div className="rounded-lg border border-border bg-panel p-3.5">
-          <div className="text-xs font-medium text-muted">{t('mon.security.kpi.configTotal')}</div>
-          <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-fg">
-            {configItems ? String(configItems.length) : NO_VALUE}
-          </div>
-          <div className="mt-1 text-2xs text-faint">
-            {t('mon.security.kpi.configSub', { envCount, sensitiveCount })}
-          </div>
-        </div>
-      </div>
+        <StatTile
+          icon={<Settings2 className="size-5" />}
+          iconTone="info"
+          tone="info"
+          label={t('mon.security.tabs.dynamicConfig')}
+          value={dynamicGroups || dynamicSettings ? String(editableCount) : NO_VALUE}
+          sub={t('mon.security.kpi.configSub', { groups: groupCount })}
+          loading={dynamicGroupsQuery.isPending && !dynamicGroups && !dynamicSettings}
+          onClick={() => setTab('dynamic')}
+        />
+      </StatGrid>
 
       <PageTabs tabs={tabs} value={tab} onChange={setTab} />
 
@@ -122,6 +201,20 @@ export const SecurityConfigPage: React.FC = () => {
           loading={secretsQuery.isPending}
           error={secretsQuery.error}
           onRetry={() => void secretsQuery.refetch()}
+          filter={secretsFilter}
+          onFilterChange={setSecretsFilter}
+        />
+      )}
+
+      {tab === 'dynamic' && (
+        <DynamicSettingsTab
+          settings={dynamicSettingsQuery.data}
+          groups={dynamicGroupsQuery.data}
+          loading={dynamicSettingsQuery.isPending}
+          error={dynamicSettingsQuery.error}
+          onRetry={() => void dynamicSettingsQuery.refetch()}
+          saving={bulkUpdateMutation.isPending}
+          onBulkSave={(items) => bulkUpdateMutation.mutateAsync(items)}
         />
       )}
 

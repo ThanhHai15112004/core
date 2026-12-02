@@ -73,6 +73,15 @@ export const ReadinessPilotTab: React.FC<{
   const [resolutionNote, setResolutionNote] = useState('');
   const [resolvedBy, setResolvedBy] = useState('');
 
+  const labelWithFallback = useMemo(
+    () => (prefix: string, code: string) => {
+      const key = `${prefix}.${code}`;
+      const translated = t(key);
+      return translated === key ? code : translated;
+    },
+    [t],
+  );
+
   const feedbackQuery = useLiveQuery(
     SYSTEM_OPS_KEYS.pilotFeedback(
       sevFilter === 'all' ? undefined : sevFilter,
@@ -139,17 +148,18 @@ export const ReadinessPilotTab: React.FC<{
       {
         accessorKey: 'severity',
         header: t('mon.releases.readiness.colSeverity'),
-        meta: { width: '110px' },
+        meta: { width: '130px' },
         cell: ({ row }) => (
-          <Badge tone={SEV_TONE[row.original.severity]} size="xs" className="font-mono">
-            {row.original.severity}
+          <Badge tone={SEV_TONE[row.original.severity]} size="xs">
+            {labelWithFallback('mon.releases.readiness.severities', row.original.severity)}
           </Badge>
         ),
       },
       {
         accessorKey: 'category',
         header: t('mon.releases.readiness.colCategory'),
-        meta: { mono: true, width: '100px' },
+        meta: { width: '130px' },
+        cell: ({ row }) => labelWithFallback('mon.releases.readiness.categories', row.original.category),
       },
       {
         accessorKey: 'reporter',
@@ -159,15 +169,15 @@ export const ReadinessPilotTab: React.FC<{
       {
         accessorKey: 'status',
         header: t('mon.releases.readiness.colFeedbackStatus'),
-        meta: { align: 'right', width: '110px' },
+        meta: { align: 'right', width: '120px' },
         cell: ({ row }) => (
-          <Badge tone={STATUS_TONE[row.original.status]} size="xs" className="font-mono">
-            {row.original.status}
+          <Badge tone={STATUS_TONE[row.original.status]} size="xs">
+            {labelWithFallback('mon.releases.readiness.statuses', row.original.status)}
           </Badge>
         ),
       },
     ],
-    [t],
+    [t, labelWithFallback],
   );
 
   if (readinessLoading && !readiness) {
@@ -275,7 +285,7 @@ export const ReadinessPilotTab: React.FC<{
                 <SelectItem value="all">{t('mon.releases.readiness.feedbackSeverityAll')}</SelectItem>
                 {SEVERITIES.map((s) => (
                   <SelectItem key={s} value={s}>
-                    {s}
+                    {labelWithFallback('mon.releases.readiness.severities', s)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -288,7 +298,7 @@ export const ReadinessPilotTab: React.FC<{
                 <SelectItem value="all">{t('mon.releases.readiness.feedbackStatusAll')}</SelectItem>
                 {STATUSES.map((s) => (
                   <SelectItem key={s} value={s}>
-                    {s}
+                    {labelWithFallback('mon.releases.readiness.statuses', s)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -352,7 +362,7 @@ export const ReadinessPilotTab: React.FC<{
                     <SelectContent>
                       {SEVERITIES.map((s) => (
                         <SelectItem key={s} value={s}>
-                          {s}
+                          {labelWithFallback('mon.releases.readiness.severities', s)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -367,7 +377,7 @@ export const ReadinessPilotTab: React.FC<{
                     <SelectContent>
                       {CATEGORIES.map((c) => (
                         <SelectItem key={c} value={c}>
-                          {c}
+                          {labelWithFallback('mon.releases.readiness.categories', c)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -414,7 +424,10 @@ export const ReadinessPilotTab: React.FC<{
         subtitle={activeFeedback?.feedbackCode}
         status={
           activeFeedback
-            ? { tone: STATUS_TONE[activeFeedback.status], label: activeFeedback.status }
+            ? {
+                tone: STATUS_TONE[activeFeedback.status],
+                label: labelWithFallback('mon.releases.readiness.statuses', activeFeedback.status),
+              }
             : undefined
         }
         width="md"
@@ -448,7 +461,7 @@ export const ReadinessPilotTab: React.FC<{
                     <SelectContent>
                       {STATUSES.map((s) => (
                         <SelectItem key={s} value={s}>
-                          {s}
+                          {labelWithFallback('mon.releases.readiness.statuses', s)}
                         </SelectItem>
                       ))}
                     </SelectContent>

@@ -8,7 +8,13 @@
   "category": "core",
   "author": "Core Platform Team",
   "entryModule": "ExportsModule",
-  "dependencies": ["database", "security", "i18n", "settings", "notifications"],
+  "dependencies": [
+    "database",
+    "security",
+    "i18n",
+    "settings",
+    "notifications"
+  ],
   "permissions": [
     "exports.read",
     "exports.execute",
@@ -36,7 +42,15 @@
       "description": "Giới hạn số lượng bản ghi tối đa được phép xuất trong một lần đối với người dùng thông thường",
       "valueType": "NUMBER",
       "defaultValue": 5000,
-      "isPublic": false
+      "isPublic": false,
+      "labels": {
+        "vi": "Số bản ghi xuất tối đa mặc định",
+        "en": "Default Max Export Rows"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số lượng bản ghi tối đa được phép xuất trong một lần đối với người dùng thông thường",
+        "en": "Maximum rows regular users may export in a single request."
+      }
     },
     {
       "key": "exports.privileged_max_rows",
@@ -45,7 +59,15 @@
       "description": "Giới hạn số lượng bản ghi tối đa được phép xuất đối với vai trò đặc quyền (Admin/System)",
       "valueType": "NUMBER",
       "defaultValue": 50000,
-      "isPublic": false
+      "isPublic": false,
+      "labels": {
+        "vi": "Số bản ghi xuất tối đa cho quản trị viên",
+        "en": "Privileged Max Export Rows"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số lượng bản ghi tối đa được phép xuất đối với vai trò đặc quyền (Admin/System)",
+        "en": "Maximum rows privileged roles (Admin/System) may export in a single request."
+      }
     },
     {
       "key": "exports.file_ttl_seconds",
@@ -54,8 +76,15 @@
       "description": "Thời gian sống (TTL) của đường dẫn tải file Export tạm thời trước khi tự động thu hồi",
       "valueType": "NUMBER",
       "defaultValue": 3600,
-      "isPublic": false
+      "isPublic": false,
+      "labels": {
+        "vi": "Thời hạn lưu tệp Export tạm thời (giây)",
+        "en": "Temporary Export File TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian sống (TTL) của đường dẫn tải file Export tạm thời trước khi tự động thu hồi",
+        "en": "Time-to-live for temporary export download links before automatic expiration."
+      }
     }
   ]
 }
-

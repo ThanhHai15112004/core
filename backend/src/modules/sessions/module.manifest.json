@@ -8,7 +8,12 @@
   "category": "core",
   "author": "Core Platform Team",
   "entryModule": "SessionsModule",
-  "dependencies": ["database", "redis", "security", "users"],
+  "dependencies": [
+    "database",
+    "redis",
+    "security",
+    "users"
+  ],
   "permissions": [
     "auth.sessions.manage"
   ],
@@ -36,11 +41,23 @@
       "description": "Tự động thu hồi phiên nếu người dùng không thao tác quá thời gian quy định",
       "valueType": "NUMBER",
       "defaultValue": 30,
-      "validationRules": { "min": 0, "max": 10080, "integerOnly": true },
+      "validationRules": {
+        "min": 0,
+        "max": 10080,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 7
+      "sortOrder": 7,
+      "labels": {
+        "vi": "Thời gian chờ phiên không hoạt động (phút)",
+        "en": "Session Idle Timeout (minutes)"
+      },
+      "descriptions": {
+        "vi": "Tự động thu hồi phiên nếu người dùng không thao tác quá thời gian quy định",
+        "en": "Automatically revoke user sessions after this many minutes of inactivity."
+      }
     },
     {
       "key": "security.session.max_lifetime_minutes",
@@ -51,11 +68,23 @@
       "description": "Tổng thời gian tối đa một phiên đăng nhập được phép duy trì kể từ lúc đăng nhập (bắt buộc đăng nhập lại khi chạm ngưỡng)",
       "valueType": "NUMBER",
       "defaultValue": 10080,
-      "validationRules": { "min": 5, "max": 43200, "integerOnly": true },
+      "validationRules": {
+        "min": 5,
+        "max": 43200,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 37
+      "sortOrder": 37,
+      "labels": {
+        "vi": "Thời gian sống tối đa của phiên đăng nhập (phút)",
+        "en": "Max Session Lifetime (minutes)"
+      },
+      "descriptions": {
+        "vi": "Tổng thời gian tối đa một phiên đăng nhập được phép duy trì kể từ lúc đăng nhập (bắt buộc đăng nhập lại khi chạm ngưỡng)",
+        "en": "Absolute maximum duration a login session can remain valid before requiring re-login."
+      }
     },
     {
       "key": "security.session.access_token_ttl_seconds",
@@ -66,11 +95,23 @@
       "description": "Thời gian hiệu lực của JWT Access Token cấp cho phiên đăng nhập người dùng (mặc định 900 giây = 15 phút)",
       "valueType": "NUMBER",
       "defaultValue": 900,
-      "validationRules": { "min": 60, "max": 86400, "integerOnly": true },
+      "validationRules": {
+        "min": 60,
+        "max": 86400,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 38
+      "sortOrder": 38,
+      "labels": {
+        "vi": "Thời hạn Access Token (giây)",
+        "en": "Access Token TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian hiệu lực của JWT Access Token cấp cho phiên đăng nhập người dùng (mặc định 900 giây = 15 phút)",
+        "en": "Validity duration of JWT Access Tokens issued for user sessions (default: 900s = 15m)."
+      }
     },
     {
       "key": "security.session.refresh_token_ttl_seconds",
@@ -81,11 +122,23 @@
       "description": "Thời gian hiệu lực của JWT Refresh Token cấp cho phiên đăng nhập người dùng (mặc định 604800 giây = 7 ngày)",
       "valueType": "NUMBER",
       "defaultValue": 604800,
-      "validationRules": { "min": 300, "max": 7776000, "integerOnly": true },
+      "validationRules": {
+        "min": 300,
+        "max": 7776000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 39
+      "sortOrder": 39,
+      "labels": {
+        "vi": "Thời hạn Refresh Token (giây)",
+        "en": "Refresh Token TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian hiệu lực của JWT Refresh Token cấp cho phiên đăng nhập người dùng (mặc định 604800 giây = 7 ngày)",
+        "en": "Validity duration of JWT Refresh Tokens issued for user sessions (default: 604800s = 7d)."
+      }
     },
     {
       "key": "security.audit.enable_login_log",
@@ -99,8 +152,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 40
+      "sortOrder": 40,
+      "labels": {
+        "vi": "Ghi nhật ký lịch sử đăng nhập & sự kiện bảo mật",
+        "en": "Record Login & Security Event History"
+      },
+      "descriptions": {
+        "vi": "Bật hoặc tắt việc ghi nhận lịch sử đăng nhập, đăng xuất và sự kiện bảo mật vào bảng auth_login_histories",
+        "en": "Enable recording login, logout, and security events to the auth_login_histories table."
+      }
     }
   ]
 }
-

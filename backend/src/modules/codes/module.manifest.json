@@ -8,8 +8,14 @@
   "category": "core",
   "author": "Core Platform Team",
   "entryModule": "CodesModule",
-  "dependencies": ["database", "i18n"],
-  "permissions": ["codes.read", "codes.manage"],
+  "dependencies": [
+    "database",
+    "i18n"
+  ],
+  "permissions": [
+    "codes.read",
+    "codes.manage"
+  ],
   "events": {
     "published": [
       "codes.synced",
@@ -21,7 +27,10 @@
   },
   "database": {
     "hasMigrations": true,
-    "tables": ["code_types", "code_values"]
+    "tables": [
+      "code_types",
+      "code_values"
+    ]
   },
   "codeTypes": [
     {
@@ -36,8 +45,16 @@
           "code": "NORTH",
           "behaviorCode": "NORTH",
           "name": "Miền Bắc",
-          "labels": { "vi": "Miền Bắc", "en": "Northern Region" },
-          "aliases": ["BAC", "MIEN BAC", "MIỀN BẮC", "NORTH"],
+          "labels": {
+            "vi": "Miền Bắc",
+            "en": "Northern Region"
+          },
+          "aliases": [
+            "BAC",
+            "MIEN BAC",
+            "MIỀN BẮC",
+            "NORTH"
+          ],
           "badgeTone": "info",
           "color": "blue",
           "sortOrder": 1,
@@ -49,8 +66,16 @@
           "code": "CENTRAL",
           "behaviorCode": "CENTRAL",
           "name": "Miền Trung",
-          "labels": { "vi": "Miền Trung", "en": "Central Region" },
-          "aliases": ["TRUNG", "MIEN TRUNG", "MIỀN TRUNG", "CENTRAL"],
+          "labels": {
+            "vi": "Miền Trung",
+            "en": "Central Region"
+          },
+          "aliases": [
+            "TRUNG",
+            "MIEN TRUNG",
+            "MIỀN TRUNG",
+            "CENTRAL"
+          ],
           "badgeTone": "warning",
           "color": "amber",
           "sortOrder": 2,
@@ -61,8 +86,16 @@
           "code": "SOUTH",
           "behaviorCode": "SOUTH",
           "name": "Miền Nam",
-          "labels": { "vi": "Miền Nam", "en": "Southern Region" },
-          "aliases": ["NAM", "MIEN NAM", "MIỀN NAM", "SOUTH"],
+          "labels": {
+            "vi": "Miền Nam",
+            "en": "Southern Region"
+          },
+          "aliases": [
+            "NAM",
+            "MIEN NAM",
+            "MIỀN NAM",
+            "SOUTH"
+          ],
           "badgeTone": "success",
           "color": "emerald",
           "sortOrder": 3,
@@ -82,8 +115,15 @@
           "code": "OFFICIAL",
           "behaviorCode": "OFFICIAL",
           "name": "Hồ sơ chính thức",
-          "labels": { "vi": "Hồ sơ chính thức", "en": "Official Profile" },
-          "aliases": ["CHINH THUC", "CHÍNH THỨC", "OFFICIAL"],
+          "labels": {
+            "vi": "Hồ sơ chính thức",
+            "en": "Official Profile"
+          },
+          "aliases": [
+            "CHINH THUC",
+            "CHÍNH THỨC",
+            "OFFICIAL"
+          ],
           "badgeTone": "success",
           "color": "emerald",
           "sortOrder": 1,
@@ -95,8 +135,15 @@
           "code": "PROBATION",
           "behaviorCode": "PROBATION",
           "name": "Hồ sơ thử việc",
-          "labels": { "vi": "Hồ sơ thử việc", "en": "Probation Profile" },
-          "aliases": ["THU VIEC", "THỬ VIỆC", "PROBATION"],
+          "labels": {
+            "vi": "Hồ sơ thử việc",
+            "en": "Probation Profile"
+          },
+          "aliases": [
+            "THU VIEC",
+            "THỬ VIỆC",
+            "PROBATION"
+          ],
           "badgeTone": "info",
           "color": "cyan",
           "sortOrder": 2,
@@ -118,7 +165,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 30
+      "sortOrder": 30,
+      "labels": {
+        "vi": "Tiêu đề báo cáo xuất danh mục dùng chung mặc định",
+        "en": "Default Master Data Export Title"
+      },
+      "descriptions": {
+        "vi": "Tiêu đề hiển thị trên đầu trang tính Excel khi xuất danh mục dùng chung (Master Data), cho phép ghi đè theo từng đơn vị",
+        "en": "Header title printed on exported Excel sheets for shared codes (overridable per org unit)."
+      }
     },
     {
       "key": "codes.import.auto_create_missing_type",
@@ -132,7 +187,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 31
+      "sortOrder": 31,
+      "labels": {
+        "vi": "Tự động tạo nhóm danh mục mới khi Import",
+        "en": "Auto-Create Missing Code Types on Import"
+      },
+      "descriptions": {
+        "vi": "Cho phép tự động khởi tạo nhóm danh mục (code_types) mới khi file Excel/CSV import chứa typeCode chưa tồn tại trên hệ thống",
+        "en": "Allow automatically creating new code_types when imported Excel/CSV rows reference an unknown typeCode."
+      }
     },
     {
       "key": "codes.import.max_rows",
@@ -143,11 +206,23 @@
       "description": "Giới hạn số lượng dòng dữ liệu danh mục tối đa được phép nhập hàng loạt trong một lần thực thi",
       "valueType": "NUMBER",
       "defaultValue": 5000,
-      "validationRules": { "min": 100, "max": 50000, "integerOnly": true },
+      "validationRules": {
+        "min": 100,
+        "max": 50000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 32
+      "sortOrder": 32,
+      "labels": {
+        "vi": "Số dòng tối đa cho mỗi lần Import danh mục",
+        "en": "Max Rows per Code Import"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số lượng dòng dữ liệu danh mục tối đa được phép nhập hàng loạt trong một lần thực thi",
+        "en": "Maximum number of code value rows allowed in a single bulk import batch."
+      }
     }
   ],
   "menus": [
@@ -167,4 +242,3 @@
     }
   ]
 }
-

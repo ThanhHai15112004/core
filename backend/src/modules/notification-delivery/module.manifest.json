@@ -50,8 +50,15 @@
           "code": "QUEUED",
           "behaviorCode": "QUEUED",
           "name": "Đang chờ gửi (Queued)",
-          "labels": { "vi": "Đang chờ gửi (Queued)", "en": "Queued" },
-          "aliases": ["QUEUED", "PENDING", "CHỜ GỬI"],
+          "labels": {
+            "vi": "Đang chờ gửi (Queued)",
+            "en": "Queued"
+          },
+          "aliases": [
+            "QUEUED",
+            "PENDING",
+            "CHỜ GỬI"
+          ],
           "badgeTone": "info",
           "sortOrder": 1,
           "isSystem": true
@@ -61,8 +68,15 @@
           "code": "SENT",
           "behaviorCode": "SENT",
           "name": "Đã gửi qua nhà cung cấp (Sent)",
-          "labels": { "vi": "Đã gửi (Sent)", "en": "Sent" },
-          "aliases": ["SENT", "DISPATCHED", "ĐÃ GỬI"],
+          "labels": {
+            "vi": "Đã gửi (Sent)",
+            "en": "Sent"
+          },
+          "aliases": [
+            "SENT",
+            "DISPATCHED",
+            "ĐÃ GỬI"
+          ],
           "badgeTone": "info",
           "sortOrder": 2,
           "isSystem": true
@@ -72,8 +86,15 @@
           "code": "DELIVERED",
           "behaviorCode": "DELIVERED",
           "name": "Đã chuyển tới đích (Delivered)",
-          "labels": { "vi": "Đã nhận (Delivered)", "en": "Delivered" },
-          "aliases": ["DELIVERED", "SUCCESS", "ĐÃ NHẬN"],
+          "labels": {
+            "vi": "Đã nhận (Delivered)",
+            "en": "Delivered"
+          },
+          "aliases": [
+            "DELIVERED",
+            "SUCCESS",
+            "ĐÃ NHẬN"
+          ],
           "badgeTone": "success",
           "sortOrder": 3,
           "isSystem": true
@@ -83,8 +104,15 @@
           "code": "FAILED",
           "behaviorCode": "FAILED",
           "name": "Gửi thất bại (Failed)",
-          "labels": { "vi": "Thất bại (Failed)", "en": "Failed" },
-          "aliases": ["FAILED", "ERROR", "THẤT BẠI"],
+          "labels": {
+            "vi": "Thất bại (Failed)",
+            "en": "Failed"
+          },
+          "aliases": [
+            "FAILED",
+            "ERROR",
+            "THẤT BẠI"
+          ],
           "badgeTone": "danger",
           "sortOrder": 4,
           "isSystem": true
@@ -94,8 +122,15 @@
           "code": "SUPPRESSED",
           "behaviorCode": "SUPPRESSED",
           "name": "Dừng gửi do địa chỉ/token bị chặn (Suppressed)",
-          "labels": { "vi": "Dừng gửi (Suppressed)", "en": "Suppressed" },
-          "aliases": ["SUPPRESSED", "BLOCKED", "DỪNG GỬI"],
+          "labels": {
+            "vi": "Dừng gửi (Suppressed)",
+            "en": "Suppressed"
+          },
+          "aliases": [
+            "SUPPRESSED",
+            "BLOCKED",
+            "DỪNG GỬI"
+          ],
           "badgeTone": "warning",
           "sortOrder": 5,
           "isSystem": true
@@ -114,8 +149,14 @@
           "code": "HARD_BOUNCE",
           "behaviorCode": "HARD_BOUNCE",
           "name": "Địa chỉ trả lại vĩnh viễn (Hard Bounce)",
-          "labels": { "vi": "Hard Bounce (Không tồn tại)", "en": "Hard Bounce" },
-          "aliases": ["HARD_BOUNCE", "BOUNCE"],
+          "labels": {
+            "vi": "Hard Bounce (Không tồn tại)",
+            "en": "Hard Bounce"
+          },
+          "aliases": [
+            "HARD_BOUNCE",
+            "BOUNCE"
+          ],
           "badgeTone": "danger",
           "sortOrder": 1,
           "isSystem": true
@@ -125,8 +166,14 @@
           "code": "INVALID_FORMAT",
           "behaviorCode": "INVALID_FORMAT",
           "name": "Sai định dạng địa chỉ/số điện thoại",
-          "labels": { "vi": "Sai định dạng", "en": "Invalid Format" },
-          "aliases": ["INVALID_FORMAT", "INVALID"],
+          "labels": {
+            "vi": "Sai định dạng",
+            "en": "Invalid Format"
+          },
+          "aliases": [
+            "INVALID_FORMAT",
+            "INVALID"
+          ],
           "badgeTone": "warning",
           "sortOrder": 2,
           "isSystem": true
@@ -136,8 +183,14 @@
           "code": "UNREGISTERED_TOKEN",
           "behaviorCode": "UNREGISTERED_TOKEN",
           "name": "Push Token hết hạn hoặc đã gỡ cài đặt",
-          "labels": { "vi": "Token không hợp lệ / Hết hạn", "en": "Unregistered Push Token" },
-          "aliases": ["UNREGISTERED_TOKEN", "INVALID_TOKEN"],
+          "labels": {
+            "vi": "Token không hợp lệ / Hết hạn",
+            "en": "Unregistered Push Token"
+          },
+          "aliases": [
+            "UNREGISTERED_TOKEN",
+            "INVALID_TOKEN"
+          ],
           "badgeTone": "danger",
           "sortOrder": 3,
           "isSystem": true
@@ -147,8 +200,14 @@
           "code": "UNSUBSCRIBED",
           "behaviorCode": "UNSUBSCRIBED",
           "name": "Người dùng từ chối nhận (Unsubscribed)",
-          "labels": { "vi": "Đã hủy đăng ký", "en": "Unsubscribed" },
-          "aliases": ["UNSUBSCRIBED", "OPT_OUT"],
+          "labels": {
+            "vi": "Đã hủy đăng ký",
+            "en": "Unsubscribed"
+          },
+          "aliases": [
+            "UNSUBSCRIBED",
+            "OPT_OUT"
+          ],
           "badgeTone": "neutral",
           "sortOrder": 4,
           "isSystem": true
@@ -158,8 +217,14 @@
           "code": "SPAM_COMPLAINT",
           "behaviorCode": "SPAM_COMPLAINT",
           "name": "Báo cáo thư rác (Spam Complaint)",
-          "labels": { "vi": "Báo cáo Spam", "en": "Spam Complaint" },
-          "aliases": ["SPAM_COMPLAINT", "SPAM"],
+          "labels": {
+            "vi": "Báo cáo Spam",
+            "en": "Spam Complaint"
+          },
+          "aliases": [
+            "SPAM_COMPLAINT",
+            "SPAM"
+          ],
           "badgeTone": "danger",
           "sortOrder": 5,
           "isSystem": true
@@ -169,8 +234,14 @@
           "code": "MANUAL_BLOCK",
           "behaviorCode": "MANUAL_BLOCK",
           "name": "Quản trị viên chặn thủ công",
-          "labels": { "vi": "Chặn thủ công", "en": "Manual Block" },
-          "aliases": ["MANUAL_BLOCK", "MANUAL"],
+          "labels": {
+            "vi": "Chặn thủ công",
+            "en": "Manual Block"
+          },
+          "aliases": [
+            "MANUAL_BLOCK",
+            "MANUAL"
+          ],
           "badgeTone": "warning",
           "sortOrder": 6,
           "isSystem": true
@@ -191,7 +262,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 18
+      "sortOrder": 18,
+      "labels": {
+        "vi": "Nhà cung cấp gửi Email (Email Provider)",
+        "en": "Email Delivery Provider"
+      },
+      "descriptions": {
+        "vi": "Adapter nhà cung cấp dịch vụ gửi Email (CONSOLE, SMTP, SENDGRID, WEBHOOK)",
+        "en": "Adapter used for outbound emails (CONSOLE, SMTP, SENDGRID, WEBHOOK)."
+      }
     },
     {
       "key": "notification.email.from_address",
@@ -205,7 +284,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 19
+      "sortOrder": 19,
+      "labels": {
+        "vi": "Địa chỉ Email người gửi mặc định (From Address)",
+        "en": "Default Sender Email Address"
+      },
+      "descriptions": {
+        "vi": "Địa chỉ hiển thị ở trường From khi gửi Email thông báo",
+        "en": "Email address displayed in the From header on outbound notification emails."
+      }
     },
     {
       "key": "notification.email.from_name",
@@ -219,7 +306,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 20
+      "sortOrder": 20,
+      "labels": {
+        "vi": "Tên hiển thị người gửi Email (From Name)",
+        "en": "Default Sender Display Name"
+      },
+      "descriptions": {
+        "vi": "Tên hiển thị kèm theo địa chỉ Email người gửi",
+        "en": "Display name shown alongside the sender email address."
+      }
     },
     {
       "key": "notification.email.provider_config_json",
@@ -233,7 +328,15 @@
       "isSensitive": true,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 21
+      "sortOrder": 21,
+      "labels": {
+        "vi": "Cấu hình kết nối Email Provider (SMTP/API Key)",
+        "en": "Email Provider Credentials Config (JSON)"
+      },
+      "descriptions": {
+        "vi": "Chuỗi JSON lưu thông tin xác thực SMTP/SendGrid/Webhook (mã hóa AES-256-GCM)",
+        "en": "JSON credentials for SMTP, SendGrid, or Webhook (encrypted with AES-256-GCM)."
+      }
     },
     {
       "key": "notification.sms.provider",
@@ -247,7 +350,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 22
+      "sortOrder": 22,
+      "labels": {
+        "vi": "Nhà cung cấp cổng SMS (SMS Provider Adapter)",
+        "en": "SMS Gateway Provider"
+      },
+      "descriptions": {
+        "vi": "Adapter nhà cung cấp dịch vụ gửi SMS (CONSOLE, VIETTEL, FPT, TWILIO, WEBHOOK)",
+        "en": "Adapter used for outbound SMS messages (CONSOLE, VIETTEL, FPT, TWILIO, WEBHOOK)."
+      }
     },
     {
       "key": "notification.sms.sender_id",
@@ -261,7 +372,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 23
+      "sortOrder": 23,
+      "labels": {
+        "vi": "Tên thương hiệu SMS (SMS Brandname / Sender ID)",
+        "en": "SMS Brandname / Sender ID"
+      },
+      "descriptions": {
+        "vi": "Brandname hoặc đầu số hiển thị khi gửi tin nhắn SMS",
+        "en": "Registered brandname or sender ID shown on outbound SMS messages."
+      }
     },
     {
       "key": "notification.sms.provider_config_json",
@@ -275,7 +394,15 @@
       "isSensitive": true,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 24
+      "sortOrder": 24,
+      "labels": {
+        "vi": "Cấu hình kết nối SMS Provider (API Key/Secret)",
+        "en": "SMS Provider Credentials Config (JSON)"
+      },
+      "descriptions": {
+        "vi": "Chuỗi JSON lưu thông tin xác thực cổng SMS (mã hóa AES-256-GCM)",
+        "en": "JSON credentials for SMS gateway authentication (encrypted with AES-256-GCM)."
+      }
     },
     {
       "key": "notification.push.provider",
@@ -289,7 +416,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 25
+      "sortOrder": 25,
+      "labels": {
+        "vi": "Nhà cung cấp Push Notification (Web/Mobile Push Adapter)",
+        "en": "Push Notification Provider"
+      },
+      "descriptions": {
+        "vi": "Adapter gửi thông báo đẩy (CONSOLE, WEB_PUSH, FCM, APNS)",
+        "en": "Adapter used for web and mobile push notifications (CONSOLE, WEB_PUSH, FCM, APNS)."
+      }
     },
     {
       "key": "notification.push.provider_config_json",
@@ -303,7 +438,15 @@
       "isSensitive": true,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 26
+      "sortOrder": 26,
+      "labels": {
+        "vi": "Cấu hình khóa VAPID / FCM cho Push Notification",
+        "en": "Push Notification VAPID / FCM Config (JSON)"
+      },
+      "descriptions": {
+        "vi": "Chuỗi JSON lưu VAPID keys hoặc FCM credentials (mã hóa AES-256-GCM)",
+        "en": "JSON VAPID keys or FCM service credentials (encrypted with AES-256-GCM)."
+      }
     },
     {
       "key": "notification.dispatch.batch_size",
@@ -314,11 +457,23 @@
       "description": "Số lượng bản tin xử lý trong mỗi lô (batch) khi gửi hàng loạt qua Email, SMS, Push",
       "valueType": "NUMBER",
       "defaultValue": 100,
-      "validationRules": { "min": 1, "max": 5000, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 5000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 27
+      "sortOrder": 27,
+      "labels": {
+        "vi": "Kích thước lô gửi thông báo đa kênh (Batch Size)",
+        "en": "Notification Dispatch Batch Size"
+      },
+      "descriptions": {
+        "vi": "Số lượng bản tin xử lý trong mỗi lô (batch) khi gửi hàng loạt qua Email, SMS, Push",
+        "en": "Number of messages processed per batch when sending bulk Email, SMS, or Push notifications."
+      }
     },
     {
       "key": "notification.dispatch.rate_limit_per_sec",
@@ -329,11 +484,23 @@
       "description": "Số lượng lệnh gửi tối đa mỗi giây tới nhà cung cấp để tránh nghẽn hệ thống",
       "valueType": "NUMBER",
       "defaultValue": 50,
-      "validationRules": { "min": 1, "max": 10000, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 10000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 28
+      "sortOrder": 28,
+      "labels": {
+        "vi": "Giới hạn tốc độ gửi tối đa mỗi giây (Rate Limit/s)",
+        "en": "Notification Dispatch Rate Limit (/sec)"
+      },
+      "descriptions": {
+        "vi": "Số lượng lệnh gửi tối đa mỗi giây tới nhà cung cấp để tránh nghẽn hệ thống",
+        "en": "Maximum outbound send calls per second per provider to avoid throttling."
+      }
     },
     {
       "key": "notification.retry.enabled",
@@ -347,7 +514,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 29
+      "sortOrder": 29,
+      "labels": {
+        "vi": "Bật tự động gửi lại khi gặp lỗi tạm thời (Auto-Retry)",
+        "en": "Enable Notification Auto-Retry on Transient Errors"
+      },
+      "descriptions": {
+        "vi": "Tự động lập lịch gửi lại với Exponential Backoff khi gặp lỗi mạng/timeout/rate-limit và đảm bảo không gửi trùng",
+        "en": "Automatically reschedule failed sends with exponential backoff on network/timeout/rate-limit errors without duplicates."
+      }
     },
     {
       "key": "notification.retry.max_attempts",
@@ -358,11 +533,23 @@
       "description": "Tổng số lần thử gửi tối đa trước khi chuyển sang trạng thái FAILED vĩnh viễn",
       "valueType": "NUMBER",
       "defaultValue": 3,
-      "validationRules": { "min": 1, "max": 10, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 10,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 30
+      "sortOrder": 30,
+      "labels": {
+        "vi": "Số lần thử gửi lại tối đa (Max Attempts)",
+        "en": "Max Notification Delivery Attempts"
+      },
+      "descriptions": {
+        "vi": "Tổng số lần thử gửi tối đa trước khi chuyển sang trạng thái FAILED vĩnh viễn",
+        "en": "Total delivery attempts before permanently marking a notification as FAILED."
+      }
     },
     {
       "key": "notification.retry.base_delay_sec",
@@ -373,11 +560,23 @@
       "description": "Thời gian chờ cơ sở tính theo Exponential Backoff (delay = base * 2^(attempt-1))",
       "valueType": "NUMBER",
       "defaultValue": 30,
-      "validationRules": { "min": 1, "max": 3600, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 3600,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 31
+      "sortOrder": 31,
+      "labels": {
+        "vi": "Thời gian chờ cơ sở giữa các lần gửi lại (Giây)",
+        "en": "Notification Retry Base Delay (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian chờ cơ sở tính theo Exponential Backoff (delay = base * 2^(attempt-1))",
+        "en": "Base delay used for exponential backoff (delay = base * 2^(attempt-1))."
+      }
     },
     {
       "key": "notification.suppression.auto_suppress_on_permanent_failure",
@@ -391,7 +590,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 32
+      "sortOrder": 32,
+      "labels": {
+        "vi": "Tự động dừng gửi khi địa chỉ hoặc token không hợp lệ",
+        "en": "Auto-Suppress Invalid Recipients"
+      },
+      "descriptions": {
+        "vi": "Tự động thêm Email hard-bounce, SĐT sai hoặc Push Token hết hạn vào Suppression List để giảm lỗi lặp",
+        "en": "Automatically add hard-bounced emails, invalid phone numbers, and expired push tokens to the Suppression List."
+      }
     },
     {
       "key": "notification.quota.currency",
@@ -405,7 +612,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 33
+      "sortOrder": 33,
+      "labels": {
+        "vi": "Đơn vị tiền tệ tính chi phí thông báo",
+        "en": "Notification Cost Currency"
+      },
+      "descriptions": {
+        "vi": "Mã tiền tệ dùng để thống kê chi phí gửi SMS/Email (VND, USD)",
+        "en": "Currency code used to track estimated SMS/Email messaging spend (VND, USD)."
+      }
     },
     {
       "key": "notification.quota.hard_stop_on_exceed",
@@ -419,7 +634,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 34
+      "sortOrder": 34,
+      "labels": {
+        "vi": "Dừng gửi khi chạm trần Quota hoặc Ngân sách nhà cung cấp",
+        "en": "Hard-Stop Delivery When Quota Exceeded"
+      },
+      "descriptions": {
+        "vi": "Khi bật, từ chối gửi kênh ngoài nếu vượt hạn mức số lượng ngày hoặc ngân sách tháng",
+        "en": "Block external channel dispatches when daily volume quotas or monthly provider budgets are exceeded."
+      }
     },
     {
       "key": "notification.sms.daily_quota",
@@ -430,11 +653,23 @@
       "description": "Số lượng segment SMS tối đa được phép gửi trong 1 ngày (0 = không giới hạn)",
       "valueType": "NUMBER",
       "defaultValue": 10000,
-      "validationRules": { "min": 0, "max": 10000000, "integerOnly": true },
+      "validationRules": {
+        "min": 0,
+        "max": 10000000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 35
+      "sortOrder": 35,
+      "labels": {
+        "vi": "Hạn mức số bản tin SMS tối đa mỗi ngày (SMS Daily Quota)",
+        "en": "SMS Daily Quota (segments)"
+      },
+      "descriptions": {
+        "vi": "Số lượng segment SMS tối đa được phép gửi trong 1 ngày (0 = không giới hạn)",
+        "en": "Maximum SMS segments permitted per day (0 = unlimited)."
+      }
     },
     {
       "key": "notification.sms.monthly_budget",
@@ -445,11 +680,22 @@
       "description": "Tổng chi phí SMS tối đa được phép chi tiêu trong 1 tháng (0 = không giới hạn)",
       "valueType": "NUMBER",
       "defaultValue": 5000000,
-      "validationRules": { "min": 0, "max": 10000000000 },
+      "validationRules": {
+        "min": 0,
+        "max": 10000000000
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 36
+      "sortOrder": 36,
+      "labels": {
+        "vi": "Ngân sách chi phí SMS tối đa mỗi tháng (SMS Monthly Budget)",
+        "en": "SMS Monthly Budget"
+      },
+      "descriptions": {
+        "vi": "Tổng chi phí SMS tối đa được phép chi tiêu trong 1 tháng (0 = không giới hạn)",
+        "en": "Maximum monthly SMS spend allowed (0 = unlimited)."
+      }
     },
     {
       "key": "notification.sms.cost_per_segment",
@@ -460,11 +706,22 @@
       "description": "Đơn giá tính cước cho 1 segment SMS chuẩn (GSM-7 160 ký tự hoặc Unicode 70 ký tự)",
       "valueType": "NUMBER",
       "defaultValue": 800,
-      "validationRules": { "min": 0, "max": 1000000 },
+      "validationRules": {
+        "min": 0,
+        "max": 1000000
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 37
+      "sortOrder": 37,
+      "labels": {
+        "vi": "Đơn giá ước tính trên mỗi bản tin SMS (Cost per Segment)",
+        "en": "Estimated Cost per SMS Segment"
+      },
+      "descriptions": {
+        "vi": "Đơn giá tính cước cho 1 segment SMS chuẩn (GSM-7 160 ký tự hoặc Unicode 70 ký tự)",
+        "en": "Unit cost per standard SMS segment (160 GSM-7 chars or 70 Unicode chars)."
+      }
     },
     {
       "key": "notification.email.daily_quota",
@@ -475,11 +732,23 @@
       "description": "Số lượng Email tối đa được phép gửi trong 1 ngày (0 = không giới hạn)",
       "valueType": "NUMBER",
       "defaultValue": 50000,
-      "validationRules": { "min": 0, "max": 10000000, "integerOnly": true },
+      "validationRules": {
+        "min": 0,
+        "max": 10000000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 38
+      "sortOrder": 38,
+      "labels": {
+        "vi": "Hạn mức số lượng Email tối đa mỗi ngày (Email Daily Quota)",
+        "en": "Email Daily Quota"
+      },
+      "descriptions": {
+        "vi": "Số lượng Email tối đa được phép gửi trong 1 ngày (0 = không giới hạn)",
+        "en": "Maximum outbound emails permitted per day (0 = unlimited)."
+      }
     },
     {
       "key": "notification.email.cost_per_message",
@@ -490,11 +759,22 @@
       "description": "Chi phí ước tính cho mỗi bức thư điện tử gửi qua nhà cung cấp",
       "valueType": "NUMBER",
       "defaultValue": 20,
-      "validationRules": { "min": 0, "max": 100000 },
+      "validationRules": {
+        "min": 0,
+        "max": 100000
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 39
+      "sortOrder": 39,
+      "labels": {
+        "vi": "Đơn giá ước tính trên mỗi Email gửi đi",
+        "en": "Estimated Cost per Email"
+      },
+      "descriptions": {
+        "vi": "Chi phí ước tính cho mỗi bức thư điện tử gửi qua nhà cung cấp",
+        "en": "Estimated unit cost for each email dispatched via provider."
+      }
     },
     {
       "key": "notification.push.daily_quota",
@@ -505,11 +785,23 @@
       "description": "Số lượng bản tin Push tối đa được phép gửi trong 1 ngày (0 = không giới hạn)",
       "valueType": "NUMBER",
       "defaultValue": 100000,
-      "validationRules": { "min": 0, "max": 100000000, "integerOnly": true },
+      "validationRules": {
+        "min": 0,
+        "max": 100000000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 40
+      "sortOrder": 40,
+      "labels": {
+        "vi": "Hạn mức số lượng Push Notification tối đa mỗi ngày",
+        "en": "Push Notification Daily Quota"
+      },
+      "descriptions": {
+        "vi": "Số lượng bản tin Push tối đa được phép gửi trong 1 ngày (0 = không giới hạn)",
+        "en": "Maximum push messages permitted per day (0 = unlimited)."
+      }
     },
     {
       "key": "notification.push.cost_per_message",
@@ -520,11 +812,22 @@
       "description": "Chi phí ước tính trên mỗi lượt gửi thông báo đẩy",
       "valueType": "NUMBER",
       "defaultValue": 0,
-      "validationRules": { "min": 0, "max": 100000 },
+      "validationRules": {
+        "min": 0,
+        "max": 100000
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 41
+      "sortOrder": 41,
+      "labels": {
+        "vi": "Đơn giá ước tính trên mỗi Push Notification",
+        "en": "Estimated Cost per Push Notification"
+      },
+      "descriptions": {
+        "vi": "Chi phí ước tính trên mỗi lượt gửi thông báo đẩy",
+        "en": "Estimated unit cost per outbound push notification."
+      }
     }
   ],
   "featureFlags": [

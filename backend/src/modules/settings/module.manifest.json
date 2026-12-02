@@ -8,8 +8,16 @@
   "category": "core",
   "author": "Core Platform Team",
   "entryModule": "SettingsModule",
-  "dependencies": ["database", "cache", "security", "i18n"],
-  "permissions": ["settings.read", "settings.manage"],
+  "dependencies": [
+    "database",
+    "cache",
+    "security",
+    "i18n"
+  ],
+  "permissions": [
+    "settings.read",
+    "settings.manage"
+  ],
   "events": {
     "published": [
       "settings.synced",
@@ -43,7 +51,10 @@
           "code": "TEXT",
           "behaviorCode": "TEXT",
           "name": "Chuỗi văn bản (Text)",
-          "labels": { "vi": "Chuỗi văn bản (Text)", "en": "Text String" },
+          "labels": {
+            "vi": "Chuỗi văn bản (Text)",
+            "en": "Text String"
+          },
           "badgeTone": "neutral",
           "sortOrder": 1,
           "isDefault": true,
@@ -54,7 +65,10 @@
           "code": "NUMBER",
           "behaviorCode": "NUMBER",
           "name": "Số (Number)",
-          "labels": { "vi": "Số (Number)", "en": "Number" },
+          "labels": {
+            "vi": "Số (Number)",
+            "en": "Number"
+          },
           "badgeTone": "info",
           "sortOrder": 2,
           "isSystem": true
@@ -64,7 +78,10 @@
           "code": "BOOLEAN",
           "behaviorCode": "BOOLEAN",
           "name": "Luận lý (Boolean)",
-          "labels": { "vi": "Luận lý (Boolean)", "en": "Boolean" },
+          "labels": {
+            "vi": "Luận lý (Boolean)",
+            "en": "Boolean"
+          },
           "badgeTone": "success",
           "sortOrder": 3,
           "isSystem": true
@@ -74,7 +91,10 @@
           "code": "JSON",
           "behaviorCode": "JSON",
           "name": "Đối tượng / Mảng JSON",
-          "labels": { "vi": "Đối tượng / Mảng JSON", "en": "JSON Object / Array" },
+          "labels": {
+            "vi": "Đối tượng / Mảng JSON",
+            "en": "JSON Object / Array"
+          },
           "badgeTone": "warning",
           "sortOrder": 4,
           "isSystem": true
@@ -90,7 +110,15 @@
       "description": "Thiết lập máy chủ gửi thư SMTP, địa chỉ người gửi mặc định và giới hạn gửi email",
       "icon": "mail",
       "sortOrder": 1,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Cấu hình Email & Thông báo",
+        "en": "Email & SMTP"
+      },
+      "descriptions": {
+        "vi": "Thiết lập máy chủ gửi thư SMTP, địa chỉ người gửi mặc định và giới hạn gửi email",
+        "en": "Configure outbound SMTP host, port, and credentials."
+      }
     },
     {
       "code": "ui",
@@ -99,7 +127,15 @@
       "description": "Thiết lập thương hiệu, giao diện sáng/tối, ngôn ngữ, múi giờ và số dòng phân trang mặc định",
       "icon": "palette",
       "sortOrder": 4,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Cấu hình Giao diện & Hiển thị",
+        "en": "UI & Localization Defaults"
+      },
+      "descriptions": {
+        "vi": "Thiết lập thương hiệu, giao diện sáng/tối, ngôn ngữ, múi giờ và số dòng phân trang mặc định",
+        "en": "Configure branding/theme, light/dark mode, default language, timezone, currency, and global pagination."
+      }
     },
     {
       "code": "system",
@@ -108,7 +144,15 @@
       "description": "Thiết lập chế độ bảo trì, thời gian lưu trữ nhật ký và các tham số vận hành chung",
       "icon": "settings",
       "sortOrder": 5,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Cấu hình Vận hành Hệ thống",
+        "en": "System Operations"
+      },
+      "descriptions": {
+        "vi": "Thiết lập chế độ bảo trì, thời gian lưu trữ nhật ký và các tham số vận hành chung",
+        "en": "Configure maintenance mode, global pagination defaults, and core operational parameters."
+      }
     }
   ],
   "settings": [
@@ -128,6 +172,14 @@
       "environmentOverrides": {
         "development": "localhost",
         "production": "smtp.enterprise.vn"
+      },
+      "labels": {
+        "vi": "Máy chủ SMTP Host",
+        "en": "SMTP Server Host"
+      },
+      "descriptions": {
+        "vi": "Địa chỉ máy chủ gửi thư đi (ví dụ: smtp.enterprise.vn)",
+        "en": "Outbound mail server hostname (e.g. smtp.enterprise.vn)."
       }
     },
     {
@@ -139,11 +191,23 @@
       "description": "Cổng kết nối máy chủ gửi thư (ví dụ: 587 hoặc 465)",
       "valueType": "NUMBER",
       "defaultValue": 587,
-      "validationRules": { "min": 1, "max": 65535, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 65535,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Cổng SMTP Port",
+        "en": "SMTP Server Port"
+      },
+      "descriptions": {
+        "vi": "Cổng kết nối máy chủ gửi thư (ví dụ: 587 hoặc 465)",
+        "en": "Mail server connection port (e.g. 587 or 465)."
+      }
     },
     {
       "key": "email.smtp.password",
@@ -157,7 +221,15 @@
       "isSensitive": true,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Mật khẩu / API Key SMTP",
+        "en": "SMTP Password / API Key"
+      },
+      "descriptions": {
+        "vi": "Khóa bí mật xác thực máy chủ gửi email (tự động mã hóa và ẩn trên giao diện)",
+        "en": "Authentication secret for the outbound SMTP server (automatically encrypted and masked in UI)."
+      }
     },
     {
       "key": "ui.appearance.theme_config",
@@ -175,7 +247,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Cấu hình chủ đề & thương hiệu",
+        "en": "Theme & Branding Config (JSON)"
+      },
+      "descriptions": {
+        "vi": "Cấu hình JSON cho chế độ sáng/tối, màu chủ đạo và số dòng phân trang mặc định",
+        "en": "JSON configuration for light/dark mode, primary brand color, and default pagination size."
+      }
     },
     {
       "key": "ui.theme.default_mode",
@@ -186,11 +266,25 @@
       "description": "Chế độ hiển thị mặc định cho người dùng mới (light, dark, system)",
       "valueType": "TEXT",
       "defaultValue": "light",
-      "validationRules": { "enumOptions": ["light", "dark", "system"] },
+      "validationRules": {
+        "enumOptions": [
+          "light",
+          "dark",
+          "system"
+        ]
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Chế độ giao diện mặc định",
+        "en": "Default UI Color Mode"
+      },
+      "descriptions": {
+        "vi": "Chế độ hiển thị mặc định cho người dùng mới (light, dark, system)",
+        "en": "Default theme mode for new users (light, dark, system)."
+      }
     },
     {
       "key": "ui.locale.default",
@@ -204,7 +298,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Ngôn ngữ mặc định của hệ thống",
+        "en": "Default System Language"
+      },
+      "descriptions": {
+        "vi": "Mã ngôn ngữ mặc định áp dụng khi người dùng chưa thiết lập tùy chọn cá nhân hoặc không gửi header ngôn ngữ (đồng bộ động với bảng i18n_locales)",
+        "en": "Default locale applied when users have no saved preference or Accept-Language header (synced with i18n_locales)."
+      }
     },
     {
       "key": "ui.timezone.default",
@@ -218,7 +320,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 4
+      "sortOrder": 4,
+      "labels": {
+        "vi": "Múi giờ mặc định của hệ thống",
+        "en": "Default System Timezone"
+      },
+      "descriptions": {
+        "vi": "Múi giờ IANA mặc định dùng cho lịch, báo cáo và hiển thị thời gian khi người dùng chưa chọn múi giờ (đồng bộ động với bảng i18n_timezones)",
+        "en": "Default IANA timezone used for schedules, reports, and timestamps (synced with i18n_timezones)."
+      }
     },
     {
       "key": "ui.currency.default",
@@ -232,7 +342,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 5
+      "sortOrder": 5,
+      "labels": {
+        "vi": "Đơn vị tiền tệ mặc định",
+        "en": "Default System Currency"
+      },
+      "descriptions": {
+        "vi": "Mã tiền tệ ISO 4217 mặc định phục vụ định dạng tiền tệ trong báo cáo và giao dịch (đồng bộ động với bảng i18n_locales)",
+        "en": "Default ISO 4217 currency code for reports and financial displays (synced with i18n_locales)."
+      }
     },
     {
       "key": "system.maintenance.enabled",
@@ -246,7 +364,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Chế độ bảo trì hệ thống",
+        "en": "System Maintenance Mode"
+      },
+      "descriptions": {
+        "vi": "Bật/tắt chế độ bảo trì toàn hệ thống (không cho phép ghi đè theo đơn vị)",
+        "en": "Enable or disable global maintenance mode (org-unit override disallowed)."
+      }
     },
     {
       "key": "system.pagination.default_page_size",
@@ -257,11 +383,23 @@
       "description": "Số bản ghi trả về mặc định cho mọi API phân trang khi module không khai báo cấu hình riêng hoặc client không truyền tham số limit",
       "valueType": "NUMBER",
       "defaultValue": 20,
-      "validationRules": { "min": 1, "max": 500, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 500,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Số dòng mặc định mỗi trang toàn hệ thống",
+        "en": "Global Default Pagination Page Size"
+      },
+      "descriptions": {
+        "vi": "Số bản ghi trả về mặc định cho mọi API phân trang khi module không khai báo cấu hình riêng hoặc client không truyền tham số limit",
+        "en": "Fallback page size for all paginated APIs when a module or client omits limit."
+      }
     },
     {
       "key": "system.pagination.max_page_size",
@@ -272,11 +410,23 @@
       "description": "Giới hạn số bản ghi tối đa trên một trang cho mọi API phân trang dùng chung khi module không khai báo ngưỡng riêng",
       "valueType": "NUMBER",
       "defaultValue": 100,
-      "validationRules": { "min": 10, "max": 5000, "integerOnly": true },
+      "validationRules": {
+        "min": 10,
+        "max": 5000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Số dòng tối đa mỗi trang toàn hệ thống",
+        "en": "Global Max Pagination Page Size"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số bản ghi tối đa trên một trang cho mọi API phân trang dùng chung khi module không khai báo ngưỡng riêng",
+        "en": "Fallback maximum page size cap across shared paginated APIs."
+      }
     }
   ],
   "menus": [

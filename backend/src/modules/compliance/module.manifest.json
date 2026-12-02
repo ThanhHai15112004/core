@@ -69,7 +69,10 @@
           "code": "DAILY",
           "behaviorCode": "DAILY",
           "name": "Hằng ngày",
-          "labels": { "vi": "Hằng ngày", "en": "Daily" },
+          "labels": {
+            "vi": "Hằng ngày",
+            "en": "Daily"
+          },
           "badgeTone": "info",
           "sortOrder": 1,
           "isSystem": true
@@ -79,7 +82,10 @@
           "code": "WEEKLY",
           "behaviorCode": "WEEKLY",
           "name": "Hằng tuần",
-          "labels": { "vi": "Hằng tuần", "en": "Weekly" },
+          "labels": {
+            "vi": "Hằng tuần",
+            "en": "Weekly"
+          },
           "badgeTone": "info",
           "sortOrder": 2,
           "isSystem": true
@@ -89,7 +95,10 @@
           "code": "MONTHLY",
           "behaviorCode": "MONTHLY",
           "name": "Hằng tháng",
-          "labels": { "vi": "Hằng tháng", "en": "Monthly" },
+          "labels": {
+            "vi": "Hằng tháng",
+            "en": "Monthly"
+          },
           "badgeTone": "info",
           "sortOrder": 3,
           "isSystem": true
@@ -99,7 +108,10 @@
           "code": "QUARTERLY",
           "behaviorCode": "QUARTERLY",
           "name": "Hằng quý",
-          "labels": { "vi": "Hằng quý", "en": "Quarterly" },
+          "labels": {
+            "vi": "Hằng quý",
+            "en": "Quarterly"
+          },
           "badgeTone": "warning",
           "sortOrder": 4,
           "isSystem": true
@@ -109,7 +121,10 @@
           "code": "SEMI_ANNUAL",
           "behaviorCode": "SEMI_ANNUAL",
           "name": "Nửa năm",
-          "labels": { "vi": "6 tháng / lần", "en": "Semi-Annual" },
+          "labels": {
+            "vi": "6 tháng / lần",
+            "en": "Semi-Annual"
+          },
           "badgeTone": "warning",
           "sortOrder": 5,
           "isSystem": true
@@ -119,7 +134,10 @@
           "code": "ANNUAL",
           "behaviorCode": "ANNUAL",
           "name": "Hằng năm",
-          "labels": { "vi": "Hằng năm", "en": "Annual" },
+          "labels": {
+            "vi": "Hằng năm",
+            "en": "Annual"
+          },
           "badgeTone": "neutral",
           "sortOrder": 6,
           "isSystem": true
@@ -129,7 +147,10 @@
           "code": "AD_HOC",
           "behaviorCode": "AD_HOC",
           "name": "Đột xuất / Không định kỳ",
-          "labels": { "vi": "Đột xuất", "en": "Ad-hoc" },
+          "labels": {
+            "vi": "Đột xuất",
+            "en": "Ad-hoc"
+          },
           "badgeTone": "neutral",
           "sortOrder": 7,
           "isSystem": true
@@ -148,7 +169,10 @@
           "code": "DRAFT",
           "behaviorCode": "DRAFT",
           "name": "Bản nháp",
-          "labels": { "vi": "Bản nháp", "en": "Draft" },
+          "labels": {
+            "vi": "Bản nháp",
+            "en": "Draft"
+          },
           "badgeTone": "neutral",
           "sortOrder": 1,
           "isSystem": true
@@ -158,7 +182,10 @@
           "code": "ACTIVE",
           "behaviorCode": "ACTIVE",
           "name": "Đang áp dụng",
-          "labels": { "vi": "Đang áp dụng", "en": "Active" },
+          "labels": {
+            "vi": "Đang áp dụng",
+            "en": "Active"
+          },
           "badgeTone": "success",
           "sortOrder": 2,
           "isSystem": true
@@ -168,7 +195,10 @@
           "code": "RETIRED",
           "behaviorCode": "RETIRED",
           "name": "Ngừng áp dụng",
-          "labels": { "vi": "Ngừng áp dụng", "en": "Retired" },
+          "labels": {
+            "vi": "Ngừng áp dụng",
+            "en": "Retired"
+          },
           "badgeTone": "neutral",
           "sortOrder": 3,
           "isSystem": true
@@ -187,7 +217,10 @@
           "code": "PASS",
           "behaviorCode": "PASS",
           "name": "Đạt (Pass)",
-          "labels": { "vi": "Đạt", "en": "Pass" },
+          "labels": {
+            "vi": "Đạt",
+            "en": "Pass"
+          },
           "badgeTone": "success",
           "sortOrder": 1,
           "isSystem": true
@@ -197,7 +230,10 @@
           "code": "PARTIAL",
           "behaviorCode": "PARTIAL",
           "name": "Đạt một phần (Partial)",
-          "labels": { "vi": "Đạt một phần", "en": "Partial" },
+          "labels": {
+            "vi": "Đạt một phần",
+            "en": "Partial"
+          },
           "badgeTone": "warning",
           "sortOrder": 2,
           "isSystem": true
@@ -207,7 +243,10 @@
           "code": "FAIL",
           "behaviorCode": "FAIL",
           "name": "Không đạt (Fail)",
-          "labels": { "vi": "Không đạt", "en": "Fail" },
+          "labels": {
+            "vi": "Không đạt",
+            "en": "Fail"
+          },
           "badgeTone": "danger",
           "sortOrder": 3,
           "isSystem": true
@@ -217,7 +256,10 @@
           "code": "NOT_APPLICABLE",
           "behaviorCode": "NOT_APPLICABLE",
           "name": "Không áp dụng (N/A)",
-          "labels": { "vi": "Không áp dụng", "en": "Not Applicable" },
+          "labels": {
+            "vi": "Không áp dụng",
+            "en": "Not Applicable"
+          },
           "badgeTone": "neutral",
           "sortOrder": 4,
           "isSystem": true
@@ -236,7 +278,10 @@
           "code": "FILE",
           "behaviorCode": "FILE",
           "name": "Tệp đính kèm (File)",
-          "labels": { "vi": "Tệp đính kèm", "en": "File" },
+          "labels": {
+            "vi": "Tệp đính kèm",
+            "en": "File"
+          },
           "badgeTone": "info",
           "sortOrder": 1,
           "isSystem": true
@@ -246,7 +291,10 @@
           "code": "LOG",
           "behaviorCode": "LOG",
           "name": "Nhật ký hệ thống (Audit Log)",
-          "labels": { "vi": "Nhật ký hệ thống", "en": "Audit Log" },
+          "labels": {
+            "vi": "Nhật ký hệ thống",
+            "en": "Audit Log"
+          },
           "badgeTone": "info",
           "sortOrder": 2,
           "isSystem": true
@@ -256,7 +304,10 @@
           "code": "REPORT",
           "behaviorCode": "REPORT",
           "name": "Báo cáo hệ thống (Report)",
-          "labels": { "vi": "Báo cáo hệ thống", "en": "Report" },
+          "labels": {
+            "vi": "Báo cáo hệ thống",
+            "en": "Report"
+          },
           "badgeTone": "success",
           "sortOrder": 3,
           "isSystem": true
@@ -266,7 +317,10 @@
           "code": "LINK",
           "behaviorCode": "LINK",
           "name": "Liên kết ngoài (External Link)",
-          "labels": { "vi": "Liên kết ngoài", "en": "External Link" },
+          "labels": {
+            "vi": "Liên kết ngoài",
+            "en": "External Link"
+          },
           "badgeTone": "neutral",
           "sortOrder": 4,
           "isSystem": true
@@ -285,7 +339,10 @@
           "code": "EMAIL",
           "behaviorCode": "EMAIL",
           "name": "Email",
-          "labels": { "vi": "Nhà cung cấp Email", "en": "Email" },
+          "labels": {
+            "vi": "Nhà cung cấp Email",
+            "en": "Email"
+          },
           "badgeTone": "info",
           "sortOrder": 1,
           "isSystem": true
@@ -295,7 +352,10 @@
           "code": "SMS",
           "behaviorCode": "SMS",
           "name": "SMS",
-          "labels": { "vi": "Nhà cung cấp SMS", "en": "SMS" },
+          "labels": {
+            "vi": "Nhà cung cấp SMS",
+            "en": "SMS"
+          },
           "badgeTone": "info",
           "sortOrder": 2,
           "isSystem": true
@@ -305,7 +365,10 @@
           "code": "CLOUD",
           "behaviorCode": "CLOUD",
           "name": "Cloud",
-          "labels": { "vi": "Hạ tầng Cloud", "en": "Cloud" },
+          "labels": {
+            "vi": "Hạ tầng Cloud",
+            "en": "Cloud"
+          },
           "badgeTone": "neutral",
           "sortOrder": 3,
           "isSystem": true
@@ -315,7 +378,10 @@
           "code": "PAYMENT",
           "behaviorCode": "PAYMENT",
           "name": "Payment",
-          "labels": { "vi": "Cổng thanh toán", "en": "Payment" },
+          "labels": {
+            "vi": "Cổng thanh toán",
+            "en": "Payment"
+          },
           "badgeTone": "success",
           "sortOrder": 4,
           "isSystem": true
@@ -325,7 +391,10 @@
           "code": "AI",
           "behaviorCode": "AI",
           "name": "AI",
-          "labels": { "vi": "Dịch vụ AI", "en": "AI" },
+          "labels": {
+            "vi": "Dịch vụ AI",
+            "en": "AI"
+          },
           "badgeTone": "warning",
           "sortOrder": 5,
           "isSystem": true
@@ -335,7 +404,10 @@
           "code": "OTHER",
           "behaviorCode": "OTHER",
           "name": "Khác",
-          "labels": { "vi": "Khác", "en": "Other" },
+          "labels": {
+            "vi": "Khác",
+            "en": "Other"
+          },
           "badgeTone": "neutral",
           "sortOrder": 6,
           "isSystem": true
@@ -354,7 +426,10 @@
           "code": "LOW",
           "behaviorCode": "LOW",
           "name": "Thấp",
-          "labels": { "vi": "Thấp", "en": "Low" },
+          "labels": {
+            "vi": "Thấp",
+            "en": "Low"
+          },
           "badgeTone": "success",
           "sortOrder": 1,
           "isSystem": true
@@ -364,7 +439,10 @@
           "code": "MEDIUM",
           "behaviorCode": "MEDIUM",
           "name": "Trung bình",
-          "labels": { "vi": "Trung bình", "en": "Medium" },
+          "labels": {
+            "vi": "Trung bình",
+            "en": "Medium"
+          },
           "badgeTone": "info",
           "sortOrder": 2,
           "isSystem": true
@@ -374,7 +452,10 @@
           "code": "HIGH",
           "behaviorCode": "HIGH",
           "name": "Cao",
-          "labels": { "vi": "Cao", "en": "High" },
+          "labels": {
+            "vi": "Cao",
+            "en": "High"
+          },
           "badgeTone": "warning",
           "sortOrder": 3,
           "isSystem": true
@@ -384,7 +465,10 @@
           "code": "CRITICAL",
           "behaviorCode": "CRITICAL",
           "name": "Nghiêm trọng",
-          "labels": { "vi": "Nghiêm trọng", "en": "Critical" },
+          "labels": {
+            "vi": "Nghiêm trọng",
+            "en": "Critical"
+          },
           "badgeTone": "danger",
           "sortOrder": 4,
           "isSystem": true
@@ -403,7 +487,10 @@
           "code": "ACTIVE",
           "behaviorCode": "ACTIVE",
           "name": "Đang sử dụng",
-          "labels": { "vi": "Đang sử dụng", "en": "Active" },
+          "labels": {
+            "vi": "Đang sử dụng",
+            "en": "Active"
+          },
           "badgeTone": "success",
           "sortOrder": 1,
           "isSystem": true
@@ -413,7 +500,10 @@
           "code": "UNDER_REVIEW",
           "behaviorCode": "UNDER_REVIEW",
           "name": "Đang rà soát",
-          "labels": { "vi": "Đang rà soát", "en": "Under Review" },
+          "labels": {
+            "vi": "Đang rà soát",
+            "en": "Under Review"
+          },
           "badgeTone": "warning",
           "sortOrder": 2,
           "isSystem": true
@@ -423,7 +513,10 @@
           "code": "SUSPENDED",
           "behaviorCode": "SUSPENDED",
           "name": "Tạm ngừng",
-          "labels": { "vi": "Tạm ngừng", "en": "Suspended" },
+          "labels": {
+            "vi": "Tạm ngừng",
+            "en": "Suspended"
+          },
           "badgeTone": "danger",
           "sortOrder": 3,
           "isSystem": true
@@ -433,7 +526,10 @@
           "code": "OFFBOARDED",
           "behaviorCode": "OFFBOARDED",
           "name": "Đã ngừng hợp tác",
-          "labels": { "vi": "Đã ngừng hợp tác", "en": "Offboarded" },
+          "labels": {
+            "vi": "Đã ngừng hợp tác",
+            "en": "Offboarded"
+          },
           "badgeTone": "neutral",
           "sortOrder": 4,
           "isSystem": true
@@ -448,7 +544,15 @@
       "description": "Ngưỡng nhắc rà soát kiểm soát định kỳ, hạn hợp đồng nhà cung cấp, hạn bằng chứng và thời gian lưu file báo cáo",
       "icon": "clipboard-check",
       "sortOrder": 46,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Compliance & Quản lý nhà cung cấp (14.6)",
+        "en": "Compliance & Vendor Management"
+      },
+      "descriptions": {
+        "vi": "Ngưỡng nhắc rà soát kiểm soát định kỳ, hạn hợp đồng nhà cung cấp, hạn bằng chứng và thời gian lưu file báo cáo",
+        "en": "Thresholds for periodic control reviews, vendor contract expiry, evidence expiry, and report TTL."
+      }
     }
   ],
   "settings": [
@@ -460,7 +564,15 @@
       "valueType": "NUMBER",
       "defaultValue": 30,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Số ngày nhắc trước hạn kiểm tra / rà soát (ngày)",
+        "en": "Control / Vendor Review Reminder (days)"
+      },
+      "descriptions": {
+        "vi": "Số ngày cảnh báo trước khi Control đến hạn kiểm tra hoặc Vendor đến hạn rà soát định kỳ",
+        "en": "Days before a due control check or periodic vendor review to trigger a reminder."
+      }
     },
     {
       "key": "compliance.contract.expiring_days_before",
@@ -470,7 +582,15 @@
       "valueType": "NUMBER",
       "defaultValue": 45,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Số ngày nhắc trước khi hợp đồng nhà cung cấp hết hạn (ngày)",
+        "en": "Vendor Contract Expiry Warning (days)"
+      },
+      "descriptions": {
+        "vi": "Số ngày cảnh báo trước ngày kết thúc hợp đồng để chủ động gia hạn hoặc kích hoạt phương án thay thế",
+        "en": "Days ahead of contract end date to warn for timely renewal or contingency planning."
+      }
     },
     {
       "key": "compliance.evidence.expiring_days_before",
@@ -480,7 +600,15 @@
       "valueType": "NUMBER",
       "defaultValue": 30,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Số ngày nhắc trước khi bằng chứng hết hiệu lực (ngày)",
+        "en": "Compliance Evidence Expiry Warning (days)"
+      },
+      "descriptions": {
+        "vi": "Số ngày cảnh báo trước khi bằng chứng kiểm soát hết hạn sử dụng",
+        "en": "Days ahead of control evidence expiration to alert compliance owners."
+      }
     },
     {
       "key": "compliance.report.file_ttl_seconds",
@@ -490,7 +618,15 @@
       "valueType": "NUMBER",
       "defaultValue": 3600,
       "isSystem": true,
-      "sortOrder": 4
+      "sortOrder": 4,
+      "labels": {
+        "vi": "Thời hạn lưu tệp báo cáo Compliance tạm thời (giây)",
+        "en": "Temporary Compliance Report TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian sống (TTL) của tệp xuất báo cáo Compliance trước khi tự động hết hạn",
+        "en": "Time-to-live for generated compliance export files before automatic expiration."
+      }
     }
   ],
   "featureFlags": [
@@ -567,11 +703,30 @@
       "heavyRecordThreshold": 2000,
       "cacheTtlSeconds": 180,
       "supportsReadReplica": true,
-      "supportedFormats": ["xlsx", "csv", "pdf"],
+      "supportedFormats": [
+        "xlsx",
+        "csv",
+        "pdf"
+      ],
       "parameters": [
-        { "key": "dateRange", "name": "Khoảng ngày kiểm tra", "type": "date-range", "required": false },
-        { "key": "organizationUnitId", "name": "Đơn vị / Phòng ban", "type": "organization-unit", "required": false },
-        { "key": "filters", "name": "Bộ lọc frameworkTag / domain / vendorCategory", "type": "filter", "required": false }
+        {
+          "key": "dateRange",
+          "name": "Khoảng ngày kiểm tra",
+          "type": "date-range",
+          "required": false
+        },
+        {
+          "key": "organizationUnitId",
+          "name": "Đơn vị / Phòng ban",
+          "type": "organization-unit",
+          "required": false
+        },
+        {
+          "key": "filters",
+          "name": "Bộ lọc frameworkTag / domain / vendorCategory",
+          "type": "filter",
+          "required": false
+        }
       ],
       "isSystem": true,
       "status": 1

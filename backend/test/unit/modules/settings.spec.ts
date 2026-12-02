@@ -1,3 +1,4 @@
+import { CoreI18nService, LocaleContext } from '@packages/i18n/index.js';
 import {
   FEATURE_FLAG_STATUS,
   FeatureFlagRegistryService,
@@ -50,6 +51,8 @@ describe('SettingsModule — 5 Sub-domains & Helpers Unit Tests', () => {
       encryptionService,
       null,
       null,
+      null,
+      new CoreI18nService(),
     );
     featureFlagsService = new FeatureFlagsService(null, null, flagRegistry, null, null);
     i18nService = new I18nManagementService(null, null, null, null, null);
@@ -232,5 +235,49 @@ describe('SettingsModule — 5 Sub-domains & Helpers Unit Tests', () => {
     expect(toggled.status).toBe(0);
     const childAfterToggle = await menusService.getMenuByCode('ADMIN_SETTINGS');
     expect(childAfterToggle.status).toBe(0);
+  });
+
+  it('6. SystemSettings i18n: localizes groups, settings and cached resolve() by LocaleContext', async () => {
+    const groupsVi = await LocaleContext.run('vi', () =>
+      settingsService.listGroups({ q: 'email' }),
+    );
+    const emailVi = groupsVi.find((g) => g.code === 'email');
+    expect(emailVi?.name).toBe('Cấu hình Email & Thông báo');
+
+    const groupsEn = await LocaleContext.run('en', () =>
+      settingsService.listGroups({ q: 'email' }),
+    );
+    const emailEn = groupsEn.find((g) => g.code === 'email');
+    expect(emailEn?.name).toBe('Email & SMTP');
+    expect(emailEn?.labels?.en).toBe('Email & SMTP');
+
+    const listEn = await LocaleContext.run('en', () =>
+      settingsService.listSettings({ groupCode: 'exports', q: 'Default Max Export Rows' }),
+    );
+    const exportMaxEn =
+      listEn.find((s) => s.key === 'exports.default_max_rows') ??
+      (await LocaleContext.run('en', () =>
+        settingsService.getSettingByKey('exports.default_max_rows'),
+      ));
+    expect(exportMaxEn.name).toBe('Default Max Export Rows');
+    expect(exportMaxEn.description).toBe(
+      'Maximum rows regular users may export in a single request.',
+    );
+
+    const resolvedVi = await LocaleContext.run('vi', () =>
+      settingsService.resolve('exports.default_max_rows'),
+    );
+    expect(resolvedVi.name).toBe('Số bản ghi xuất tối đa mặc định');
+    expect(resolvedVi.fromCache).toBe(false);
+
+    // Second resolve hits L1 cache but still translates to English for the active request locale
+    const resolvedEnCached = await LocaleContext.run('en', () =>
+      settingsService.resolve('exports.default_max_rows'),
+    );
+    expect(resolvedEnCached.fromCache).toBe(true);
+    expect(resolvedEnCached.name).toBe('Default Max Export Rows');
+    expect(resolvedEnCached.description).toBe(
+      'Maximum rows regular users may export in a single request.',
+    );
   });
 });

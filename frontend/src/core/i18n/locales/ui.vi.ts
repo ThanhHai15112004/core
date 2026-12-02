@@ -5,6 +5,10 @@ export const uiVi = {
     failed: 'Thao tác thất bại',
     copied: 'Đã sao chép',
   },
+  network: {
+    timeout: 'Hết thời gian chờ phản hồi ({{seconds}}s).',
+    aborted: 'Yêu cầu đã bị hủy.',
+  },
   state: {
     empty: 'Chưa có dữ liệu',
     error: 'Không tải được dữ liệu',

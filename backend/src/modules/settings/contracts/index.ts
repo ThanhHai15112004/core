@@ -14,6 +14,8 @@ export interface SettingGroupSummary {
   readonly module: string;
   readonly name: string;
   readonly description: string | null;
+  readonly labels?: Readonly<Record<string, string>> | null | undefined;
+  readonly descriptions?: Readonly<Record<string, string>> | null | undefined;
   readonly icon: string | null;
   readonly sortOrder: number;
   readonly isSystem: boolean;
@@ -48,6 +50,8 @@ export interface SystemSettingSummary {
   readonly namespace: string;
   readonly name: string;
   readonly description: string | null;
+  readonly labels?: Readonly<Record<string, string>> | null | undefined;
+  readonly descriptions?: Readonly<Record<string, string>> | null | undefined;
   readonly valueType: SettingValueTypeCode;
   readonly valueTypeName: SettingValueTypeName;
   readonly value: unknown;

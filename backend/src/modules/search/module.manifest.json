@@ -8,7 +8,12 @@
   "category": "core",
   "author": "Core Platform Team",
   "entryModule": "SearchModule",
-  "dependencies": ["database", "security", "i18n", "settings"],
+  "dependencies": [
+    "database",
+    "security",
+    "i18n",
+    "settings"
+  ],
   "permissions": [
     "search.read",
     "search.sync",
@@ -39,8 +44,15 @@
       "description": "Ngưỡng thời gian (mili-giây) để đánh dấu một bản ghi trong Search Index bị cũ so với dữ liệu gốc",
       "valueType": "NUMBER",
       "defaultValue": 300000,
-      "isPublic": false
+      "isPublic": false,
+      "labels": {
+        "vi": "Ngưỡng độ trễ cảnh báo Search Index (ms)",
+        "en": "Search Index Stale Lag Threshold (ms)"
+      },
+      "descriptions": {
+        "vi": "Ngưỡng thời gian (mili-giây) để đánh dấu một bản ghi trong Search Index bị cũ so với dữ liệu gốc",
+        "en": "Lag threshold in milliseconds after which a Search Index document is marked stale."
+      }
     }
   ]
 }
-

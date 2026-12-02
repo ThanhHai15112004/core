@@ -64,4 +64,10 @@ export const MONITORING_API_PATHS = {
         `${OPS_PREFIX}/incidents${path ? `/${path}` : ''}${qs ? `?${qs}` : ''}`,
     },
   },
+  SETTINGS: {
+    LIST: '/settings',
+    GROUPS: '/settings/groups',
+    BULK: '/settings/bulk',
+    UPDATE: (key: string) => `/settings/${encodeURIComponent(key)}`,
+  },
 } as const;

@@ -6,6 +6,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { BaseCacheProvider, CacheInvalidationService } from '@packages/cache/index.js';
+import { CoreI18nService } from '@packages/i18n/index.js';
 import {
   ConflictAppException,
   ForbiddenAppException,
@@ -23,8 +24,10 @@ import {
   discoverManifestSettings,
   getSettingEnvironmentName,
   normalizeSettingEnvironment,
+  normalizeSettingI18nMap,
   parseSettingEnvironmentCode,
   parseSettingValueTypeCode,
+  resolveLocalizedSettingText,
   resolvePagination,
   validateAndSerializeSettingValue,
 } from '@packages/kernel/index.js';
@@ -116,6 +119,9 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     @Optional()
     @Inject(CacheInvalidationService)
     private readonly cacheInvalidation?: CacheInvalidationService | null,
+    @Optional()
+    @Inject(CoreI18nService)
+    private readonly i18n?: CoreI18nService | null,
   ) {
     this.registry = settingRegistry ?? defaultSettingRegistry;
     this.encryptionService = fieldEncryptionService ?? defaultFieldEncryptionService;
@@ -251,6 +257,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     q?: string | undefined;
   }): Promise<SettingGroupSummary[]> {
     await this.hydrateRegistryFromDbSafe();
+    const locale = this.getCurrentLocale();
     const allSettings = this.registry.listDefinitions();
     const countByGroup = new Map<string, number>();
     for (const def of allSettings) {
@@ -264,20 +271,27 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     }
     if (query?.q?.trim()) {
       const kw = query.q.trim().toLowerCase();
-      groups = groups.filter(
-        (g) =>
+      groups = groups.filter((g) => {
+        const locName = resolveLocalizedSettingText(g.name, g.labels, locale) ?? g.name;
+        const locDesc = resolveLocalizedSettingText(g.description, g.descriptions, locale) ?? '';
+        return (
           g.code.toLowerCase().includes(kw) ||
           g.name.toLowerCase().includes(kw) ||
-          (g.description ?? '').toLowerCase().includes(kw),
-      );
+          locName.toLowerCase().includes(kw) ||
+          (g.description ?? '').toLowerCase().includes(kw) ||
+          locDesc.toLowerCase().includes(kw)
+        );
+      });
     }
 
     return groups.map((g, idx) => ({
       id: g.id ?? idx + 1,
       code: g.code,
       module: g.module,
-      name: g.name,
-      description: g.description,
+      name: resolveLocalizedSettingText(g.name, g.labels, locale) ?? g.name,
+      description: resolveLocalizedSettingText(g.description, g.descriptions, locale),
+      labels: g.labels,
+      descriptions: g.descriptions,
       icon: g.icon,
       sortOrder: g.sortOrder,
       isSystem: g.isSystem,
@@ -299,6 +313,8 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     }
 
     const moduleName = (dto.module ?? 'settings').trim().toLowerCase();
+    const labels = normalizeSettingI18nMap(dto.labels);
+    const descriptions = normalizeSettingI18nMap(dto.descriptions);
     let savedEntity: SettingGroupEntity | null = null;
     if (this.groupRepository) {
       try {
@@ -307,6 +323,8 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
           module: moduleName,
           name: dto.name.trim(),
           description: dto.description ?? null,
+          labelsJson: labels ? JSON.stringify(labels) : null,
+          descriptionsJson: descriptions ? JSON.stringify(descriptions) : null,
           icon: dto.icon ?? null,
           sortOrder: dto.sortOrder ?? 10,
           isSystem: false,
@@ -323,6 +341,8 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
       module: moduleName,
       name: dto.name.trim(),
       description: dto.description ?? null,
+      labels,
+      descriptions,
       icon: dto.icon ?? null,
       sortOrder: dto.sortOrder ?? 10,
       isSystem: false,
@@ -345,12 +365,19 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
       });
     }
 
+    const locale = this.getCurrentLocale();
     return {
       id: registered.id ?? this.groupSeq,
       code: registered.code,
       module: registered.module,
-      name: registered.name,
-      description: registered.description,
+      name: resolveLocalizedSettingText(registered.name, registered.labels, locale) ?? registered.name,
+      description: resolveLocalizedSettingText(
+        registered.description,
+        registered.descriptions,
+        locale,
+      ),
+      labels: registered.labels,
+      descriptions: registered.descriptions,
       icon: registered.icon,
       sortOrder: registered.sortOrder,
       isSystem: registered.isSystem,
@@ -363,6 +390,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
   /** Liệt kê danh sách cấu hình có lọc theo nhóm, module, namespace, kiểu dữ liệu, môi trường và đơn vị */
   public async listSettings(query: ListSettingsQuery = {}): Promise<SystemSettingSummary[]> {
     await this.hydrateRegistryFromDbSafe();
+    const locale = this.getCurrentLocale();
     let defs = this.registry.listDefinitions();
 
     if (query.groupCode?.trim()) {
@@ -386,13 +414,18 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     }
     if (query.q?.trim()) {
       const kw = query.q.trim().toLowerCase();
-      defs = defs.filter(
-        (d) =>
+      defs = defs.filter((d) => {
+        const locName = resolveLocalizedSettingText(d.name, d.labels, locale) ?? d.name;
+        const locDesc = resolveLocalizedSettingText(d.description, d.descriptions, locale) ?? '';
+        return (
           d.key.toLowerCase().includes(kw) ||
           d.name.toLowerCase().includes(kw) ||
+          locName.toLowerCase().includes(kw) ||
           d.namespace.toLowerCase().includes(kw) ||
-          (d.description ?? '').toLowerCase().includes(kw),
-      );
+          (d.description ?? '').toLowerCase().includes(kw) ||
+          locDesc.toLowerCase().includes(kw)
+        );
+      });
     }
 
     const context: SettingResolveContext = {
@@ -689,10 +722,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
 
     const localCached = this.resolvedCache.get(cacheKey);
     if (localCached && localCached.expiresAtMs > nowMs) {
-      return {
-        ...(localCached.entry as ResolvedSettingView<T>),
-        fromCache: true,
-      };
+      return this.localizeResolvedView(def, localCached.entry as ResolvedSettingView<T>, true);
     }
 
     if (this.cacheProvider) {
@@ -703,10 +733,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
             entry: l2Cached,
             expiresAtMs: nowMs + SETTING_CACHE_TTL_SEC * 1000,
           });
-          return {
-            ...l2Cached,
-            fromCache: true,
-          };
+          return this.localizeResolvedView(def, l2Cached, true);
         }
       } catch {
         // Fallback to DB/L1 if L2 cache provider fails
@@ -742,7 +769,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
       }
     }
 
-    return freshResolved;
+    return this.localizeResolvedView(def, freshResolved, false);
   }
 
   /** Phân giải nhiều cấu hình cùng lúc theo danh sách `keys`, `groupCode`, `module` hoặc `namespace` */
@@ -926,6 +953,26 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     return raw;
   }
 
+  private getCurrentLocale(): string {
+    return this.i18n?.getCurrentLocale() ?? 'vi';
+  }
+
+  private localizeResolvedView<T>(
+    def: RegisteredSettingDefinition,
+    entry: ResolvedSettingView<T>,
+    fromCache: boolean,
+  ): ResolvedSettingView<T> {
+    const locale = this.getCurrentLocale();
+    return {
+      ...entry,
+      name: resolveLocalizedSettingText(def.name, def.labels, locale) ?? entry.name,
+      description: resolveLocalizedSettingText(def.description, def.descriptions, locale),
+      labels: def.labels,
+      descriptions: def.descriptions,
+      fromCache,
+    };
+  }
+
   private toSettingSummary(
     def: RegisteredSettingDefinition,
     context?: SettingResolveContext,
@@ -934,6 +981,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     return buildSystemSettingSummary({
       def,
       context,
+      locale: this.getCurrentLocale(),
       fallbackId,
       registry: this.registry,
       encryptionService: this.encryptionService,

@@ -20,7 +20,10 @@
     "templates",
     "notification-delivery"
   ],
-  "permissions": ["notifications.send", "notifications.manage"],
+  "permissions": [
+    "notifications.send",
+    "notifications.manage"
+  ],
   "events": {
     "published": [],
     "subscribed": []
@@ -50,7 +53,10 @@
             "vi": "Hệ thống",
             "en": "System"
           },
-          "aliases": ["system", "1"],
+          "aliases": [
+            "system",
+            "1"
+          ],
           "sortOrder": 1,
           "isDefault": false,
           "metadata": {
@@ -66,7 +72,11 @@
             "vi": "Công việc",
             "en": "Work"
           },
-          "aliases": ["work", "task", "2"],
+          "aliases": [
+            "work",
+            "task",
+            "2"
+          ],
           "sortOrder": 2,
           "isDefault": false,
           "metadata": {
@@ -82,7 +92,11 @@
             "vi": "Bảo mật",
             "en": "Security"
           },
-          "aliases": ["security", "auth", "3"],
+          "aliases": [
+            "security",
+            "auth",
+            "3"
+          ],
           "sortOrder": 3,
           "isDefault": false,
           "metadata": {
@@ -99,7 +113,11 @@
             "vi": "Thông tin chung",
             "en": "General"
           },
-          "aliases": ["general", "other", "4"],
+          "aliases": [
+            "general",
+            "other",
+            "4"
+          ],
           "sortOrder": 4,
           "isDefault": true,
           "metadata": {
@@ -124,7 +142,10 @@
             "vi": "Thấp",
             "en": "Low"
           },
-          "aliases": ["low", "1"],
+          "aliases": [
+            "low",
+            "1"
+          ],
           "sortOrder": 1,
           "isDefault": false
         },
@@ -137,7 +158,10 @@
             "vi": "Bình thường",
             "en": "Normal"
           },
-          "aliases": ["normal", "2"],
+          "aliases": [
+            "normal",
+            "2"
+          ],
           "sortOrder": 2,
           "isDefault": true
         },
@@ -150,7 +174,10 @@
             "vi": "Cao",
             "en": "High"
           },
-          "aliases": ["high", "3"],
+          "aliases": [
+            "high",
+            "3"
+          ],
           "sortOrder": 3,
           "isDefault": false
         },
@@ -163,7 +190,11 @@
             "vi": "Khẩn cấp",
             "en": "Urgent"
           },
-          "aliases": ["urgent", "critical", "4"],
+          "aliases": [
+            "urgent",
+            "critical",
+            "4"
+          ],
           "sortOrder": 4,
           "isDefault": false
         }
@@ -185,7 +216,12 @@
             "vi": "Một người dùng",
             "en": "Single User"
           },
-          "aliases": ["SINGLE_USER", "USER", "SINGLE", "1"],
+          "aliases": [
+            "SINGLE_USER",
+            "USER",
+            "SINGLE",
+            "1"
+          ],
           "sortOrder": 1,
           "isDefault": true
         },
@@ -198,7 +234,13 @@
             "vi": "Nhóm người dùng",
             "en": "User Group"
           },
-          "aliases": ["USER_GROUP", "USERS", "GROUP", "MULTI_USER", "2"],
+          "aliases": [
+            "USER_GROUP",
+            "USERS",
+            "GROUP",
+            "MULTI_USER",
+            "2"
+          ],
           "sortOrder": 2,
           "isDefault": false
         },
@@ -211,7 +253,12 @@
             "vi": "Theo vai trò",
             "en": "By Role"
           },
-          "aliases": ["ROLE", "ROLES", "BY_ROLE", "3"],
+          "aliases": [
+            "ROLE",
+            "ROLES",
+            "BY_ROLE",
+            "3"
+          ],
           "sortOrder": 3,
           "isDefault": false
         },
@@ -224,7 +271,13 @@
             "vi": "Theo đơn vị tổ chức",
             "en": "By Organization Unit"
           },
-          "aliases": ["ORG_UNIT", "ORGANIZATION", "UNIT", "DEPARTMENT", "4"],
+          "aliases": [
+            "ORG_UNIT",
+            "ORGANIZATION",
+            "UNIT",
+            "DEPARTMENT",
+            "4"
+          ],
           "sortOrder": 4,
           "isDefault": false
         }
@@ -246,7 +299,11 @@
             "vi": "Trong hệ thống (In-App)",
             "en": "In-App"
           },
-          "aliases": ["in_app", "inapp", "1"],
+          "aliases": [
+            "in_app",
+            "inapp",
+            "1"
+          ],
           "sortOrder": 1,
           "isDefault": true
         },
@@ -259,7 +316,11 @@
             "vi": "Email",
             "en": "Email"
           },
-          "aliases": ["email", "mail", "2"],
+          "aliases": [
+            "email",
+            "mail",
+            "2"
+          ],
           "sortOrder": 2,
           "isDefault": false
         },
@@ -272,7 +333,10 @@
             "vi": "Tin nhắn SMS",
             "en": "SMS"
           },
-          "aliases": ["sms", "3"],
+          "aliases": [
+            "sms",
+            "3"
+          ],
           "sortOrder": 3,
           "isDefault": false
         },
@@ -285,7 +349,11 @@
             "vi": "Thông báo đẩy (Push)",
             "en": "Push Notification"
           },
-          "aliases": ["push", "webpush", "4"],
+          "aliases": [
+            "push",
+            "webpush",
+            "4"
+          ],
           "sortOrder": 4,
           "isDefault": false
         },
@@ -298,7 +366,12 @@
             "vi": "Tài liệu (Document)",
             "en": "Document"
           },
-          "aliases": ["document", "doc", "pdf", "5"],
+          "aliases": [
+            "document",
+            "doc",
+            "pdf",
+            "5"
+          ],
           "sortOrder": 5,
           "isDefault": false
         }
@@ -320,7 +393,11 @@
             "vi": "Hiển thị trong hộp thư",
             "en": "Active in Inbox"
           },
-          "aliases": ["active", "inbox", "1"],
+          "aliases": [
+            "active",
+            "inbox",
+            "1"
+          ],
           "sortOrder": 1,
           "isDefault": true
         },
@@ -333,7 +410,10 @@
             "vi": "Đã lưu trữ",
             "en": "Archived"
           },
-          "aliases": ["archived", "2"],
+          "aliases": [
+            "archived",
+            "2"
+          ],
           "sortOrder": 2,
           "isDefault": false
         },
@@ -346,7 +426,10 @@
             "vi": "Đã xóa khỏi hộp thư",
             "en": "Deleted from Inbox"
           },
-          "aliases": ["deleted", "3"],
+          "aliases": [
+            "deleted",
+            "3"
+          ],
           "sortOrder": 3,
           "isDefault": false
         }
@@ -361,7 +444,15 @@
       "description": "Cấu hình thông báo trong hệ thống (In-App), chính sách gửi theo nhóm/vai trò/đơn vị và sở thích kênh nhận thông báo của người dùng",
       "icon": "bell",
       "sortOrder": 10,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Thông báo & Cảnh báo (Notifications)",
+        "en": "Notifications & Alerts"
+      },
+      "descriptions": {
+        "vi": "Cấu hình thông báo trong hệ thống (In-App), chính sách gửi theo nhóm/vai trò/đơn vị và sở thích kênh nhận thông báo của người dùng",
+        "en": "Configure In-App notifications, role/org-unit targeting, delivery providers, quotas, and user notification preferences."
+      }
     }
   ],
   "settings": [
@@ -377,7 +468,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Bật hệ thống thông báo (Notification System Enabled)",
+        "en": "Enable Notification System"
+      },
+      "descriptions": {
+        "vi": "Công tắc tổng cho phép tạo và phân phối thông báo trong hệ thống",
+        "en": "Master switch allowing creation and delivery of system notifications."
+      }
     },
     {
       "key": "notification.in_app.enabled",
@@ -391,7 +490,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Bật kênh thông báo trong hệ thống (In-App Notification)",
+        "en": "Enable In-App Notifications"
+      },
+      "descriptions": {
+        "vi": "Cho phép gửi và hiển thị thông báo trực tiếp trong hộp thư ứng dụng",
+        "en": "Allow sending and displaying notifications inside the application inbox."
+      }
     },
     {
       "key": "notification.channels.enabled",
@@ -401,11 +508,24 @@
       "name": "Các kênh thông báo được bật toàn hệ thống",
       "description": "Danh sách các kênh thông báo được phép sử dụng và cấu hình trong sở thích người dùng",
       "valueType": "JSON",
-      "defaultValue": ["IN_APP", "EMAIL", "SMS", "PUSH"],
+      "defaultValue": [
+        "IN_APP",
+        "EMAIL",
+        "SMS",
+        "PUSH"
+      ],
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Các kênh thông báo được bật toàn hệ thống",
+        "en": "Enabled Notification Channels"
+      },
+      "descriptions": {
+        "vi": "Danh sách các kênh thông báo được phép sử dụng và cấu hình trong sở thích người dùng",
+        "en": "Channels enabled globally and selectable in user notification preferences."
+      }
     },
     {
       "key": "notification.channels.default",
@@ -415,11 +535,21 @@
       "name": "Kênh nhận thông báo mặc định cho người dùng mới",
       "description": "Các kênh mặc định được bật khi người dùng chưa thiết lập sở thích cá nhân",
       "valueType": "JSON",
-      "defaultValue": ["IN_APP"],
+      "defaultValue": [
+        "IN_APP"
+      ],
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 4
+      "sortOrder": 4,
+      "labels": {
+        "vi": "Kênh nhận thông báo mặc định cho người dùng mới",
+        "en": "Default Channels for New Users"
+      },
+      "descriptions": {
+        "vi": "Các kênh mặc định được bật khi người dùng chưa thiết lập sở thích cá nhân",
+        "en": "Channels enabled by default before a user customizes their personal preferences."
+      }
     },
     {
       "key": "notification.org_unit_targeting.enabled",
@@ -433,7 +563,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 5
+      "sortOrder": 5,
+      "labels": {
+        "vi": "Cho phép gửi thông báo theo Đơn vị tổ chức (Organization Unit)",
+        "en": "Allow Organization Unit Targeting"
+      },
+      "descriptions": {
+        "vi": "Chỉ hoạt động khi hệ thống bật module Organization. Khi tắt sẽ chặn gửi thông báo theo đơn vị",
+        "en": "Requires the Organizations module; allows targeting notifications to specific org units."
+      }
     },
     {
       "key": "notification.org_unit.include_sub_units_default",
@@ -447,7 +585,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 6
+      "sortOrder": 6,
+      "labels": {
+        "vi": "Mặc định gửi kèm các đơn vị con khi gửi theo đơn vị",
+        "en": "Include Sub-Units When Targeting Org Unit"
+      },
+      "descriptions": {
+        "vi": "Khi gửi thông báo cho một đơn vị tổ chức, mặc định bao gồm cả nhân sự thuộc các đơn vị cấp dưới",
+        "en": "Default to including subordinate organization units when dispatching org-unit notifications."
+      }
     },
     {
       "key": "notification.role_targeting.enabled",
@@ -461,7 +607,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 7
+      "sortOrder": 7,
+      "labels": {
+        "vi": "Cho phép gửi thông báo theo Vai trò (Role)",
+        "en": "Allow Role Targeting"
+      },
+      "descriptions": {
+        "vi": "Cho phép gửi thông báo hàng loạt cho tất cả người dùng thuộc một hoặc nhiều vai trò",
+        "en": "Allow broadcasting notifications to all users holding one or more specified roles."
+      }
     },
     {
       "key": "notification.preferences.allow_user_customization",
@@ -475,7 +629,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 8
+      "sortOrder": 8,
+      "labels": {
+        "vi": "Cho phép người dùng tự cấu hình sở thích nhận thông báo",
+        "en": "Allow Users to Customize Notification Preferences"
+      },
+      "descriptions": {
+        "vi": "Khi bật, người dùng có thể tự chọn bật/tắt từng kênh (In-App, Email, SMS, Push) theo từng phân nhóm thông báo",
+        "en": "Allow users to toggle individual channels (In-App, Email, SMS, Push) per category."
+      }
     },
     {
       "key": "notification.preferences.lock_security_in_app",
@@ -489,7 +651,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 9
+      "sortOrder": 9,
+      "labels": {
+        "vi": "Bắt buộc nhận thông báo Bảo mật (SECURITY) trên kênh In-App",
+        "en": "Lock In-App Channel for Security Notifications"
+      },
+      "descriptions": {
+        "vi": "Ngăn người dùng tắt thông báo thuộc phân nhóm Bảo mật trên kênh trong hệ thống để đảm bảo an toàn tài khoản",
+        "en": "Prevent users from muting SECURITY category alerts on the In-App channel."
+      }
     },
     {
       "key": "notification.in_app.auto_read_on_open",
@@ -503,7 +673,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 10
+      "sortOrder": 10,
+      "labels": {
+        "vi": "Tự động đánh dấu đã đọc khi mở chi tiết thông báo",
+        "en": "Auto-Mark Read on Open"
+      },
+      "descriptions": {
+        "vi": "Cờ điều khiển hành vi giao diện tự động chuyển trạng thái đã đọc khi người dùng nhấn xem thông báo",
+        "en": "UI flag controlling whether opening a notification detail automatically marks it as read."
+      }
     },
     {
       "key": "notification.in_app.retention_days",
@@ -522,7 +700,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 11
+      "sortOrder": 11,
+      "labels": {
+        "vi": "Số ngày lưu giữ thông báo trong hộp thư (Retention Days)",
+        "en": "In-App Inbox Retention (days)"
+      },
+      "descriptions": {
+        "vi": "Thời gian lưu giữ thông báo hiển thị trong hộp thư cá nhân trước khi dọn dẹp định kỳ",
+        "en": "Days notifications remain in user inboxes before scheduled cleanup (0 = keep forever)."
+      }
     },
     {
       "key": "notification.in_app.polling_interval_sec",
@@ -541,7 +727,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 12
+      "sortOrder": 12,
+      "labels": {
+        "vi": "Chu kỳ làm mới số lượng thông báo chưa đọc (giây)",
+        "en": "Unread Badge Polling Interval (seconds)"
+      },
+      "descriptions": {
+        "vi": "Khoảng thời gian client đồng bộ lại badge số lượng thông báo mới chưa đọc",
+        "en": "Interval at which clients refresh the header unread notification counter."
+      }
     },
     {
       "key": "notification.dispatch.max_recipients_per_batch",
@@ -560,7 +754,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 13
+      "sortOrder": 13,
+      "labels": {
+        "vi": "Số lượng người nhận tối đa trong một lần gửi thông báo",
+        "en": "Max Recipients per Dispatch"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số lượng người nhận tối đa khi gửi theo nhóm, vai trò hoặc đơn vị để bảo vệ hiệu năng",
+        "en": "Safety cap on recipients when sending to groups, roles, or organization units."
+      }
     },
     {
       "key": "notification.content.max_title_length",
@@ -579,7 +781,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 14
+      "sortOrder": 14,
+      "labels": {
+        "vi": "Độ dài tối đa tiêu đề thông báo (ký tự)",
+        "en": "Max Notification Title Length (chars)"
+      },
+      "descriptions": {
+        "vi": "Số ký tự tối đa cho phép đối với tiêu đề thông báo",
+        "en": "Maximum character length permitted for a notification title."
+      }
     },
     {
       "key": "notification.content.max_body_length",
@@ -598,7 +808,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 15
+      "sortOrder": 15,
+      "labels": {
+        "vi": "Độ dài tối đa nội dung thông báo (ký tự)",
+        "en": "Max Notification Body Length (chars)"
+      },
+      "descriptions": {
+        "vi": "Số ký tự tối đa cho phép đối với nội dung thông báo",
+        "en": "Maximum character length permitted for a notification message body."
+      }
     },
     {
       "key": "notifications.pagination.default_page_size",
@@ -617,7 +835,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 16
+      "sortOrder": 16,
+      "labels": {
+        "vi": "Số dòng mặc định mỗi trang hộp thư thông báo",
+        "en": "Default Inbox Page Size"
+      },
+      "descriptions": {
+        "vi": "Số lượng thông báo trả về mặc định khi truy vấn danh sách thông báo",
+        "en": "Default number of notifications returned per inbox or delivery log query."
+      }
     },
     {
       "key": "notifications.pagination.max_page_size",
@@ -636,7 +862,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 17
+      "sortOrder": 17,
+      "labels": {
+        "vi": "Số dòng tối đa mỗi trang hộp thư thông báo",
+        "en": "Max Inbox Page Size"
+      },
+      "descriptions": {
+        "vi": "Giới hạn trần số lượng bản ghi mỗi trang đối với API thông báo",
+        "en": "Maximum notification records allowed per page."
+      }
     }
   ],
   "sequences": [

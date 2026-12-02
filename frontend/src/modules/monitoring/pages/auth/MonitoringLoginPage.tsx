@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Activity,
   AlertCircle,
@@ -31,6 +31,16 @@ export const MonitoringLoginPage: React.FC = () => {
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.title = `${t('mon.brand.title')} · ${t('mon.auth.subtitle')}`;
+  }, [t]);
+
+  const mfaMethodLabel = (method: MonitoringMfaMethod) => {
+    const key = `mon.auth.mfaMethods.${method}`;
+    const resolved = t(key);
+    return resolved === key ? method : resolved;
+  };
 
   const handleCredentialsSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -224,7 +234,7 @@ export const MonitoringLoginPage: React.FC = () => {
                       variant={mfaMethod === method ? 'primary' : 'outline'}
                       onClick={() => setMfaMethod(method)}
                     >
-                      {method}
+                      {mfaMethodLabel(method)}
                     </Button>
                   ))}
                 </div>

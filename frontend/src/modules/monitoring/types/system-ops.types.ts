@@ -379,4 +379,46 @@ export interface UpdatePilotFeedbackInput {
   resolvedBy?: string | null;
 }
 
+// --- Dynamic DB Settings (Editable Runtime Config) ---
+export type DynamicSettingValueType = 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'JSON';
+
+export interface DynamicSettingGroupDto {
+  id: number;
+  code: string;
+  module: string;
+  name: string;
+  description: string | null;
+  labels?: Record<string, string> | null;
+  descriptions?: Record<string, string> | null;
+  sortOrder: number;
+  settingCount: number;
+}
+
+export interface DynamicSettingItemDto {
+  id: number;
+  key: string;
+  groupCode: string;
+  module: string;
+  namespace: string;
+  name: string;
+  description: string | null;
+  labels?: Record<string, string> | null;
+  descriptions?: Record<string, string> | null;
+  valueType: number;
+  valueTypeName: DynamicSettingValueType;
+  value: unknown;
+  globalValue: unknown;
+  defaultValue: unknown;
+  validationRules: Record<string, unknown> | null;
+  isSensitive: boolean;
+  isEncrypted: boolean;
+  hasValue: boolean;
+  allowUnitOverride: boolean;
+  isSystem: boolean;
+  sortOrder: number;
+  resolvedSource: string;
+  resolvedEnvironment: string;
+  updatedAt: string;
+}
+
 export type { SystemInfoDto };

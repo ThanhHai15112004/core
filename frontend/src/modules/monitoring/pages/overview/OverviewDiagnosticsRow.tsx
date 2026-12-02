@@ -229,7 +229,13 @@ export const OverviewDiagnosticsRow: React.FC<OverviewDiagnosticsRowProps> = ({
                 {rps !== null ? f.rate(rps) : NO_VALUE}
               </span>
               <span className="ml-2 text-xs text-muted">
-                {t('mon.overview.diag.requestTrendsSub', { range })}
+                {(() => {
+                  const rangeKey = `ui.time.ranges.${range}`;
+                  const rangeLabel = t(rangeKey);
+                  return t('mon.overview.diag.requestTrendsSub', {
+                    range: rangeLabel === rangeKey ? range : rangeLabel,
+                  });
+                })()}
               </span>
             </div>
           </div>

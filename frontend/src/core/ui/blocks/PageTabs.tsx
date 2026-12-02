@@ -30,22 +30,29 @@ const COUNT_TONE = {
 /** Thanh tab của một trang; nội dung tab do route quyết định (không giữ state riêng). */
 export function PageTabs<T extends string>({ tabs, value, onChange, trailing, className }: PageTabsProps<T>) {
   return (
-    <Tabs value={value} onValueChange={(v) => onChange(v as T)} className={cn('mb-4 flex items-end gap-3 border-b border-border', className)}>
-      <TabsList className="min-w-0 flex-1 border-b-0">
+    <Tabs value={value} onValueChange={(v) => onChange(v as T)} className={cn('mb-4 flex flex-wrap items-center justify-between gap-3', className)}>
+      <TabsList>
         {tabs.map((tab) => {
           const Icon = tab.icon;
           return (
             <TabsTrigger key={tab.id} value={tab.id}>
               {Icon && <Icon />}
-              {tab.label}
+              <span>{tab.label}</span>
               {tab.count ? (
-                <span className={cn('rounded-sm px-1.5 font-mono text-2xs', COUNT_TONE[tab.countTone ?? 'neutral'])}>{tab.count}</span>
+                <span
+                  className={cn(
+                    'rounded-full px-1.5 py-0.5 text-2xs font-semibold leading-none tabular-nums group-data-[state=active]:bg-primary-fg/20 group-data-[state=active]:text-primary-fg',
+                    COUNT_TONE[tab.countTone ?? 'neutral'],
+                  )}
+                >
+                  {tab.count}
+                </span>
               ) : null}
             </TabsTrigger>
           );
         })}
       </TabsList>
-      {trailing && <div className="flex shrink-0 items-center gap-2 pb-1.5">{trailing}</div>}
+      {trailing && <div className="flex shrink-0 items-center gap-2">{trailing}</div>}
     </Tabs>
   );
 }

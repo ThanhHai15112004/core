@@ -7,9 +7,12 @@ import {
   deserializeSettingValue,
   getSettingEnvironmentName,
   getSettingValueTypeName,
+  mergeSettingI18nMaps,
+  normalizeSettingI18nMap,
   parseSettingEnvironmentCode,
   parseSettingValueTypeCode,
   safeJsonParse,
+  safeJsonParseObject,
   validateAndSerializeSettingValue,
 } from '@packages/kernel/index.js';
 import type {
@@ -18,6 +21,12 @@ import type {
   UpsertSettingGroupManifestParams,
 } from '../types/settings.types.js';
 
+function parseI18nJson(raw?: string | null): Record<string, string> | null {
+  if (!raw) return null;
+  const parsed = safeJsonParseObject<Record<string, string>>(raw, {});
+  return normalizeSettingI18nMap(parsed);
+}
+
 export async function upsertSettingGroupFromManifest(
   params: UpsertSettingGroupManifestParams,
 ): Promise<void> {
@@ -25,16 +34,25 @@ export async function upsertSettingGroupFromManifest(
   const code = grp.code.trim().toLowerCase();
   const moduleName = (grp.module ?? 'settings').trim().toLowerCase();
   let dbId: number | undefined;
+  let mergedLabels = normalizeSettingI18nMap(grp.labels);
+  let mergedDescriptions = normalizeSettingI18nMap(grp.descriptions);
 
   if (groupRepository) {
     try {
       const existing = await groupRepository.findByCode(code);
+      const existingLabels = parseI18nJson(existing?.labelsJson);
+      const existingDescriptions = parseI18nJson(existing?.descriptionsJson);
+      mergedLabels = mergeSettingI18nMaps(grp.labels, existingLabels);
+      mergedDescriptions = mergeSettingI18nMaps(grp.descriptions, existingDescriptions);
+
       const saved = await groupRepository.saveEntity({
         ...(existing ? { id: existing.id } : {}),
         code,
         module: moduleName,
         name: existing?.name || grp.name.trim(),
         description: existing?.description ?? grp.description ?? null,
+        labelsJson: mergedLabels ? JSON.stringify(mergedLabels) : null,
+        descriptionsJson: mergedDescriptions ? JSON.stringify(mergedDescriptions) : null,
         icon: existing?.icon ?? grp.icon ?? null,
         sortOrder: grp.sortOrder ?? existing?.sortOrder ?? 0,
         isSystem: grp.isSystem ?? true,
@@ -51,6 +69,8 @@ export async function upsertSettingGroupFromManifest(
     ...(dbId ? { id: dbId } : {}),
     code,
     module: moduleName,
+    labels: mergedLabels,
+    descriptions: mergedDescriptions,
   });
 }
 
@@ -93,6 +113,8 @@ export async function upsertSettingDefinitionFromManifest(
   const isEncrypted = isSensitive && encryptedDefault.startsWith('enc:v1:');
 
   let savedSettingId: number | undefined;
+  let mergedLabels = normalizeSettingI18nMap(item.labels);
+  let mergedDescriptions = normalizeSettingI18nMap(item.descriptions);
   if (settingRepository) {
     try {
       const existing = await settingRepository.findByKey(key);
@@ -104,6 +126,8 @@ export async function upsertSettingDefinitionFromManifest(
           namespace,
           name: item.name.trim(),
           description: item.description ?? null,
+          labelsJson: mergedLabels ? JSON.stringify(mergedLabels) : null,
+          descriptionsJson: mergedDescriptions ? JSON.stringify(mergedDescriptions) : null,
           valueType,
           defaultValue: validatedDefault.serialized,
           globalValue: encryptedDefault,
@@ -118,6 +142,23 @@ export async function upsertSettingDefinitionFromManifest(
         savedSettingId = Number(saved.id);
       } else {
         savedSettingId = Number(existing.id);
+        mergedLabels = mergeSettingI18nMaps(item.labels, parseI18nJson(existing.labelsJson));
+        mergedDescriptions = mergeSettingI18nMaps(
+          item.descriptions,
+          parseI18nJson(existing.descriptionsJson),
+        );
+        const nextLabelsJson = mergedLabels ? JSON.stringify(mergedLabels) : null;
+        const nextDescriptionsJson = mergedDescriptions ? JSON.stringify(mergedDescriptions) : null;
+        if (
+          (existing.labelsJson ?? null) !== nextLabelsJson ||
+          (existing.descriptionsJson ?? null) !== nextDescriptionsJson
+        ) {
+          await settingRepository.saveEntity({
+            ...existing,
+            labelsJson: nextLabelsJson,
+            descriptionsJson: nextDescriptionsJson,
+          });
+        }
       }
     } catch {
       // Ignore when DB table is not available
@@ -128,6 +169,8 @@ export async function upsertSettingDefinitionFromManifest(
     ...item,
     ...(savedSettingId ? { id: savedSettingId } : {}),
     groupId,
+    labels: mergedLabels,
+    descriptions: mergedDescriptions,
   });
   const effectiveSettingId = savedSettingId ?? registeredDef.id;
 
@@ -196,6 +239,8 @@ export async function hydrateSettingRegistryFromDatabase(
             module: g.module.trim().toLowerCase(),
             name: g.name,
             description: g.description ?? null,
+            labels: parseI18nJson(g.labelsJson),
+            descriptions: parseI18nJson(g.descriptionsJson),
             icon: g.icon ?? null,
             sortOrder: g.sortOrder ?? 0,
             isSystem: g.isSystem ?? true,
@@ -242,6 +287,8 @@ export async function hydrateSettingRegistryFromDatabase(
               ? SETTING_ITEM_STATUS.INACTIVE
               : SETTING_ITEM_STATUS.ACTIVE;
 
+          const dbLabels = parseI18nJson(s.labelsJson);
+          const dbDescriptions = parseI18nJson(s.descriptionsJson);
           const valueChangedInDb =
             !existingDef ||
             existingDef.globalSerializedValue !== s.globalValue ||
@@ -261,6 +308,8 @@ export async function hydrateSettingRegistryFromDatabase(
             namespace: s.namespace.trim().toLowerCase(),
             name: s.name,
             description: s.description ?? null,
+            labels: dbLabels ?? existingDef?.labels ?? null,
+            descriptions: dbDescriptions ?? existingDef?.descriptions ?? null,
             valueType,
             valueTypeName: getSettingValueTypeName(valueType),
             defaultSerializedValue: s.defaultValue,

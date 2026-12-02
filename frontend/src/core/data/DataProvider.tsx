@@ -1,5 +1,6 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { LocaleContext } from '../i18n/locale-context';
 import { createQueryClient } from './query-client';
 import { LiveContext } from './live-context';
 import {
@@ -33,12 +34,24 @@ function writeStored(key: string, value: string): void {
 
 const LiveProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const queryClient = useQueryClient();
+  const locale = useContext(LocaleContext)?.locale;
+  const prevLocaleRef = useRef(locale);
   const [refreshMs, setRefreshState] = useState<RefreshMs>(() =>
     readStored<RefreshMs>(UI_STORAGE_KEYS.refreshMs, REFRESH_OPTIONS_MS, DEFAULT_REFRESH_MS, (r) => Number(r) as RefreshMs),
   );
   const [range, setRangeState] = useState<TimeRange>(() =>
     readStored<TimeRange>(UI_STORAGE_KEYS.timeRange, TIME_RANGES, DEFAULT_TIME_RANGE, (r) => r as TimeRange),
   );
+
+  // Khi người dùng đổi ngôn ngữ, làm mới cache query để nhận dữ liệu dịch theo Accept-Language mới
+  useEffect(() => {
+    if (locale && prevLocaleRef.current && prevLocaleRef.current !== locale) {
+      prevLocaleRef.current = locale;
+      void queryClient.invalidateQueries();
+    } else if (locale) {
+      prevLocaleRef.current = locale;
+    }
+  }, [locale, queryClient]);
 
   const setRefreshMs = useCallback((ms: RefreshMs) => {
     setRefreshState(ms);

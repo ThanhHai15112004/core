@@ -57,6 +57,7 @@ export interface HydrateSettingRegistryParams {
 export interface BuildSystemSettingSummaryParams {
   def: RegisteredSettingDefinition;
   context?: SettingResolveContext | undefined;
+  locale?: string | undefined;
   fallbackId?: number | undefined;
   registry: SettingRegistryService;
   encryptionService: FieldEncryptionService;

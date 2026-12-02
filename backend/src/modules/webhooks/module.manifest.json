@@ -8,7 +8,14 @@
   "category": "Integrations",
   "author": "Core Platform Team",
   "entryModule": "WebhooksModule",
-  "dependencies": ["database", "security", "settings", "codes", "notifications", "audit"],
+  "dependencies": [
+    "database",
+    "security",
+    "settings",
+    "codes",
+    "notifications",
+    "audit"
+  ],
   "permissions": [
     "webhooks.read",
     "webhooks.manage",
@@ -27,7 +34,10 @@
           "numericCode": 1,
           "code": "ACTIVE",
           "name": "Đang hoạt động",
-          "labels": { "vi": "Đang hoạt động", "en": "Active" },
+          "labels": {
+            "vi": "Đang hoạt động",
+            "en": "Active"
+          },
           "behaviorCode": "ACTIVE",
           "badgeTone": "success",
           "sortOrder": 1,
@@ -37,7 +47,10 @@
           "numericCode": 2,
           "code": "PAUSED",
           "name": "Tạm dừng",
-          "labels": { "vi": "Tạm dừng", "en": "Paused" },
+          "labels": {
+            "vi": "Tạm dừng",
+            "en": "Paused"
+          },
           "behaviorCode": "PAUSED",
           "badgeTone": "warning",
           "sortOrder": 2,
@@ -47,7 +60,10 @@
           "numericCode": 3,
           "code": "AUTO_DISABLED",
           "name": "Tự khóa do lỗi kéo dài",
-          "labels": { "vi": "Tự khóa do lỗi", "en": "Auto Disabled" },
+          "labels": {
+            "vi": "Tự khóa do lỗi",
+            "en": "Auto Disabled"
+          },
           "behaviorCode": "AUTO_DISABLED",
           "badgeTone": "danger",
           "sortOrder": 3,
@@ -66,7 +82,10 @@
           "numericCode": 1,
           "code": "PENDING",
           "name": "Đang chờ gửi",
-          "labels": { "vi": "Đang chờ gửi", "en": "Pending" },
+          "labels": {
+            "vi": "Đang chờ gửi",
+            "en": "Pending"
+          },
           "behaviorCode": "PENDING",
           "badgeTone": "info",
           "sortOrder": 1,
@@ -76,7 +95,10 @@
           "numericCode": 2,
           "code": "RETRYING",
           "name": "Đang thử lại",
-          "labels": { "vi": "Đang thử lại", "en": "Retrying" },
+          "labels": {
+            "vi": "Đang thử lại",
+            "en": "Retrying"
+          },
           "behaviorCode": "RETRYING",
           "badgeTone": "warning",
           "sortOrder": 2,
@@ -86,7 +108,10 @@
           "numericCode": 3,
           "code": "DELIVERED",
           "name": "Đã gửi thành công",
-          "labels": { "vi": "Thành công", "en": "Delivered" },
+          "labels": {
+            "vi": "Thành công",
+            "en": "Delivered"
+          },
           "behaviorCode": "DELIVERED",
           "badgeTone": "success",
           "sortOrder": 3,
@@ -96,7 +121,10 @@
           "numericCode": 4,
           "code": "FAILED",
           "name": "Thất bại",
-          "labels": { "vi": "Thất bại", "en": "Failed" },
+          "labels": {
+            "vi": "Thất bại",
+            "en": "Failed"
+          },
           "behaviorCode": "FAILED",
           "badgeTone": "danger",
           "sortOrder": 4,
@@ -106,7 +134,10 @@
           "numericCode": 5,
           "code": "CANCELLED",
           "name": "Đã hủy",
-          "labels": { "vi": "Đã hủy", "en": "Cancelled" },
+          "labels": {
+            "vi": "Đã hủy",
+            "en": "Cancelled"
+          },
           "behaviorCode": "CANCELLED",
           "badgeTone": "neutral",
           "sortOrder": 5,
@@ -122,7 +153,15 @@
       "description": "Tham số timeout, retry/backoff, ngưỡng tự khóa endpoint lỗi kéo dài và cảnh báo quản trị",
       "icon": "Webhook",
       "sortOrder": 65,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Webhooks gửi ra ngoài",
+        "en": "Outbound Webhooks"
+      },
+      "descriptions": {
+        "vi": "Tham số timeout, retry/backoff, ngưỡng tự khóa endpoint lỗi kéo dài và cảnh báo quản trị",
+        "en": "Configure HTTP timeouts, retry/backoff, consecutive failure circuit-breaking, and admin alerts."
+      }
     }
   ],
   "settings": [
@@ -135,11 +174,23 @@
       "description": "Timeout mặc định cho mỗi yêu cầu HTTP gửi webhook ra ngoài",
       "valueType": "NUMBER",
       "defaultValue": 10000,
-      "validationRules": { "min": 1000, "max": 60000, "integerOnly": true },
+      "validationRules": {
+        "min": 1000,
+        "max": 60000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Thời gian chờ mặc định khi gửi Webhook (ms)",
+        "en": "Default Outbound Webhook Timeout (ms)"
+      },
+      "descriptions": {
+        "vi": "Timeout mặc định cho mỗi yêu cầu HTTP gửi webhook ra ngoài",
+        "en": "Default HTTP request timeout for each outbound webhook delivery."
+      }
     },
     {
       "key": "webhooks.default_max_retries",
@@ -150,11 +201,23 @@
       "description": "Số lần retry tự động tối đa khi gửi webhook gặp lỗi tạm thời (không tính lần gửi đầu)",
       "valueType": "NUMBER",
       "defaultValue": 5,
-      "validationRules": { "min": 0, "max": 9, "integerOnly": true },
+      "validationRules": {
+        "min": 0,
+        "max": 9,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Số lần thử lại tối đa mặc định",
+        "en": "Default Outbound Webhook Max Retries"
+      },
+      "descriptions": {
+        "vi": "Số lần retry tự động tối đa khi gửi webhook gặp lỗi tạm thời (không tính lần gửi đầu)",
+        "en": "Maximum automatic retry attempts on transient delivery failures (excluding initial send)."
+      }
     },
     {
       "key": "webhooks.retry_base_delay_ms",
@@ -165,11 +228,23 @@
       "description": "Khoảng trễ cơ sở trước lần retry đầu tiên (tăng theo cấp số nhân)",
       "valueType": "NUMBER",
       "defaultValue": 5000,
-      "validationRules": { "min": 500, "max": 300000, "integerOnly": true },
+      "validationRules": {
+        "min": 500,
+        "max": 300000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Thời gian chờ nền cho Exponential Backoff (ms)",
+        "en": "Outbound Webhook Backoff Base Delay (ms)"
+      },
+      "descriptions": {
+        "vi": "Khoảng trễ cơ sở trước lần retry đầu tiên (tăng theo cấp số nhân)",
+        "en": "Initial wait delay before the first retry attempt (grows exponentially)."
+      }
     },
     {
       "key": "webhooks.default_failure_threshold",
@@ -180,11 +255,23 @@
       "description": "Số lần delivery thất bại liên tiếp trước khi hệ thống tự động khóa endpoint và cảnh báo quản trị",
       "valueType": "NUMBER",
       "defaultValue": 10,
-      "validationRules": { "min": 2, "max": 100, "integerOnly": true },
+      "validationRules": {
+        "min": 2,
+        "max": 100,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 4
+      "sortOrder": 4,
+      "labels": {
+        "vi": "Ngưỡng lỗi liên tiếp để tự động khóa Endpoint",
+        "en": "Consecutive Failures to Auto-Disable Endpoint"
+      },
+      "descriptions": {
+        "vi": "Số lần delivery thất bại liên tiếp trước khi hệ thống tự động khóa endpoint và cảnh báo quản trị",
+        "en": "Consecutive failed deliveries before automatically disabling the endpoint and alerting admins."
+      }
     },
     {
       "key": "webhooks.max_response_snippet_length",
@@ -195,11 +282,23 @@
       "description": "Giới hạn số ký tự response body được cắt ngắn và lưu trong bảng attempt",
       "valueType": "NUMBER",
       "defaultValue": 2048,
-      "validationRules": { "min": 256, "max": 16384, "integerOnly": true },
+      "validationRules": {
+        "min": 256,
+        "max": 16384,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 5
+      "sortOrder": 5,
+      "labels": {
+        "vi": "Độ dài tối đa đoạn phản hồi lưu lịch sử (ký tự)",
+        "en": "Max Stored Response Snippet Length (chars)"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số ký tự response body được cắt ngắn và lưu trong bảng attempt",
+        "en": "Character limit for truncated response bodies saved in delivery attempt logs."
+      }
     },
     {
       "key": "webhooks.allow_http_in_dev",
@@ -213,7 +312,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 6
+      "sortOrder": 6,
+      "labels": {
+        "vi": "Cho phép HTTP thường trong môi trường phát triển",
+        "en": "Allow Plain HTTP in Development"
+      },
+      "descriptions": {
+        "vi": "Mặc định luôn yêu cầu HTTPS; chỉ bật khi kiểm thử ở môi trường dev an toàn (vẫn chặn IP nội bộ/SSRF)",
+        "en": "HTTPS is always required by default; enable only for safe dev testing (private IPs/SSRF remain blocked)."
+      }
     },
     {
       "key": "webhooks.alert_admin_roles",
@@ -223,11 +330,22 @@
       "name": "Danh sách mã vai trò nhận cảnh báo khóa Webhook",
       "description": "Các vai trò quản trị sẽ nhận thông báo khi một Webhook Endpoint bị tự khóa do lỗi kéo dài",
       "valueType": "JSON",
-      "defaultValue": ["super_admin", "admin"],
+      "defaultValue": [
+        "super_admin",
+        "admin"
+      ],
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 7
+      "sortOrder": 7,
+      "labels": {
+        "vi": "Danh sách mã vai trò nhận cảnh báo khóa Webhook",
+        "en": "Admin Roles Alerted on Endpoint Disable"
+      },
+      "descriptions": {
+        "vi": "Các vai trò quản trị sẽ nhận thông báo khi một Webhook Endpoint bị tự khóa do lỗi kéo dài",
+        "en": "Admin role codes notified when an outbound webhook endpoint is auto-disabled."
+      }
     },
     {
       "key": "webhooks.alert_channels",
@@ -237,11 +355,22 @@
       "name": "Các kênh gửi cảnh báo khóa Webhook",
       "description": "Kênh thông báo khi Webhook Endpoint bị tự động vô hiệu hóa (IN_APP, EMAIL)",
       "valueType": "JSON",
-      "defaultValue": ["IN_APP", "EMAIL"],
+      "defaultValue": [
+        "IN_APP",
+        "EMAIL"
+      ],
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 8
+      "sortOrder": 8,
+      "labels": {
+        "vi": "Các kênh gửi cảnh báo khóa Webhook",
+        "en": "Webhook Endpoint Alert Channels"
+      },
+      "descriptions": {
+        "vi": "Kênh thông báo khi Webhook Endpoint bị tự động vô hiệu hóa (IN_APP, EMAIL)",
+        "en": "Delivery channels used when a webhook endpoint is auto-disabled (IN_APP, EMAIL)."
+      }
     }
   ],
   "menus": [

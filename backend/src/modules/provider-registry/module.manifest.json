@@ -33,7 +33,10 @@
           "numericCode": 1,
           "code": "EMAIL",
           "name": "Email Provider",
-          "labels": { "vi": "Nhà cung cấp Email", "en": "Email Provider" },
+          "labels": {
+            "vi": "Nhà cung cấp Email",
+            "en": "Email Provider"
+          },
           "behaviorCode": "EMAIL",
           "badgeTone": "info",
           "sortOrder": 1,
@@ -43,7 +46,10 @@
           "numericCode": 2,
           "code": "SMS",
           "name": "SMS Provider",
-          "labels": { "vi": "Nhà cung cấp SMS", "en": "SMS Provider" },
+          "labels": {
+            "vi": "Nhà cung cấp SMS",
+            "en": "SMS Provider"
+          },
           "behaviorCode": "SMS",
           "badgeTone": "info",
           "sortOrder": 2,
@@ -53,7 +59,10 @@
           "numericCode": 3,
           "code": "PAYMENT",
           "name": "Payment Provider",
-          "labels": { "vi": "Cổng thanh toán", "en": "Payment Provider" },
+          "labels": {
+            "vi": "Cổng thanh toán",
+            "en": "Payment Provider"
+          },
           "behaviorCode": "PAYMENT",
           "badgeTone": "success",
           "sortOrder": 3,
@@ -63,7 +72,10 @@
           "numericCode": 4,
           "code": "STORAGE",
           "name": "Storage Provider",
-          "labels": { "vi": "Lưu trữ tệp (Storage)", "en": "Storage Provider" },
+          "labels": {
+            "vi": "Lưu trữ tệp (Storage)",
+            "en": "Storage Provider"
+          },
           "behaviorCode": "STORAGE",
           "badgeTone": "neutral",
           "sortOrder": 4,
@@ -73,7 +85,10 @@
           "numericCode": 5,
           "code": "IDENTITY",
           "name": "Identity Provider",
-          "labels": { "vi": "Định danh (OAuth/OIDC)", "en": "Identity Provider" },
+          "labels": {
+            "vi": "Định danh (OAuth/OIDC)",
+            "en": "Identity Provider"
+          },
           "behaviorCode": "IDENTITY",
           "badgeTone": "warning",
           "sortOrder": 5,
@@ -92,7 +107,10 @@
           "numericCode": 1,
           "code": "ACTIVE",
           "name": "Đang hoạt động",
-          "labels": { "vi": "Đang hoạt động", "en": "Active" },
+          "labels": {
+            "vi": "Đang hoạt động",
+            "en": "Active"
+          },
           "behaviorCode": "ACTIVE",
           "badgeTone": "success",
           "sortOrder": 1,
@@ -102,7 +120,10 @@
           "numericCode": 2,
           "code": "PAUSED",
           "name": "Đang tạm dừng",
-          "labels": { "vi": "Đang tạm dừng", "en": "Paused" },
+          "labels": {
+            "vi": "Đang tạm dừng",
+            "en": "Paused"
+          },
           "behaviorCode": "PAUSED",
           "badgeTone": "warning",
           "sortOrder": 2,
@@ -112,7 +133,10 @@
           "numericCode": 3,
           "code": "DISABLED",
           "name": "Vô hiệu hóa",
-          "labels": { "vi": "Vô hiệu hóa", "en": "Disabled" },
+          "labels": {
+            "vi": "Vô hiệu hóa",
+            "en": "Disabled"
+          },
           "behaviorCode": "DISABLED",
           "badgeTone": "neutral",
           "sortOrder": 3,
@@ -131,7 +155,10 @@
           "numericCode": 0,
           "code": "UNKNOWN",
           "name": "Chưa kiểm tra",
-          "labels": { "vi": "Chưa kiểm tra", "en": "Unknown" },
+          "labels": {
+            "vi": "Chưa kiểm tra",
+            "en": "Unknown"
+          },
           "behaviorCode": "UNKNOWN",
           "badgeTone": "neutral",
           "sortOrder": 1,
@@ -141,7 +168,10 @@
           "numericCode": 1,
           "code": "HEALTHY",
           "name": "Ổn định (Healthy)",
-          "labels": { "vi": "Ổn định (Healthy)", "en": "Healthy" },
+          "labels": {
+            "vi": "Ổn định (Healthy)",
+            "en": "Healthy"
+          },
           "behaviorCode": "HEALTHY",
           "badgeTone": "success",
           "sortOrder": 2,
@@ -151,7 +181,10 @@
           "numericCode": 2,
           "code": "DEGRADED",
           "name": "Suy giảm (Degraded)",
-          "labels": { "vi": "Suy giảm (Degraded)", "en": "Degraded" },
+          "labels": {
+            "vi": "Suy giảm (Degraded)",
+            "en": "Degraded"
+          },
           "behaviorCode": "DEGRADED",
           "badgeTone": "warning",
           "sortOrder": 3,
@@ -161,7 +194,10 @@
           "numericCode": 3,
           "code": "DOWN",
           "name": "Ngưng hoạt động (Down)",
-          "labels": { "vi": "Ngưng hoạt động (Down)", "en": "Down" },
+          "labels": {
+            "vi": "Ngưng hoạt động (Down)",
+            "en": "Down"
+          },
           "behaviorCode": "DOWN",
           "badgeTone": "danger",
           "sortOrder": 4,
@@ -177,7 +213,15 @@
       "description": "Chính sách chuyển đổi dự phòng (Fallback), định tuyến theo đơn vị, ngưỡng cảnh báo độ trễ/tỷ lệ lỗi và kiểm tra sức khỏe provider",
       "icon": "Server",
       "sortOrder": 69,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Quản lý Nhà cung cấp (Provider Registry)",
+        "en": "Provider Registry & Failover"
+      },
+      "descriptions": {
+        "vi": "Chính sách chuyển đổi dự phòng (Fallback), định tuyến theo đơn vị, ngưỡng cảnh báo độ trễ/tỷ lệ lỗi và kiểm tra sức khỏe provider",
+        "en": "Failover policies, org-unit routing, latency/error thresholds for DEGRADED/DOWN state, and provider health checks."
+      }
     }
   ],
   "settings": [
@@ -193,7 +237,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Cho phép chuyển sang nhà cung cấp dự phòng (Fallback)",
+        "en": "Allow Automatic Provider Failover"
+      },
+      "descriptions": {
+        "vi": "Mặc định tắt: chỉ dùng nhà cung cấp dự phòng khi chính sách hệ thống hoặc cấu hình đơn vị cho phép",
+        "en": "Off by default: fail over to backup providers only when allowed by global or unit policy."
+      }
     },
     {
       "key": "provider_registry.fallback_allowed_types",
@@ -203,11 +255,25 @@
       "name": "Các loại Provider được phép Fallback",
       "description": "Danh sách loại nhà cung cấp (EMAIL, SMS, PAYMENT, STORAGE, IDENTITY) được phép dùng cơ chế dự phòng khi bật policy",
       "valueType": "JSON",
-      "defaultValue": ["EMAIL", "SMS", "PAYMENT", "STORAGE", "IDENTITY"],
+      "defaultValue": [
+        "EMAIL",
+        "SMS",
+        "PAYMENT",
+        "STORAGE",
+        "IDENTITY"
+      ],
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Các loại Provider được phép Fallback",
+        "en": "Provider Types Eligible for Failover"
+      },
+      "descriptions": {
+        "vi": "Danh sách loại nhà cung cấp (EMAIL, SMS, PAYMENT, STORAGE, IDENTITY) được phép dùng cơ chế dự phòng khi bật policy",
+        "en": "Provider categories (EMAIL, SMS, PAYMENT, STORAGE, IDENTITY) permitted to fail over when enabled."
+      }
     },
     {
       "key": "provider_registry.fallback_on_paused",
@@ -221,7 +287,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Fallback khi Provider chính bị tạm dừng",
+        "en": "Fail Over When Primary Provider Is Paused"
+      },
+      "descriptions": {
+        "vi": "Cho phép tự động chọn provider dự phòng khi provider chính đang ở trạng thái PAUSED (nếu chính sách fallback đang bật)",
+        "en": "Automatically route to backup provider when the primary provider state is PAUSED."
+      }
     },
     {
       "key": "provider_registry.fallback_on_down",
@@ -235,7 +309,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 4
+      "sortOrder": 4,
+      "labels": {
+        "vi": "Fallback khi Provider chính bị Down",
+        "en": "Fail Over When Primary Provider Is Down"
+      },
+      "descriptions": {
+        "vi": "Cho phép chuyển sang provider dự phòng khi sức khỏe provider chính là DOWN (nếu chính sách fallback đang bật)",
+        "en": "Automatically switch to backup provider when the primary provider health status is DOWN."
+      }
     },
     {
       "key": "provider_registry.fallback_on_degraded",
@@ -249,7 +331,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 5
+      "sortOrder": 5,
+      "labels": {
+        "vi": "Fallback khi Provider chính bị suy giảm (Degraded)",
+        "en": "Fail Over When Primary Provider Is Degraded"
+      },
+      "descriptions": {
+        "vi": "Mặc định tắt: chỉ chuyển sang provider dự phòng khi provider chính ở trạng thái DEGRADED nếu bật cờ này",
+        "en": "Off by default: enable to fail over even when the primary provider is only DEGRADED."
+      }
     },
     {
       "key": "provider_registry.unit_routing_enabled",
@@ -263,7 +353,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 6
+      "sortOrder": 6,
+      "labels": {
+        "vi": "Bật định tuyến nhà cung cấp theo Đơn vị",
+        "en": "Enable Org-Unit Provider Routing"
+      },
+      "descriptions": {
+        "vi": "Cho phép chọn nhà cung cấp chính và dự phòng riêng theo organizationUnitId",
+        "en": "Allow selecting distinct primary and fallback providers per organizationUnitId."
+      }
     },
     {
       "key": "provider_registry.health_check_timeout_ms",
@@ -274,11 +372,23 @@
       "description": "Timeout tối đa cho mỗi lần gọi health probe tới nhà cung cấp ngoài",
       "valueType": "NUMBER",
       "defaultValue": 5000,
-      "validationRules": { "min": 500, "max": 30000, "integerOnly": true },
+      "validationRules": {
+        "min": 500,
+        "max": 30000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 7
+      "sortOrder": 7,
+      "labels": {
+        "vi": "Thời gian chờ kiểm tra sức khỏe Provider (ms)",
+        "en": "Provider Health Probe Timeout (ms)"
+      },
+      "descriptions": {
+        "vi": "Timeout tối đa cho mỗi lần gọi health probe tới nhà cung cấp ngoài",
+        "en": "Maximum timeout for each external provider health probe call."
+      }
     },
     {
       "key": "provider_registry.degraded_latency_ms",
@@ -289,11 +399,23 @@
       "description": "Nếu thời gian phản hồi vượt ngưỡng này, sức khỏe provider được phân loại là DEGRADED",
       "valueType": "NUMBER",
       "defaultValue": 1500,
-      "validationRules": { "min": 100, "max": 60000, "integerOnly": true },
+      "validationRules": {
+        "min": 100,
+        "max": 60000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 8
+      "sortOrder": 8,
+      "labels": {
+        "vi": "Ngưỡng độ trễ đánh dấu Degraded (ms)",
+        "en": "Provider Degraded Latency Threshold (ms)"
+      },
+      "descriptions": {
+        "vi": "Nếu thời gian phản hồi vượt ngưỡng này, sức khỏe provider được phân loại là DEGRADED",
+        "en": "Classify provider health as DEGRADED when response latency exceeds this threshold."
+      }
     },
     {
       "key": "provider_registry.degraded_error_rate_pct",
@@ -304,11 +426,22 @@
       "description": "Tỷ lệ lỗi trên cửa sổ theo dõi vượt ngưỡng này sẽ đánh dấu DEGRADED",
       "valueType": "NUMBER",
       "defaultValue": 5,
-      "validationRules": { "min": 0.1, "max": 100 },
+      "validationRules": {
+        "min": 0.1,
+        "max": 100
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 9
+      "sortOrder": 9,
+      "labels": {
+        "vi": "Ngưỡng tỷ lệ lỗi đánh dấu Degraded (%)",
+        "en": "Provider Degraded Error Rate Threshold (%)"
+      },
+      "descriptions": {
+        "vi": "Tỷ lệ lỗi trên cửa sổ theo dõi vượt ngưỡng này sẽ đánh dấu DEGRADED",
+        "en": "Classify provider health as DEGRADED when error rate exceeds this percentage."
+      }
     },
     {
       "key": "provider_registry.down_error_rate_pct",
@@ -319,11 +452,22 @@
       "description": "Tỷ lệ lỗi trên cửa sổ theo dõi vượt ngưỡng này sẽ đánh dấu DOWN",
       "valueType": "NUMBER",
       "defaultValue": 50,
-      "validationRules": { "min": 1, "max": 100 },
+      "validationRules": {
+        "min": 1,
+        "max": 100
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 10
+      "sortOrder": 10,
+      "labels": {
+        "vi": "Ngưỡng tỷ lệ lỗi đánh dấu Down (%)",
+        "en": "Provider Down Error Rate Threshold (%)"
+      },
+      "descriptions": {
+        "vi": "Tỷ lệ lỗi trên cửa sổ theo dõi vượt ngưỡng này sẽ đánh dấu DOWN",
+        "en": "Classify provider health as DOWN when error rate exceeds this percentage."
+      }
     },
     {
       "key": "provider_registry.consecutive_failures_for_down",
@@ -334,11 +478,23 @@
       "description": "Số lần kiểm tra sức khỏe thất bại liên tiếp trước khi chuyển trạng thái sang DOWN",
       "valueType": "NUMBER",
       "defaultValue": 3,
-      "validationRules": { "min": 1, "max": 20, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 20,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 11
+      "sortOrder": 11,
+      "labels": {
+        "vi": "Số lần lỗi liên tiếp để đánh dấu Down",
+        "en": "Consecutive Health Failures to Mark Down"
+      },
+      "descriptions": {
+        "vi": "Số lần kiểm tra sức khỏe thất bại liên tiếp trước khi chuyển trạng thái sang DOWN",
+        "en": "Consecutive failed probes required before transitioning provider status to DOWN."
+      }
     },
     {
       "key": "provider_registry.allow_private_health_urls",
@@ -352,7 +508,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 12
+      "sortOrder": 12,
+      "labels": {
+        "vi": "Cho phép Health URL nội bộ (Private/Localhost)",
+        "en": "Allow Private/Localhost Health Check URLs"
+      },
+      "descriptions": {
+        "vi": "Mặc định chặn địa chỉ IP private/localhost để chống SSRF khi cấu hình healthCheckUrl",
+        "en": "Blocked by default to mitigate SSRF when configuring custom healthCheckUrl endpoints."
+      }
     },
     {
       "key": "provider_registry.telemetry_window_minutes",
@@ -363,11 +527,23 @@
       "description": "Khoảng thời gian mặc định hiển thị độ trễ và tỷ lệ lỗi trên dashboard Provider Registry",
       "valueType": "NUMBER",
       "defaultValue": 60,
-      "validationRules": { "min": 5, "max": 1440, "integerOnly": true },
+      "validationRules": {
+        "min": 5,
+        "max": 1440,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 13
+      "sortOrder": 13,
+      "labels": {
+        "vi": "Cửa sổ tổng hợp độ trễ & tỷ lệ lỗi (phút)",
+        "en": "Provider Telemetry Aggregation Window (minutes)"
+      },
+      "descriptions": {
+        "vi": "Khoảng thời gian mặc định hiển thị độ trễ và tỷ lệ lỗi trên dashboard Provider Registry",
+        "en": "Default time window for latency and error rate metrics on the Provider Registry dashboard."
+      }
     }
   ],
   "menus": [

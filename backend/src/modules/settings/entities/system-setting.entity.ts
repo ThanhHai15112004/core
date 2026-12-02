@@ -35,6 +35,14 @@ export class SystemSettingEntity extends TypeOrmBaseEntity {
   @Column({ type: 'text', nullable: true })
   public description?: string | null;
 
+  /** Bản dịch tên cấu hình đa ngôn ngữ dạng JSON (`{"vi": "...", "en": "..."}`) */
+  @Column({ name: 'labels_json', type: 'text', nullable: true })
+  public labelsJson?: string | null;
+
+  /** Bản dịch mô tả cấu hình đa ngôn ngữ dạng JSON (`{"vi": "...", "en": "..."}`) */
+  @Column({ name: 'descriptions_json', type: 'text', nullable: true })
+  public descriptionsJson?: string | null;
+
   /** Kiểu dữ liệu: 1 = TEXT, 2 = NUMBER, 3 = BOOLEAN, 4 = JSON (Mục 5.1.3) */
   @Column({ name: 'value_type', type: 'int', default: SETTING_VALUE_TYPE.TEXT })
   public valueType!: SettingValueTypeCode;

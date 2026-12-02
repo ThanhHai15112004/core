@@ -8,7 +8,20 @@
   "category": "core",
   "author": "Core Platform Team",
   "entryModule": "WorkflowsModule",
-  "dependencies": ["database", "security", "i18n", "users", "roles", "organizations", "codes", "settings", "notifications", "files", "approvals", "comments"],
+  "dependencies": [
+    "database",
+    "security",
+    "i18n",
+    "users",
+    "roles",
+    "organizations",
+    "codes",
+    "settings",
+    "notifications",
+    "files",
+    "approvals",
+    "comments"
+  ],
   "permissions": [
     "workflows.read",
     "workflows.manage",
@@ -49,8 +62,14 @@
           "code": "ACTIVE",
           "behaviorCode": "ACTIVE",
           "name": "Đang hoạt động",
-          "labels": { "vi": "Đang hoạt động", "en": "Active" },
-          "aliases": ["ACTIVE", "HOẠT ĐỘNG"],
+          "labels": {
+            "vi": "Đang hoạt động",
+            "en": "Active"
+          },
+          "aliases": [
+            "ACTIVE",
+            "HOẠT ĐỘNG"
+          ],
           "badgeTone": "success",
           "sortOrder": 1,
           "isSystem": true
@@ -60,8 +79,14 @@
           "code": "INACTIVE",
           "behaviorCode": "INACTIVE",
           "name": "Tạm ngưng",
-          "labels": { "vi": "Tạm ngưng", "en": "Inactive" },
-          "aliases": ["INACTIVE", "TẠM NGƯNG"],
+          "labels": {
+            "vi": "Tạm ngưng",
+            "en": "Inactive"
+          },
+          "aliases": [
+            "INACTIVE",
+            "TẠM NGƯNG"
+          ],
           "badgeTone": "warning",
           "sortOrder": 2,
           "isSystem": true
@@ -71,8 +96,14 @@
           "code": "DRAFT",
           "behaviorCode": "DRAFT",
           "name": "Bản nháp",
-          "labels": { "vi": "Bản nháp", "en": "Draft" },
-          "aliases": ["DRAFT", "NHÁP"],
+          "labels": {
+            "vi": "Bản nháp",
+            "en": "Draft"
+          },
+          "aliases": [
+            "DRAFT",
+            "NHÁP"
+          ],
           "badgeTone": "info",
           "sortOrder": 3,
           "isSystem": true
@@ -82,8 +113,14 @@
           "code": "ARCHIVED",
           "behaviorCode": "ARCHIVED",
           "name": "Lưu trữ",
-          "labels": { "vi": "Lưu trữ", "en": "Archived" },
-          "aliases": ["ARCHIVED", "LƯU TRỮ"],
+          "labels": {
+            "vi": "Lưu trữ",
+            "en": "Archived"
+          },
+          "aliases": [
+            "ARCHIVED",
+            "LƯU TRỮ"
+          ],
           "badgeTone": "neutral",
           "sortOrder": 4,
           "isSystem": true
@@ -102,8 +139,14 @@
           "code": "RUNNING",
           "behaviorCode": "RUNNING",
           "name": "Đang xử lý",
-          "labels": { "vi": "Đang xử lý", "en": "Running" },
-          "aliases": ["RUNNING", "ĐANG XỬ LÝ"],
+          "labels": {
+            "vi": "Đang xử lý",
+            "en": "Running"
+          },
+          "aliases": [
+            "RUNNING",
+            "ĐANG XỬ LÝ"
+          ],
           "badgeTone": "info",
           "sortOrder": 1,
           "isSystem": true
@@ -113,8 +156,15 @@
           "code": "COMPLETED",
           "behaviorCode": "COMPLETED",
           "name": "Đã hoàn tất / Phê duyệt",
-          "labels": { "vi": "Đã hoàn tất / Phê duyệt", "en": "Completed / Approved" },
-          "aliases": ["COMPLETED", "APPROVED", "HOÀN TẤT"],
+          "labels": {
+            "vi": "Đã hoàn tất / Phê duyệt",
+            "en": "Completed / Approved"
+          },
+          "aliases": [
+            "COMPLETED",
+            "APPROVED",
+            "HOÀN TẤT"
+          ],
           "badgeTone": "success",
           "sortOrder": 2,
           "isSystem": true
@@ -124,8 +174,14 @@
           "code": "REJECTED",
           "behaviorCode": "REJECTED",
           "name": "Đã từ chối",
-          "labels": { "vi": "Đã từ chối", "en": "Rejected" },
-          "aliases": ["REJECTED", "TỪ CHỐI"],
+          "labels": {
+            "vi": "Đã từ chối",
+            "en": "Rejected"
+          },
+          "aliases": [
+            "REJECTED",
+            "TỪ CHỐI"
+          ],
           "badgeTone": "danger",
           "sortOrder": 3,
           "isSystem": true
@@ -135,8 +191,14 @@
           "code": "CANCELLED",
           "behaviorCode": "CANCELLED",
           "name": "Đã hủy / Kết thúc",
-          "labels": { "vi": "Đã hủy / Kết thúc", "en": "Cancelled / Terminated" },
-          "aliases": ["CANCELLED", "HỦY"],
+          "labels": {
+            "vi": "Đã hủy / Kết thúc",
+            "en": "Cancelled / Terminated"
+          },
+          "aliases": [
+            "CANCELLED",
+            "HỦY"
+          ],
           "badgeTone": "warning",
           "sortOrder": 4,
           "isSystem": true
@@ -146,8 +208,14 @@
           "code": "EXPIRED",
           "behaviorCode": "EXPIRED",
           "name": "Quá hạn kết thúc",
-          "labels": { "vi": "Quá hạn kết thúc", "en": "Expired" },
-          "aliases": ["EXPIRED", "QUÁ HẠN"],
+          "labels": {
+            "vi": "Quá hạn kết thúc",
+            "en": "Expired"
+          },
+          "aliases": [
+            "EXPIRED",
+            "QUÁ HẠN"
+          ],
           "badgeTone": "danger",
           "sortOrder": 5,
           "isSystem": true
@@ -163,7 +231,15 @@
       "description": "Cấu hình thời hạn SLA, cảnh báo quá hạn và phân trang cho module Quy trình xử lý",
       "icon": "GitBranch",
       "sortOrder": 95,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Quy trình xử lý & Phê duyệt (Workflows)",
+        "en": "Workflows & Approvals"
+      },
+      "descriptions": {
+        "vi": "Cấu hình thời hạn SLA, cảnh báo quá hạn và phân trang cho module Quy trình xử lý",
+        "en": "Configure workflow SLA durations and overdue warning thresholds."
+      }
     }
   ],
   "settings": [
@@ -176,11 +252,23 @@
       "description": "Số giờ mặc định để xử lý một quy trình nếu không khai báo riêng",
       "valueType": "NUMBER",
       "defaultValue": 24,
-      "validationRules": { "min": 1, "max": 720, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 720,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Thời hạn SLA mặc định (Giờ)",
+        "en": "Default Workflow SLA (hours)"
+      },
+      "descriptions": {
+        "vi": "Số giờ mặc định để xử lý một quy trình nếu không khai báo riêng",
+        "en": "Default hours allowed to resolve a workflow instance if unspecified."
+      }
     },
     {
       "key": "workflows.sla.warning_before_minutes",
@@ -191,11 +279,23 @@
       "description": "Gửi cảnh báo nhắc nhở trước thời điểm hết hạn SLA bao nhiêu phút",
       "valueType": "NUMBER",
       "defaultValue": 120,
-      "validationRules": { "min": 5, "max": 10080, "integerOnly": true },
+      "validationRules": {
+        "min": 5,
+        "max": 10080,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Thời gian cảnh báo trước khi quá hạn (Phút)",
+        "en": "Workflow Overdue Warning Lead Time (minutes)"
+      },
+      "descriptions": {
+        "vi": "Gửi cảnh báo nhắc nhở trước thời điểm hết hạn SLA bao nhiêu phút",
+        "en": "Minutes before workflow SLA deadline to dispatch overdue warning reminders."
+      }
     }
   ],
   "menus": [
@@ -215,4 +315,3 @@
     }
   ]
 }
-

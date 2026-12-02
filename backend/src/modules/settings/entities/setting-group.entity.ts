@@ -21,6 +21,14 @@ export class SettingGroupEntity extends TypeOrmBaseEntity {
   @Column({ type: 'text', nullable: true })
   public description?: string | null;
 
+  /** Bản dịch tên nhóm cấu hình đa ngôn ngữ dạng JSON (`{"vi": "...", "en": "..."}`) */
+  @Column({ name: 'labels_json', type: 'text', nullable: true })
+  public labelsJson?: string | null;
+
+  /** Bản dịch mô tả nhóm cấu hình đa ngôn ngữ dạng JSON (`{"vi": "...", "en": "..."}`) */
+  @Column({ name: 'descriptions_json', type: 'text', nullable: true })
+  public descriptionsJson?: string | null;
+
   @Column({ type: 'varchar', length: 64, nullable: true })
   public icon?: string | null;
 

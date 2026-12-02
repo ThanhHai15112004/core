@@ -72,7 +72,10 @@
           "code": "PENDING_APPROVAL",
           "behaviorCode": "PENDING",
           "name": "Chờ phê duyệt",
-          "labels": { "vi": "Chờ phê duyệt", "en": "Pending Approval" },
+          "labels": {
+            "vi": "Chờ phê duyệt",
+            "en": "Pending Approval"
+          },
           "badgeTone": "warning",
           "sortOrder": 1,
           "isSystem": true
@@ -82,7 +85,10 @@
           "code": "ACTIVE",
           "behaviorCode": "ACTIVE",
           "name": "Đang hiệu lực",
-          "labels": { "vi": "Đang hiệu lực", "en": "Active" },
+          "labels": {
+            "vi": "Đang hiệu lực",
+            "en": "Active"
+          },
           "badgeTone": "success",
           "sortOrder": 2,
           "isSystem": true
@@ -92,7 +98,10 @@
           "code": "REJECTED",
           "behaviorCode": "REJECTED",
           "name": "Bị từ chối",
-          "labels": { "vi": "Bị từ chối", "en": "Rejected" },
+          "labels": {
+            "vi": "Bị từ chối",
+            "en": "Rejected"
+          },
           "badgeTone": "danger",
           "sortOrder": 3,
           "isSystem": true
@@ -102,7 +111,10 @@
           "code": "EXPIRED",
           "behaviorCode": "EXPIRED",
           "name": "Đã hết hạn",
-          "labels": { "vi": "Đã hết hạn", "en": "Expired" },
+          "labels": {
+            "vi": "Đã hết hạn",
+            "en": "Expired"
+          },
           "badgeTone": "neutral",
           "sortOrder": 4,
           "isSystem": true
@@ -112,7 +124,10 @@
           "code": "REVOKED",
           "behaviorCode": "REVOKED",
           "name": "Đã thu hồi",
-          "labels": { "vi": "Đã thu hồi", "en": "Revoked" },
+          "labels": {
+            "vi": "Đã thu hồi",
+            "en": "Revoked"
+          },
           "badgeTone": "danger",
           "sortOrder": 5,
           "isSystem": true
@@ -122,7 +137,10 @@
           "code": "CANCELLED",
           "behaviorCode": "CANCELLED",
           "name": "Đã hủy",
-          "labels": { "vi": "Đã hủy", "en": "Cancelled" },
+          "labels": {
+            "vi": "Đã hủy",
+            "en": "Cancelled"
+          },
           "badgeTone": "neutral",
           "sortOrder": 6,
           "isSystem": true
@@ -141,7 +159,10 @@
           "code": "SEALED",
           "behaviorCode": "SEALED",
           "name": "Đã niêm phong",
-          "labels": { "vi": "Đã niêm phong", "en": "Sealed" },
+          "labels": {
+            "vi": "Đã niêm phong",
+            "en": "Sealed"
+          },
           "badgeTone": "info",
           "sortOrder": 1,
           "isSystem": true
@@ -151,7 +172,10 @@
           "code": "ACTIVE",
           "behaviorCode": "ACTIVE",
           "name": "Đang kích hoạt khẩn cấp",
-          "labels": { "vi": "Đang kích hoạt khẩn cấp", "en": "Active Emergency" },
+          "labels": {
+            "vi": "Đang kích hoạt khẩn cấp",
+            "en": "Active Emergency"
+          },
           "badgeTone": "danger",
           "sortOrder": 2,
           "isSystem": true
@@ -161,7 +185,10 @@
           "code": "LOCKED",
           "behaviorCode": "LOCKED",
           "name": "Đang khóa",
-          "labels": { "vi": "Đang khóa", "en": "Locked" },
+          "labels": {
+            "vi": "Đang khóa",
+            "en": "Locked"
+          },
           "badgeTone": "warning",
           "sortOrder": 3,
           "isSystem": true
@@ -171,7 +198,10 @@
           "code": "REVOKED",
           "behaviorCode": "REVOKED",
           "name": "Đã thu hồi vĩnh viễn",
-          "labels": { "vi": "Đã thu hồi", "en": "Revoked" },
+          "labels": {
+            "vi": "Đã thu hồi",
+            "en": "Revoked"
+          },
           "badgeTone": "neutral",
           "sortOrder": 4,
           "isSystem": true
@@ -190,7 +220,10 @@
           "code": "OPEN",
           "behaviorCode": "OPEN",
           "name": "Đang mở",
-          "labels": { "vi": "Đang mở", "en": "Open" },
+          "labels": {
+            "vi": "Đang mở",
+            "en": "Open"
+          },
           "badgeTone": "warning",
           "sortOrder": 1,
           "isSystem": true
@@ -200,7 +233,10 @@
           "code": "COMPLETED",
           "behaviorCode": "COMPLETED",
           "name": "Đã hoàn tất",
-          "labels": { "vi": "Đã hoàn tất", "en": "Completed" },
+          "labels": {
+            "vi": "Đã hoàn tất",
+            "en": "Completed"
+          },
           "badgeTone": "success",
           "sortOrder": 2,
           "isSystem": true
@@ -210,7 +246,10 @@
           "code": "CANCELLED",
           "behaviorCode": "CANCELLED",
           "name": "Đã hủy",
-          "labels": { "vi": "Đã hủy", "en": "Cancelled" },
+          "labels": {
+            "vi": "Đã hủy",
+            "en": "Cancelled"
+          },
           "badgeTone": "neutral",
           "sortOrder": 3,
           "isSystem": true
@@ -229,7 +268,10 @@
           "code": "PENDING",
           "behaviorCode": "PENDING",
           "name": "Chưa quyết định",
-          "labels": { "vi": "Chưa quyết định", "en": "Pending" },
+          "labels": {
+            "vi": "Chưa quyết định",
+            "en": "Pending"
+          },
           "badgeTone": "warning",
           "sortOrder": 1,
           "isSystem": true
@@ -239,7 +281,10 @@
           "code": "KEEP",
           "behaviorCode": "KEEP",
           "name": "Giữ quyền",
-          "labels": { "vi": "Giữ quyền", "en": "Keep" },
+          "labels": {
+            "vi": "Giữ quyền",
+            "en": "Keep"
+          },
           "badgeTone": "success",
           "sortOrder": 2,
           "isSystem": true
@@ -249,7 +294,10 @@
           "code": "REVOKE",
           "behaviorCode": "REVOKE",
           "name": "Thu hồi",
-          "labels": { "vi": "Thu hồi", "en": "Revoke" },
+          "labels": {
+            "vi": "Thu hồi",
+            "en": "Revoke"
+          },
           "badgeTone": "danger",
           "sortOrder": 3,
           "isSystem": true
@@ -263,7 +311,15 @@
       "name": "Quyền quản trị đặc biệt (PAM)",
       "description": "Cấu hình MFA Step-Up, cấp quyền tạm thời, tài khoản khẩn cấp Break-glass, cảnh báo và rà soát định kỳ",
       "icon": "shield-alert",
-      "sortOrder": 46
+      "sortOrder": 46,
+      "labels": {
+        "vi": "Quyền quản trị đặc biệt (PAM)",
+        "en": "Privileged Access Management (PAM)"
+      },
+      "descriptions": {
+        "vi": "Cấu hình MFA Step-Up, cấp quyền tạm thời, tài khoản khẩn cấp Break-glass, cảnh báo và rà soát định kỳ",
+        "en": "Configure MFA Step-Up, temporary elevation grants, break-glass accounts, security alerts, and periodic access reviews."
+      }
     }
   ],
   "settings": [
@@ -276,7 +332,15 @@
       "valueType": "BOOLEAN",
       "defaultValue": "true",
       "allowUnitOverride": false,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Bắt buộc MFA Step-Up cho thao tác đặc biệt",
+        "en": "Enforce MFA Step-Up for Privileged Actions"
+      },
+      "descriptions": {
+        "vi": "Yêu cầu Step-Up Token xác thực qua MFA trước khi gọi các quyền đặc biệt có bật requireMfaStepUp",
+        "en": "Require a verified MFA Step-Up token before invoking actions flagged with requireMfaStepUp."
+      }
     },
     {
       "key": "privileged_access.require_approval_default",
@@ -287,7 +351,15 @@
       "valueType": "BOOLEAN",
       "defaultValue": "true",
       "allowUnitOverride": false,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Mặc định yêu cầu phê duyệt khi cấp quyền tạm thời",
+        "en": "Require Approval for Elevation Grants by Default"
+      },
+      "descriptions": {
+        "vi": "Khi bật, các yêu cầu cấp quyền tạm thời phải chờ phê duyệt (trừ khi mục tiêu cho phép tự cấp)",
+        "en": "Require secondary approval for temporary privilege grants unless the target explicitly allows self-grant."
+      }
     },
     {
       "key": "privileged_access.max_grant_duration_minutes",
@@ -297,9 +369,20 @@
       "description": "Trần thời gian cho phép khi xin nâng quyền tạm thời",
       "valueType": "NUMBER",
       "defaultValue": "240",
-      "validationRules": { "min": 5, "max": 10080 },
+      "validationRules": {
+        "min": 5,
+        "max": 10080
+      },
       "allowUnitOverride": false,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Thời hạn tối đa cho 1 lần cấp quyền tạm thời (phút)",
+        "en": "Max Temporary Privilege Grant Duration (minutes)"
+      },
+      "descriptions": {
+        "vi": "Trần thời gian cho phép khi xin nâng quyền tạm thời",
+        "en": "Upper time limit allowed when requesting temporary privilege elevation."
+      }
     },
     {
       "key": "privileged_access.break_glass_max_minutes",
@@ -309,9 +392,20 @@
       "description": "Giới hạn thời gian tài khoản Break-glass được mở trước khi tự động niêm phong lại",
       "valueType": "NUMBER",
       "defaultValue": "60",
-      "validationRules": { "min": 5, "max": 480 },
+      "validationRules": {
+        "min": 5,
+        "max": 480
+      },
       "allowUnitOverride": false,
-      "sortOrder": 4
+      "sortOrder": 4,
+      "labels": {
+        "vi": "Thời hạn tối đa mở khóa Break-glass (phút)",
+        "en": "Max Break-Glass Unlock Duration (minutes)"
+      },
+      "descriptions": {
+        "vi": "Giới hạn thời gian tài khoản Break-glass được mở trước khi tự động niêm phong lại",
+        "en": "Maximum duration a break-glass emergency account stays unlocked before auto-sealing."
+      }
     },
     {
       "key": "privileged_access.alert_role_codes",
@@ -322,7 +416,15 @@
       "valueType": "JSON",
       "defaultValue": "[\"admin_security\",\"super_admin\"]",
       "allowUnitOverride": false,
-      "sortOrder": 5
+      "sortOrder": 5,
+      "labels": {
+        "vi": "Danh sách vai trò nhận cảnh báo bảo mật",
+        "en": "PAM Security Alert Recipient Roles"
+      },
+      "descriptions": {
+        "vi": "Các mã vai trò (ví dụ admin_security, super_admin) nhận thông báo khi sử dụng quyền đặc biệt hoặc Break-glass",
+        "en": "Role codes (e.g. admin_security, super_admin) notified when privileged or break-glass access is used."
+      }
     },
     {
       "key": "privileged_access.alert_cooldown_seconds",
@@ -332,9 +434,20 @@
       "description": "Khoảng thời gian gộp cảnh báo giống nhau từ cùng một người dùng và thao tác",
       "valueType": "NUMBER",
       "defaultValue": "60",
-      "validationRules": { "min": 0, "max": 3600 },
+      "validationRules": {
+        "min": 0,
+        "max": 3600
+      },
       "allowUnitOverride": false,
-      "sortOrder": 6
+      "sortOrder": 6,
+      "labels": {
+        "vi": "Thời gian chống lặp cảnh báo (giây)",
+        "en": "PAM Alert Deduplication Cooldown (seconds)"
+      },
+      "descriptions": {
+        "vi": "Khoảng thời gian gộp cảnh báo giống nhau từ cùng một người dùng và thao tác",
+        "en": "Window to aggregate identical alerts for the same user and privileged action."
+      }
     },
     {
       "key": "privileged_access.alert_create_incident_for_critical",
@@ -345,7 +458,15 @@
       "valueType": "BOOLEAN",
       "defaultValue": "true",
       "allowUnitOverride": false,
-      "sortOrder": 7
+      "sortOrder": 7,
+      "labels": {
+        "vi": "Tạo Incident tự động cho sự kiện Break-glass nghiêm trọng",
+        "en": "Auto-Create Incident for Critical Break-Glass Events"
+      },
+      "descriptions": {
+        "vi": "Tự động đẩy cảnh báo sang module Incidents & SIEM khi kích hoạt hoặc đăng nhập Break-glass",
+        "en": "Automatically escalate break-glass activations or logins to Incidents & SIEM."
+      }
     },
     {
       "key": "privileged_access.review_cycle_days",
@@ -355,9 +476,20 @@
       "description": "Số ngày giữa các đợt rà soát quyền đặc biệt tự động",
       "valueType": "NUMBER",
       "defaultValue": "90",
-      "validationRules": { "min": 7, "max": 365 },
+      "validationRules": {
+        "min": 7,
+        "max": 365
+      },
       "allowUnitOverride": false,
-      "sortOrder": 8
+      "sortOrder": 8,
+      "labels": {
+        "vi": "Chu kỳ rà soát quyền đặc biệt định kỳ (ngày)",
+        "en": "Privileged Access Review Cycle (days)"
+      },
+      "descriptions": {
+        "vi": "Số ngày giữa các đợt rà soát quyền đặc biệt tự động",
+        "en": "Interval in days between automated periodic access review campaigns."
+      }
     },
     {
       "key": "privileged_access.review_due_days",
@@ -367,9 +499,20 @@
       "description": "Số ngày tối đa để hoàn thành việc giữ hoặc thu hồi trong một đợt rà soát",
       "valueType": "NUMBER",
       "defaultValue": "14",
-      "validationRules": { "min": 1, "max": 90 },
+      "validationRules": {
+        "min": 1,
+        "max": 90
+      },
       "allowUnitOverride": false,
-      "sortOrder": 9
+      "sortOrder": 9,
+      "labels": {
+        "vi": "Hạn hoàn tất mỗi đợt rà soát (ngày)",
+        "en": "Access Review Completion Deadline (days)"
+      },
+      "descriptions": {
+        "vi": "Số ngày tối đa để hoàn thành việc giữ hoặc thu hồi trong một đợt rà soát",
+        "en": "Maximum days allowed to certify or revoke access items in each review cycle."
+      }
     },
     {
       "key": "privileged_access.revoke_sessions_on_grant_expiry",
@@ -380,7 +523,15 @@
       "valueType": "BOOLEAN",
       "defaultValue": "false",
       "allowUnitOverride": false,
-      "sortOrder": 10
+      "sortOrder": 10,
+      "labels": {
+        "vi": "Thu hồi phiên đăng nhập khi quyền tạm thời hết hạn",
+        "en": "Revoke Sessions When Elevation Expires"
+      },
+      "descriptions": {
+        "vi": "Tùy chọn thu hồi toàn bộ phiên của người dùng ngay khi quyền tạm thời tự động hết hạn",
+        "en": "Optionally revoke all active user sessions immediately upon temporary grant expiration."
+      }
     }
   ],
   "featureFlags": [

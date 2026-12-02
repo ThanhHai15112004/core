@@ -65,8 +65,17 @@
           "code": "ACTIVE",
           "behaviorCode": "ACTIVE",
           "name": "Đang làm việc",
-          "labels": { "vi": "Đang làm việc", "en": "Active" },
-          "aliases": ["HOẠT ĐỘNG", "HOAT DONG", "ĐANG LÀM VIỆC", "DANG LAM VIEC", "ON"],
+          "labels": {
+            "vi": "Đang làm việc",
+            "en": "Active"
+          },
+          "aliases": [
+            "HOẠT ĐỘNG",
+            "HOAT DONG",
+            "ĐANG LÀM VIỆC",
+            "DANG LAM VIEC",
+            "ON"
+          ],
           "badgeTone": "success",
           "color": "emerald",
           "sortOrder": 1,
@@ -78,7 +87,10 @@
           "code": "INACTIVE",
           "behaviorCode": "INACTIVE",
           "name": "Ngừng hoạt động / Nghỉ việc",
-          "labels": { "vi": "Ngừng hoạt động / Nghỉ việc", "en": "Inactive" },
+          "labels": {
+            "vi": "Ngừng hoạt động / Nghỉ việc",
+            "en": "Inactive"
+          },
           "aliases": [
             "0",
             "NGHỈ VIỆC",
@@ -101,8 +113,20 @@
           "code": "LOCKED",
           "behaviorCode": "LOCKED",
           "name": "Đang bị khóa",
-          "labels": { "vi": "Đang bị khóa", "en": "Locked" },
-          "aliases": ["KHÓA", "KHOA", "BỊ KHÓA", "ĐANG BỊ KHÓA", "TẠM KHÓA", "TAM KHOA", "TẠM HOÃN", "TAM HOAN"],
+          "labels": {
+            "vi": "Đang bị khóa",
+            "en": "Locked"
+          },
+          "aliases": [
+            "KHÓA",
+            "KHOA",
+            "BỊ KHÓA",
+            "ĐANG BỊ KHÓA",
+            "TẠM KHÓA",
+            "TAM KHOA",
+            "TẠM HOÃN",
+            "TAM HOAN"
+          ],
           "badgeTone": "danger",
           "color": "rose",
           "sortOrder": 3,
@@ -113,8 +137,15 @@
           "code": "ARCHIVED",
           "behaviorCode": "ARCHIVED",
           "name": "Đã lưu trữ",
-          "labels": { "vi": "Đã lưu trữ", "en": "Archived" },
-          "aliases": ["LƯU TRỮ", "LUU TRU", "ĐÃ LƯU TRỮ"],
+          "labels": {
+            "vi": "Đã lưu trữ",
+            "en": "Archived"
+          },
+          "aliases": [
+            "LƯU TRỮ",
+            "LUU TRU",
+            "ĐÃ LƯU TRỮ"
+          ],
           "badgeTone": "neutral",
           "color": "zinc",
           "sortOrder": 4,
@@ -133,8 +164,15 @@
           "numericCode": 1,
           "code": "MALE",
           "name": "Nam",
-          "labels": { "vi": "Nam", "en": "Male" },
-          "aliases": ["NAM", "M", "BOY"],
+          "labels": {
+            "vi": "Nam",
+            "en": "Male"
+          },
+          "aliases": [
+            "NAM",
+            "M",
+            "BOY"
+          ],
           "badgeTone": "info",
           "sortOrder": 1,
           "isSystem": true
@@ -143,8 +181,16 @@
           "numericCode": 2,
           "code": "FEMALE",
           "name": "Nữ",
-          "labels": { "vi": "Nữ", "en": "Female" },
-          "aliases": ["NỮ", "NU", "F", "GIRL"],
+          "labels": {
+            "vi": "Nữ",
+            "en": "Female"
+          },
+          "aliases": [
+            "NỮ",
+            "NU",
+            "F",
+            "GIRL"
+          ],
           "badgeTone": "info",
           "sortOrder": 2,
           "isSystem": true
@@ -153,8 +199,16 @@
           "numericCode": 3,
           "code": "OTHER",
           "name": "Khác",
-          "labels": { "vi": "Khác", "en": "Other" },
-          "aliases": ["KHÁC", "KHAC", "UNKNOWN", "O"],
+          "labels": {
+            "vi": "Khác",
+            "en": "Other"
+          },
+          "aliases": [
+            "KHÁC",
+            "KHAC",
+            "UNKNOWN",
+            "O"
+          ],
           "badgeTone": "neutral",
           "sortOrder": 3,
           "isSystem": true
@@ -172,7 +226,10 @@
           "numericCode": 1,
           "code": "DIRECTOR",
           "name": "Giám đốc",
-          "labels": { "vi": "Giám đốc", "en": "Director" },
+          "labels": {
+            "vi": "Giám đốc",
+            "en": "Director"
+          },
           "badgeTone": "info",
           "sortOrder": 1,
           "isSystem": false
@@ -181,7 +238,10 @@
           "numericCode": 2,
           "code": "DEPARTMENT_HEAD",
           "name": "Trưởng phòng",
-          "labels": { "vi": "Trưởng phòng", "en": "Department Head" },
+          "labels": {
+            "vi": "Trưởng phòng",
+            "en": "Department Head"
+          },
           "badgeTone": "success",
           "sortOrder": 2,
           "isSystem": false
@@ -190,7 +250,10 @@
           "numericCode": 3,
           "code": "TEAM_LEAD",
           "name": "Trưởng nhóm",
-          "labels": { "vi": "Trưởng nhóm", "en": "Team Lead" },
+          "labels": {
+            "vi": "Trưởng nhóm",
+            "en": "Team Lead"
+          },
           "badgeTone": "success",
           "sortOrder": 3,
           "isSystem": false
@@ -199,7 +262,10 @@
           "numericCode": 4,
           "code": "SPECIALIST",
           "name": "Chuyên viên",
-          "labels": { "vi": "Chuyên viên", "en": "Specialist" },
+          "labels": {
+            "vi": "Chuyên viên",
+            "en": "Specialist"
+          },
           "badgeTone": "neutral",
           "sortOrder": 4,
           "isDefault": true,
@@ -216,7 +282,15 @@
       "description": "Thiết lập tham số nhập/xuất hồ sơ nhân sự, phân trang, vai trò mặc định và lịch sử đăng nhập",
       "icon": "users",
       "sortOrder": 6,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Cấu hình Quản lý Người dùng & Nhân sự",
+        "en": "Users & Directory"
+      },
+      "descriptions": {
+        "vi": "Thiết lập tham số nhập/xuất hồ sơ nhân sự, phân trang, vai trò mặc định và lịch sử đăng nhập",
+        "en": "Configure user bulk import/export, pagination, default role fallback, and login history limits."
+      }
     }
   ],
   "settings": [
@@ -232,7 +306,15 @@
       "isSensitive": true,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Mật khẩu mặc định khi nhập hàng loạt (Bulk Import)",
+        "en": "Default Bulk Import User Password"
+      },
+      "descriptions": {
+        "vi": "Mật khẩu khởi tạo mặc định cho tài khoản nhân sự được import khi dòng dữ liệu và request không chỉ định mật khẩu riêng (tự động mã hóa AES-256-GCM)",
+        "en": "Initial password assigned to imported users when omitted in row/request (automatically encrypted with AES-256-GCM)."
+      }
     },
     {
       "key": "users.export.max_rows",
@@ -243,11 +325,23 @@
       "description": "Giới hạn số lượng bản ghi người dùng tối đa được xuất ra file Excel (.xlsx) hoặc CSV (.csv) trong một lần truy vấn",
       "valueType": "NUMBER",
       "defaultValue": 5000,
-      "validationRules": { "min": 100, "max": 100000, "integerOnly": true },
+      "validationRules": {
+        "min": 100,
+        "max": 100000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Số dòng tối đa cho mỗi lần xuất danh sách nhân sự",
+        "en": "Max Rows per User List Export"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số lượng bản ghi người dùng tối đa được xuất ra file Excel (.xlsx) hoặc CSV (.csv) trong một lần truy vấn",
+        "en": "Maximum user records exported to Excel (.xlsx) or CSV (.csv) per query."
+      }
     },
     {
       "key": "users.export.default_report_title",
@@ -261,7 +355,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Tiêu đề báo cáo xuất danh sách nhân sự mặc định",
+        "en": "Default User Export Report Title"
+      },
+      "descriptions": {
+        "vi": "Tiêu đề hiển thị trên đầu trang tính Excel khi xuất danh sách người dùng (cho phép ghi đè theo từng đơn vị/chi nhánh)",
+        "en": "Header title printed on exported Excel sheets of users (overridable per org unit/branch)."
+      }
     },
     {
       "key": "users.pagination.default_page_size",
@@ -272,11 +374,23 @@
       "description": "Số lượng bản ghi người dùng trả về mặc định khi truy vấn danh sách mà không truyền tham số limit",
       "valueType": "NUMBER",
       "defaultValue": 20,
-      "validationRules": { "min": 1, "max": 500, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 500,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 4
+      "sortOrder": 4,
+      "labels": {
+        "vi": "Số dòng mặc định mỗi trang danh sách người dùng",
+        "en": "Default User Directory Page Size"
+      },
+      "descriptions": {
+        "vi": "Số lượng bản ghi người dùng trả về mặc định khi truy vấn danh sách mà không truyền tham số limit",
+        "en": "Default number of user records returned when limit is omitted."
+      }
     },
     {
       "key": "users.pagination.max_page_size",
@@ -287,11 +401,23 @@
       "description": "Giới hạn số lượng bản ghi tối đa trên một trang khi tra cứu danh sách người dùng",
       "valueType": "NUMBER",
       "defaultValue": 500,
-      "validationRules": { "min": 10, "max": 5000, "integerOnly": true },
+      "validationRules": {
+        "min": 10,
+        "max": 5000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 5
+      "sortOrder": 5,
+      "labels": {
+        "vi": "Số dòng tối đa mỗi trang danh sách người dùng",
+        "en": "Max User Directory Page Size"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số lượng bản ghi tối đa trên một trang khi tra cứu danh sách người dùng",
+        "en": "Maximum user records allowed per paginated query."
+      }
     },
     {
       "key": "users.default_role_code",
@@ -305,7 +431,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 6
+      "sortOrder": 6,
+      "labels": {
+        "vi": "Mã vai trò mặc định của người dùng",
+        "en": "Default Fallback User Role Code"
+      },
+      "descriptions": {
+        "vi": "Mã vai trò dự phòng cấp cho tài khoản người dùng khi chưa được gán vai trò tường minh trong bảng user_roles",
+        "en": "Fallback role assigned when a user has no explicit role binding in user_roles."
+      }
     },
     {
       "key": "users.login_history.default_limit",
@@ -316,11 +450,23 @@
       "description": "Số lượng bản ghi lịch sử đăng nhập và đăng xuất gần nhất trả về mặc định khi xem chi tiết hồ sơ người dùng",
       "valueType": "NUMBER",
       "defaultValue": 50,
-      "validationRules": { "min": 1, "max": 500, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 500,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 7
+      "sortOrder": 7,
+      "labels": {
+        "vi": "Số dòng lịch sử đăng nhập hiển thị mặc định",
+        "en": "Default Login History Limit"
+      },
+      "descriptions": {
+        "vi": "Số lượng bản ghi lịch sử đăng nhập và đăng xuất gần nhất trả về mặc định khi xem chi tiết hồ sơ người dùng",
+        "en": "Default count of recent login/logout entries shown on a user profile detail view."
+      }
     }
   ],
   "featureFlags": [
@@ -398,12 +544,36 @@
       "heavyRecordThreshold": 2000,
       "cacheTtlSeconds": 300,
       "supportsReadReplica": true,
-      "supportedFormats": ["xlsx", "csv", "pdf"],
+      "supportedFormats": [
+        "xlsx",
+        "csv",
+        "pdf"
+      ],
       "parameters": [
-        { "key": "dateRange", "name": "Khoảng ngày tạo", "type": "date-range", "required": false },
-        { "key": "status", "name": "Trạng thái tài khoản", "type": "status", "required": false },
-        { "key": "organizationUnitId", "name": "Đơn vị / Phòng ban", "type": "organization-unit", "required": false },
-        { "key": "filters", "name": "Bộ lọc mở rộng", "type": "filter", "required": false }
+        {
+          "key": "dateRange",
+          "name": "Khoảng ngày tạo",
+          "type": "date-range",
+          "required": false
+        },
+        {
+          "key": "status",
+          "name": "Trạng thái tài khoản",
+          "type": "status",
+          "required": false
+        },
+        {
+          "key": "organizationUnitId",
+          "name": "Đơn vị / Phòng ban",
+          "type": "organization-unit",
+          "required": false
+        },
+        {
+          "key": "filters",
+          "name": "Bộ lọc mở rộng",
+          "type": "filter",
+          "required": false
+        }
       ],
       "isSystem": true,
       "status": 1
@@ -419,12 +589,36 @@
       "heavyRecordThreshold": 500,
       "cacheTtlSeconds": 600,
       "supportsReadReplica": true,
-      "supportedFormats": ["xlsx", "csv", "pdf"],
+      "supportedFormats": [
+        "xlsx",
+        "csv",
+        "pdf"
+      ],
       "parameters": [
-        { "key": "dateRange", "name": "Khoảng ngày", "type": "date-range", "required": false },
-        { "key": "status", "name": "Trạng thái tài khoản", "type": "status", "required": false },
-        { "key": "organizationUnitId", "name": "Đơn vị / Phòng ban", "type": "organization-unit", "required": false },
-        { "key": "filters", "name": "Bộ lọc mở rộng", "type": "filter", "required": false }
+        {
+          "key": "dateRange",
+          "name": "Khoảng ngày",
+          "type": "date-range",
+          "required": false
+        },
+        {
+          "key": "status",
+          "name": "Trạng thái tài khoản",
+          "type": "status",
+          "required": false
+        },
+        {
+          "key": "organizationUnitId",
+          "name": "Đơn vị / Phòng ban",
+          "type": "organization-unit",
+          "required": false
+        },
+        {
+          "key": "filters",
+          "name": "Bộ lọc mở rộng",
+          "type": "filter",
+          "required": false
+        }
       ],
       "isSystem": true,
       "status": 1
@@ -438,7 +632,13 @@
       "name": "Tài khoản & Hồ sơ nhân sự",
       "description": "Tìm kiếm cán bộ nhân viên theo họ tên, mã nhân viên, tên đăng nhập, email và số điện thoại",
       "requiredPermission": "users.read",
-      "searchableFields": ["fullName", "employeeCode", "username", "email", "phone"],
+      "searchableFields": [
+        "fullName",
+        "employeeCode",
+        "username",
+        "email",
+        "phone"
+      ],
       "titleField": "fullName",
       "subtitleField": "email",
       "staleThresholdMs": 300000,
@@ -472,12 +672,48 @@
       "dataType": "SELECT",
       "defaultValue": "L2",
       "options": [
-        { "optionCode": "L1", "label": "L1 - Chuyên viên sơ cấp (Junior)", "sortOrder": 1, "isDefault": false, "status": 1 },
-        { "optionCode": "L2", "label": "L2 - Chuyên viên chính (Mid-Level)", "sortOrder": 2, "isDefault": true, "status": 1 },
-        { "optionCode": "L3", "label": "L3 - Chuyên viên cao cấp (Senior)", "sortOrder": 3, "isDefault": false, "status": 1 },
-        { "optionCode": "L4", "label": "L4 - Trưởng nhóm / Chuyên gia (Lead)", "sortOrder": 4, "isDefault": false, "status": 1 },
-        { "optionCode": "L5", "label": "L5 - Giám đốc / Điều hành (Director)", "sortOrder": 5, "isDefault": false, "status": 1 },
-        { "optionCode": "L0_LEGACY", "label": "L0 - Cộng tác viên cũ (Ngừng dùng)", "sortOrder": 6, "isDefault": false, "status": 2 }
+        {
+          "optionCode": "L1",
+          "label": "L1 - Chuyên viên sơ cấp (Junior)",
+          "sortOrder": 1,
+          "isDefault": false,
+          "status": 1
+        },
+        {
+          "optionCode": "L2",
+          "label": "L2 - Chuyên viên chính (Mid-Level)",
+          "sortOrder": 2,
+          "isDefault": true,
+          "status": 1
+        },
+        {
+          "optionCode": "L3",
+          "label": "L3 - Chuyên viên cao cấp (Senior)",
+          "sortOrder": 3,
+          "isDefault": false,
+          "status": 1
+        },
+        {
+          "optionCode": "L4",
+          "label": "L4 - Trưởng nhóm / Chuyên gia (Lead)",
+          "sortOrder": 4,
+          "isDefault": false,
+          "status": 1
+        },
+        {
+          "optionCode": "L5",
+          "label": "L5 - Giám đốc / Điều hành (Director)",
+          "sortOrder": 5,
+          "isDefault": false,
+          "status": 1
+        },
+        {
+          "optionCode": "L0_LEGACY",
+          "label": "L0 - Cộng tác viên cũ (Ngừng dùng)",
+          "sortOrder": 6,
+          "isDefault": false,
+          "status": 2
+        }
       ],
       "isRequired": false,
       "isIndexed": true,
@@ -496,7 +732,10 @@
       "name": "Ngày tiếp nhận chính thức (Onboarding Date)",
       "description": "Ngày nhân sự hoàn tất thủ tục hội nhập tại đơn vị",
       "dataType": "DATE",
-      "validationRules": { "minDate": "2010-01-01", "maxDate": "2035-12-31" },
+      "validationRules": {
+        "minDate": "2010-01-01",
+        "maxDate": "2035-12-31"
+      },
       "isRequired": false,
       "isIndexed": true,
       "showInApi": true,
@@ -532,7 +771,11 @@
       "name": "Mã số thuế cá nhân (Tax ID)",
       "description": "Mã số thuế TNCN 10-14 ký tự số (dữ liệu nhạy cảm, mã hóa AES-256-GCM)",
       "dataType": "TEXT",
-      "validationRules": { "minLength": 10, "maxLength": 14, "pattern": "^[0-9-]+$" },
+      "validationRules": {
+        "minLength": 10,
+        "maxLength": 14,
+        "pattern": "^[0-9-]+$"
+      },
       "isRequired": false,
       "isIndexed": false,
       "showInApi": true,
@@ -541,8 +784,17 @@
       "isSensitive": true,
       "viewPermission": "custom-fields.sensitive.read",
       "editPermission": "custom-fields.sensitive.write",
-      "allowedViewRoles": ["super_admin", "admin", "admin_hr", "admin_finance"],
-      "allowedEditRoles": ["super_admin", "admin", "admin_hr"],
+      "allowedViewRoles": [
+        "super_admin",
+        "admin",
+        "admin_hr",
+        "admin_finance"
+      ],
+      "allowedEditRoles": [
+        "super_admin",
+        "admin",
+        "admin_hr"
+      ],
       "sortOrder": 4,
       "isSystem": true,
       "status": 1
@@ -554,7 +806,10 @@
       "name": "Mục tiêu thưởng năm (%)",
       "description": "Trường dữ liệu nhạy cảm: chỉ người có quyền xem/sửa trường nhạy cảm mới truy cập được",
       "dataType": "NUMBER",
-      "validationRules": { "min": 0, "max": 200 },
+      "validationRules": {
+        "min": 0,
+        "max": 200
+      },
       "isRequired": false,
       "isIndexed": false,
       "showInApi": true,
@@ -563,8 +818,16 @@
       "isSensitive": true,
       "viewPermission": "custom-fields.sensitive.read",
       "editPermission": "custom-fields.sensitive.write",
-      "allowedViewRoles": ["super_admin", "admin", "admin_hr"],
-      "allowedEditRoles": ["super_admin", "admin", "admin_hr"],
+      "allowedViewRoles": [
+        "super_admin",
+        "admin",
+        "admin_hr"
+      ],
+      "allowedEditRoles": [
+        "super_admin",
+        "admin",
+        "admin_hr"
+      ],
       "sortOrder": 5,
       "isSystem": true,
       "status": 1

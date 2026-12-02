@@ -8,7 +8,14 @@
   "category": "core",
   "author": "Core Platform Team",
   "entryModule": "ReportsModule",
-  "dependencies": ["database", "security", "i18n", "settings", "notifications", "exports"],
+  "dependencies": [
+    "database",
+    "security",
+    "i18n",
+    "settings",
+    "notifications",
+    "exports"
+  ],
   "permissions": [
     "reports.read",
     "reports.execute",
@@ -38,7 +45,15 @@
       "description": "Thời gian lưu kết quả báo cáo trong Cache khi chạy lại cùng bộ tham số",
       "valueType": "NUMBER",
       "defaultValue": 300,
-      "isPublic": false
+      "isPublic": false,
+      "labels": {
+        "vi": "Thời gian Cache báo cáo mặc định (giây)",
+        "en": "Default Report Cache TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian lưu kết quả báo cáo trong Cache khi chạy lại cùng bộ tham số",
+        "en": "Duration report query results remain cached for identical parameter sets."
+      }
     },
     {
       "key": "reports.file_ttl_seconds",
@@ -47,8 +62,15 @@
       "description": "Thời gian sống (TTL) của file báo cáo tạm thời đính kèm thông báo / Email",
       "valueType": "NUMBER",
       "defaultValue": 3600,
-      "isPublic": false
+      "isPublic": false,
+      "labels": {
+        "vi": "Thời hạn lưu tệp Báo cáo tạm thời (giây)",
+        "en": "Temporary Report Attachment TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian sống (TTL) của file báo cáo tạm thời đính kèm thông báo / Email",
+        "en": "Time-to-live for temporary report files attached to notifications or emails."
+      }
     }
   ]
 }
-

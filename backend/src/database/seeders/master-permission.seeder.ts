@@ -22,6 +22,7 @@ import {
   discoverManifestMenus,
   discoverManifestSequences,
   discoverManifestSettings,
+  normalizeSettingI18nMap,
   parseSettingEnvironmentCode,
   parseSettingValueTypeCode,
   validateAndSerializeSettingValue,
@@ -191,6 +192,8 @@ export class MasterPermissionSeeder implements SeederContract {
         module VARCHAR(64) NOT NULL DEFAULT 'settings',
         name VARCHAR(255) NOT NULL,
         description TEXT NULL,
+        labels_json TEXT NULL,
+        descriptions_json TEXT NULL,
         icon VARCHAR(64) NULL,
         sort_order INT NOT NULL DEFAULT 0,
         is_system BOOLEAN NOT NULL DEFAULT TRUE,
@@ -210,6 +213,8 @@ export class MasterPermissionSeeder implements SeederContract {
         namespace VARCHAR(120) NOT NULL,
         name VARCHAR(255) NOT NULL,
         description TEXT NULL,
+        labels_json TEXT NULL,
+        descriptions_json TEXT NULL,
         value_type INT NOT NULL DEFAULT 1,
         default_value TEXT NOT NULL,
         global_value TEXT NOT NULL,
@@ -689,14 +694,20 @@ export class MasterPermissionSeeder implements SeederContract {
     for (const grp of mergedSettingGroups.values()) {
       const grpCode = grp.code.trim().toLowerCase();
       const grpModule = (grp.module ?? 'settings').trim().toLowerCase();
+      const normLabels = normalizeSettingI18nMap(grp.labels);
+      const normDescriptions = normalizeSettingI18nMap(grp.descriptions);
+      const grpLabelsJson = normLabels ? JSON.stringify(normLabels) : null;
+      const grpDescriptionsJson = normDescriptions ? JSON.stringify(normDescriptions) : null;
       if (isPostgres) {
         await ctx.manager.query(
-          `INSERT INTO setting_groups (code, module, name, description, icon, sort_order, is_system, status)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, 1)
+          `INSERT INTO setting_groups (code, module, name, description, labels_json, descriptions_json, icon, sort_order, is_system, status)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 1)
            ON CONFLICT (code) DO UPDATE SET
              module = EXCLUDED.module,
              name = COALESCE(NULLIF(setting_groups.name, ''), EXCLUDED.name),
              description = COALESCE(setting_groups.description, EXCLUDED.description),
+             labels_json = COALESCE(EXCLUDED.labels_json, setting_groups.labels_json),
+             descriptions_json = COALESCE(EXCLUDED.descriptions_json, setting_groups.descriptions_json),
              icon = COALESCE(setting_groups.icon, EXCLUDED.icon),
              sort_order = EXCLUDED.sort_order`,
           [
@@ -704,6 +715,8 @@ export class MasterPermissionSeeder implements SeederContract {
             grpModule,
             grp.name,
             grp.description ?? null,
+            grpLabelsJson,
+            grpDescriptionsJson,
             grp.icon ?? null,
             grp.sortOrder ?? 0,
             grp.isSystem ?? true,
@@ -711,12 +724,14 @@ export class MasterPermissionSeeder implements SeederContract {
         );
       } else {
         await ctx.manager.query(
-          `INSERT INTO setting_groups (code, module, name, description, icon, sort_order, is_system, status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+          `INSERT INTO setting_groups (code, module, name, description, labels_json, descriptions_json, icon, sort_order, is_system, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
            ON DUPLICATE KEY UPDATE
              module = VALUES(module),
              name = COALESCE(NULLIF(setting_groups.name, ''), VALUES(name)),
              description = COALESCE(setting_groups.description, VALUES(description)),
+             labels_json = COALESCE(VALUES(labels_json), setting_groups.labels_json),
+             descriptions_json = COALESCE(VALUES(descriptions_json), setting_groups.descriptions_json),
              icon = COALESCE(setting_groups.icon, VALUES(icon)),
              sort_order = VALUES(sort_order)`,
           [
@@ -724,6 +739,8 @@ export class MasterPermissionSeeder implements SeederContract {
             grpModule,
             grp.name,
             grp.description ?? null,
+            grpLabelsJson,
+            grpDescriptionsJson,
             grp.icon ?? null,
             grp.sortOrder ?? 0,
             grp.isSystem ?? true,
@@ -756,18 +773,24 @@ export class MasterPermissionSeeder implements SeederContract {
       const moduleName = (item.module ?? 'settings').trim().toLowerCase();
       const namespace = (item.namespace ?? `${moduleName}.${groupCode}`).trim().toLowerCase();
       const rulesJson = item.validationRules ? JSON.stringify(item.validationRules) : null;
+      const itemLabels = normalizeSettingI18nMap(item.labels);
+      const itemDescriptions = normalizeSettingI18nMap(item.descriptions);
+      const itemLabelsJson = itemLabels ? JSON.stringify(itemLabels) : null;
+      const itemDescriptionsJson = itemDescriptions ? JSON.stringify(itemDescriptions) : null;
 
       if (isPostgres) {
         await ctx.manager.query(
           `INSERT INTO system_settings (
-             setting_key, group_id, module, namespace, name, description,
+             setting_key, group_id, module, namespace, name, description, labels_json, descriptions_json,
              value_type, default_value, global_value, validation_rules_json,
              is_sensitive, is_encrypted, allow_unit_override, is_system, sort_order, status
-           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, FALSE, $12, $13, $14, 1)
+           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, FALSE, $14, $15, $16, 1)
            ON CONFLICT (setting_key) DO UPDATE SET
              group_id = EXCLUDED.group_id,
              module = EXCLUDED.module,
              namespace = EXCLUDED.namespace,
+             labels_json = COALESCE(EXCLUDED.labels_json, system_settings.labels_json),
+             descriptions_json = COALESCE(EXCLUDED.descriptions_json, system_settings.descriptions_json),
              value_type = EXCLUDED.value_type,
              default_value = EXCLUDED.default_value,
              validation_rules_json = COALESCE(EXCLUDED.validation_rules_json, system_settings.validation_rules_json)`,
@@ -778,6 +801,8 @@ export class MasterPermissionSeeder implements SeederContract {
             namespace,
             item.name,
             item.description ?? null,
+            itemLabelsJson,
+            itemDescriptionsJson,
             valueType,
             serialized,
             serialized,
@@ -791,14 +816,16 @@ export class MasterPermissionSeeder implements SeederContract {
       } else {
         await ctx.manager.query(
           `INSERT INTO system_settings (
-             setting_key, group_id, module, namespace, name, description,
+             setting_key, group_id, module, namespace, name, description, labels_json, descriptions_json,
              value_type, default_value, global_value, validation_rules_json,
              is_sensitive, is_encrypted, allow_unit_override, is_system, sort_order, status
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, ?, ?, ?, 1)
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, ?, ?, ?, 1)
            ON DUPLICATE KEY UPDATE
              group_id = VALUES(group_id),
              module = VALUES(module),
              namespace = VALUES(namespace),
+             labels_json = COALESCE(VALUES(labels_json), system_settings.labels_json),
+             descriptions_json = COALESCE(VALUES(descriptions_json), system_settings.descriptions_json),
              value_type = VALUES(value_type),
              default_value = VALUES(default_value),
              validation_rules_json = COALESCE(VALUES(validation_rules_json), system_settings.validation_rules_json)`,
@@ -809,6 +836,8 @@ export class MasterPermissionSeeder implements SeederContract {
             namespace,
             item.name,
             item.description ?? null,
+            itemLabelsJson,
+            itemDescriptionsJson,
             valueType,
             serialized,
             serialized,
@@ -822,6 +851,116 @@ export class MasterPermissionSeeder implements SeederContract {
       }
       settingsSeeded++;
       affected++;
+    }
+
+    const legacyI18nBackfill: ReadonlyArray<{
+      key: string;
+      labels: Record<string, string>;
+      descriptions: Record<string, string>;
+    }> = [
+      {
+        key: 'notification.org_unit_targeting.include_sub_units_default',
+        labels: {
+          vi: 'Mặc định gửi kèm các đơn vị cấp dưới khi gửi theo đơn vị',
+          en: 'Include Sub-Units When Targeting Org Unit',
+        },
+        descriptions: {
+          vi: 'Khi gửi thông báo cho một đơn vị tổ chức, tự động bao gồm nhân sự thuộc các phòng ban/chi nhánh con nếu không truyền cờ includeSubUnits',
+          en: 'Automatically include subordinate departments/branches when targeting an org unit unless includeSubUnits is specified.',
+        },
+      },
+      {
+        key: 'notification.preferences.default_matrix',
+        labels: {
+          vi: 'Ma trận sở thích kênh nhận mặc định theo phân nhóm',
+          en: 'Default Notification Channel Preference Matrix',
+        },
+        descriptions: {
+          vi: 'Cấu hình JSON quy định trạng thái bật/tắt mặc định của các kênh (inApp, email, sms, push) cho từng nhóm SYSTEM, WORK, SECURITY, ANNOUNCEMENT',
+          en: 'JSON map defining default channel toggles (inApp, email, sms, push) per category (SYSTEM, WORK, SECURITY, ANNOUNCEMENT).',
+        },
+      },
+      {
+        key: 'notification.inbox.auto_read_on_open',
+        labels: {
+          vi: 'Tự động đánh dấu đã đọc khi mở xem chi tiết thông báo',
+          en: 'Auto-Mark Inbox Item Read on Open',
+        },
+        descriptions: {
+          vi: 'Khi người dùng bấm xem chi tiết một thông báo chưa đọc, hệ thống tự động chuyển trạng thái sang Đã đọc và giảm số đếm thông báo mới',
+          en: 'Automatically mark unread notifications as read and decrement unread count when opened.',
+        },
+      },
+      {
+        key: 'notification.inbox.retention_days',
+        labels: {
+          vi: 'Thời gian lưu giữ thông báo trong hộp thư (Ngày)',
+          en: 'Inbox Notification Retention (days)',
+        },
+        descriptions: {
+          vi: 'Số ngày lưu giữ thông báo trong hộp thư trước khi cho phép dọn dẹp tự động (0 = giữ vĩnh viễn)',
+          en: 'Days notifications remain in user inboxes before scheduled cleanup (0 = keep forever).',
+        },
+      },
+      {
+        key: 'notification.inbox.polling_interval_sec',
+        labels: {
+          vi: 'Chu kỳ tự động cập nhật số lượng thông báo mới (Giây)',
+          en: 'Inbox Unread Counter Polling Interval (seconds)',
+        },
+        descriptions: {
+          vi: 'Thời gian làm mới bộ đếm thông báo chưa đọc (unreadCount) trên thanh Header',
+          en: 'Refresh interval (seconds) for the header unread notification counter.',
+        },
+      },
+      {
+        key: 'workflows.comments.edit_window_minutes',
+        labels: {
+          vi: 'Thời hạn cho phép chỉnh sửa / xóa bình luận (Phút)',
+          en: 'Workflow Comment Edit / Delete Window (minutes)',
+        },
+        descriptions: {
+          vi: 'Khoảng thời gian tối đa tính từ lúc tạo mà tác giả được phép chỉnh sửa hoặc xóa bình luận',
+          en: 'Maximum minutes after creation during which the author may edit or delete a comment.',
+        },
+      },
+      {
+        key: 'ui.system.maintenance_mode',
+        labels: {
+          vi: 'Chế độ bảo trì hệ thống',
+          en: 'System Maintenance Mode',
+        },
+        descriptions: {
+          vi: 'Khi bật (true), hệ thống hiển thị thông báo bảo trì cho người dùng thông thường',
+          en: 'When enabled (true), displays a maintenance notice to regular users.',
+        },
+      },
+      {
+        key: 'ui.pagination.default_page_size',
+        labels: {
+          vi: 'Số bản ghi mặc định trên mỗi trang',
+          en: 'Default Admin Table Page Size',
+        },
+        descriptions: {
+          vi: 'Số dòng mặc định của các bảng danh sách quản trị (hỗ trợ ghi đè theo đơn vị)',
+          en: 'Default rows per page on administration list tables (overridable per org unit).',
+        },
+      },
+    ];
+
+    for (const legacy of legacyI18nBackfill) {
+      await ctx.manager.query(
+        isPostgres
+          ? `UPDATE system_settings
+             SET labels_json = COALESCE(labels_json, $1),
+                 descriptions_json = COALESCE(descriptions_json, $2)
+             WHERE setting_key = $3`
+          : `UPDATE system_settings
+             SET labels_json = COALESCE(labels_json, ?),
+                 descriptions_json = COALESCE(descriptions_json, ?)
+             WHERE setting_key = ?`,
+        [JSON.stringify(legacy.labels), JSON.stringify(legacy.descriptions), legacy.key],
+      );
     }
 
     const settingRows = (await ctx.manager.query(

@@ -75,6 +75,8 @@ export interface SettingGroupManifestItem {
   readonly module?: string | undefined;
   readonly name: string;
   readonly description?: string | null | undefined;
+  readonly labels?: Readonly<Record<string, string>> | null | undefined;
+  readonly descriptions?: Readonly<Record<string, string>> | null | undefined;
   readonly icon?: string | null | undefined;
   readonly sortOrder?: number | undefined;
   readonly isSystem?: boolean | undefined;
@@ -89,6 +91,8 @@ export interface SettingManifestItem {
   readonly namespace?: string | undefined;
   readonly name: string;
   readonly description?: string | null | undefined;
+  readonly labels?: Readonly<Record<string, string>> | null | undefined;
+  readonly descriptions?: Readonly<Record<string, string>> | null | undefined;
   readonly valueType: SettingValueTypeCode | SettingValueTypeName | string;
   readonly defaultValue: unknown;
   readonly validationRules?: SettingValidationRules | null | undefined;
@@ -106,6 +110,8 @@ export interface RegisteredSettingGroup {
   module: string;
   name: string;
   description: string | null;
+  labels?: Record<string, string> | null | undefined;
+  descriptions?: Record<string, string> | null | undefined;
   icon: string | null;
   sortOrder: number;
   isSystem: boolean;
@@ -136,6 +142,8 @@ export interface RegisteredSettingDefinition {
   namespace: string;
   name: string;
   description: string | null;
+  labels?: Record<string, string> | null | undefined;
+  descriptions?: Record<string, string> | null | undefined;
   valueType: SettingValueTypeCode;
   valueTypeName: SettingValueTypeName;
   defaultSerializedValue: string;
@@ -164,6 +172,8 @@ export interface ResolvedSettingView<T = unknown> {
   readonly namespace: string;
   readonly name: string;
   readonly description: string | null;
+  readonly labels?: Readonly<Record<string, string>> | null | undefined;
+  readonly descriptions?: Readonly<Record<string, string>> | null | undefined;
   readonly valueType: SettingValueTypeCode;
   readonly valueTypeName: SettingValueTypeName;
   readonly value: T;
@@ -177,6 +187,59 @@ export interface ResolvedSettingView<T = unknown> {
   readonly resolvedEnvironment: string;
   readonly resolvedOrganizationUnitId: number | null;
   readonly fromCache: boolean;
+}
+
+/** Chuẩn hóa map bản dịch i18n cho tên/mô tả cấu hình (lowercase key, bỏ giá trị rỗng) */
+export function normalizeSettingI18nMap(
+  raw?: Readonly<Record<string, string>> | null,
+): Record<string, string> | null {
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const key = k.trim().toLowerCase();
+    if (!key || typeof v !== 'string') continue;
+    const val = v.trim();
+    if (val.length > 0) {
+      out[key] = val;
+    }
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/** Gộp hai map bản dịch i18n (override ghi đè base nếu trùng locale) */
+export function mergeSettingI18nMaps(
+  base?: Readonly<Record<string, string>> | null,
+  override?: Readonly<Record<string, string>> | null,
+): Record<string, string> | null {
+  const normBase = normalizeSettingI18nMap(base);
+  const normOverride = normalizeSettingI18nMap(override);
+  if (!normBase && !normOverride) return null;
+  return {
+    ...(normBase ?? {}),
+    ...(normOverride ?? {}),
+  };
+}
+
+/** Phân giải text theo `locale` từ map đa ngôn ngữ, fallback về `fallback` nếu thiếu */
+export function resolveLocalizedSettingText(
+  fallback: string | null | undefined,
+  map?: Readonly<Record<string, string>> | null,
+  locale?: string | null,
+): string | null {
+  const normLocale = typeof locale === 'string' ? locale.trim().toLowerCase() : '';
+  if (normLocale && map) {
+    const exact = map[normLocale];
+    if (typeof exact === 'string' && exact.trim().length > 0) {
+      return exact.trim();
+    }
+    const baseLang = normLocale.split('-')[0];
+    if (baseLang && typeof map[baseLang] === 'string' && map[baseLang].trim().length > 0) {
+      return map[baseLang].trim();
+    }
+  }
+  return fallback ?? null;
 }
 
 /** Chuyển đổi mã số nguyên kiểu cấu hình sang tên chuẩn */

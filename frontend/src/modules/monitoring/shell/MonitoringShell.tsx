@@ -1,11 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Activity, Bell, Languages, LogOut, Moon, RefreshCw, Settings, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocale } from '@core/i18n/index';
 import { formatDuration } from '@core/lib/format';
 import { useTheme } from '@core/theme';
 import { useAppMutation, useLive, useTimeRange } from '@core/data';
-import { Button, Hint, Popover, PopoverContent, PopoverTrigger, Switch } from '@core/ui/primitives';
+import { Badge, Button, Hint, Popover, PopoverContent, PopoverTrigger, Switch } from '@core/ui/primitives';
+import { StatusDot } from '@core/ui/blocks';
 import {
   AppShell,
   CommandPalette,
@@ -45,6 +46,10 @@ export const MonitoringShell: React.FC<{ children: React.ReactNode }> = ({ child
     openDeclareIncident,
   } = useMonitoring();
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    document.title = `${t(`mon.nav.page.${activePage}`)} · ${t('mon.brand.title')}`;
+  }, [activePage, t]);
 
   const probe = useAppMutation({
     mutationFn: monitoringApi.pingHealth,
@@ -135,6 +140,12 @@ export const MonitoringShell: React.FC<{ children: React.ReactNode }> = ({ child
               <h1 className="truncate text-sm font-semibold text-fg">
                 {t(`mon.nav.page.${activePage}`)}
               </h1>
+              {badges[activePage]?.text && (
+                <Badge tone={badges[activePage]!.tone} size="xs" className="hidden shrink-0 sm:inline-flex">
+                  <StatusDot tone={badges[activePage]!.tone} size="xs" />
+                  <span>{badges[activePage]!.text}</span>
+                </Badge>
+              )}
             </div>
           )}
         </div>

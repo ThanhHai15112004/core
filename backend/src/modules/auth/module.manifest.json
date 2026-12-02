@@ -46,7 +46,10 @@
           "code": "EMAIL",
           "behaviorCode": "EMAIL",
           "name": "Email",
-          "labels": { "vi": "Email", "en": "Email" },
+          "labels": {
+            "vi": "Email",
+            "en": "Email"
+          },
           "sortOrder": 1,
           "isSystem": true
         },
@@ -55,7 +58,10 @@
           "code": "PHONE_OTP",
           "behaviorCode": "PHONE_OTP",
           "name": "Tin nhắn SMS OTP",
-          "labels": { "vi": "Tin nhắn SMS OTP", "en": "SMS OTP" },
+          "labels": {
+            "vi": "Tin nhắn SMS OTP",
+            "en": "SMS OTP"
+          },
           "sortOrder": 2,
           "isSystem": true
         }
@@ -72,11 +78,23 @@
       "description": "Số lần nhập sai mật khẩu liên tiếp trước khi tạm khóa tài khoản",
       "valueType": "NUMBER",
       "defaultValue": 5,
-      "validationRules": { "min": 1, "max": 50, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 50,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 5
+      "sortOrder": 5,
+      "labels": {
+        "vi": "Số lần đăng nhập sai tối đa",
+        "en": "Max Failed Login Attempts"
+      },
+      "descriptions": {
+        "vi": "Số lần nhập sai mật khẩu liên tiếp trước khi tạm khóa tài khoản",
+        "en": "Consecutive incorrect password attempts allowed before temporarily locking the account."
+      }
     },
     {
       "key": "security.login.lockout_duration_minutes",
@@ -87,11 +105,23 @@
       "description": "Số phút khóa tài khoản tự động khi vượt quá số lần đăng nhập sai",
       "valueType": "NUMBER",
       "defaultValue": 15,
-      "validationRules": { "min": 1, "max": 1440, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 1440,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 6
+      "sortOrder": 6,
+      "labels": {
+        "vi": "Thời gian tạm khóa tài khoản (phút)",
+        "en": "Account Lockout Duration (minutes)"
+      },
+      "descriptions": {
+        "vi": "Số phút khóa tài khoản tự động khi vượt quá số lần đăng nhập sai",
+        "en": "Duration in minutes to automatically lock an account after exceeding failed login attempts."
+      }
     },
     {
       "key": "security.registration.allow_email",
@@ -105,7 +135,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 28
+      "sortOrder": 28,
+      "labels": {
+        "vi": "Cho phép tự đăng ký bằng Email",
+        "en": "Allow Email Self-Registration"
+      },
+      "descriptions": {
+        "vi": "Bật hoặc tắt tính năng người dùng tự đăng ký tài khoản mới bằng địa chỉ Email",
+        "en": "Enable or disable user self-registration using an email address."
+      }
     },
     {
       "key": "security.registration.allow_phone",
@@ -119,7 +157,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 29
+      "sortOrder": 29,
+      "labels": {
+        "vi": "Cho phép tự đăng ký bằng Số điện thoại",
+        "en": "Allow Phone Self-Registration"
+      },
+      "descriptions": {
+        "vi": "Bật hoặc tắt tính năng người dùng tự đăng ký tài khoản mới bằng Số điện thoại",
+        "en": "Enable or disable user self-registration using a phone number."
+      }
     },
     {
       "key": "security.registration.require_email_verification",
@@ -133,7 +179,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 30
+      "sortOrder": 30,
+      "labels": {
+        "vi": "Bắt buộc xác minh Email khi đăng ký",
+        "en": "Require Email Verification on Sign Up"
+      },
+      "descriptions": {
+        "vi": "Yêu cầu người dùng xác nhận mã OTP hoặc link qua Email trước khi kích hoạt tài khoản",
+        "en": "Require users to verify via email OTP or link before activating their account."
+      }
     },
     {
       "key": "security.registration.require_phone_verification",
@@ -147,7 +201,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 31
+      "sortOrder": 31,
+      "labels": {
+        "vi": "Bắt buộc xác minh Số điện thoại khi đăng ký",
+        "en": "Require Phone Verification on Sign Up"
+      },
+      "descriptions": {
+        "vi": "Yêu cầu người dùng xác nhận mã OTP qua SMS trước khi kích hoạt tài khoản",
+        "en": "Require users to verify via SMS OTP before activating their account."
+      }
     },
     {
       "key": "security.verification.email_ttl_seconds",
@@ -158,11 +220,23 @@
       "description": "Thời gian hiệu lực của mã OTP hoặc đường dẫn xác minh địa chỉ Email",
       "valueType": "NUMBER",
       "defaultValue": 900,
-      "validationRules": { "min": 60, "max": 86400, "integerOnly": true },
+      "validationRules": {
+        "min": 60,
+        "max": 86400,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 32
+      "sortOrder": 32,
+      "labels": {
+        "vi": "Thời hạn mã xác minh Email (giây)",
+        "en": "Email Verification Code TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian hiệu lực của mã OTP hoặc đường dẫn xác minh địa chỉ Email",
+        "en": "Validity period of email verification OTP codes or confirmation links."
+      }
     },
     {
       "key": "security.verification.phone_otp_ttl_seconds",
@@ -173,11 +247,23 @@
       "description": "Thời gian hiệu lực của mã OTP gửi qua SMS để xác minh số điện thoại",
       "valueType": "NUMBER",
       "defaultValue": 300,
-      "validationRules": { "min": 30, "max": 3600, "integerOnly": true },
+      "validationRules": {
+        "min": 30,
+        "max": 3600,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 33
+      "sortOrder": 33,
+      "labels": {
+        "vi": "Thời hạn mã OTP xác minh SĐT (giây)",
+        "en": "Phone OTP Verification TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian hiệu lực của mã OTP gửi qua SMS để xác minh số điện thoại",
+        "en": "Validity period of SMS OTP codes for phone verification."
+      }
     },
     {
       "key": "security.otp.max_send_count",
@@ -188,11 +274,23 @@
       "description": "Giới hạn số lần yêu cầu gửi lại mã OTP liên tiếp trong một chu kỳ xác minh",
       "valueType": "NUMBER",
       "defaultValue": 5,
-      "validationRules": { "min": 1, "max": 50, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 50,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 34
+      "sortOrder": 34,
+      "labels": {
+        "vi": "Số lần gửi mã OTP tối đa",
+        "en": "Max OTP Send Count"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số lần yêu cầu gửi lại mã OTP liên tiếp trong một chu kỳ xác minh",
+        "en": "Maximum consecutive OTP resend requests allowed within a verification cycle."
+      }
     },
     {
       "key": "security.otp.max_attempts",
@@ -203,11 +301,23 @@
       "description": "Số lần tối đa được phép nhập sai mã OTP (xác minh tài khoản, quên mật khẩu, MFA) trước khi hủy mã",
       "valueType": "NUMBER",
       "defaultValue": 5,
-      "validationRules": { "min": 1, "max": 20, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 20,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 35
+      "sortOrder": 35,
+      "labels": {
+        "vi": "Số lần nhập sai mã OTP tối đa",
+        "en": "Max OTP Verification Attempts"
+      },
+      "descriptions": {
+        "vi": "Số lần tối đa được phép nhập sai mã OTP (xác minh tài khoản, quên mật khẩu, MFA) trước khi hủy mã",
+        "en": "Maximum incorrect OTP attempts (registration, password reset, MFA) before invalidating the code."
+      }
     },
     {
       "key": "security.otp.cooldown_seconds",
@@ -218,11 +328,23 @@
       "description": "Số giây tối thiểu phải chờ trước khi được yêu cầu gửi lại mã OTP mới",
       "valueType": "NUMBER",
       "defaultValue": 60,
-      "validationRules": { "min": 0, "max": 3600, "integerOnly": true },
+      "validationRules": {
+        "min": 0,
+        "max": 3600,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 36
+      "sortOrder": 36,
+      "labels": {
+        "vi": "Thời gian chờ giữa 2 lần gửi OTP (giây)",
+        "en": "OTP Resend Cooldown (seconds)"
+      },
+      "descriptions": {
+        "vi": "Số giây tối thiểu phải chờ trước khi được yêu cầu gửi lại mã OTP mới",
+        "en": "Minimum wait time in seconds before requesting a new OTP code."
+      }
     }
   ]
 }

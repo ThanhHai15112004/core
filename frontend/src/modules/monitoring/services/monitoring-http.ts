@@ -1,4 +1,4 @@
-import { getActiveLocale, getActiveTimezone } from '@core/i18n/index';
+import { getActiveLocale, getActiveTimezone, translate } from '@core/i18n/index';
 import { ApiError } from '@core/services/api';
 import type { ApiErrorResponse, ApiResponse } from '@core/types/index';
 import { frontendConfig } from '../../../config/index';
@@ -184,7 +184,11 @@ export async function monitoringFetchApi<T>(
   const timeoutId = setTimeout(() => {
     didTimeout = true;
     controller.abort(
-      new ApiError(`Request timed out (${Math.round(effectiveTimeoutMs / 1000)}s).`, 408, 'REQUEST_TIMEOUT'),
+      new ApiError(
+        translate(getActiveLocale(), 'ui.network.timeout', { seconds: Math.round(effectiveTimeoutMs / 1000) }),
+        408,
+        'REQUEST_TIMEOUT',
+      ),
     );
   }, effectiveTimeoutMs);
 
@@ -260,8 +264,8 @@ export async function monitoringFetchApi<T>(
     ) {
       throw new ApiError(
         didTimeout
-          ? `Request timed out (${Math.round(effectiveTimeoutMs / 1000)}s).`
-          : 'Request aborted.',
+          ? translate(getActiveLocale(), 'ui.network.timeout', { seconds: Math.round(effectiveTimeoutMs / 1000) })
+          : translate(getActiveLocale(), 'ui.network.aborted'),
         408,
         'REQUEST_TIMEOUT',
       );

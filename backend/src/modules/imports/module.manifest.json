@@ -8,7 +8,12 @@
   "category": "core",
   "author": "Core Platform Team",
   "entryModule": "ImportsModule",
-  "dependencies": ["database", "security", "i18n", "settings"],
+  "dependencies": [
+    "database",
+    "security",
+    "i18n",
+    "settings"
+  ],
   "permissions": [
     "imports.read",
     "imports.execute",
@@ -36,7 +41,15 @@
       "description": "Giới hạn số lượng dòng dữ liệu tối đa cho phép trong một tệp Import (.xlsx / .csv)",
       "valueType": "NUMBER",
       "defaultValue": 10000,
-      "isPublic": false
+      "isPublic": false,
+      "labels": {
+        "vi": "Số dòng tối đa mỗi lần Import",
+        "en": "Max Rows per Import Batch"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số lượng dòng dữ liệu tối đa cho phép trong một tệp Import (.xlsx / .csv)",
+        "en": "Maximum number of data rows permitted in a single Excel (.xlsx) or CSV (.csv) import file."
+      }
     },
     {
       "key": "imports.preview_sample_limit",
@@ -45,8 +58,15 @@
       "description": "Số lượng dòng mẫu hiển thị tối đa khi gọi API xem trước dữ liệu trước khi nhập",
       "valueType": "NUMBER",
       "defaultValue": 20,
-      "isPublic": true
+      "isPublic": true,
+      "labels": {
+        "vi": "Số dòng mẫu khi xem trước (Preview)",
+        "en": "Import Preview Sample Rows"
+      },
+      "descriptions": {
+        "vi": "Số lượng dòng mẫu hiển thị tối đa khi gọi API xem trước dữ liệu trước khi nhập",
+        "en": "Maximum sample rows returned by the import preview endpoint."
+      }
     }
   ]
 }
-

@@ -37,7 +37,10 @@
           "numericCode": 1,
           "code": "ACTIVE",
           "name": "Đang hoạt động",
-          "labels": { "vi": "Đang hoạt động", "en": "Active" },
+          "labels": {
+            "vi": "Đang hoạt động",
+            "en": "Active"
+          },
           "behaviorCode": "ACTIVE",
           "badgeTone": "success",
           "sortOrder": 1,
@@ -47,7 +50,10 @@
           "numericCode": 2,
           "code": "INACTIVE",
           "name": "Tạm tắt",
-          "labels": { "vi": "Tạm tắt", "en": "Inactive" },
+          "labels": {
+            "vi": "Tạm tắt",
+            "en": "Inactive"
+          },
           "behaviorCode": "INACTIVE",
           "badgeTone": "neutral",
           "sortOrder": 2,
@@ -66,7 +72,10 @@
           "numericCode": 1,
           "code": "LOGIN",
           "name": "Đăng nhập ngoài",
-          "labels": { "vi": "Đăng nhập ngoài", "en": "External Login" },
+          "labels": {
+            "vi": "Đăng nhập ngoài",
+            "en": "External Login"
+          },
           "behaviorCode": "LOGIN",
           "badgeTone": "info",
           "sortOrder": 1,
@@ -76,7 +85,10 @@
           "numericCode": 2,
           "code": "LINK",
           "name": "Liên kết tài khoản",
-          "labels": { "vi": "Liên kết tài khoản", "en": "Account Link" },
+          "labels": {
+            "vi": "Liên kết tài khoản",
+            "en": "Account Link"
+          },
           "behaviorCode": "LINK",
           "badgeTone": "success",
           "sortOrder": 2,
@@ -92,7 +104,15 @@
       "description": "Chính sách liên kết tài khoản, tự đăng ký từ OAuth, PKCE/State TTL, JWKS cache và allowlist Redirect URI",
       "icon": "KeyRound",
       "sortOrder": 67,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Đăng nhập ngoài (OAuth / SSO)",
+        "en": "External Login (OAuth / SSO)"
+      },
+      "descriptions": {
+        "vi": "Chính sách liên kết tài khoản, tự đăng ký từ OAuth, PKCE/State TTL, JWKS cache và allowlist Redirect URI",
+        "en": "Account linking policies, OAuth auto-registration, PKCE/State TTL, JWKS caching, and allowed redirect URIs."
+      }
     }
   ],
   "settings": [
@@ -108,7 +128,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Tự động liên kết khi Email đã xác minh trùng tài khoản sẵn có",
+        "en": "Auto-Link Verified Email to Existing Account"
+      },
+      "descriptions": {
+        "vi": "Mặc định tắt để đảm bảo an toàn: yêu cầu người dùng đăng nhập tài khoản hiện có rồi liên kết thủ công. Khi bật, hệ thống chỉ tự liên kết nếu nhà cung cấp xác nhận email_verified=true.",
+        "en": "Off by default for security. When enabled, automatically links OAuth logins only if the provider confirms email_verified=true."
+      }
     },
     {
       "key": "federated_identity.allow_auto_register",
@@ -122,7 +150,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Cho phép tự đăng ký người dùng mới khi đăng nhập OAuth lần đầu",
+        "en": "Allow Auto-Registration on First OAuth Login"
+      },
+      "descriptions": {
+        "vi": "Khi bật, người dùng đăng nhập qua Google/Microsoft lần đầu mà chưa có tài khoản trong hệ thống sẽ được tự động tạo tài khoản mới.",
+        "en": "Automatically provision a new account on first Google/Microsoft sign-in when no matching user exists."
+      }
     },
     {
       "key": "federated_identity.require_verified_email_for_register",
@@ -136,7 +172,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Bắt buộc Email đã xác minh khi tự đăng ký từ OAuth",
+        "en": "Require Verified Email for OAuth Auto-Registration"
+      },
+      "descriptions": {
+        "vi": "Từ chối tự tạo tài khoản mới nếu nhà cung cấp ngoài không xác nhận email_verified=true.",
+        "en": "Reject automatic account creation if the external IdP does not confirm email_verified=true."
+      }
     },
     {
       "key": "federated_identity.transaction_ttl_seconds",
@@ -147,11 +191,23 @@
       "description": "Thời gian hiệu lực tối đa của phiên State + Nonce + PKCE kể từ lúc khởi tạo authorize cho đến khi callback.",
       "valueType": "NUMBER",
       "defaultValue": 600,
-      "validationRules": { "min": 60, "max": 1800, "integerOnly": true },
+      "validationRules": {
+        "min": 60,
+        "max": 1800,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 4
+      "sortOrder": 4,
+      "labels": {
+        "vi": "Thời hạn giao dịch OAuth State/Nonce/PKCE (giây)",
+        "en": "OAuth State/Nonce/PKCE Transaction TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian hiệu lực tối đa của phiên State + Nonce + PKCE kể từ lúc khởi tạo authorize cho đến khi callback.",
+        "en": "Maximum validity window from authorization initiation to OAuth callback completion."
+      }
     },
     {
       "key": "federated_identity.jwks_cache_ttl_seconds",
@@ -162,11 +218,23 @@
       "description": "TTL bộ nhớ đệm JWKS lấy từ Google/Microsoft; tự động làm mới khi gặp kid mới.",
       "valueType": "NUMBER",
       "defaultValue": 3600,
-      "validationRules": { "min": 60, "max": 86400, "integerOnly": true },
+      "validationRules": {
+        "min": 60,
+        "max": 86400,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 5
+      "sortOrder": 5,
+      "labels": {
+        "vi": "Thời gian lưu cache khóa công khai JWKS (giây)",
+        "en": "JWKS Public Key Cache TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "TTL bộ nhớ đệm JWKS lấy từ Google/Microsoft; tự động làm mới khi gặp kid mới.",
+        "en": "Cache duration for Google/Microsoft JWKS keys; refreshes automatically on unknown kid."
+      }
     },
     {
       "key": "federated_identity.require_step_up_for_unlink",
@@ -180,7 +248,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 6
+      "sortOrder": 6,
+      "labels": {
+        "vi": "Yêu cầu Step-Up Authentication khi gỡ liên kết tài khoản ngoài",
+        "en": "Require Step-Up Auth to Unlink External Account"
+      },
+      "descriptions": {
+        "vi": "Khi bật, người dùng tự gỡ liên kết Google/Microsoft phải gửi kèm stepUpToken hợp lệ.",
+        "en": "Require a valid stepUpToken when users unlink a connected Google/Microsoft identity."
+      }
     },
     {
       "key": "federated_identity.allowed_redirect_uris",
@@ -199,7 +275,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 7
+      "sortOrder": 7,
+      "labels": {
+        "vi": "Danh sách Redirect URI mặc định được phép (Allowlist)",
+        "en": "Default Allowed Redirect URIs (Allowlist)"
+      },
+      "descriptions": {
+        "vi": "Các địa chỉ callback SPA hợp lệ được phép sử dụng khi khởi tạo luồng OAuth nếu provider không cấu hình danh sách riêng.",
+        "en": "Valid SPA callback URLs allowed for OAuth flows when a provider does not define a custom list."
+      }
     }
   ],
   "featureFlags": [

@@ -36,7 +36,10 @@
           "numericCode": 1,
           "code": "ACTIVE",
           "name": "Đang hoạt động",
-          "labels": { "vi": "Đang hoạt động", "en": "Active" },
+          "labels": {
+            "vi": "Đang hoạt động",
+            "en": "Active"
+          },
           "behaviorCode": "ACTIVE",
           "badgeTone": "success",
           "sortOrder": 1,
@@ -46,7 +49,10 @@
           "numericCode": 2,
           "code": "INACTIVE",
           "name": "Tạm tắt",
-          "labels": { "vi": "Tạm tắt", "en": "Inactive" },
+          "labels": {
+            "vi": "Tạm tắt",
+            "en": "Inactive"
+          },
           "behaviorCode": "INACTIVE",
           "badgeTone": "neutral",
           "sortOrder": 2,
@@ -65,7 +71,10 @@
           "numericCode": 1,
           "code": "PENDING",
           "name": "Chờ thanh toán",
-          "labels": { "vi": "Chờ thanh toán", "en": "Pending" },
+          "labels": {
+            "vi": "Chờ thanh toán",
+            "en": "Pending"
+          },
           "behaviorCode": "PENDING",
           "badgeTone": "info",
           "sortOrder": 1,
@@ -75,7 +84,10 @@
           "numericCode": 2,
           "code": "PROCESSING",
           "name": "Đang xử lý",
-          "labels": { "vi": "Đang xử lý", "en": "Processing" },
+          "labels": {
+            "vi": "Đang xử lý",
+            "en": "Processing"
+          },
           "behaviorCode": "PROCESSING",
           "badgeTone": "warning",
           "sortOrder": 2,
@@ -85,7 +97,10 @@
           "numericCode": 3,
           "code": "SUCCEEDED",
           "name": "Thành công",
-          "labels": { "vi": "Thành công", "en": "Succeeded" },
+          "labels": {
+            "vi": "Thành công",
+            "en": "Succeeded"
+          },
           "behaviorCode": "SUCCEEDED",
           "badgeTone": "success",
           "sortOrder": 3,
@@ -95,7 +110,10 @@
           "numericCode": 4,
           "code": "FAILED",
           "name": "Thất bại",
-          "labels": { "vi": "Thất bại", "en": "Failed" },
+          "labels": {
+            "vi": "Thất bại",
+            "en": "Failed"
+          },
           "behaviorCode": "FAILED",
           "badgeTone": "danger",
           "sortOrder": 4,
@@ -105,7 +123,10 @@
           "numericCode": 5,
           "code": "CANCELLED",
           "name": "Đã hủy",
-          "labels": { "vi": "Đã hủy", "en": "Cancelled" },
+          "labels": {
+            "vi": "Đã hủy",
+            "en": "Cancelled"
+          },
           "behaviorCode": "CANCELLED",
           "badgeTone": "neutral",
           "sortOrder": 5,
@@ -115,7 +136,10 @@
           "numericCode": 6,
           "code": "EXPIRED",
           "name": "Hết hạn",
-          "labels": { "vi": "Hết hạn", "en": "Expired" },
+          "labels": {
+            "vi": "Hết hạn",
+            "en": "Expired"
+          },
           "behaviorCode": "EXPIRED",
           "badgeTone": "neutral",
           "sortOrder": 6,
@@ -125,7 +149,10 @@
           "numericCode": 7,
           "code": "PARTIALLY_REFUNDED",
           "name": "Hoàn một phần",
-          "labels": { "vi": "Hoàn một phần", "en": "Partially Refunded" },
+          "labels": {
+            "vi": "Hoàn một phần",
+            "en": "Partially Refunded"
+          },
           "behaviorCode": "PARTIALLY_REFUNDED",
           "badgeTone": "warning",
           "sortOrder": 7,
@@ -135,7 +162,10 @@
           "numericCode": 8,
           "code": "REFUNDED",
           "name": "Đã hoàn toàn phần",
-          "labels": { "vi": "Đã hoàn tiền", "en": "Refunded" },
+          "labels": {
+            "vi": "Đã hoàn tiền",
+            "en": "Refunded"
+          },
           "behaviorCode": "REFUNDED",
           "badgeTone": "neutral",
           "sortOrder": 8,
@@ -154,7 +184,10 @@
           "numericCode": 1,
           "code": "MATCHED",
           "name": "Khớp hoàn toàn",
-          "labels": { "vi": "Khớp", "en": "Matched" },
+          "labels": {
+            "vi": "Khớp",
+            "en": "Matched"
+          },
           "behaviorCode": "MATCHED",
           "badgeTone": "success",
           "sortOrder": 1,
@@ -164,7 +197,10 @@
           "numericCode": 2,
           "code": "STATUS_MISMATCH",
           "name": "Lệch trạng thái",
-          "labels": { "vi": "Lệch trạng thái", "en": "Status Mismatch" },
+          "labels": {
+            "vi": "Lệch trạng thái",
+            "en": "Status Mismatch"
+          },
           "behaviorCode": "STATUS_MISMATCH",
           "badgeTone": "warning",
           "sortOrder": 2,
@@ -174,7 +210,10 @@
           "numericCode": 3,
           "code": "AMOUNT_MISMATCH",
           "name": "Lệch số tiền",
-          "labels": { "vi": "Lệch số tiền", "en": "Amount Mismatch" },
+          "labels": {
+            "vi": "Lệch số tiền",
+            "en": "Amount Mismatch"
+          },
           "behaviorCode": "AMOUNT_MISMATCH",
           "badgeTone": "danger",
           "sortOrder": 3,
@@ -184,7 +223,10 @@
           "numericCode": 4,
           "code": "REFUND_MISMATCH",
           "name": "Lệch số tiền hoàn",
-          "labels": { "vi": "Lệch hoàn tiền", "en": "Refund Mismatch" },
+          "labels": {
+            "vi": "Lệch hoàn tiền",
+            "en": "Refund Mismatch"
+          },
           "behaviorCode": "REFUND_MISMATCH",
           "badgeTone": "danger",
           "sortOrder": 4,
@@ -194,7 +236,10 @@
           "numericCode": 5,
           "code": "MISSING_AT_PROVIDER",
           "name": "Thiếu bên cổng thanh toán",
-          "labels": { "vi": "Thiếu bên Provider", "en": "Missing at Provider" },
+          "labels": {
+            "vi": "Thiếu bên Provider",
+            "en": "Missing at Provider"
+          },
           "behaviorCode": "MISSING_AT_PROVIDER",
           "badgeTone": "danger",
           "sortOrder": 5,
@@ -204,7 +249,10 @@
           "numericCode": 6,
           "code": "MISSING_INTERNALLY",
           "name": "Thiếu trong nội bộ",
-          "labels": { "vi": "Thiếu nội bộ", "en": "Missing Internally" },
+          "labels": {
+            "vi": "Thiếu nội bộ",
+            "en": "Missing Internally"
+          },
           "behaviorCode": "MISSING_INTERNALLY",
           "badgeTone": "danger",
           "sortOrder": 6,
@@ -220,7 +268,15 @@
       "description": "Tiền tệ mặc định, thời hạn giao dịch, dung sai callback, giới hạn payload lưu đối soát và truy vấn đối soát",
       "icon": "CreditCard",
       "sortOrder": 68,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Cổng thanh toán & Đối soát",
+        "en": "Payments & Reconciliation"
+      },
+      "descriptions": {
+        "vi": "Tiền tệ mặc định, thời hạn giao dịch, dung sai callback, giới hạn payload lưu đối soát và truy vấn đối soát",
+        "en": "Default currency, payment session expiry, callback signature tolerance, payload caps, and live reconciliation limits."
+      }
     }
   ],
   "settings": [
@@ -236,7 +292,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Đơn vị tiền tệ mặc định (ISO 4217)",
+        "en": "Default Payment Currency (ISO 4217)"
+      },
+      "descriptions": {
+        "vi": "Mã tiền tệ mặc định áp dụng khi tạo yêu cầu thanh toán không truyền currency",
+        "en": "Fallback currency code when creating a payment intent without an explicit currency."
+      }
     },
     {
       "key": "payments.default_expiry_seconds",
@@ -247,11 +311,23 @@
       "description": "Thời gian hết hạn mặc định khi khởi tạo phiên thanh toán nếu caller không chỉ định",
       "valueType": "NUMBER",
       "defaultValue": 900,
-      "validationRules": { "min": 60, "max": 86400, "integerOnly": true },
+      "validationRules": {
+        "min": 60,
+        "max": 86400,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Thời hạn hiệu lực mặc định của giao dịch (giây)",
+        "en": "Default Payment Session Expiry (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian hết hạn mặc định khi khởi tạo phiên thanh toán nếu caller không chỉ định",
+        "en": "Default timeout assigned to new payment checkout sessions if unspecified."
+      }
     },
     {
       "key": "payments.callback_tolerance_sec",
@@ -262,11 +338,23 @@
       "description": "Khoảng chênh lệch tối đa cho phép đối với timestamp chữ ký callback (Stripe/Sandbox)",
       "valueType": "NUMBER",
       "defaultValue": 300,
-      "validationRules": { "min": 30, "max": 86400, "integerOnly": true },
+      "validationRules": {
+        "min": 30,
+        "max": 86400,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Dung sai thời gian xác minh Callback (giây)",
+        "en": "Payment Callback Timestamp Tolerance (seconds)"
+      },
+      "descriptions": {
+        "vi": "Khoảng chênh lệch tối đa cho phép đối với timestamp chữ ký callback (Stripe/Sandbox)",
+        "en": "Maximum allowed skew for signed payment callback timestamps (Stripe/Sandbox)."
+      }
     },
     {
       "key": "payments.max_stored_payload_bytes",
@@ -277,11 +365,23 @@
       "description": "Dung lượng tối đa JSON payload callback đã che thông tin nhạy cảm được lưu trong DB",
       "valueType": "NUMBER",
       "defaultValue": 65536,
-      "validationRules": { "min": 1024, "max": 1048576, "integerOnly": true },
+      "validationRules": {
+        "min": 1024,
+        "max": 1048576,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 4
+      "sortOrder": 4,
+      "labels": {
+        "vi": "Giới hạn dung lượng payload callback lưu đối soát (bytes)",
+        "en": "Max Stored Payment Callback Payload Size (bytes)"
+      },
+      "descriptions": {
+        "vi": "Dung lượng tối đa JSON payload callback đã che thông tin nhạy cảm được lưu trong DB",
+        "en": "Maximum size of masked JSON callback payloads saved in DB for reconciliation."
+      }
     },
     {
       "key": "payments.record_rejected_callbacks",
@@ -295,7 +395,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 5
+      "sortOrder": 5,
+      "labels": {
+        "vi": "Lưu lịch sử callback bị từ chối",
+        "en": "Persist Rejected Payment Callbacks"
+      },
+      "descriptions": {
+        "vi": "Lưu đầy đủ các callback sai chữ ký, lệch số tiền hoặc sai tiền tệ để điều tra và đối soát",
+        "en": "Log callbacks failing signature, amount, or currency verification for audit and debugging."
+      }
     },
     {
       "key": "payments.reconcile_max_live_queries",
@@ -306,11 +414,23 @@
       "description": "Giới hạn số lượng giao dịch gọi API query trực tiếp tới provider trong một đợt đối soát",
       "valueType": "NUMBER",
       "defaultValue": 100,
-      "validationRules": { "min": 1, "max": 1000, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 1000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 6
+      "sortOrder": 6,
+      "labels": {
+        "vi": "Số giao dịch tối đa mỗi lần đối soát Live Query",
+        "en": "Max Live Provider Queries per Reconciliation Run"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số lượng giao dịch gọi API query trực tiếp tới provider trong một đợt đối soát",
+        "en": "Cap on direct provider status API calls during a single payment reconciliation batch."
+      }
     }
   ],
   "sequences": [

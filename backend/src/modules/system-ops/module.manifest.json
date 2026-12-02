@@ -44,11 +44,17 @@
     "jobs.remove"
   ],
   "events": {
-    "published": ["system.ops.action_executed"]
+    "published": [
+      "system.ops.action_executed"
+    ]
   },
   "database": {
     "hasMigrations": true,
-    "tables": ["core_project_versions", "core_upgrade_histories", "core_pilot_feedbacks"]
+    "tables": [
+      "core_project_versions",
+      "core_upgrade_histories",
+      "core_pilot_feedbacks"
+    ]
   },
   "settingGroups": [
     {
@@ -58,7 +64,15 @@
       "description": "Thiết lập số lượng worker xử lý theo từng loại hàng đợi, số lần retry, thời gian chờ tối đa và quyền thao tác job",
       "icon": "layers",
       "sortOrder": 10,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Cấu hình Hàng đợi (Queue) & Worker",
+        "en": "Queues & Workers"
+      },
+      "descriptions": {
+        "vi": "Thiết lập số lượng worker xử lý theo từng loại hàng đợi, số lần retry, thời gian chờ tối đa và quyền thao tác job",
+        "en": "Configure worker concurrency per queue, max retry attempts, backoff/jitter, job timeouts, and queue RBAC."
+      }
     }
   ],
   "settings": [
@@ -73,7 +87,18 @@
       "isPublic": false,
       "isSecret": false,
       "isReadonly": false,
-      "validationRules": { "min": 1, "max": 100 }
+      "validationRules": {
+        "min": 1,
+        "max": 100
+      },
+      "labels": {
+        "vi": "Số luồng Worker cho hàng đợi Khẩn cấp (system.critical)",
+        "en": "Critical Queue Concurrency (system.critical)"
+      },
+      "descriptions": {
+        "vi": "Số lượng job khẩn cấp (OTP, cảnh báo bảo mật) được xử lý đồng thời",
+        "en": "Concurrent jobs processed in parallel for critical tasks (OTP, security alerts)."
+      }
     },
     {
       "key": "queue.worker.notifications_concurrency",
@@ -86,7 +111,18 @@
       "isPublic": false,
       "isSecret": false,
       "isReadonly": false,
-      "validationRules": { "min": 1, "max": 100 }
+      "validationRules": {
+        "min": 1,
+        "max": 100
+      },
+      "labels": {
+        "vi": "Số luồng Worker cho hàng đợi Thông báo (system.notifications)",
+        "en": "Notifications Queue Concurrency (system.notifications)"
+      },
+      "descriptions": {
+        "vi": "Số lượng job gửi Email, SMS, Push Notification được xử lý đồng thời",
+        "en": "Concurrent jobs processed in parallel for Email, SMS, and Push deliveries."
+      }
     },
     {
       "key": "queue.worker.heavy_concurrency",
@@ -99,7 +135,18 @@
       "isPublic": false,
       "isSecret": false,
       "isReadonly": false,
-      "validationRules": { "min": 1, "max": 32 }
+      "validationRules": {
+        "min": 1,
+        "max": 32
+      },
+      "labels": {
+        "vi": "Số luồng Worker cho hàng đợi Tác vụ nặng (system.heavy)",
+        "en": "Heavy Queue Concurrency (system.heavy)"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số lượng job nặng (Import/Export CSV-XLSX, xử lý ảnh/media) chạy đồng thời để bảo vệ CPU/RAM",
+        "en": "Max parallel heavy jobs (CSV/XLSX Import/Export, media processing) to protect CPU and RAM."
+      }
     },
     {
       "key": "queue.worker.events_concurrency",
@@ -112,7 +159,18 @@
       "isPublic": false,
       "isSecret": false,
       "isReadonly": false,
-      "validationRules": { "min": 1, "max": 100 }
+      "validationRules": {
+        "min": 1,
+        "max": 100
+      },
+      "labels": {
+        "vi": "Số luồng Worker cho hàng đợi Sự kiện chung (system.events)",
+        "en": "Events Queue Concurrency (system.events)"
+      },
+      "descriptions": {
+        "vi": "Số lượng job sự kiện hệ thống được xử lý đồng thời",
+        "en": "Concurrent jobs processed in parallel for general system domain events."
+      }
     },
     {
       "key": "queue.retry.max_attempts",
@@ -125,7 +183,18 @@
       "isPublic": false,
       "isSecret": false,
       "isReadonly": false,
-      "validationRules": { "min": 1, "max": 10 }
+      "validationRules": {
+        "min": 1,
+        "max": 10
+      },
+      "labels": {
+        "vi": "Số lần thử tối đa mặc định (Max Attempts)",
+        "en": "Default Max Job Attempts"
+      },
+      "descriptions": {
+        "vi": "Số lần thực thi tối đa (lần đầu + retry) trước khi chuyển vào danh sách job thất bại",
+        "en": "Total execution attempts (initial run + retries) before moving a job to failed."
+      }
     },
     {
       "key": "queue.retry.max_attempts_cap",
@@ -138,7 +207,18 @@
       "isPublic": false,
       "isSecret": false,
       "isReadonly": false,
-      "validationRules": { "min": 1, "max": 20 }
+      "validationRules": {
+        "min": 1,
+        "max": 20
+      },
+      "labels": {
+        "vi": "Giới hạn trần số lần retry (Chống retry vô hạn)",
+        "en": "Hard Cap on Job Retry Attempts"
+      },
+      "descriptions": {
+        "vi": "Trần cứng tối đa cho mọi job trong hệ thống để ngăn chặn retry vô hạn",
+        "en": "Absolute upper bound on retries across all queues to prevent infinite retry loops."
+      }
     },
     {
       "key": "queue.retry.backoff_type",
@@ -150,7 +230,15 @@
       "defaultValue": "exponential",
       "isPublic": false,
       "isSecret": false,
-      "isReadonly": false
+      "isReadonly": false,
+      "labels": {
+        "vi": "Chiến lược giãn cách Retry (exponential | fixed)",
+        "en": "Queue Retry Backoff Strategy (exponential | fixed)"
+      },
+      "descriptions": {
+        "vi": "Kiểu thời gian chờ giữa các lần thử lại khi job gặp lỗi tạm thời",
+        "en": "Wait curve applied between retries when a background job fails transiently."
+      }
     },
     {
       "key": "queue.retry.backoff_delay_ms",
@@ -163,7 +251,18 @@
       "isPublic": false,
       "isSecret": false,
       "isReadonly": false,
-      "validationRules": { "min": 100, "max": 300000 }
+      "validationRules": {
+        "min": 100,
+        "max": 300000
+      },
+      "labels": {
+        "vi": "Độ trễ cơ sở trước lần Retry đầu tiên (ms)",
+        "en": "Queue Retry Base Delay (ms)"
+      },
+      "descriptions": {
+        "vi": "Khoảng thời gian chờ (ms) trước khi thử lại lần đầu tiên",
+        "en": "Initial wait delay (ms) before the first job retry attempt."
+      }
     },
     {
       "key": "queue.retry.backoff_jitter",
@@ -173,7 +272,18 @@
       "description": "Tỷ lệ ngẫu nhiên hóa độ trễ retry của BullMQ (0 = tắt, 0.3 = ±30%) để tránh bão retry đồng thời",
       "valueType": "NUMBER",
       "defaultValue": "0.3",
-      "validationRules": { "min": 0, "max": 1 }
+      "validationRules": {
+        "min": 0,
+        "max": 1
+      },
+      "labels": {
+        "vi": "Hệ số Jitter cho Backoff hàng đợi (0..1)",
+        "en": "Queue Backoff Jitter Factor (0..1)"
+      },
+      "descriptions": {
+        "vi": "Tỷ lệ ngẫu nhiên hóa độ trễ retry của BullMQ (0 = tắt, 0.3 = ±30%) để tránh bão retry đồng thời",
+        "en": "Randomization ratio for BullMQ retry delays (0 = off, 0.3 = ±30%) to avoid retry storms."
+      }
     },
     {
       "key": "queue.retry.storm_per_min",
@@ -183,7 +293,18 @@
       "description": "Số lượt retry job trong 1 phút đạt hoặc vượt ngưỡng này sẽ kích hoạt cảnh báo Retry Storm",
       "valueType": "NUMBER",
       "defaultValue": "100",
-      "validationRules": { "min": 1, "max": 100000 }
+      "validationRules": {
+        "min": 1,
+        "max": 100000
+      },
+      "labels": {
+        "vi": "Ngưỡng cảnh báo Retry Storm của Queue (lượt/phút)",
+        "en": "Queue Retry Storm Threshold (retries/min)"
+      },
+      "descriptions": {
+        "vi": "Số lượt retry job trong 1 phút đạt hoặc vượt ngưỡng này sẽ kích hoạt cảnh báo Retry Storm",
+        "en": "Trigger a Retry Storm alert when queue retries per minute reach this threshold."
+      }
     },
     {
       "key": "queue.execution.timeout_ms",
@@ -196,7 +317,18 @@
       "isPublic": false,
       "isSecret": false,
       "isReadonly": false,
-      "validationRules": { "min": 1000, "max": 3600000 }
+      "validationRules": {
+        "min": 1000,
+        "max": 3600000
+      },
+      "labels": {
+        "vi": "Thời gian chờ thực thi Job tối đa mặc định (ms)",
+        "en": "Default Job Execution Timeout (ms)"
+      },
+      "descriptions": {
+        "vi": "Quá thời gian này job sẽ bị ngắt lỗi Timeout để giải phóng worker",
+        "en": "Abort running jobs exceeding this duration with a Timeout error to free worker slots."
+      }
     },
     {
       "key": "queue.ops.require_rbac",
@@ -208,7 +340,15 @@
       "defaultValue": "false",
       "isPublic": false,
       "isSecret": false,
-      "isReadonly": false
+      "isReadonly": false,
+      "labels": {
+        "vi": "Bắt buộc kiểm tra quyền RBAC cho thao tác Queue & Job",
+        "en": "Enforce RBAC for Queue & Job Operations"
+      },
+      "descriptions": {
+        "vi": "Yêu cầu kiểm tra chặt chẽ quyền queues.* và jobs.* khi thực hiện retry/cancel/remove/pause/drain",
+        "en": "Require explicit queues.* and jobs.* permissions for retry, cancel, remove, pause, and drain actions."
+      }
     }
   ]
 }

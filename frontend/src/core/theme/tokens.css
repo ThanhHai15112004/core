@@ -28,15 +28,15 @@
   --ui-sidebar-active-text: #ffffff;
 
   /* Viền */
-  --ui-border: #1e2d47;
-  --ui-border-strong: #2d4163;
+  --ui-border: #243656;
+  --ui-border-strong: #3d5680;
   --ui-focus: #38bdf8;
 
   /* Chữ (đảm bảo contrast >= 4.5:1 trên nền slate) */
-  --ui-text: #f1f5f9;
-  --ui-text-2: #cbd5e1;
-  --ui-muted: #9cb0cb;
-  --ui-faint: #8296b4;
+  --ui-text: #f8fafc;
+  --ui-text-2: #e2e8f0;
+  --ui-muted: #a6b9d4;
+  --ui-faint: #889eb9;
   --ui-inverse: #0b1120;
 
   /* Hành động chính */

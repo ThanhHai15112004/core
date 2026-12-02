@@ -5,6 +5,8 @@ import type {
   ConfigItemDto,
   CreatePilotFeedbackInput,
   DeprecationItemDto,
+  DynamicSettingGroupDto,
+  DynamicSettingItemDto,
   InstalledModulesResponseDto,
   OwnershipAuditReportDto,
   PackageActionResultDto,
@@ -31,6 +33,8 @@ export const SYSTEM_OPS_KEYS = {
   ownership: ['monitoring', 'system-ops', 'ownership'] as const,
   secrets: ['monitoring', 'system-ops', 'secrets'] as const,
   configuration: ['monitoring', 'system-ops', 'configuration'] as const,
+  dynamicSettings: ['monitoring', 'settings', 'list'] as const,
+  dynamicSettingGroups: ['monitoring', 'settings', 'groups'] as const,
   matrix: ['monitoring', 'versioning', 'matrix'] as const,
   updates: ['monitoring', 'versioning', 'updates'] as const,
   deprecations: ['monitoring', 'versioning', 'deprecations'] as const,
@@ -55,6 +59,20 @@ export const systemOpsApi = {
   getOwnership: () => monitoringFetchApi<OwnershipAuditReportDto>(MONITORING_API_PATHS.OPS.OWNERSHIP),
   getSecrets: () => monitoringFetchApi<SecretItemMetaDto[]>(MONITORING_API_PATHS.OPS.SECRETS),
   getConfiguration: () => monitoringFetchApi<ConfigItemDto[]>(MONITORING_API_PATHS.OPS.CONFIGURATION),
+  getDynamicSettings: () =>
+    monitoringFetchApi<DynamicSettingItemDto[]>(MONITORING_API_PATHS.SETTINGS.LIST),
+  getDynamicSettingGroups: () =>
+    monitoringFetchApi<DynamicSettingGroupDto[]>(MONITORING_API_PATHS.SETTINGS.GROUPS),
+  updateDynamicSetting: (key: string, value: unknown) =>
+    monitoringFetchApi<DynamicSettingItemDto>(MONITORING_API_PATHS.SETTINGS.UPDATE(key), {
+      method: 'PUT',
+      body: JSON.stringify({ value }),
+    }),
+  bulkUpdateDynamicSettings: (items: Array<{ key: string; value: unknown }>) =>
+    monitoringFetchApi<DynamicSettingItemDto[]>(MONITORING_API_PATHS.SETTINGS.BULK, {
+      method: 'PUT',
+      body: JSON.stringify({ items }),
+    }),
 
   // Versioning
   getMatrix: () => monitoringFetchApi<CompatibilityMatrixDto>(MONITORING_API_PATHS.OPS.VERSIONING.path('matrix')),

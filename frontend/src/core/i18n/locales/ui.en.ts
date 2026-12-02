@@ -6,6 +6,10 @@ export const uiEn: UiTranslation = {
     failed: 'Action failed',
     copied: 'Copied',
   },
+  network: {
+    timeout: 'Request timed out ({{seconds}}s).',
+    aborted: 'Request aborted.',
+  },
   state: {
     empty: 'No data yet',
     error: 'Could not load data',

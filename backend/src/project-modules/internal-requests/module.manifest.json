@@ -20,7 +20,10 @@
   "ownership": {
     "team": "@project-domain-team",
     "primaryOwner": "@project-domain-team",
-    "reviewers": ["@project-domain-team", "@core-platform-team"],
+    "reviewers": [
+      "@project-domain-team",
+      "@core-platform-team"
+    ],
     "escalationChannel": "#project-dev",
     "tier": "standard"
   },
@@ -63,7 +66,9 @@
   },
   "database": {
     "hasMigrations": true,
-    "tables": ["internal_requests"]
+    "tables": [
+      "internal_requests"
+    ]
   },
   "codeTypes": [
     {
@@ -78,8 +83,15 @@
           "code": "IT_SUPPORT",
           "behaviorCode": "IT_SUPPORT",
           "name": "Hỗ trợ CNTT",
-          "labels": { "vi": "Hỗ trợ CNTT", "en": "IT Support" },
-          "aliases": ["IT", "IT_SUPPORT", "CNTT"],
+          "labels": {
+            "vi": "Hỗ trợ CNTT",
+            "en": "IT Support"
+          },
+          "aliases": [
+            "IT",
+            "IT_SUPPORT",
+            "CNTT"
+          ],
           "badgeTone": "info",
           "sortOrder": 1,
           "isDefault": true,
@@ -90,8 +102,15 @@
           "code": "PROCUREMENT",
           "behaviorCode": "PROCUREMENT",
           "name": "Mua sắm thiết bị",
-          "labels": { "vi": "Mua sắm thiết bị", "en": "Procurement" },
-          "aliases": ["PROCUREMENT", "MUA SAM", "MUA SẮM"],
+          "labels": {
+            "vi": "Mua sắm thiết bị",
+            "en": "Procurement"
+          },
+          "aliases": [
+            "PROCUREMENT",
+            "MUA SAM",
+            "MUA SẮM"
+          ],
           "badgeTone": "warning",
           "sortOrder": 2,
           "isSystem": true
@@ -101,8 +120,15 @@
           "code": "HR_ADMIN",
           "behaviorCode": "HR_ADMIN",
           "name": "Hành chính - Nhân sự",
-          "labels": { "vi": "Hành chính - Nhân sự", "en": "HR & Admin" },
-          "aliases": ["HR", "HR_ADMIN", "NHAN SU"],
+          "labels": {
+            "vi": "Hành chính - Nhân sự",
+            "en": "HR & Admin"
+          },
+          "aliases": [
+            "HR",
+            "HR_ADMIN",
+            "NHAN SU"
+          ],
           "badgeTone": "neutral",
           "sortOrder": 3,
           "isSystem": true
@@ -112,8 +138,15 @@
           "code": "ACCESS_REQUEST",
           "behaviorCode": "ACCESS_REQUEST",
           "name": "Cấp quyền hệ thống",
-          "labels": { "vi": "Cấp quyền hệ thống", "en": "System Access" },
-          "aliases": ["ACCESS", "ACCESS_REQUEST", "CAP QUYEN"],
+          "labels": {
+            "vi": "Cấp quyền hệ thống",
+            "en": "System Access"
+          },
+          "aliases": [
+            "ACCESS",
+            "ACCESS_REQUEST",
+            "CAP QUYEN"
+          ],
           "badgeTone": "danger",
           "sortOrder": 4,
           "isSystem": true
@@ -123,8 +156,14 @@
           "code": "FACILITY",
           "behaviorCode": "FACILITY",
           "name": "Cơ sở vật chất",
-          "labels": { "vi": "Cơ sở vật chất", "en": "Facility" },
-          "aliases": ["FACILITY", "CSVC"],
+          "labels": {
+            "vi": "Cơ sở vật chất",
+            "en": "Facility"
+          },
+          "aliases": [
+            "FACILITY",
+            "CSVC"
+          ],
           "badgeTone": "success",
           "sortOrder": 5,
           "isSystem": true
@@ -143,8 +182,15 @@
           "code": "LOW",
           "behaviorCode": "LOW",
           "name": "Thấp",
-          "labels": { "vi": "Thấp", "en": "Low" },
-          "aliases": ["LOW", "THAP", "THẤP"],
+          "labels": {
+            "vi": "Thấp",
+            "en": "Low"
+          },
+          "aliases": [
+            "LOW",
+            "THAP",
+            "THẤP"
+          ],
           "badgeTone": "neutral",
           "sortOrder": 1,
           "isSystem": true
@@ -154,8 +200,15 @@
           "code": "NORMAL",
           "behaviorCode": "NORMAL",
           "name": "Bình thường",
-          "labels": { "vi": "Bình thường", "en": "Normal" },
-          "aliases": ["NORMAL", "BINH THUONG", "BÌNH THƯỜNG"],
+          "labels": {
+            "vi": "Bình thường",
+            "en": "Normal"
+          },
+          "aliases": [
+            "NORMAL",
+            "BINH THUONG",
+            "BÌNH THƯỜNG"
+          ],
           "badgeTone": "info",
           "sortOrder": 2,
           "isDefault": true,
@@ -166,8 +219,14 @@
           "code": "HIGH",
           "behaviorCode": "HIGH",
           "name": "Cao",
-          "labels": { "vi": "Cao", "en": "High" },
-          "aliases": ["HIGH", "CAO"],
+          "labels": {
+            "vi": "Cao",
+            "en": "High"
+          },
+          "aliases": [
+            "HIGH",
+            "CAO"
+          ],
           "badgeTone": "warning",
           "sortOrder": 3,
           "isSystem": true
@@ -177,8 +236,15 @@
           "code": "URGENT",
           "behaviorCode": "URGENT",
           "name": "Khẩn cấp",
-          "labels": { "vi": "Khẩn cấp", "en": "Urgent" },
-          "aliases": ["URGENT", "KHAN CAP", "KHẨN CẤP"],
+          "labels": {
+            "vi": "Khẩn cấp",
+            "en": "Urgent"
+          },
+          "aliases": [
+            "URGENT",
+            "KHAN CAP",
+            "KHẨN CẤP"
+          ],
           "badgeTone": "danger",
           "sortOrder": 4,
           "isSystem": true
@@ -197,8 +263,15 @@
           "code": "DRAFT",
           "behaviorCode": "DRAFT",
           "name": "Nháp",
-          "labels": { "vi": "Nháp", "en": "Draft" },
-          "aliases": ["DRAFT", "NHAP", "NHÁP"],
+          "labels": {
+            "vi": "Nháp",
+            "en": "Draft"
+          },
+          "aliases": [
+            "DRAFT",
+            "NHAP",
+            "NHÁP"
+          ],
           "badgeTone": "neutral",
           "sortOrder": 1,
           "isDefault": true,
@@ -209,8 +282,16 @@
           "code": "PENDING_APPROVAL",
           "behaviorCode": "PENDING_APPROVAL",
           "name": "Chờ duyệt",
-          "labels": { "vi": "Chờ duyệt", "en": "Pending Approval" },
-          "aliases": ["PENDING", "PENDING_APPROVAL", "CHO DUYET", "CHỜ DUYỆT"],
+          "labels": {
+            "vi": "Chờ duyệt",
+            "en": "Pending Approval"
+          },
+          "aliases": [
+            "PENDING",
+            "PENDING_APPROVAL",
+            "CHO DUYET",
+            "CHỜ DUYỆT"
+          ],
           "badgeTone": "warning",
           "sortOrder": 2,
           "isSystem": true
@@ -220,8 +301,15 @@
           "code": "APPROVED",
           "behaviorCode": "APPROVED",
           "name": "Đã duyệt",
-          "labels": { "vi": "Đã duyệt", "en": "Approved" },
-          "aliases": ["APPROVED", "DA DUYET", "ĐÃ DUYỆT"],
+          "labels": {
+            "vi": "Đã duyệt",
+            "en": "Approved"
+          },
+          "aliases": [
+            "APPROVED",
+            "DA DUYET",
+            "ĐÃ DUYỆT"
+          ],
           "badgeTone": "success",
           "sortOrder": 3,
           "isSystem": true
@@ -231,8 +319,15 @@
           "code": "REJECTED",
           "behaviorCode": "REJECTED",
           "name": "Từ chối",
-          "labels": { "vi": "Từ chối", "en": "Rejected" },
-          "aliases": ["REJECTED", "TU CHOI", "TỪ CHỐI"],
+          "labels": {
+            "vi": "Từ chối",
+            "en": "Rejected"
+          },
+          "aliases": [
+            "REJECTED",
+            "TU CHOI",
+            "TỪ CHỐI"
+          ],
           "badgeTone": "danger",
           "sortOrder": 4,
           "isSystem": true
@@ -242,8 +337,15 @@
           "code": "CANCELLED",
           "behaviorCode": "CANCELLED",
           "name": "Đã hủy",
-          "labels": { "vi": "Đã hủy", "en": "Cancelled" },
-          "aliases": ["CANCELLED", "DA HUY", "ĐÃ HỦY"],
+          "labels": {
+            "vi": "Đã hủy",
+            "en": "Cancelled"
+          },
+          "aliases": [
+            "CANCELLED",
+            "DA HUY",
+            "ĐÃ HỦY"
+          ],
           "badgeTone": "neutral",
           "sortOrder": 5,
           "isSystem": true
@@ -258,7 +360,15 @@
       "description": "Cấu hình vận hành cho module nghiệp vụ mẫu Quản lý yêu cầu nội bộ",
       "module": "internal-requests",
       "sortOrder": 95,
-      "isSystem": false
+      "isSystem": false,
+      "labels": {
+        "vi": "Yêu cầu nội bộ (Module mẫu)",
+        "en": "Internal Requests (Sample Module)"
+      },
+      "descriptions": {
+        "vi": "Cấu hình vận hành cho module nghiệp vụ mẫu Quản lý yêu cầu nội bộ",
+        "en": "Operational settings for the Internal Requests sample business module."
+      }
     }
   ],
   "settings": [
@@ -271,11 +381,23 @@
       "description": "Số bản ghi tối đa cho mỗi lần xuất CSV/XLSX yêu cầu nội bộ",
       "valueType": "NUMBER",
       "defaultValue": 5000,
-      "validationRules": { "min": 100, "max": 100000, "integerOnly": true },
+      "validationRules": {
+        "min": 100,
+        "max": 100000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": false,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Giới hạn số dòng xuất yêu cầu nội bộ",
+        "en": "Max Internal Requests Export Rows"
+      },
+      "descriptions": {
+        "vi": "Số bản ghi tối đa cho mỗi lần xuất CSV/XLSX yêu cầu nội bộ",
+        "en": "Maximum rows allowed per CSV/XLSX export of internal requests."
+      }
     },
     {
       "key": "internal_requests.notify_on_status_change",
@@ -289,7 +411,15 @@
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": false,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Gửi thông báo khi đổi trạng thái yêu cầu",
+        "en": "Notify on Request Status Change"
+      },
+      "descriptions": {
+        "vi": "Tự động đẩy thông báo In-App/Queue khi gửi duyệt, duyệt hoặc từ chối yêu cầu nội bộ",
+        "en": "Automatically send In-App/Queue notifications when requests are submitted, approved, or rejected."
+      }
     }
   ],
   "sequences": [

@@ -30,7 +30,7 @@ export const OverviewStatusStrip: React.FC = () => {
   const health = overview?.overallHealth;
   const status = health?.status ?? 'unknown';
   const tone: Tone = toneOf(status);
-  const operatorName = user?.fullName?.trim() || user?.username?.trim() || 'Admin';
+  const operatorName = user?.fullName?.trim() || user?.username?.trim() || t('mon.auth.defaultOperatorName');
 
   return (
     <section className="mb-5 flex flex-wrap items-center justify-between gap-3">

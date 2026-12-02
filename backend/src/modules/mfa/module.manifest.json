@@ -8,7 +8,14 @@
   "category": "core",
   "author": "Core Platform Team",
   "entryModule": "MfaModule",
-  "dependencies": ["database", "redis", "security", "users", "sessions", "credentials"],
+  "dependencies": [
+    "database",
+    "redis",
+    "security",
+    "users",
+    "sessions",
+    "credentials"
+  ],
   "permissions": [
     "auth.mfa.manage"
   ],
@@ -39,7 +46,10 @@
           "code": "TOTP",
           "behaviorCode": "TOTP",
           "name": "Ứng dụng Authenticator (TOTP)",
-          "labels": { "vi": "Ứng dụng Authenticator (TOTP)", "en": "Authenticator App (TOTP)" },
+          "labels": {
+            "vi": "Ứng dụng Authenticator (TOTP)",
+            "en": "Authenticator App (TOTP)"
+          },
           "badgeTone": "success",
           "sortOrder": 1,
           "isDefault": true,
@@ -50,7 +60,10 @@
           "code": "EMAIL_OTP",
           "behaviorCode": "EMAIL_OTP",
           "name": "Mã OTP qua Email",
-          "labels": { "vi": "Mã OTP qua Email", "en": "Email OTP" },
+          "labels": {
+            "vi": "Mã OTP qua Email",
+            "en": "Email OTP"
+          },
           "badgeTone": "info",
           "sortOrder": 2,
           "isSystem": true
@@ -60,7 +73,10 @@
           "code": "RECOVERY_CODE",
           "behaviorCode": "RECOVERY_CODE",
           "name": "Mã khôi phục dự phòng",
-          "labels": { "vi": "Mã khôi phục dự phòng", "en": "Recovery Code" },
+          "labels": {
+            "vi": "Mã khôi phục dự phòng",
+            "en": "Recovery Code"
+          },
           "badgeTone": "warning",
           "sortOrder": 3,
           "isSystem": true
@@ -70,7 +86,10 @@
           "code": "SMS_OTP",
           "behaviorCode": "SMS_OTP",
           "name": "Mã OTP qua tin nhắn SMS",
-          "labels": { "vi": "Mã OTP qua tin nhắn SMS", "en": "SMS OTP" },
+          "labels": {
+            "vi": "Mã OTP qua tin nhắn SMS",
+            "en": "SMS OTP"
+          },
           "badgeTone": "info",
           "sortOrder": 4,
           "isSystem": true
@@ -89,7 +108,10 @@
           "code": "OPTIONAL",
           "behaviorCode": "OPTIONAL",
           "name": "Tùy chọn (Người dùng tự bật)",
-          "labels": { "vi": "Tùy chọn (Người dùng tự bật)", "en": "Optional" },
+          "labels": {
+            "vi": "Tùy chọn (Người dùng tự bật)",
+            "en": "Optional"
+          },
           "badgeTone": "neutral",
           "sortOrder": 1,
           "isDefault": true,
@@ -100,7 +122,10 @@
           "code": "REQUIRED_FOR_ADMINS",
           "behaviorCode": "REQUIRED_FOR_ADMINS",
           "name": "Bắt buộc với Quản trị viên",
-          "labels": { "vi": "Bắt buộc với Quản trị viên", "en": "Required for Admins" },
+          "labels": {
+            "vi": "Bắt buộc với Quản trị viên",
+            "en": "Required for Admins"
+          },
           "badgeTone": "warning",
           "sortOrder": 2,
           "isSystem": true
@@ -110,7 +135,10 @@
           "code": "REQUIRED_FOR_ALL",
           "behaviorCode": "REQUIRED_FOR_ALL",
           "name": "Bắt buộc toàn bộ người dùng",
-          "labels": { "vi": "Bắt buộc toàn bộ người dùng", "en": "Required for All Users" },
+          "labels": {
+            "vi": "Bắt buộc toàn bộ người dùng",
+            "en": "Required for All Users"
+          },
           "badgeTone": "danger",
           "sortOrder": 3,
           "isSystem": true
@@ -129,12 +157,24 @@
       "valueType": "TEXT",
       "defaultValue": "OPTIONAL",
       "validationRules": {
-        "enumOptions": ["OPTIONAL", "REQUIRED_FOR_ADMINS", "REQUIRED_FOR_ALL"]
+        "enumOptions": [
+          "OPTIONAL",
+          "REQUIRED_FOR_ADMINS",
+          "REQUIRED_FOR_ALL"
+        ]
       },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 18
+      "sortOrder": 18,
+      "labels": {
+        "vi": "Chính sách bắt buộc xác thực đa lớp (MFA)",
+        "en": "MFA Enforcement Policy"
+      },
+      "descriptions": {
+        "vi": "Chính sách áp dụng MFA khi đăng nhập (OPTIONAL, REQUIRED_FOR_ADMINS, REQUIRED_FOR_ALL)",
+        "en": "MFA requirement on sign-in (OPTIONAL, REQUIRED_FOR_ADMINS, REQUIRED_FOR_ALL)."
+      }
     },
     {
       "key": "security.mfa.allowed_methods",
@@ -144,11 +184,23 @@
       "name": "Các phương thức MFA được phép sử dụng",
       "description": "Danh sách phương thức xác thực bước 2 được bật trên hệ thống",
       "valueType": "JSON",
-      "defaultValue": ["TOTP", "EMAIL_OTP", "RECOVERY_CODE"],
+      "defaultValue": [
+        "TOTP",
+        "EMAIL_OTP",
+        "RECOVERY_CODE"
+      ],
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 19
+      "sortOrder": 19,
+      "labels": {
+        "vi": "Các phương thức MFA được phép sử dụng",
+        "en": "Allowed MFA Methods"
+      },
+      "descriptions": {
+        "vi": "Danh sách phương thức xác thực bước 2 được bật trên hệ thống",
+        "en": "List of second-factor authentication methods enabled across the platform."
+      }
     },
     {
       "key": "security.mfa.email_otp_ttl_seconds",
@@ -159,11 +211,23 @@
       "description": "Thời gian hiệu lực của mã OTP 6 chữ số gửi qua Email khi xác thực bước 2",
       "valueType": "NUMBER",
       "defaultValue": 300,
-      "validationRules": { "min": 30, "max": 3600, "integerOnly": true },
+      "validationRules": {
+        "min": 30,
+        "max": 3600,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 20
+      "sortOrder": 20,
+      "labels": {
+        "vi": "Thời hạn mã MFA Email OTP (giây)",
+        "en": "MFA Email OTP TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian hiệu lực của mã OTP 6 chữ số gửi qua Email khi xác thực bước 2",
+        "en": "Validity duration of 6-digit MFA codes sent via email."
+      }
     },
     {
       "key": "security.mfa.sms_otp_ttl_seconds",
@@ -174,11 +238,23 @@
       "description": "Thời gian hiệu lực của mã OTP 6 chữ số gửi qua SMS khi xác thực bước 2",
       "valueType": "NUMBER",
       "defaultValue": 300,
-      "validationRules": { "min": 30, "max": 3600, "integerOnly": true },
+      "validationRules": {
+        "min": 30,
+        "max": 3600,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 21
+      "sortOrder": 21,
+      "labels": {
+        "vi": "Thời hạn mã MFA SMS OTP (giây)",
+        "en": "MFA SMS OTP TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian hiệu lực của mã OTP 6 chữ số gửi qua SMS khi xác thực bước 2",
+        "en": "Validity duration of 6-digit MFA codes sent via SMS."
+      }
     },
     {
       "key": "security.mfa.trusted_device_days",
@@ -189,11 +265,23 @@
       "description": "Số ngày mặc định không hỏi lại MFA trên thiết bị đã được người dùng đánh dấu tin cậy",
       "valueType": "NUMBER",
       "defaultValue": 30,
-      "validationRules": { "min": 1, "max": 365, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 365,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 22
+      "sortOrder": 22,
+      "labels": {
+        "vi": "Thời hạn ghi nhớ Thiết bị tin cậy mặc định (ngày)",
+        "en": "Default Trusted Device Remember Duration (days)"
+      },
+      "descriptions": {
+        "vi": "Số ngày mặc định không hỏi lại MFA trên thiết bị đã được người dùng đánh dấu tin cậy",
+        "en": "Days before MFA is prompted again on a device marked as trusted by the user."
+      }
     },
     {
       "key": "security.mfa.max_trusted_devices",
@@ -204,11 +292,23 @@
       "description": "Giới hạn số thiết bị tin cậy được lưu đồng thời cho mỗi tài khoản",
       "valueType": "NUMBER",
       "defaultValue": 20,
-      "validationRules": { "min": 1, "max": 100, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 100,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 23
+      "sortOrder": 23,
+      "labels": {
+        "vi": "Số lượng Thiết bị tin cậy tối đa mỗi người dùng",
+        "en": "Max Trusted Devices per User"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số thiết bị tin cậy được lưu đồng thời cho mỗi tài khoản",
+        "en": "Maximum simultaneously remembered trusted devices allowed per account."
+      }
     },
     {
       "key": "security.mfa.recovery_code_count",
@@ -219,11 +319,23 @@
       "description": "Số lượng mã dự phòng một lần được phát hành khi người dùng kích hoạt hoặc tạo mới bộ mã khôi phục MFA",
       "valueType": "NUMBER",
       "defaultValue": 8,
-      "validationRules": { "min": 4, "max": 20, "integerOnly": true },
+      "validationRules": {
+        "min": 4,
+        "max": 20,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 24
+      "sortOrder": 24,
+      "labels": {
+        "vi": "Số lượng mã khôi phục dự phòng (Recovery Codes)",
+        "en": "MFA Recovery Code Count"
+      },
+      "descriptions": {
+        "vi": "Số lượng mã dự phòng một lần được phát hành khi người dùng kích hoạt hoặc tạo mới bộ mã khôi phục MFA",
+        "en": "Number of single-use backup codes generated when enabling or rotating recovery codes."
+      }
     },
     {
       "key": "security.mfa.challenge_ttl_seconds",
@@ -234,11 +346,23 @@
       "description": "Thời gian lưu bộ đếm số lần thử mã MFA bước 2 trước khi hết hạn",
       "valueType": "NUMBER",
       "defaultValue": 300,
-      "validationRules": { "min": 60, "max": 1800, "integerOnly": true },
+      "validationRules": {
+        "min": 60,
+        "max": 1800,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 25
+      "sortOrder": 25,
+      "labels": {
+        "vi": "Thời hạn phiên thử thách MFA bước 2 (giây)",
+        "en": "MFA Challenge Session TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian lưu bộ đếm số lần thử mã MFA bước 2 trước khi hết hạn",
+        "en": "Lifetime of an active second-factor challenge session and attempt counter."
+      }
     },
     {
       "key": "security.mfa.admin_role_codes",
@@ -248,11 +372,25 @@
       "name": "Danh sách mã vai trò Quản trị viên áp dụng chính sách MFA",
       "description": "Các mã vai trò được tính là Quản trị viên khi chính sách MFA đặt là REQUIRED_FOR_ADMINS",
       "valueType": "JSON",
-      "defaultValue": ["SUPER_ADMIN", "ADMIN", "SYSTEM_ADMIN", "IAM_ADMIN", "SECURITY_ADMIN"],
+      "defaultValue": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SYSTEM_ADMIN",
+        "IAM_ADMIN",
+        "SECURITY_ADMIN"
+      ],
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 26
+      "sortOrder": 26,
+      "labels": {
+        "vi": "Danh sách mã vai trò Quản trị viên áp dụng chính sách MFA",
+        "en": "Admin Role Codes Subject to Admin MFA"
+      },
+      "descriptions": {
+        "vi": "Các mã vai trò được tính là Quản trị viên khi chính sách MFA đặt là REQUIRED_FOR_ADMINS",
+        "en": "Role codes treated as administrators when the MFA policy is set to REQUIRED_FOR_ADMINS."
+      }
     },
     {
       "key": "security.step_up.ttl_seconds",
@@ -263,11 +401,23 @@
       "description": "Thời gian hiệu lực của token xác thực lại (Step-Up Authentication) trước khi thực hiện thao tác nhạy cảm",
       "valueType": "NUMBER",
       "defaultValue": 300,
-      "validationRules": { "min": 60, "max": 3600, "integerOnly": true },
+      "validationRules": {
+        "min": 60,
+        "max": 3600,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 27
+      "sortOrder": 27,
+      "labels": {
+        "vi": "Thời hạn Step-Up Token cho thao tác nhạy cảm (giây)",
+        "en": "Step-Up Token TTL for Sensitive Actions (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian hiệu lực của token xác thực lại (Step-Up Authentication) trước khi thực hiện thao tác nhạy cảm",
+        "en": "Validity duration of re-authentication Step-Up tokens required for sensitive operations."
+      }
     }
   ],
   "featureFlags": [
@@ -279,10 +429,12 @@
       "isEnabled": false,
       "rolloutPercentage": 100,
       "targetUserIds": [],
-      "targetRoles": ["SUPER_ADMIN", "SECURITY_ADMIN"],
+      "targetRoles": [
+        "SUPER_ADMIN",
+        "SECURITY_ADMIN"
+      ],
       "targetOrganizationUnitIds": [],
       "isSystem": true
     }
   ]
 }
-

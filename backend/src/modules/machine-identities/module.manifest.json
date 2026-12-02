@@ -8,7 +8,11 @@
   "category": "core",
   "author": "Core Platform Team",
   "entryModule": "MachineIdentitiesModule",
-  "dependencies": ["database", "redis", "security"],
+  "dependencies": [
+    "database",
+    "redis",
+    "security"
+  ],
   "permissions": [],
   "events": {
     "published": [],
@@ -31,11 +35,23 @@
       "description": "Thời gian hiệu lực mặc định của M2M Access Token cấp cho API Client khi không truyền expiresInSeconds",
       "valueType": "NUMBER",
       "defaultValue": 3600,
-      "validationRules": { "min": 60, "max": 86400, "integerOnly": true },
+      "validationRules": {
+        "min": 60,
+        "max": 86400,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 41
+      "sortOrder": 41,
+      "labels": {
+        "vi": "Thời hạn Access Token mặc định của API Client (giây)",
+        "en": "Default API Client Access Token TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian hiệu lực mặc định của M2M Access Token cấp cho API Client khi không truyền expiresInSeconds",
+        "en": "Default validity period for M2M access tokens issued when expiresInSeconds is omitted."
+      }
     },
     {
       "key": "security.api_client.max_usage_logs",
@@ -46,12 +62,23 @@
       "description": "Số lượng mục nhật ký sử dụng gần nhất được giữ lại trong trường usageLogs của mỗi API Client",
       "valueType": "NUMBER",
       "defaultValue": 50,
-      "validationRules": { "min": 5, "max": 500, "integerOnly": true },
+      "validationRules": {
+        "min": 5,
+        "max": 500,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 42
+      "sortOrder": 42,
+      "labels": {
+        "vi": "Số bản ghi lịch sử gọi API tối đa lưu trên mỗi API Client",
+        "en": "Max Usage Log Entries per API Client"
+      },
+      "descriptions": {
+        "vi": "Số lượng mục nhật ký sử dụng gần nhất được giữ lại trong trường usageLogs của mỗi API Client",
+        "en": "Maximum recent API call log entries retained in each API Client usageLogs field."
+      }
     }
   ]
 }
-

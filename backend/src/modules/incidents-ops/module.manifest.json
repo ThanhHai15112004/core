@@ -56,11 +56,22 @@
       "description": "Đảm bảo mọi cảnh báo/sự cố đều có người phụ trách khi chưa có mapping riêng",
       "valueType": "NUMBER",
       "defaultValue": 1,
-      "validationRules": { "min": 1, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 60
+      "sortOrder": 60,
+      "labels": {
+        "vi": "ID người phụ trách mặc định cho cảnh báo chưa map owner",
+        "en": "Default Incident Owner User ID"
+      },
+      "descriptions": {
+        "vi": "Đảm bảo mọi cảnh báo/sự cố đều có người phụ trách khi chưa có mapping riêng",
+        "en": "Fallback assignee ID ensuring unmapped alerts/incidents always have an owner."
+      }
     },
     {
       "key": "incidents.dedup_window_minutes",
@@ -71,11 +82,23 @@
       "description": "Khoảng thời gian gộp các cảnh báo cùng fingerprint vào sự cố đang mở để giảm alert noise",
       "valueType": "NUMBER",
       "defaultValue": 60,
-      "validationRules": { "min": 1, "max": 10080, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 10080,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 61
+      "sortOrder": 61,
+      "labels": {
+        "vi": "Cửa sổ gộp cảnh báo lặp (phút)",
+        "en": "Alert Deduplication Window (minutes)"
+      },
+      "descriptions": {
+        "vi": "Khoảng thời gian gộp các cảnh báo cùng fingerprint vào sự cố đang mở để giảm alert noise",
+        "en": "Time window to group matching alert fingerprints into an open incident and reduce noise."
+      }
     },
     {
       "key": "siem.enabled",
@@ -89,7 +112,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 62
+      "sortOrder": 62,
+      "labels": {
+        "vi": "Bật gửi sự kiện bảo mật ra hệ thống SIEM ngoài",
+        "en": "Enable External SIEM Event Forwarding"
+      },
+      "descriptions": {
+        "vi": "Khi bật, các sự kiện bảo mật (đăng nhập sai, đổi quyền, export lớn...) sẽ được đẩy ra SIEM đích",
+        "en": "Forward security events (failed logins, role changes, large exports) to an external SIEM target."
+      }
     },
     {
       "key": "siem.driver",
@@ -103,7 +134,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 63
+      "sortOrder": 63,
+      "labels": {
+        "vi": "Driver tích hợp SIEM",
+        "en": "SIEM Integration Driver"
+      },
+      "descriptions": {
+        "vi": "Chuẩn đóng gói payload gửi SIEM: internal_log | webhook | splunk_hec | elastic",
+        "en": "Payload format driver for SIEM delivery: internal_log | webhook | splunk_hec | elastic."
+      }
     },
     {
       "key": "siem.endpoint",
@@ -117,7 +156,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 64
+      "sortOrder": 64,
+      "labels": {
+        "vi": "Endpoint HTTP/HEC của SIEM",
+        "en": "SIEM HTTP / HEC Endpoint"
+      },
+      "descriptions": {
+        "vi": "URL nhận sự kiện bảo mật (Webhook, Splunk HEC /services/collector hoặc Elastic _bulk)",
+        "en": "Target URL receiving security events (Webhook, Splunk HEC /services/collector, or Elastic _bulk)."
+      }
     },
     {
       "key": "siem.auth_token",
@@ -131,7 +178,15 @@
       "isSensitive": true,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 65
+      "sortOrder": 65,
+      "labels": {
+        "vi": "Token / API Key xác thực SIEM",
+        "en": "SIEM Auth Token / API Key"
+      },
+      "descriptions": {
+        "vi": "Bearer Token, Splunk HEC Token hoặc API Key gửi sang SIEM (được mã hóa AES-256-GCM)",
+        "en": "Bearer Token, Splunk HEC Token, or API Key sent to SIEM (encrypted with AES-256-GCM)."
+      }
     }
   ],
   "sequences": [

@@ -8,7 +8,13 @@
   "category": "Reliability",
   "author": "Core Platform Team",
   "entryModule": "IdempotencyModule",
-  "dependencies": ["database", "security", "settings", "codes", "audit"],
+  "dependencies": [
+    "database",
+    "security",
+    "settings",
+    "codes",
+    "audit"
+  ],
   "permissions": [
     "idempotency.read",
     "idempotency.manage"
@@ -25,7 +31,10 @@
           "numericCode": 1,
           "code": "API",
           "name": "HTTP API",
-          "labels": { "vi": "HTTP API", "en": "HTTP API" },
+          "labels": {
+            "vi": "HTTP API",
+            "en": "HTTP API"
+          },
           "behaviorCode": "API",
           "badgeTone": "info",
           "sortOrder": 1,
@@ -35,7 +44,10 @@
           "numericCode": 2,
           "code": "JOB",
           "name": "Background Job",
-          "labels": { "vi": "Background Job", "en": "Background Job" },
+          "labels": {
+            "vi": "Background Job",
+            "en": "Background Job"
+          },
           "behaviorCode": "JOB",
           "badgeTone": "neutral",
           "sortOrder": 2,
@@ -45,7 +57,10 @@
           "numericCode": 3,
           "code": "WEBHOOK",
           "name": "Inbound Webhook",
-          "labels": { "vi": "Inbound Webhook", "en": "Inbound Webhook" },
+          "labels": {
+            "vi": "Inbound Webhook",
+            "en": "Inbound Webhook"
+          },
           "behaviorCode": "WEBHOOK",
           "badgeTone": "warning",
           "sortOrder": 3,
@@ -55,7 +70,10 @@
           "numericCode": 4,
           "code": "EVENT",
           "name": "Domain Event",
-          "labels": { "vi": "Domain Event", "en": "Domain Event" },
+          "labels": {
+            "vi": "Domain Event",
+            "en": "Domain Event"
+          },
           "behaviorCode": "EVENT",
           "badgeTone": "success",
           "sortOrder": 4,
@@ -74,7 +92,10 @@
           "numericCode": 1,
           "code": "IN_PROGRESS",
           "name": "Đang xử lý",
-          "labels": { "vi": "Đang xử lý", "en": "In Progress" },
+          "labels": {
+            "vi": "Đang xử lý",
+            "en": "In Progress"
+          },
           "behaviorCode": "IN_PROGRESS",
           "badgeTone": "info",
           "sortOrder": 1,
@@ -84,7 +105,10 @@
           "numericCode": 2,
           "code": "COMPLETED",
           "name": "Đã hoàn tất",
-          "labels": { "vi": "Hoàn tất", "en": "Completed" },
+          "labels": {
+            "vi": "Hoàn tất",
+            "en": "Completed"
+          },
           "behaviorCode": "COMPLETED",
           "badgeTone": "success",
           "sortOrder": 2,
@@ -94,7 +118,10 @@
           "numericCode": 3,
           "code": "FAILED",
           "name": "Thất bại (cho thử lại)",
-          "labels": { "vi": "Thất bại", "en": "Failed" },
+          "labels": {
+            "vi": "Thất bại",
+            "en": "Failed"
+          },
           "behaviorCode": "FAILED",
           "badgeTone": "danger",
           "sortOrder": 3,
@@ -110,7 +137,15 @@
       "description": "Cấu hình thời gian lưu khóa chống trùng (TTL) theo từng luồng API/Job/Webhook/Event, thời gian khóa xử lý và ngưỡng phát hiện client gửi lặp",
       "icon": "ShieldCheck",
       "sortOrder": 70,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Chống xử lý trùng (Idempotency)",
+        "en": "Idempotency & Deduplication"
+      },
+      "descriptions": {
+        "vi": "Cấu hình thời gian lưu khóa chống trùng (TTL) theo từng luồng API/Job/Webhook/Event, thời gian khóa xử lý và ngưỡng phát hiện client gửi lặp",
+        "en": "Configure deduplication key TTLs across API/Job/Webhook/Event flows, lock leases, and duplicate spike thresholds."
+      }
     }
   ],
   "settings": [
@@ -123,11 +158,23 @@
       "description": "Thời gian lưu khóa Idempotency-Key và phản hồi replay cho các API ghi (mặc định 86400s = 24 giờ)",
       "valueType": "NUMBER",
       "defaultValue": 86400,
-      "validationRules": { "min": 60, "max": 7776000, "integerOnly": true },
+      "validationRules": {
+        "min": 60,
+        "max": 7776000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "TTL khóa chống trùng mặc định cho HTTP API (giây)",
+        "en": "Default HTTP API Idempotency Key TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian lưu khóa Idempotency-Key và phản hồi replay cho các API ghi (mặc định 86400s = 24 giờ)",
+        "en": "Retention period for Idempotency-Key locks and replay responses on write APIs (default: 86400s = 24h)."
+      }
     },
     {
       "key": "idempotency.ttl.job_sec",
@@ -138,11 +185,23 @@
       "description": "Thời gian lưu khóa nghiệp vụ chống chạy trùng Job trên BullMQ Worker (mặc định 86400s = 24 giờ)",
       "valueType": "NUMBER",
       "defaultValue": 86400,
-      "validationRules": { "min": 60, "max": 7776000, "integerOnly": true },
+      "validationRules": {
+        "min": 60,
+        "max": 7776000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "TTL khóa chống trùng mặc định cho Background Job (giây)",
+        "en": "Default Background Job Idempotency TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian lưu khóa nghiệp vụ chống chạy trùng Job trên BullMQ Worker (mặc định 86400s = 24 giờ)",
+        "en": "Retention period for business deduplication keys on BullMQ worker jobs (default: 86400s = 24h)."
+      }
     },
     {
       "key": "idempotency.ttl.webhook_sec",
@@ -153,11 +212,23 @@
       "description": "Thời gian lưu Event ID của đối tác webhook để chống xử lý trùng (mặc định 604800s = 7 ngày)",
       "valueType": "NUMBER",
       "defaultValue": 604800,
-      "validationRules": { "min": 300, "max": 31536000, "integerOnly": true },
+      "validationRules": {
+        "min": 300,
+        "max": 31536000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "TTL khóa chống trùng mặc định cho Inbound Webhook (giây)",
+        "en": "Default Inbound Webhook Idempotency TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian lưu Event ID của đối tác webhook để chống xử lý trùng (mặc định 604800s = 7 ngày)",
+        "en": "Retention period for partner webhook Event IDs to prevent duplicate handling (default: 604800s = 7d)."
+      }
     },
     {
       "key": "idempotency.ttl.event_sec",
@@ -168,11 +239,23 @@
       "description": "Thời gian giữ bản ghi Event Inbox chống xử lý trùng theo cặp (handlerId, eventId) (mặc định 604800s = 7 ngày)",
       "valueType": "NUMBER",
       "defaultValue": 604800,
-      "validationRules": { "min": 300, "max": 31536000, "integerOnly": true },
+      "validationRules": {
+        "min": 300,
+        "max": 31536000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 4
+      "sortOrder": 4,
+      "labels": {
+        "vi": "TTL lưu danh sách Domain Event đã xử lý (giây)",
+        "en": "Processed Domain Event TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Thời gian giữ bản ghi Event Inbox chống xử lý trùng theo cặp (handlerId, eventId) (mặc định 604800s = 7 ngày)",
+        "en": "Retention period for Event Inbox deduplication per (handlerId, eventId) (default: 604800s = 7d)."
+      }
     },
     {
       "key": "idempotency.flow_ttl_overrides",
@@ -186,7 +269,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 5
+      "sortOrder": 5,
+      "labels": {
+        "vi": "Cấu hình TTL riêng theo từng luồng (JSON)",
+        "en": "Per-Flow Idempotency TTL Overrides (JSON)"
+      },
+      "descriptions": {
+        "vi": "Bảng ghi đè thời gian lưu khóa (giây) theo khóa \"<SCOPE>:<scopeTarget>\" hoặc \"<scopeTarget>\", ví dụ {\"API:POST /api/v1/users\": 3600}",
+        "en": "Map of custom TTLs (seconds) keyed by \"<SCOPE>:<scopeTarget>\" or \"<scopeTarget>\", e.g. {\"API:POST /api/v1/users\": 3600}."
+      }
     },
     {
       "key": "idempotency.lock_lease_sec",
@@ -197,11 +288,23 @@
       "description": "Lease tối đa cho trạng thái IN_PROGRESS trước khi cho phép thu hồi khóa nếu tiến trình trước bị treo/crash",
       "valueType": "NUMBER",
       "defaultValue": 60,
-      "validationRules": { "min": 5, "max": 3600, "integerOnly": true },
+      "validationRules": {
+        "min": 5,
+        "max": 3600,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 6
+      "sortOrder": 6,
+      "labels": {
+        "vi": "Thời gian giữ khóa xử lý đồng thời (giây)",
+        "en": "Concurrent Processing Lock Lease (seconds)"
+      },
+      "descriptions": {
+        "vi": "Lease tối đa cho trạng thái IN_PROGRESS trước khi cho phép thu hồi khóa nếu tiến trình trước bị treo/crash",
+        "en": "Max lease for IN_PROGRESS keys before allowing lock recovery if the worker crashes or stalls."
+      }
     },
     {
       "key": "idempotency.max_response_bytes",
@@ -212,11 +315,23 @@
       "description": "Phản hồi lớn hơn ngưỡng này sẽ không lưu toàn bộ body mà chỉ đánh dấu metadata replay",
       "valueType": "NUMBER",
       "defaultValue": 262144,
-      "validationRules": { "min": 1024, "max": 2097152, "integerOnly": true },
+      "validationRules": {
+        "min": 1024,
+        "max": 2097152,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 7
+      "sortOrder": 7,
+      "labels": {
+        "vi": "Giới hạn kích thước phản hồi lưu replay (bytes)",
+        "en": "Max Cached Replay Response Size (bytes)"
+      },
+      "descriptions": {
+        "vi": "Phản hồi lớn hơn ngưỡng này sẽ không lưu toàn bộ body mà chỉ đánh dấu metadata replay",
+        "en": "Responses larger than this limit store replay metadata only instead of caching the full body."
+      }
     },
     {
       "key": "idempotency.cleanup_batch_size",
@@ -227,11 +342,23 @@
       "description": "Giới hạn số dòng xóa mỗi lượt chạy cron cleanup để tránh khóa bảng lâu",
       "valueType": "NUMBER",
       "defaultValue": 1000,
-      "validationRules": { "min": 50, "max": 10000, "integerOnly": true },
+      "validationRules": {
+        "min": 50,
+        "max": 10000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 8
+      "sortOrder": 8,
+      "labels": {
+        "vi": "Số bản ghi xóa tối đa mỗi đợt dọn khóa hết hạn",
+        "en": "Expired Idempotency Cleanup Batch Size"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số dòng xóa mỗi lượt chạy cron cleanup để tránh khóa bảng lâu",
+        "en": "Maximum rows deleted per cron cleanup run to prevent long table locks."
+      }
     },
     {
       "key": "idempotency.duplicate_rate_warn_percent",
@@ -242,11 +369,23 @@
       "description": "Tỷ lệ trùng toàn hệ thống vượt ngưỡng này sẽ nâng trạng thái lên WARNING",
       "valueType": "NUMBER",
       "defaultValue": 15,
-      "validationRules": { "min": 1, "max": 95, "integerOnly": false },
+      "validationRules": {
+        "min": 1,
+        "max": 95,
+        "integerOnly": false
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 9
+      "sortOrder": 9,
+      "labels": {
+        "vi": "Ngưỡng cảnh báo tỷ lệ request/event bị trùng (%)",
+        "en": "Duplicate Request/Event Rate Warning (%)"
+      },
+      "descriptions": {
+        "vi": "Tỷ lệ trùng toàn hệ thống vượt ngưỡng này sẽ nâng trạng thái lên WARNING",
+        "en": "Elevate system status to WARNING when overall duplicate rate exceeds this percentage."
+      }
     },
     {
       "key": "idempotency.duplicate_rate_crit_percent",
@@ -257,11 +396,23 @@
       "description": "Tỷ lệ trùng toàn hệ thống vượt ngưỡng này sẽ nâng trạng thái lên CRITICAL",
       "valueType": "NUMBER",
       "defaultValue": 35,
-      "validationRules": { "min": 5, "max": 100, "integerOnly": false },
+      "validationRules": {
+        "min": 5,
+        "max": 100,
+        "integerOnly": false
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 10
+      "sortOrder": 10,
+      "labels": {
+        "vi": "Ngưỡng nghiêm trọng tỷ lệ request/event bị trùng (%)",
+        "en": "Duplicate Request/Event Rate Critical (%)"
+      },
+      "descriptions": {
+        "vi": "Tỷ lệ trùng toàn hệ thống vượt ngưỡng này sẽ nâng trạng thái lên CRITICAL",
+        "en": "Elevate system status to CRITICAL when overall duplicate rate exceeds this percentage."
+      }
     },
     {
       "key": "idempotency.client_repeat_warn_hits",
@@ -272,11 +423,23 @@
       "description": "Client / provider có số lần gửi lặp trong cửa sổ thống kê đạt ngưỡng này sẽ bị đánh dấu nghi ngờ",
       "valueType": "NUMBER",
       "defaultValue": 10,
-      "validationRules": { "min": 2, "max": 100000, "integerOnly": true },
+      "validationRules": {
+        "min": 2,
+        "max": 100000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 11
+      "sortOrder": 11,
+      "labels": {
+        "vi": "Ngưỡng số lần trùng để gắn cờ client gửi lặp (WARNING)",
+        "en": "Repeated Client Warning Threshold (hits)"
+      },
+      "descriptions": {
+        "vi": "Client / provider có số lần gửi lặp trong cửa sổ thống kê đạt ngưỡng này sẽ bị đánh dấu nghi ngờ",
+        "en": "Flag a client or provider as suspicious when repeated duplicates hit this count in the window."
+      }
     },
     {
       "key": "idempotency.client_repeat_crit_hits",
@@ -287,11 +450,23 @@
       "description": "Client / provider đạt ngưỡng này sẽ được đánh dấu mức CRITICAL",
       "valueType": "NUMBER",
       "defaultValue": 50,
-      "validationRules": { "min": 5, "max": 1000000, "integerOnly": true },
+      "validationRules": {
+        "min": 5,
+        "max": 1000000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 12
+      "sortOrder": 12,
+      "labels": {
+        "vi": "Ngưỡng số lần trùng mức nghiêm trọng của một client (CRITICAL)",
+        "en": "Repeated Client Critical Threshold (hits)"
+      },
+      "descriptions": {
+        "vi": "Client / provider đạt ngưỡng này sẽ được đánh dấu mức CRITICAL",
+        "en": "Flag a client or provider as CRITICAL when repeated duplicates hit this count."
+      }
     }
   ],
   "menus": [

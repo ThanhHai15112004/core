@@ -11,8 +11,8 @@ export function SelectTrigger({ className, children, size = 'md', ...props }: Re
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        'inline-flex items-center justify-between gap-2 whitespace-nowrap rounded-md border border-border-strong bg-panel-2 px-2.5 text-sm text-fg hover:bg-panel-3 focus-visible:border-focus data-[placeholder]:text-faint [&_svg]:size-4 [&_svg]:text-muted',
-        size === 'sm' ? 'h-7' : 'h-8',
+        'inline-flex items-center justify-between gap-2 whitespace-nowrap rounded-lg border border-border-strong bg-panel-2 px-3 text-sm text-fg transition-colors hover:border-primary/60 hover:bg-panel-3 focus-visible:border-primary data-[placeholder]:text-faint [&_svg]:size-4 [&_svg]:text-muted',
+        size === 'sm' ? 'h-8' : 'h-9',
         className,
       )}
       {...props}

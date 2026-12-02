@@ -8,7 +8,16 @@
   "category": "core",
   "author": "Core Platform Team",
   "entryModule": "CommentsModule",
-  "dependencies": ["database", "security", "i18n", "users", "roles", "notifications", "files", "settings"],
+  "dependencies": [
+    "database",
+    "security",
+    "i18n",
+    "users",
+    "roles",
+    "notifications",
+    "files",
+    "settings"
+  ],
   "permissions": [
     "comments.read",
     "comments.create",
@@ -36,7 +45,15 @@
       "description": "Cấu hình thời hạn chỉnh sửa/xóa bình luận và ghi chú nội bộ",
       "icon": "MessageSquare",
       "sortOrder": 96,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Bình luận & Ghi chú (Comments)",
+        "en": "Comments & Notes"
+      },
+      "descriptions": {
+        "vi": "Cấu hình thời hạn chỉnh sửa/xóa bình luận và ghi chú nội bộ",
+        "en": "Configure edit/delete time windows for comments and internal notes."
+      }
     }
   ],
   "settings": [
@@ -49,11 +66,23 @@
       "description": "Khoảng thời gian tối đa tính từ lúc tạo mà tác giả được phép chỉnh sửa hoặc xóa bình luận",
       "valueType": "NUMBER",
       "defaultValue": 60,
-      "validationRules": { "min": 1, "max": 10080, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 10080,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": true,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Thời hạn cho phép chỉnh sửa / xóa bình luận (Phút)",
+        "en": "Comment Edit / Delete Window (minutes)"
+      },
+      "descriptions": {
+        "vi": "Khoảng thời gian tối đa tính từ lúc tạo mà tác giả được phép chỉnh sửa hoặc xóa bình luận",
+        "en": "Maximum minutes after creation during which the author can edit or delete a comment."
+      }
     }
   ],
   "menus": [

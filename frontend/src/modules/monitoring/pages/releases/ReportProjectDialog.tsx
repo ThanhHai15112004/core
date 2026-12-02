@@ -104,7 +104,7 @@ export const ReportProjectDialog: React.FC<ReportProjectDialogProps> = ({ open, 
                   <SelectContent>
                     {ENVS.map((env) => (
                       <SelectItem key={env} value={env}>
-                        {env}
+                        {t(`mon.envName.${env}`)}
                       </SelectItem>
                     ))}
                   </SelectContent>

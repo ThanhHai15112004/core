@@ -18,7 +18,10 @@
     "settings",
     "security"
   ],
-  "permissions": ["health.read", "health.manage"],
+  "permissions": [
+    "health.read",
+    "health.manage"
+  ],
   "settingGroups": [
     {
       "code": "health",
@@ -27,7 +30,15 @@
       "description": "Ngưỡng timeout kiểm tra kết nối, phân loại suy giảm Redis/Queue, chế độ kiểm tra Storage/Provider, cảnh báo Migration và ẩn chi tiết công khai",
       "icon": "Activity",
       "sortOrder": 15,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Cấu hình Health Check & Readiness",
+        "en": "Health Check & Readiness"
+      },
+      "descriptions": {
+        "vi": "Ngưỡng timeout kiểm tra kết nối, phân loại suy giảm Redis/Queue, chế độ kiểm tra Storage/Provider, cảnh báo Migration và ẩn chi tiết công khai",
+        "en": "Health probe timeouts, Redis/Queue degraded thresholds, storage/provider probing, migration checks, and public detail masking."
+      }
     }
   ],
   "settings": [
@@ -40,11 +51,23 @@
       "description": "Thời gian chờ tối đa cho truy vấn kiểm tra sức khỏe Database (SELECT 1)",
       "valueType": "NUMBER",
       "defaultValue": 2000,
-      "validationRules": { "min": 200, "max": 30000, "integerOnly": true },
+      "validationRules": {
+        "min": 200,
+        "max": 30000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Timeout kiểm tra Database (ms)",
+        "en": "Database Health Check Timeout (ms)"
+      },
+      "descriptions": {
+        "vi": "Thời gian chờ tối đa cho truy vấn kiểm tra sức khỏe Database (SELECT 1)",
+        "en": "Maximum wait time for the Database health probe query (SELECT 1)."
+      }
     },
     {
       "key": "health.redis.timeout_ms",
@@ -55,11 +78,23 @@
       "description": "Thời gian chờ tối đa khi gửi lệnh PING tới Redis",
       "valueType": "NUMBER",
       "defaultValue": 2000,
-      "validationRules": { "min": 200, "max": 30000, "integerOnly": true },
+      "validationRules": {
+        "min": 200,
+        "max": 30000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Timeout kiểm tra Redis (ms)",
+        "en": "Redis Health Check Timeout (ms)"
+      },
+      "descriptions": {
+        "vi": "Thời gian chờ tối đa khi gửi lệnh PING tới Redis",
+        "en": "Maximum wait time when sending PING to Redis."
+      }
     },
     {
       "key": "health.redis.degraded_latency_ms",
@@ -70,11 +105,23 @@
       "description": "Nếu thời gian PING Redis vượt ngưỡng này, trạng thái Redis được phân loại là degraded thay vì up",
       "valueType": "NUMBER",
       "defaultValue": 200,
-      "validationRules": { "min": 10, "max": 10000, "integerOnly": true },
+      "validationRules": {
+        "min": 10,
+        "max": 10000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Ngưỡng độ trễ Redis đánh dấu Suy giảm (ms)",
+        "en": "Redis Degraded Latency Threshold (ms)"
+      },
+      "descriptions": {
+        "vi": "Nếu thời gian PING Redis vượt ngưỡng này, trạng thái Redis được phân loại là degraded thay vì up",
+        "en": "Mark Redis health as degraded instead of up if PING latency exceeds this threshold."
+      }
     },
     {
       "key": "health.queue.backlog_warn_threshold",
@@ -85,11 +132,23 @@
       "description": "Tổng số job chờ và trễ (waiting + delayed) vượt ngưỡng này sẽ đánh dấu Queue bị suy giảm (degraded)",
       "valueType": "NUMBER",
       "defaultValue": 1000,
-      "validationRules": { "min": 1, "max": 1000000, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 1000000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 4
+      "sortOrder": 4,
+      "labels": {
+        "vi": "Ngưỡng Backlog Queue cảnh báo Suy giảm",
+        "en": "Queue Backlog Degraded Threshold"
+      },
+      "descriptions": {
+        "vi": "Tổng số job chờ và trễ (waiting + delayed) vượt ngưỡng này sẽ đánh dấu Queue bị suy giảm (degraded)",
+        "en": "Mark Queue as degraded when total waiting + delayed jobs exceed this threshold."
+      }
     },
     {
       "key": "health.queue.failed_warn_threshold",
@@ -100,11 +159,23 @@
       "description": "Tổng số job thất bại (failed) đạt ngưỡng này sẽ đánh dấu Queue bị suy giảm (degraded)",
       "valueType": "NUMBER",
       "defaultValue": 100,
-      "validationRules": { "min": 1, "max": 1000000, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 1000000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 5
+      "sortOrder": 5,
+      "labels": {
+        "vi": "Ngưỡng Job lỗi Queue cảnh báo Suy giảm",
+        "en": "Queue Failed Jobs Degraded Threshold"
+      },
+      "descriptions": {
+        "vi": "Tổng số job thất bại (failed) đạt ngưỡng này sẽ đánh dấu Queue bị suy giảm (degraded)",
+        "en": "Mark Queue as degraded when total failed jobs reach this threshold."
+      }
     },
     {
       "key": "health.queue.require_active_workers",
@@ -118,7 +189,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 6
+      "sortOrder": 6,
+      "labels": {
+        "vi": "Cảnh báo suy giảm nếu có job chờ nhưng không có Worker",
+        "en": "Warn When Jobs Queued Without Active Workers"
+      },
+      "descriptions": {
+        "vi": "Bật để đánh dấu Queue là degraded khi có job đang chờ xử lý nhưng số lượng worker hoạt động bằng 0",
+        "en": "Mark Queue as degraded when jobs are waiting while active worker count is 0."
+      }
     },
     {
       "key": "health.storage.timeout_ms",
@@ -129,11 +208,23 @@
       "description": "Thời gian chờ tối đa khi kiểm tra nơi lưu trữ tệp (Local hoặc S3)",
       "valueType": "NUMBER",
       "defaultValue": 3000,
-      "validationRules": { "min": 200, "max": 30000, "integerOnly": true },
+      "validationRules": {
+        "min": 200,
+        "max": 30000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 7
+      "sortOrder": 7,
+      "labels": {
+        "vi": "Timeout kiểm tra Storage (ms)",
+        "en": "Storage Health Check Timeout (ms)"
+      },
+      "descriptions": {
+        "vi": "Thời gian chờ tối đa khi kiểm tra nơi lưu trữ tệp (Local hoặc S3)",
+        "en": "Maximum wait time when probing Local or S3 file storage."
+      }
     },
     {
       "key": "health.storage.write_probe_enabled",
@@ -147,7 +238,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 8
+      "sortOrder": 8,
+      "labels": {
+        "vi": "Bật kiểm tra ghi-đọc-xóa tệp thật trên Storage",
+        "en": "Enable Storage Write-Read-Delete Probe"
+      },
+      "descriptions": {
+        "vi": "Mặc định tắt (chỉ ping nhanh). Bật để ghi, đọc đối chiếu và xóa tệp probe tạm (.tmp-healthcheck-*) khi kiểm tra Storage",
+        "en": "Off by default (fast ping only). Enable to write, verify, and delete a temporary probe file (.tmp-healthcheck-*)."
+      }
     },
     {
       "key": "health.providers.active_probe_enabled",
@@ -161,7 +260,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 9
+      "sortOrder": 9,
+      "labels": {
+        "vi": "Bật kiểm tra chủ động Email, SMS và Provider",
+        "en": "Enable Active Email/SMS/Provider Probing"
+      },
+      "descriptions": {
+        "vi": "Mặc định tắt (đọc trạng thái từ L1 Registry nhanh). Bật để chạy probe trực tiếp tới adapter/endpoint của các provider đang hoạt động",
+        "en": "Off by default (reads L1 Registry state). Enable to actively probe configured external provider adapters/endpoints."
+      }
     },
     {
       "key": "health.providers.timeout_ms",
@@ -172,11 +279,23 @@
       "description": "Thời gian chờ tối đa cho mỗi lần thăm dò sức khỏe Email, SMS hoặc Provider ngoài",
       "valueType": "NUMBER",
       "defaultValue": 3000,
-      "validationRules": { "min": 200, "max": 30000, "integerOnly": true },
+      "validationRules": {
+        "min": 200,
+        "max": 30000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 10
+      "sortOrder": 10,
+      "labels": {
+        "vi": "Timeout kiểm tra mỗi Provider (ms)",
+        "en": "Per-Provider Health Probe Timeout (ms)"
+      },
+      "descriptions": {
+        "vi": "Thời gian chờ tối đa cho mỗi lần thăm dò sức khỏe Email, SMS hoặc Provider ngoài",
+        "en": "Maximum timeout for each Email, SMS, or external provider health probe."
+      }
     },
     {
       "key": "health.migration.check_enabled",
@@ -190,7 +309,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 11
+      "sortOrder": 11,
+      "labels": {
+        "vi": "Bật kiểm tra trạng thái phiên bản Migration",
+        "en": "Enable Migration Version Check"
+      },
+      "descriptions": {
+        "vi": "Kiểm tra danh sách migration đã chạy, migration đang chờ (pending) và tính toàn vẹn checksum",
+        "en": "Verify executed migrations, pending migrations, and migration checksum integrity."
+      }
     },
     {
       "key": "health.migration.cache_ttl_sec",
@@ -201,11 +328,23 @@
       "description": "Giảm tải truy vấn bảng lịch sử migration khi các probe gọi liên tục (0 = luôn kiểm tra trực tiếp)",
       "valueType": "NUMBER",
       "defaultValue": 15,
-      "validationRules": { "min": 0, "max": 3600, "integerOnly": true },
+      "validationRules": {
+        "min": 0,
+        "max": 3600,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 12
+      "sortOrder": 12,
+      "labels": {
+        "vi": "Thời gian Cache kết quả kiểm tra Migration (giây)",
+        "en": "Migration Check Cache TTL (seconds)"
+      },
+      "descriptions": {
+        "vi": "Giảm tải truy vấn bảng lịch sử migration khi các probe gọi liên tục (0 = luôn kiểm tra trực tiếp)",
+        "en": "Cache migration check results to reduce DB load from frequent probes (0 = always query live)."
+      }
     },
     {
       "key": "health.readiness.fail_on_pending_migration",
@@ -219,7 +358,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 13
+      "sortOrder": 13,
+      "labels": {
+        "vi": "Chặn Readiness (HTTP 503) khi còn Migration chưa chạy",
+        "en": "Fail Readiness (HTTP 503) on Pending Migrations"
+      },
+      "descriptions": {
+        "vi": "Mặc định tắt (trả HTTP 200 kèm cảnh báo degraded để hỗ trợ rolling deploy). Bật để /health/ready trả 503 khi DB chưa đúng phiên bản",
+        "en": "Off by default (returns HTTP 200 degraded for rolling deploys). Enable to return 503 on /health/ready when migrations are pending."
+      }
     },
     {
       "key": "health.liveness.event_loop_lag_warn_ms",
@@ -230,11 +377,23 @@
       "description": "Độ trễ Event Loop vượt ngưỡng này được ghi nhận cảnh báo trong chi tiết Liveness/Health",
       "valueType": "NUMBER",
       "defaultValue": 250,
-      "validationRules": { "min": 20, "max": 10000, "integerOnly": true },
+      "validationRules": {
+        "min": 20,
+        "max": 10000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 14
+      "sortOrder": 14,
+      "labels": {
+        "vi": "Ngưỡng cảnh báo Event Loop Lag (ms)",
+        "en": "Event Loop Lag Warning Threshold (ms)"
+      },
+      "descriptions": {
+        "vi": "Độ trễ Event Loop vượt ngưỡng này được ghi nhận cảnh báo trong chi tiết Liveness/Health",
+        "en": "Record a liveness/health warning when Node.js event loop lag exceeds this threshold."
+      }
     },
     {
       "key": "health.liveness.heap_limit_ratio",
@@ -245,11 +404,22 @@
       "description": "Nếu tỷ lệ heapUsed / heap_size_limit vượt ngưỡng này, Liveness Check báo down (503)",
       "valueType": "NUMBER",
       "defaultValue": 0.9,
-      "validationRules": { "min": 0.5, "max": 0.99 },
+      "validationRules": {
+        "min": 0.5,
+        "max": 0.99
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 15
+      "sortOrder": 15,
+      "labels": {
+        "vi": "Tỷ lệ V8 Heap tối đa cho Liveness (0.5 - 0.99)",
+        "en": "Max V8 Heap Ratio for Liveness (0.5 - 0.99)"
+      },
+      "descriptions": {
+        "vi": "Nếu tỷ lệ heapUsed / heap_size_limit vượt ngưỡng này, Liveness Check báo down (503)",
+        "en": "Report Liveness Check down (503) when heapUsed / heap_size_limit exceeds this ratio."
+      }
     },
     {
       "key": "health.public.hide_details",
@@ -263,7 +433,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 16
+      "sortOrder": 16,
+      "labels": {
+        "vi": "Ẩn chi tiết nhạy cảm khỏi Health API công khai",
+        "en": "Hide Sensitive Details from Public Health API"
+      },
+      "descriptions": {
+        "vi": "Khi bật, endpoint công khai (/health, /health/ready) chỉ trả trạng thái tổng quát cho người dùng chưa xác thực; chỉ quản trị viên xem được chi tiết",
+        "en": "Return only aggregate status on unauthenticated /health and /health/ready endpoints; full details require admin access."
+      }
     }
   ],
   "events": {},

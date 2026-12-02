@@ -36,7 +36,10 @@
           "numericCode": 1,
           "code": "ACTIVE",
           "name": "Đang hoạt động",
-          "labels": { "vi": "Đang hoạt động", "en": "Active" },
+          "labels": {
+            "vi": "Đang hoạt động",
+            "en": "Active"
+          },
           "behaviorCode": "ACTIVE",
           "badgeTone": "success",
           "sortOrder": 1,
@@ -46,7 +49,10 @@
           "numericCode": 2,
           "code": "INACTIVE",
           "name": "Tạm tắt",
-          "labels": { "vi": "Tạm tắt", "en": "Inactive" },
+          "labels": {
+            "vi": "Tạm tắt",
+            "en": "Inactive"
+          },
           "behaviorCode": "INACTIVE",
           "badgeTone": "neutral",
           "sortOrder": 2,
@@ -100,7 +106,10 @@
           "numericCode": 1,
           "code": "SUCCESS",
           "name": "Thành công",
-          "labels": { "vi": "Thành công", "en": "Success" },
+          "labels": {
+            "vi": "Thành công",
+            "en": "Success"
+          },
           "behaviorCode": "SUCCESS",
           "badgeTone": "success",
           "sortOrder": 1,
@@ -110,7 +119,10 @@
           "numericCode": 2,
           "code": "NOOP_DUPLICATE",
           "name": "Bỏ qua trùng lặp (Idempotent)",
-          "labels": { "vi": "Trùng lặp an toàn", "en": "Idempotent No-op" },
+          "labels": {
+            "vi": "Trùng lặp an toàn",
+            "en": "Idempotent No-op"
+          },
           "behaviorCode": "NOOP_DUPLICATE",
           "badgeTone": "info",
           "sortOrder": 2,
@@ -120,7 +132,10 @@
           "numericCode": 3,
           "code": "CONFLICT",
           "name": "Xung đột dữ liệu / Phiên bản",
-          "labels": { "vi": "Xung đột", "en": "Conflict" },
+          "labels": {
+            "vi": "Xung đột",
+            "en": "Conflict"
+          },
           "behaviorCode": "CONFLICT",
           "badgeTone": "warning",
           "sortOrder": 3,
@@ -130,7 +145,10 @@
           "numericCode": 4,
           "code": "FAILED",
           "name": "Thất bại",
-          "labels": { "vi": "Thất bại", "en": "Failed" },
+          "labels": {
+            "vi": "Thất bại",
+            "en": "Failed"
+          },
           "behaviorCode": "FAILED",
           "badgeTone": "danger",
           "sortOrder": 4,
@@ -146,7 +164,15 @@
       "description": "Tham số phân trang SCIM, chính sách deprovision mặc định, lưu vết đồng bộ và kiểm soát ETag/If-Match",
       "icon": "UserCheck",
       "sortOrder": 68,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Đồng bộ danh tính SCIM 2.0",
+        "en": "SCIM 2.0 Identity Provisioning"
+      },
+      "descriptions": {
+        "vi": "Tham số phân trang SCIM, chính sách deprovision mặc định, lưu vết đồng bộ và kiểm soát ETag/If-Match",
+        "en": "SCIM pagination limits, default deprovision mode, sync log retention, and ETag/If-Match enforcement."
+      }
     }
   ],
   "settings": [
@@ -159,11 +185,23 @@
       "description": "Giới hạn tham số count trong truy vấn SCIM Users/Groups.",
       "valueType": "NUMBER",
       "defaultValue": 100,
-      "validationRules": { "min": 10, "max": 500, "integerOnly": true },
+      "validationRules": {
+        "min": 10,
+        "max": 500,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Số phần tử tối đa mỗi trang SCIM ListResponse",
+        "en": "Max SCIM ListResponse Page Size"
+      },
+      "descriptions": {
+        "vi": "Giới hạn tham số count trong truy vấn SCIM Users/Groups.",
+        "en": "Upper cap for the count query parameter on SCIM Users/Groups listings."
+      }
     },
     {
       "key": "identity_provisioning.default_deprovision_mode",
@@ -177,7 +215,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Chế độ xử lý mặc định khi ngừng cung cấp người dùng",
+        "en": "Default User Deprovision Mode"
+      },
+      "descriptions": {
+        "vi": "LOCK_AND_REVOKE (khóa tài khoản + thu hồi phiên) hoặc DEACTIVATE_AND_REVOKE.",
+        "en": "LOCK_AND_REVOKE (lock user + revoke sessions) or DEACTIVATE_AND_REVOKE."
+      }
     },
     {
       "key": "identity_provisioning.sync_log_retention_days",
@@ -188,11 +234,23 @@
       "description": "Thời gian lưu giữ lịch sử request/response SCIM phục vụ kiểm toán.",
       "valueType": "NUMBER",
       "defaultValue": 90,
-      "validationRules": { "min": 7, "max": 365, "integerOnly": true },
+      "validationRules": {
+        "min": 7,
+        "max": 365,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Số ngày lưu nhật ký đồng bộ SCIM",
+        "en": "SCIM Sync Log Retention (days)"
+      },
+      "descriptions": {
+        "vi": "Thời gian lưu giữ lịch sử request/response SCIM phục vụ kiểm toán.",
+        "en": "Number of days SCIM request/response audit logs are retained."
+      }
     },
     {
       "key": "identity_provisioning.require_if_match_on_write",
@@ -206,7 +264,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 4
+      "sortOrder": 4,
+      "labels": {
+        "vi": "Bắt buộc header If-Match khi cập nhật/xóa SCIM",
+        "en": "Require If-Match Header on SCIM Writes"
+      },
+      "descriptions": {
+        "vi": "Khi bật, mọi request PUT/PATCH/DELETE SCIM phải kèm If-Match khớp ETag version hiện tại.",
+        "en": "When enabled, SCIM PUT/PATCH/DELETE requests must supply an If-Match header matching the current ETag."
+      }
     }
   ],
   "featureFlags": [

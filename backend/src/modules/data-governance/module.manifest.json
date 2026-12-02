@@ -73,7 +73,10 @@
           "code": "PUBLIC",
           "behaviorCode": "PUBLIC",
           "name": "Công khai (Public)",
-          "labels": { "vi": "Công khai (Public)", "en": "Public" },
+          "labels": {
+            "vi": "Công khai (Public)",
+            "en": "Public"
+          },
           "badgeTone": "success",
           "sortOrder": 1,
           "isSystem": true
@@ -83,7 +86,10 @@
           "code": "INTERNAL",
           "behaviorCode": "INTERNAL",
           "name": "Nội bộ (Internal)",
-          "labels": { "vi": "Nội bộ (Internal)", "en": "Internal" },
+          "labels": {
+            "vi": "Nội bộ (Internal)",
+            "en": "Internal"
+          },
           "badgeTone": "info",
           "sortOrder": 2,
           "isSystem": true
@@ -93,7 +99,10 @@
           "code": "CONFIDENTIAL",
           "behaviorCode": "CONFIDENTIAL",
           "name": "Bảo mật (Confidential)",
-          "labels": { "vi": "Bảo mật (Confidential)", "en": "Confidential" },
+          "labels": {
+            "vi": "Bảo mật (Confidential)",
+            "en": "Confidential"
+          },
           "badgeTone": "warning",
           "sortOrder": 3,
           "isSystem": true
@@ -103,7 +112,10 @@
           "code": "RESTRICTED",
           "behaviorCode": "RESTRICTED",
           "name": "Tối mật / Hạn chế nghiêm ngặt (Restricted)",
-          "labels": { "vi": "Hạn chế nghiêm ngặt (Restricted)", "en": "Restricted" },
+          "labels": {
+            "vi": "Hạn chế nghiêm ngặt (Restricted)",
+            "en": "Restricted"
+          },
           "badgeTone": "danger",
           "sortOrder": 4,
           "isSystem": true
@@ -122,7 +134,10 @@
           "code": "PENDING",
           "behaviorCode": "PENDING",
           "name": "Đang xử lý",
-          "labels": { "vi": "Đang xử lý", "en": "Pending" },
+          "labels": {
+            "vi": "Đang xử lý",
+            "en": "Pending"
+          },
           "badgeTone": "info",
           "sortOrder": 1,
           "isSystem": true
@@ -132,7 +147,10 @@
           "code": "PENDING_APPROVAL",
           "behaviorCode": "PENDING",
           "name": "Chờ phê duyệt xóa",
-          "labels": { "vi": "Chờ phê duyệt xóa", "en": "Pending Approval" },
+          "labels": {
+            "vi": "Chờ phê duyệt xóa",
+            "en": "Pending Approval"
+          },
           "badgeTone": "warning",
           "sortOrder": 2,
           "isSystem": true
@@ -142,7 +160,10 @@
           "code": "APPROVED",
           "behaviorCode": "APPROVED",
           "name": "Đã phê duyệt",
-          "labels": { "vi": "Đã phê duyệt", "en": "Approved" },
+          "labels": {
+            "vi": "Đã phê duyệt",
+            "en": "Approved"
+          },
           "badgeTone": "info",
           "sortOrder": 3,
           "isSystem": true
@@ -152,7 +173,10 @@
           "code": "COMPLETED",
           "behaviorCode": "COMPLETED",
           "name": "Hoàn tất",
-          "labels": { "vi": "Hoàn tất", "en": "Completed" },
+          "labels": {
+            "vi": "Hoàn tất",
+            "en": "Completed"
+          },
           "badgeTone": "success",
           "sortOrder": 4,
           "isSystem": true
@@ -162,7 +186,10 @@
           "code": "PARTIALLY_COMPLETED",
           "behaviorCode": "COMPLETED",
           "name": "Hoàn tất kèm ngoại lệ giữ lại",
-          "labels": { "vi": "Hoàn tất (có ngoại lệ)", "en": "Completed with Exceptions" },
+          "labels": {
+            "vi": "Hoàn tất (có ngoại lệ)",
+            "en": "Completed with Exceptions"
+          },
           "badgeTone": "warning",
           "sortOrder": 5,
           "isSystem": true
@@ -172,7 +199,10 @@
           "code": "REJECTED",
           "behaviorCode": "REJECTED",
           "name": "Đã từ chối",
-          "labels": { "vi": "Đã từ chối", "en": "Rejected" },
+          "labels": {
+            "vi": "Đã từ chối",
+            "en": "Rejected"
+          },
           "badgeTone": "danger",
           "sortOrder": 6,
           "isSystem": true
@@ -182,7 +212,10 @@
           "code": "BLOCKED_LEGAL_HOLD",
           "behaviorCode": "BLOCKED",
           "name": "Bị chặn bởi Legal Hold",
-          "labels": { "vi": "Chặn bởi Legal Hold", "en": "Blocked by Legal Hold" },
+          "labels": {
+            "vi": "Chặn bởi Legal Hold",
+            "en": "Blocked by Legal Hold"
+          },
           "badgeTone": "danger",
           "sortOrder": 7,
           "isSystem": true
@@ -192,7 +225,10 @@
           "code": "CANCELLED",
           "behaviorCode": "CANCELLED",
           "name": "Đã hủy",
-          "labels": { "vi": "Đã hủy", "en": "Cancelled" },
+          "labels": {
+            "vi": "Đã hủy",
+            "en": "Cancelled"
+          },
           "badgeTone": "neutral",
           "sortOrder": 8,
           "isSystem": true
@@ -211,7 +247,10 @@
           "code": "ACTIVE",
           "behaviorCode": "ACTIVE",
           "name": "Đang tạm giữ",
-          "labels": { "vi": "Đang tạm giữ", "en": "Active Hold" },
+          "labels": {
+            "vi": "Đang tạm giữ",
+            "en": "Active Hold"
+          },
           "badgeTone": "danger",
           "sortOrder": 1,
           "isSystem": true
@@ -221,7 +260,10 @@
           "code": "RELEASED",
           "behaviorCode": "RELEASED",
           "name": "Đã giải phóng",
-          "labels": { "vi": "Đã giải phóng", "en": "Released" },
+          "labels": {
+            "vi": "Đã giải phóng",
+            "en": "Released"
+          },
           "badgeTone": "success",
           "sortOrder": 2,
           "isSystem": true
@@ -231,7 +273,10 @@
           "code": "EXPIRED",
           "behaviorCode": "EXPIRED",
           "name": "Hết hiệu lực",
-          "labels": { "vi": "Hết hiệu lực", "en": "Expired" },
+          "labels": {
+            "vi": "Hết hiệu lực",
+            "en": "Expired"
+          },
           "badgeTone": "neutral",
           "sortOrder": 3,
           "isSystem": true
@@ -246,7 +291,15 @@
       "description": "Cấu hình SLA xử lý DSAR, phê duyệt xóa dữ liệu cá nhân, thời hạn link xuất dữ liệu và Retention mặc định",
       "icon": "shield-lock",
       "sortOrder": 45,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Quyền riêng tư & Quản trị dữ liệu (14.5)",
+        "en": "Data Privacy & Governance"
+      },
+      "descriptions": {
+        "vi": "Cấu hình SLA xử lý DSAR, phê duyệt xóa dữ liệu cá nhân, thời hạn link xuất dữ liệu và Retention mặc định",
+        "en": "Configure DSAR SLAs, personal data erasure approvals, export download TTL, and default retention."
+      }
     }
   ],
   "settings": [
@@ -258,7 +311,15 @@
       "valueType": "NUMBER",
       "defaultValue": 30,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Thời hạn SLA xử lý yêu cầu DSAR (ngày)",
+        "en": "DSAR Processing SLA (days)"
+      },
+      "descriptions": {
+        "vi": "Số ngày tối đa xử lý yêu cầu xem/xuất/xóa dữ liệu cá nhân theo quy định pháp lý",
+        "en": "Maximum statutory days to fulfill personal data access, export, or erasure requests."
+      }
     },
     {
       "key": "data-governance.dsar.export_ttl_minutes",
@@ -268,7 +329,15 @@
       "valueType": "NUMBER",
       "defaultValue": 1440,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Thời hạn hiệu lực liên kết tải gói dữ liệu cá nhân (phút)",
+        "en": "Personal Data Export Link TTL (minutes)"
+      },
+      "descriptions": {
+        "vi": "Số phút lưu liên kết tải xuống gói JSON/CSV của yêu cầu Xuất dữ liệu cá nhân trước khi tự hủy",
+        "en": "Minutes a DSAR JSON/CSV export download link remains valid before expiration."
+      }
     },
     {
       "key": "data-governance.dsar.erasure_require_approval",
@@ -278,7 +347,15 @@
       "valueType": "BOOLEAN",
       "defaultValue": true,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Bắt buộc phê duyệt trước khi xóa dữ liệu cá nhân",
+        "en": "Require Approval for Data Erasure"
+      },
+      "descriptions": {
+        "vi": "Khi bật, mọi yêu cầu xóa dữ liệu cá nhân (ERASURE) phải được DPO / Quản trị phê duyệt kèm kiểm tra ngoại lệ",
+        "en": "Require DPO / Admin approval with legal hold checks before executing any ERASURE request."
+      }
     },
     {
       "key": "data-governance.dsar.allow_self_approval",
@@ -288,7 +365,15 @@
       "valueType": "BOOLEAN",
       "defaultValue": false,
       "isSystem": true,
-      "sortOrder": 4
+      "sortOrder": 4,
+      "labels": {
+        "vi": "Cho phép tự phê duyệt yêu cầu xóa dữ liệu của chính mình",
+        "en": "Allow Self-Approval for Erasure Requests"
+      },
+      "descriptions": {
+        "vi": "Mặc định tắt để đảm bảo nguyên tắc kiểm soát chéo (4-eyes) khi xóa dữ liệu",
+        "en": "Disabled by default to enforce dual-control (4-eyes principle) on personal data erasure."
+      }
     },
     {
       "key": "data-governance.retention.default_days",
@@ -298,7 +383,15 @@
       "valueType": "NUMBER",
       "defaultValue": 365,
       "isSystem": true,
-      "sortOrder": 5
+      "sortOrder": 5,
+      "labels": {
+        "vi": "Thời gian lưu dữ liệu mặc định (ngày)",
+        "en": "Default Data Retention Period (days)"
+      },
+      "descriptions": {
+        "vi": "Số ngày lưu trữ mặc định khi khởi tạo mới danh mục phân loại dữ liệu",
+        "en": "Default retention period in days assigned to newly registered data classification categories."
+      }
     }
   ],
   "featureFlags": [

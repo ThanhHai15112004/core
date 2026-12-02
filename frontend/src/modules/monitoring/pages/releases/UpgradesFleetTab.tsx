@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowUpCircle, CheckCircle2, Plus, RotateCcw } from 'lucide-react';
 import { useLocale } from '@core/i18n/index';
 import { useLiveQuery } from '@core/data';
@@ -56,6 +56,15 @@ export const UpgradesFleetTab: React.FC<UpgradesFleetTabProps> = ({
   const [matrixSearch, setMatrixSearch] = useState('');
   const [matrixFilter, setMatrixFilter] = useState<MatrixFilter>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
+
+  const labelWithFallback = useCallback(
+    (prefix: string, code: string) => {
+      const key = `${prefix}.${code}`;
+      const translated = t(key);
+      return translated === key ? code : translated;
+    },
+    [t],
+  );
 
   const projectsQuery = useLiveQuery(
     SYSTEM_OPS_KEYS.projects(priorityFilter === 'all' ? undefined : priorityFilter),
@@ -192,10 +201,10 @@ export const UpgradesFleetTab: React.FC<UpgradesFleetTabProps> = ({
       {
         accessorKey: 'upgradePriority',
         header: t('mon.releases.upgrades.colPriority'),
-        meta: { width: '100px' },
+        meta: { width: '120px' },
         cell: ({ row }) => (
-          <Badge tone={PRIORITY_TONE[row.original.upgradePriority]} size="xs" className="font-mono">
-            {row.original.upgradePriority}
+          <Badge tone={PRIORITY_TONE[row.original.upgradePriority]} size="xs">
+            {labelWithFallback('mon.releases.upgrades.priorities', row.original.upgradePriority)}
           </Badge>
         ),
       },
@@ -206,7 +215,7 @@ export const UpgradesFleetTab: React.FC<UpgradesFleetTabProps> = ({
         cell: ({ row }) => <RelativeTime value={row.original.lastReportedAt} />,
       },
     ],
-    [t],
+    [t, labelWithFallback],
   );
 
   const historyColumns: ColumnDef<UpgradeHistoryItemDto>[] = useMemo(
@@ -226,14 +235,13 @@ export const UpgradesFleetTab: React.FC<UpgradesFleetTabProps> = ({
       {
         accessorKey: 'mode',
         header: t('mon.releases.upgrades.colMode'),
-        meta: { width: '100px' },
+        meta: { width: '120px' },
         cell: ({ row }) => (
           <Badge
             tone={row.original.mode === 'APPLIED' ? 'ok' : row.original.mode === 'FAILED' ? 'crit' : 'info'}
             size="xs"
-            className="font-mono"
           >
-            {row.original.mode}
+            {labelWithFallback('mon.releases.upgrades.modes', row.original.mode)}
           </Badge>
         ),
       },
@@ -249,7 +257,7 @@ export const UpgradesFleetTab: React.FC<UpgradesFleetTabProps> = ({
         cell: ({ row }) => <RelativeTime value={row.original.executedAt} />,
       },
     ],
-    [t],
+    [t, labelWithFallback],
   );
 
   return (
@@ -441,7 +449,7 @@ export const UpgradesFleetTab: React.FC<UpgradesFleetTabProps> = ({
                   <SelectItem value="all">{t('mon.releases.upgrades.fleetPriorityAll')}</SelectItem>
                   {(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const).map((p) => (
                     <SelectItem key={p} value={p}>
-                      {p}
+                      {labelWithFallback('mon.releases.upgrades.priorities', p)}
                     </SelectItem>
                   ))}
                 </SelectContent>

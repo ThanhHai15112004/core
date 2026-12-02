@@ -8,7 +8,11 @@
   "category": "operations",
   "author": "Core Platform Team",
   "entryModule": "HttpClientOpsModule",
-  "dependencies": ["http-client", "config", "metrics"],
+  "dependencies": [
+    "http-client",
+    "config",
+    "metrics"
+  ],
   "permissions": [],
   "events": {},
   "database": {
@@ -23,7 +27,15 @@
       "description": "Cấu hình động timeout cho API/Provider, retry lỗi tạm thời + backoff/jitter, Circuit Breaker, Bulkhead giới hạn đồng thời và cảnh báo Retry Storm (Mục 11.4)",
       "icon": "shield-alert",
       "sortOrder": 12,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Độ bền hệ thống (Retry, Timeout & Circuit Breaker)",
+        "en": "System Resilience (Retry, Timeout & CB)"
+      },
+      "descriptions": {
+        "vi": "Cấu hình động timeout cho API/Provider, retry lỗi tạm thời + backoff/jitter, Circuit Breaker, Bulkhead giới hạn đồng thời và cảnh báo Retry Storm (Mục 11.4)",
+        "en": "Dynamic API/Provider timeouts, transient error retries with backoff/jitter, Circuit Breakers, Bulkhead concurrency limits, and Retry Storm alerts."
+      }
     }
   ],
   "settings": [
@@ -38,7 +50,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 10,
-      "validationRules": { "min": 0, "max": 600000 }
+      "validationRules": {
+        "min": 0,
+        "max": 600000
+      },
+      "labels": {
+        "vi": "Timeout mặc định cho HTTP API (ms)",
+        "en": "Default HTTP API Request Timeout (ms)"
+      },
+      "descriptions": {
+        "vi": "Thời gian xử lý tối đa cho mỗi API request trước khi ngắt 504 Gateway Timeout (0 = tắt; route đặc thù dùng @RequestTimeout/@NoRequestTimeout)",
+        "en": "Max processing time per API request before returning 504 Gateway Timeout (0 = disabled; per-route uses @RequestTimeout/@NoRequestTimeout)."
+      }
     },
     {
       "key": "resilience.db.retry_max",
@@ -51,7 +74,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 20,
-      "validationRules": { "min": 0, "max": 5 }
+      "validationRules": {
+        "min": 0,
+        "max": 5
+      },
+      "labels": {
+        "vi": "Số lần retry tối đa cho lỗi DB tạm thời",
+        "en": "Max DB Transient Error Retries"
+      },
+      "descriptions": {
+        "vi": "Số lần thử lại tối đa khi transaction bật retry gặp deadlock hoặc lock_timeout (trần cứng 5)",
+        "en": "Max retries for retry-enabled DB transactions hitting deadlock or lock_timeout (hard cap: 5)."
+      }
     },
     {
       "key": "resilience.db.retry_base_delay_ms",
@@ -64,7 +98,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 21,
-      "validationRules": { "min": 10, "max": 10000 }
+      "validationRules": {
+        "min": 10,
+        "max": 10000
+      },
+      "labels": {
+        "vi": "Độ trễ cơ sở retry DB (ms)",
+        "en": "DB Retry Base Delay (ms)"
+      },
+      "descriptions": {
+        "vi": "Khoảng thời gian chờ cơ sở trước khi thử lại transaction DB bị deadlock/lock_timeout",
+        "en": "Initial backoff delay before retrying a DB transaction after deadlock or lock_timeout."
+      }
     },
     {
       "key": "resilience.db.retry_max_delay_ms",
@@ -77,7 +122,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 22,
-      "validationRules": { "min": 50, "max": 30000 }
+      "validationRules": {
+        "min": 50,
+        "max": 30000
+      },
+      "labels": {
+        "vi": "Trần độ trễ retry DB (ms)",
+        "en": "DB Retry Max Delay Cap (ms)"
+      },
+      "descriptions": {
+        "vi": "Thời gian chờ tối đa giữa các lần thử lại transaction DB",
+        "en": "Maximum backoff wait time between DB transaction retries."
+      }
     },
     {
       "key": "resilience.db.retry_jitter",
@@ -89,7 +145,15 @@
       "defaultValue": "true",
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 23
+      "sortOrder": 23,
+      "labels": {
+        "vi": "Bật Jitter cho retry DB",
+        "en": "Enable Jitter for DB Retries"
+      },
+      "descriptions": {
+        "vi": "Ngẫu nhiên hóa thời gian chờ retry DB để tránh xung đột khóa lặp lại đồng thời",
+        "en": "Randomize DB retry delays to avoid repeated lock contention collisions."
+      }
     },
     {
       "key": "resilience.http.timeout_ms",
@@ -102,7 +166,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 30,
-      "validationRules": { "min": 100, "max": 300000 }
+      "validationRules": {
+        "min": 100,
+        "max": 300000
+      },
+      "labels": {
+        "vi": "Timeout mặc định khi gọi Provider / Outbound HTTP (ms)",
+        "en": "Default Outbound Provider HTTP Timeout (ms)"
+      },
+      "descriptions": {
+        "vi": "Thời gian chờ phản hồi tối đa mặc định cho mỗi lần gọi dịch vụ ngoài",
+        "en": "Default response timeout for outbound calls to external services."
+      }
     },
     {
       "key": "resilience.http.retry_max",
@@ -115,7 +190,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 31,
-      "validationRules": { "min": 0, "max": 10 }
+      "validationRules": {
+        "min": 0,
+        "max": 10
+      },
+      "labels": {
+        "vi": "Số lần retry mặc định khi gọi Provider",
+        "en": "Default Outbound Provider Max Retries"
+      },
+      "descriptions": {
+        "vi": "Số lần thử lại tối đa cho lỗi tạm thời (408/429/502/503/504, timeout, lỗi mạng)",
+        "en": "Max retries on transient errors (408/429/502/503/504, timeout, network failure)."
+      }
     },
     {
       "key": "resilience.http.retry_max_cap",
@@ -128,7 +214,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 32,
-      "validationRules": { "min": 1, "max": 10 }
+      "validationRules": {
+        "min": 1,
+        "max": 10
+      },
+      "labels": {
+        "vi": "Trần cứng số lần retry Provider (Chống retry vô hạn)",
+        "en": "Hard Cap on Provider Retries"
+      },
+      "descriptions": {
+        "vi": "Giới hạn tối đa mà mọi cấu hình dịch vụ hoặc request override không được vượt quá",
+        "en": "Absolute upper bound that per-service configs or request overrides cannot exceed."
+      }
     },
     {
       "key": "resilience.http.retry_base_delay_ms",
@@ -141,7 +238,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 33,
-      "validationRules": { "min": 10, "max": 30000 }
+      "validationRules": {
+        "min": 10,
+        "max": 30000
+      },
+      "labels": {
+        "vi": "Độ trễ cơ sở retry Provider (ms)",
+        "en": "Provider Retry Base Delay (ms)"
+      },
+      "descriptions": {
+        "vi": "Thời gian chờ ban đầu (ms) cho exponential backoff khi gọi lại dịch vụ ngoài",
+        "en": "Initial exponential backoff delay (ms) for external service retries."
+      }
     },
     {
       "key": "resilience.http.retry_max_delay_ms",
@@ -154,7 +262,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 34,
-      "validationRules": { "min": 100, "max": 120000 }
+      "validationRules": {
+        "min": 100,
+        "max": 120000
+      },
+      "labels": {
+        "vi": "Trần độ trễ retry Provider (ms)",
+        "en": "Provider Retry Max Delay Cap (ms)"
+      },
+      "descriptions": {
+        "vi": "Thời gian chờ tối đa (ms) cho exponential backoff và header Retry-After",
+        "en": "Maximum delay (ms) for exponential backoff and Retry-After headers."
+      }
     },
     {
       "key": "resilience.http.retry_jitter",
@@ -166,7 +285,15 @@
       "defaultValue": "true",
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 35
+      "sortOrder": 35,
+      "labels": {
+        "vi": "Bật Jitter cho backoff Provider",
+        "en": "Enable Jitter for Provider Backoff"
+      },
+      "descriptions": {
+        "vi": "Áp dụng Equal Jitter [50%..100%] để tránh gửi bão request đồng thời khi provider hồi phục",
+        "en": "Apply Equal Jitter [50%..100%] to prevent thundering-herd retries when a provider recovers."
+      }
     },
     {
       "key": "resilience.http.cb_enabled",
@@ -178,7 +305,15 @@
       "defaultValue": "true",
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 40
+      "sortOrder": 40,
+      "labels": {
+        "vi": "Bật Circuit Breaker cho Provider",
+        "en": "Enable Provider Circuit Breaker"
+      },
+      "descriptions": {
+        "vi": "Tạm ngưng gọi nhanh khi một dịch vụ ngoài liên tục phát sinh lỗi tạm thời",
+        "en": "Fail fast by opening the circuit when an external provider emits sustained transient errors."
+      }
     },
     {
       "key": "resilience.http.cb_failure_threshold",
@@ -191,7 +326,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 41,
-      "validationRules": { "min": 1, "max": 100 }
+      "validationRules": {
+        "min": 1,
+        "max": 100
+      },
+      "labels": {
+        "vi": "Ngưỡng số lỗi mở mạch Circuit Breaker",
+        "en": "Circuit Breaker Failure Threshold"
+      },
+      "descriptions": {
+        "vi": "Số lỗi tạm thời trong cửa sổ thời gian để chuyển mạch từ CLOSED sang OPEN",
+        "en": "Transient failures within the window required to trip the circuit from CLOSED to OPEN."
+      }
     },
     {
       "key": "resilience.http.cb_failure_window_ms",
@@ -204,7 +350,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 42,
-      "validationRules": { "min": 1000, "max": 600000 }
+      "validationRules": {
+        "min": 1000,
+        "max": 600000
+      },
+      "labels": {
+        "vi": "Cửa sổ đếm lỗi Circuit Breaker (ms)",
+        "en": "Circuit Breaker Sliding Window (ms)"
+      },
+      "descriptions": {
+        "vi": "Khoảng thời gian trượt (ms) dùng để cộng dồn lỗi tạm thời của từng dịch vụ",
+        "en": "Sliding window duration (ms) used to accumulate provider transient errors."
+      }
     },
     {
       "key": "resilience.http.cb_reset_timeout_ms",
@@ -217,7 +374,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 43,
-      "validationRules": { "min": 1000, "max": 600000 }
+      "validationRules": {
+        "min": 1000,
+        "max": 600000
+      },
+      "labels": {
+        "vi": "Thời gian giữ mạch OPEN trước khi thăm dò (ms)",
+        "en": "Circuit Breaker Open Reset Timeout (ms)"
+      },
+      "descriptions": {
+        "vi": "Sau khoảng thời gian này mạch chuyển sang HALF_OPEN để thăm dò dịch vụ",
+        "en": "Duration circuit stays OPEN before transitioning to HALF_OPEN to probe recovery."
+      }
     },
     {
       "key": "resilience.http.cb_half_open_probes",
@@ -230,7 +398,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 44,
-      "validationRules": { "min": 1, "max": 20 }
+      "validationRules": {
+        "min": 1,
+        "max": 20
+      },
+      "labels": {
+        "vi": "Số request thăm dò tối đa ở HALF_OPEN",
+        "en": "Max Concurrent HALF_OPEN Probe Requests"
+      },
+      "descriptions": {
+        "vi": "Số lượng request được phép đi qua cùng lúc khi mạch đang ở trạng thái HALF_OPEN",
+        "en": "Number of concurrent probe requests permitted while the circuit is HALF_OPEN."
+      }
     },
     {
       "key": "resilience.http.cb_half_open_success_threshold",
@@ -243,7 +422,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 45,
-      "validationRules": { "min": 1, "max": 20 }
+      "validationRules": {
+        "min": 1,
+        "max": 20
+      },
+      "labels": {
+        "vi": "Số lượt thăm dò thành công để đóng mạch (CLOSED)",
+        "en": "HALF_OPEN Successes to Close Circuit"
+      },
+      "descriptions": {
+        "vi": "Số request thăm dò thành công liên tiếp ở HALF_OPEN trước khi đóng hoàn toàn mạch",
+        "en": "Consecutive successful probes in HALF_OPEN state required to close the circuit."
+      }
     },
     {
       "key": "resilience.http.concurrency_enabled",
@@ -255,7 +445,15 @@
       "defaultValue": "true",
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 50
+      "sortOrder": 50,
+      "labels": {
+        "vi": "Bật giới hạn đồng thời (Bulkhead) đến Provider",
+        "en": "Enable Provider Bulkhead Concurrency Limit"
+      },
+      "descriptions": {
+        "vi": "Kiểm soát số lượng request chạy đồng thời tối đa đến mỗi nhà cung cấp ngoài",
+        "en": "Cap maximum concurrent in-flight requests per external provider."
+      }
     },
     {
       "key": "resilience.http.max_concurrent",
@@ -268,7 +466,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 51,
-      "validationRules": { "min": 1, "max": 1000 }
+      "validationRules": {
+        "min": 1,
+        "max": 1000
+      },
+      "labels": {
+        "vi": "Số request đồng thời tối đa đến một Provider",
+        "en": "Max Concurrent Requests per Provider"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số kết nối in-flight đồng thời tới từng dịch vụ ngoài để chống quá tải",
+        "en": "Maximum simultaneous in-flight connections per external service to prevent overload."
+      }
     },
     {
       "key": "resilience.http.max_queue",
@@ -281,7 +490,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 52,
-      "validationRules": { "min": 0, "max": 1000 }
+      "validationRules": {
+        "min": 0,
+        "max": 1000
+      },
+      "labels": {
+        "vi": "Số request chờ tối đa trong hàng đợi Bulkhead",
+        "en": "Max Queued Requests in Bulkhead"
+      },
+      "descriptions": {
+        "vi": "Số request được phép xếp hàng chờ slot khi đầy concurrency (0 = từ chối nhanh ngay)",
+        "en": "Requests allowed to wait for a concurrency slot before rejection (0 = fail fast)."
+      }
     },
     {
       "key": "resilience.http.queue_timeout_ms",
@@ -294,7 +514,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 53,
-      "validationRules": { "min": 50, "max": 60000 }
+      "validationRules": {
+        "min": 50,
+        "max": 60000
+      },
+      "labels": {
+        "vi": "Timeout chờ hàng đợi Bulkhead (ms)",
+        "en": "Bulkhead Queue Wait Timeout (ms)"
+      },
+      "descriptions": {
+        "vi": "Thời gian chờ tối đa trong hàng đợi bulkhead trước khi bị từ chối",
+        "en": "Maximum time waiting in the bulkhead queue before timing out."
+      }
     },
     {
       "key": "resilience.http.retry_storm_per_min",
@@ -307,7 +538,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 60,
-      "validationRules": { "min": 5, "max": 100000 }
+      "validationRules": {
+        "min": 5,
+        "max": 100000
+      },
+      "labels": {
+        "vi": "Ngưỡng cảnh báo Retry Storm Provider (lượt/phút)",
+        "en": "Provider Retry Storm Threshold (retries/min)"
+      },
+      "descriptions": {
+        "vi": "Số lượt retry trong 60 giây trên 1 dịch vụ ngoài đạt ngưỡng này sẽ bật cảnh báo Retry Storm",
+        "en": "Trigger a Retry Storm alert when retries for a provider reach this count in 60s."
+      }
     },
     {
       "key": "resilience.http.retry_storm_ratio_percent",
@@ -320,7 +562,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 61,
-      "validationRules": { "min": 5, "max": 100 }
+      "validationRules": {
+        "min": 5,
+        "max": 100
+      },
+      "labels": {
+        "vi": "Ngưỡng tỷ lệ Retry Storm Provider (%)",
+        "en": "Provider Retry Storm Ratio Threshold (%)"
+      },
+      "descriptions": {
+        "vi": "Tỷ lệ retry trên tổng request trong 60 giây kích hoạt cảnh báo Retry Storm",
+        "en": "Retry-to-total-requests percentage in 60s that triggers a Retry Storm alert."
+      }
     },
     {
       "key": "resilience.http.retry_storm_min_requests",
@@ -333,7 +586,18 @@
       "allowUnitOverride": false,
       "isSystem": true,
       "sortOrder": 62,
-      "validationRules": { "min": 5, "max": 10000 }
+      "validationRules": {
+        "min": 5,
+        "max": 10000
+      },
+      "labels": {
+        "vi": "Số request tối thiểu để đánh giá tỷ lệ Retry Storm",
+        "en": "Min Requests for Retry Storm Evaluation"
+      },
+      "descriptions": {
+        "vi": "Tránh cảnh báo giả khi lưu lượng quá thấp trong cửa sổ 60 giây",
+        "en": "Minimum 60s traffic volume required before evaluating retry ratio to avoid false alarms."
+      }
     },
     {
       "key": "resilience.http.retry_storm_shedding",
@@ -345,7 +609,15 @@
       "defaultValue": "true",
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 63
+      "sortOrder": 63,
+      "labels": {
+        "vi": "Tự động kìm hãm retry khi xảy ra Retry Storm",
+        "en": "Auto-Shed Retries During Retry Storm"
+      },
+      "descriptions": {
+        "vi": "Kích hoạt Retry Budget Shedding để tạm ngưng retry thêm khi dịch vụ đang bị storm nhằm ngăn lỗi lan rộng",
+        "en": "Activate Retry Budget Shedding during an active storm to halt extra retries and prevent cascading failure."
+      }
     }
   ]
 }

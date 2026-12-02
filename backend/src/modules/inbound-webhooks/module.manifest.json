@@ -8,7 +8,13 @@
   "category": "Integrations",
   "author": "Core Platform Team",
   "entryModule": "InboundWebhooksModule",
-  "dependencies": ["database", "security", "settings", "codes", "audit"],
+  "dependencies": [
+    "database",
+    "security",
+    "settings",
+    "codes",
+    "audit"
+  ],
   "permissions": [
     "inbound-webhooks.read",
     "inbound-webhooks.manage",
@@ -27,7 +33,10 @@
           "numericCode": 1,
           "code": "ACTIVE",
           "name": "Đang hoạt động",
-          "labels": { "vi": "Đang hoạt động", "en": "Active" },
+          "labels": {
+            "vi": "Đang hoạt động",
+            "en": "Active"
+          },
           "behaviorCode": "ACTIVE",
           "badgeTone": "success",
           "sortOrder": 1,
@@ -37,7 +46,10 @@
           "numericCode": 2,
           "code": "PAUSED",
           "name": "Tạm dừng",
-          "labels": { "vi": "Tạm dừng", "en": "Paused" },
+          "labels": {
+            "vi": "Tạm dừng",
+            "en": "Paused"
+          },
           "behaviorCode": "PAUSED",
           "badgeTone": "warning",
           "sortOrder": 2,
@@ -56,7 +68,10 @@
           "numericCode": 1,
           "code": "QUEUED",
           "name": "Đã đưa vào hàng đợi",
-          "labels": { "vi": "Trong hàng đợi", "en": "Queued" },
+          "labels": {
+            "vi": "Trong hàng đợi",
+            "en": "Queued"
+          },
           "behaviorCode": "QUEUED",
           "badgeTone": "info",
           "sortOrder": 1,
@@ -66,7 +81,10 @@
           "numericCode": 2,
           "code": "PROCESSING",
           "name": "Đang xử lý",
-          "labels": { "vi": "Đang xử lý", "en": "Processing" },
+          "labels": {
+            "vi": "Đang xử lý",
+            "en": "Processing"
+          },
           "behaviorCode": "PROCESSING",
           "badgeTone": "warning",
           "sortOrder": 2,
@@ -76,7 +94,10 @@
           "numericCode": 3,
           "code": "PROCESSED",
           "name": "Đã xử lý thành công",
-          "labels": { "vi": "Thành công", "en": "Processed" },
+          "labels": {
+            "vi": "Thành công",
+            "en": "Processed"
+          },
           "behaviorCode": "PROCESSED",
           "badgeTone": "success",
           "sortOrder": 3,
@@ -86,7 +107,10 @@
           "numericCode": 4,
           "code": "FAILED",
           "name": "Xử lý thất bại",
-          "labels": { "vi": "Thất bại", "en": "Failed" },
+          "labels": {
+            "vi": "Thất bại",
+            "en": "Failed"
+          },
           "behaviorCode": "FAILED",
           "badgeTone": "danger",
           "sortOrder": 4,
@@ -96,7 +120,10 @@
           "numericCode": 5,
           "code": "REJECTED",
           "name": "Bị từ chối xác thực",
-          "labels": { "vi": "Bị từ chối", "en": "Rejected" },
+          "labels": {
+            "vi": "Bị từ chối",
+            "en": "Rejected"
+          },
           "behaviorCode": "REJECTED",
           "badgeTone": "neutral",
           "sortOrder": 5,
@@ -112,7 +139,15 @@
       "description": "Tham số dung sai thời gian chống replay, retry, giới hạn lưu payload đối soát và che dữ liệu nhạy cảm",
       "icon": "Webhook",
       "sortOrder": 66,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Webhooks nhận vào",
+        "en": "Inbound Webhooks"
+      },
+      "descriptions": {
+        "vi": "Tham số dung sai thời gian chống replay, retry, giới hạn lưu payload đối soát và che dữ liệu nhạy cảm",
+        "en": "Replay timestamp tolerance, queue retries, reconciliation payload storage limits, and PII masking."
+      }
     }
   ],
   "settings": [
@@ -125,11 +160,23 @@
       "description": "Khoảng chênh lệch thời gian tối đa cho phép của webhook timestamp so với thời điểm máy chủ",
       "valueType": "NUMBER",
       "defaultValue": 300,
-      "validationRules": { "min": 10, "max": 86400, "integerOnly": true },
+      "validationRules": {
+        "min": 10,
+        "max": 86400,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Dung sai thời gian mặc định chống Replay (giây)",
+        "en": "Default Replay Timestamp Tolerance (seconds)"
+      },
+      "descriptions": {
+        "vi": "Khoảng chênh lệch thời gian tối đa cho phép của webhook timestamp so với thời điểm máy chủ",
+        "en": "Maximum allowed clock skew between webhook signature timestamp and server time."
+      }
     },
     {
       "key": "inbound_webhooks.default_max_retries",
@@ -140,11 +187,23 @@
       "description": "Số lần Worker tự động thử lại khi xử lý inbound webhook gặp lỗi tạm thời",
       "valueType": "NUMBER",
       "defaultValue": 3,
-      "validationRules": { "min": 0, "max": 9, "integerOnly": true },
+      "validationRules": {
+        "min": 0,
+        "max": 9,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Số lần thử lại tối đa mặc định trên Queue",
+        "en": "Default Max Queue Retries"
+      },
+      "descriptions": {
+        "vi": "Số lần Worker tự động thử lại khi xử lý inbound webhook gặp lỗi tạm thời",
+        "en": "Maximum worker retry attempts when inbound webhook processing fails transiently."
+      }
     },
     {
       "key": "inbound_webhooks.retry_base_delay_ms",
@@ -155,11 +214,23 @@
       "description": "Khoảng trễ cơ sở cho Exponential Backoff khi Worker thử lại sự kiện inbound lỗi tạm thời",
       "valueType": "NUMBER",
       "defaultValue": 5000,
-      "validationRules": { "min": 500, "max": 300000, "integerOnly": true },
+      "validationRules": {
+        "min": 500,
+        "max": 300000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Thời gian chờ nền khi retry Queue (ms)",
+        "en": "Queue Retry Base Delay (ms)"
+      },
+      "descriptions": {
+        "vi": "Khoảng trễ cơ sở cho Exponential Backoff khi Worker thử lại sự kiện inbound lỗi tạm thời",
+        "en": "Initial exponential backoff delay when workers retry failed inbound webhooks."
+      }
     },
     {
       "key": "inbound_webhooks.max_stored_payload_bytes",
@@ -170,11 +241,23 @@
       "description": "Dung lượng tối đa bản ghi payload đã che dữ liệu nhạy cảm được lưu trong DB để đối soát",
       "valueType": "NUMBER",
       "defaultValue": 65536,
-      "validationRules": { "min": 1024, "max": 1048576, "integerOnly": true },
+      "validationRules": {
+        "min": 1024,
+        "max": 1048576,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 4
+      "sortOrder": 4,
+      "labels": {
+        "vi": "Giới hạn dung lượng payload lưu đối soát (bytes)",
+        "en": "Max Stored Reconciliation Payload Size (bytes)"
+      },
+      "descriptions": {
+        "vi": "Dung lượng tối đa bản ghi payload đã che dữ liệu nhạy cảm được lưu trong DB để đối soát",
+        "en": "Maximum byte size of masked webhook payloads persisted to DB for troubleshooting."
+      }
     },
     {
       "key": "inbound_webhooks.record_rejected_requests",
@@ -188,7 +271,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 5
+      "sortOrder": 5,
+      "labels": {
+        "vi": "Lưu lịch sử các request bị từ chối xác thực",
+        "en": "Persist Rejected Webhook Requests"
+      },
+      "descriptions": {
+        "vi": "Khi bật, các request sai chữ ký, hết hạn timestamp hoặc thiếu mã sự kiện vẫn được lưu ở trạng thái REJECTED (không gán idempotency key) để điều tra lỗi",
+        "en": "Store rejected requests (invalid signature, expired timestamp, missing event ID) as REJECTED without setting an idempotency key."
+      }
     },
     {
       "key": "inbound_webhooks.mask_pii_in_payload",
@@ -202,7 +293,15 @@
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 6
+      "sortOrder": 6,
+      "labels": {
+        "vi": "Che thông tin cá nhân Email/SĐT trong payload đối soát",
+        "en": "Mask Email & Phone PII in Stored Payload"
+      },
+      "descriptions": {
+        "vi": "Mặc định tắt để handler nghiệp vụ đọc được email khách hàng từ payload đối soát; bật khi cần che thêm email và số điện thoại",
+        "en": "Off by default so downstream handlers can read customer emails; enable to mask email and phone fields."
+      }
     }
   ],
   "menus": [],

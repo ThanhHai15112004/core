@@ -8,7 +8,15 @@
   "category": "Reliability",
   "author": "Core Platform Team",
   "entryModule": "OutboxModule",
-  "dependencies": ["database", "messaging", "security", "settings", "codes", "notifications", "audit"],
+  "dependencies": [
+    "database",
+    "messaging",
+    "security",
+    "settings",
+    "codes",
+    "notifications",
+    "audit"
+  ],
   "permissions": [
     "outbox.read",
     "outbox.replay",
@@ -26,7 +34,10 @@
           "numericCode": 1,
           "code": "PENDING",
           "name": "Đang chờ gửi",
-          "labels": { "vi": "Đang chờ gửi", "en": "Pending" },
+          "labels": {
+            "vi": "Đang chờ gửi",
+            "en": "Pending"
+          },
           "behaviorCode": "PENDING",
           "badgeTone": "info",
           "sortOrder": 1,
@@ -36,7 +47,10 @@
           "numericCode": 2,
           "code": "PROCESSING",
           "name": "Đang xử lý",
-          "labels": { "vi": "Đang xử lý", "en": "Processing" },
+          "labels": {
+            "vi": "Đang xử lý",
+            "en": "Processing"
+          },
           "behaviorCode": "PROCESSING",
           "badgeTone": "info",
           "sortOrder": 2,
@@ -46,7 +60,10 @@
           "numericCode": 3,
           "code": "PUBLISHED",
           "name": "Đã gửi thành công",
-          "labels": { "vi": "Đã gửi", "en": "Published" },
+          "labels": {
+            "vi": "Đã gửi",
+            "en": "Published"
+          },
           "behaviorCode": "PUBLISHED",
           "badgeTone": "success",
           "sortOrder": 3,
@@ -56,7 +73,10 @@
           "numericCode": 4,
           "code": "FAILED",
           "name": "Lỗi tạm thời (chờ thử lại)",
-          "labels": { "vi": "Gửi lỗi", "en": "Failed" },
+          "labels": {
+            "vi": "Gửi lỗi",
+            "en": "Failed"
+          },
           "behaviorCode": "FAILED",
           "badgeTone": "warning",
           "sortOrder": 4,
@@ -66,7 +86,10 @@
           "numericCode": 5,
           "code": "DEAD_LETTER",
           "name": "Dead Letter (lỗi kéo dài)",
-          "labels": { "vi": "Dead Letter", "en": "Dead Letter" },
+          "labels": {
+            "vi": "Dead Letter",
+            "en": "Dead Letter"
+          },
           "behaviorCode": "DEAD_LETTER",
           "badgeTone": "danger",
           "sortOrder": 5,
@@ -82,7 +105,15 @@
       "description": "Cấu hình Worker đọc Outbox, giới hạn retry/backoff, ngưỡng cảnh báo tồn đọng độ trễ và chính sách dọn event cũ",
       "icon": "Inbox",
       "sortOrder": 69,
-      "isSystem": true
+      "isSystem": true,
+      "labels": {
+        "vi": "Transactional Outbox",
+        "en": "Transactional Outbox"
+      },
+      "descriptions": {
+        "vi": "Cấu hình Worker đọc Outbox, giới hạn retry/backoff, ngưỡng cảnh báo tồn đọng độ trễ và chính sách dọn event cũ",
+        "en": "Outbox worker polling, retry/backoff caps, backlog/latency alert thresholds, and event cleanup retention."
+      }
     }
   ],
   "settings": [
@@ -95,11 +126,23 @@
       "description": "Giới hạn số lần Worker gửi lại event lỗi trước khi chuyển sang trạng thái DEAD_LETTER (tối đa 10)",
       "valueType": "NUMBER",
       "defaultValue": 5,
-      "validationRules": { "min": 1, "max": 10, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 10,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 1
+      "sortOrder": 1,
+      "labels": {
+        "vi": "Số lần thử lại tối đa trước khi đưa vào Dead Letter",
+        "en": "Max Retries Before Dead Letter"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số lần Worker gửi lại event lỗi trước khi chuyển sang trạng thái DEAD_LETTER (tối đa 10)",
+        "en": "Maximum publish attempts before moving a failing outbox event to DEAD_LETTER (max 10)."
+      }
     },
     {
       "key": "outbox.retry_base_delay_ms",
@@ -110,11 +153,23 @@
       "description": "Thời gian chờ cơ sở trước lần thử lại đầu tiên của event lỗi tạm thời",
       "valueType": "NUMBER",
       "defaultValue": 5000,
-      "validationRules": { "min": 500, "max": 300000, "integerOnly": true },
+      "validationRules": {
+        "min": 500,
+        "max": 300000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 2
+      "sortOrder": 2,
+      "labels": {
+        "vi": "Độ trễ nền cho Exponential Backoff (ms)",
+        "en": "Outbox Exponential Backoff Base Delay (ms)"
+      },
+      "descriptions": {
+        "vi": "Thời gian chờ cơ sở trước lần thử lại đầu tiên của event lỗi tạm thời",
+        "en": "Initial wait before the first retry attempt on transient publish errors."
+      }
     },
     {
       "key": "outbox.retry_max_delay_ms",
@@ -125,11 +180,23 @@
       "description": "Giới hạn tối đa khoảng chờ giữa các lần retry theo Exponential Backoff",
       "valueType": "NUMBER",
       "defaultValue": 300000,
-      "validationRules": { "min": 5000, "max": 3600000, "integerOnly": true },
+      "validationRules": {
+        "min": 5000,
+        "max": 3600000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 3
+      "sortOrder": 3,
+      "labels": {
+        "vi": "Độ trễ trần khi thử lại (ms)",
+        "en": "Outbox Max Retry Delay Cap (ms)"
+      },
+      "descriptions": {
+        "vi": "Giới hạn tối đa khoảng chờ giữa các lần retry theo Exponential Backoff",
+        "en": "Maximum backoff interval between outbox retry attempts."
+      }
     },
     {
       "key": "outbox.poll_interval_ms",
@@ -140,11 +207,23 @@
       "description": "Khoảng thời gian giữa các vòng đọc Outbox khi không có sự kiện tồn đọng",
       "valueType": "NUMBER",
       "defaultValue": 2000,
-      "validationRules": { "min": 250, "max": 60000, "integerOnly": true },
+      "validationRules": {
+        "min": 250,
+        "max": 60000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 4
+      "sortOrder": 4,
+      "labels": {
+        "vi": "Chu kỳ Worker quét bảng Outbox (ms)",
+        "en": "Outbox Worker Poll Interval (ms)"
+      },
+      "descriptions": {
+        "vi": "Khoảng thời gian giữa các vòng đọc Outbox khi không có sự kiện tồn đọng",
+        "en": "Interval between outbox polling cycles when no backlog is pending."
+      }
     },
     {
       "key": "outbox.batch_size",
@@ -155,11 +234,23 @@
       "description": "Số bản ghi Outbox tối đa một Worker giữ lease và gửi trong một lượt",
       "valueType": "NUMBER",
       "defaultValue": 50,
-      "validationRules": { "min": 1, "max": 500, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 500,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 5
+      "sortOrder": 5,
+      "labels": {
+        "vi": "Kích thước lô Worker đọc mỗi lượt",
+        "en": "Outbox Worker Batch Size"
+      },
+      "descriptions": {
+        "vi": "Số bản ghi Outbox tối đa một Worker giữ lease và gửi trong một lượt",
+        "en": "Maximum outbox events claimed and published by a worker per cycle."
+      }
     },
     {
       "key": "outbox.lease_timeout_ms",
@@ -170,11 +261,23 @@
       "description": "Quá thời hạn này mà Worker chưa hoàn tất, bản ghi PROCESSING sẽ được tự động thu hồi để Worker khác xử lý",
       "valueType": "NUMBER",
       "defaultValue": 60000,
-      "validationRules": { "min": 5000, "max": 600000, "integerOnly": true },
+      "validationRules": {
+        "min": 5000,
+        "max": 600000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 6
+      "sortOrder": 6,
+      "labels": {
+        "vi": "Thời hạn khóa lease xử lý của Worker (ms)",
+        "en": "Outbox Worker Processing Lease Timeout (ms)"
+      },
+      "descriptions": {
+        "vi": "Quá thời hạn này mà Worker chưa hoàn tất, bản ghi PROCESSING sẽ được tự động thu hồi để Worker khác xử lý",
+        "en": "Duration after which stale PROCESSING events are reclaimed for another worker."
+      }
     },
     {
       "key": "outbox.lag_warn_count",
@@ -185,11 +288,23 @@
       "description": "Số lượng event PENDING + FAILED đạt ngưỡng này sẽ kích hoạt cảnh báo tồn đọng mức Warning",
       "valueType": "NUMBER",
       "defaultValue": 100,
-      "validationRules": { "min": 1, "max": 100000, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 100000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 7
+      "sortOrder": 7,
+      "labels": {
+        "vi": "Ngưỡng cảnh báo số Event tồn đọng (Warning)",
+        "en": "Outbox Backlog Warning Threshold"
+      },
+      "descriptions": {
+        "vi": "Số lượng event PENDING + FAILED đạt ngưỡng này sẽ kích hoạt cảnh báo tồn đọng mức Warning",
+        "en": "Trigger a Warning alert when PENDING + FAILED events reach this count."
+      }
     },
     {
       "key": "outbox.lag_crit_count",
@@ -200,11 +315,23 @@
       "description": "Số lượng event PENDING + FAILED đạt ngưỡng này sẽ kích hoạt cảnh báo tồn đọng mức Critical",
       "valueType": "NUMBER",
       "defaultValue": 500,
-      "validationRules": { "min": 5, "max": 500000, "integerOnly": true },
+      "validationRules": {
+        "min": 5,
+        "max": 500000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 8
+      "sortOrder": 8,
+      "labels": {
+        "vi": "Ngưỡng nghiêm trọng số Event tồn đọng (Critical)",
+        "en": "Outbox Backlog Critical Threshold"
+      },
+      "descriptions": {
+        "vi": "Số lượng event PENDING + FAILED đạt ngưỡng này sẽ kích hoạt cảnh báo tồn đọng mức Critical",
+        "en": "Trigger a Critical alert when PENDING + FAILED events reach this count."
+      }
     },
     {
       "key": "outbox.lag_warn_age_sec",
@@ -215,11 +342,23 @@
       "description": "Độ tuổi của event chưa gửi cũ nhất vượt ngưỡng này sẽ kích hoạt cảnh báo Warning",
       "valueType": "NUMBER",
       "defaultValue": 60,
-      "validationRules": { "min": 5, "max": 86400, "integerOnly": true },
+      "validationRules": {
+        "min": 5,
+        "max": 86400,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 9
+      "sortOrder": 9,
+      "labels": {
+        "vi": "Ngưỡng cảnh báo độ trễ Event cũ nhất (giây - Warning)",
+        "en": "Oldest Pending Event Age Warning (seconds)"
+      },
+      "descriptions": {
+        "vi": "Độ tuổi của event chưa gửi cũ nhất vượt ngưỡng này sẽ kích hoạt cảnh báo Warning",
+        "en": "Trigger a Warning alert when the oldest unpublished event exceeds this age."
+      }
     },
     {
       "key": "outbox.lag_crit_age_sec",
@@ -230,11 +369,23 @@
       "description": "Độ tuổi của event chưa gửi cũ nhất vượt ngưỡng này sẽ kích hoạt cảnh báo Critical",
       "valueType": "NUMBER",
       "defaultValue": 300,
-      "validationRules": { "min": 10, "max": 86400, "integerOnly": true },
+      "validationRules": {
+        "min": 10,
+        "max": 86400,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 10
+      "sortOrder": 10,
+      "labels": {
+        "vi": "Ngưỡng nghiêm trọng độ trễ Event cũ nhất (giây - Critical)",
+        "en": "Oldest Pending Event Age Critical (seconds)"
+      },
+      "descriptions": {
+        "vi": "Độ tuổi của event chưa gửi cũ nhất vượt ngưỡng này sẽ kích hoạt cảnh báo Critical",
+        "en": "Trigger a Critical alert when the oldest unpublished event exceeds this age."
+      }
     },
     {
       "key": "outbox.dead_letter_warn_count",
@@ -245,11 +396,23 @@
       "description": "Số bản ghi DEAD_LETTER đạt ngưỡng này sẽ kích hoạt cảnh báo điều tra",
       "valueType": "NUMBER",
       "defaultValue": 1,
-      "validationRules": { "min": 1, "max": 10000, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 10000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 11
+      "sortOrder": 11,
+      "labels": {
+        "vi": "Ngưỡng cảnh báo số Event trong Dead Letter",
+        "en": "Dead Letter Alert Threshold"
+      },
+      "descriptions": {
+        "vi": "Số bản ghi DEAD_LETTER đạt ngưỡng này sẽ kích hoạt cảnh báo điều tra",
+        "en": "Trigger an investigation alert when DEAD_LETTER count reaches this threshold."
+      }
     },
     {
       "key": "outbox.retention_published_days",
@@ -260,11 +423,23 @@
       "description": "Các bản ghi PUBLISHED cũ hơn số ngày này sẽ bị tự động dọn theo lịch định kỳ",
       "valueType": "NUMBER",
       "defaultValue": 7,
-      "validationRules": { "min": 1, "max": 365, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 365,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 12
+      "sortOrder": 12,
+      "labels": {
+        "vi": "Số ngày giữ Event đã gửi (PUBLISHED)",
+        "en": "Published Outbox Events Retention (days)"
+      },
+      "descriptions": {
+        "vi": "Các bản ghi PUBLISHED cũ hơn số ngày này sẽ bị tự động dọn theo lịch định kỳ",
+        "en": "Automatically purge PUBLISHED outbox records older than this many days."
+      }
     },
     {
       "key": "outbox.retention_dead_letter_days",
@@ -275,11 +450,23 @@
       "description": "Các bản ghi DEAD_LETTER được giữ lâu hơn để điều tra trước khi dọn tự động",
       "valueType": "NUMBER",
       "defaultValue": 30,
-      "validationRules": { "min": 1, "max": 365, "integerOnly": true },
+      "validationRules": {
+        "min": 1,
+        "max": 365,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 13
+      "sortOrder": 13,
+      "labels": {
+        "vi": "Số ngày giữ Event Dead Letter trước khi dọn",
+        "en": "Dead Letter Events Retention (days)"
+      },
+      "descriptions": {
+        "vi": "Các bản ghi DEAD_LETTER được giữ lâu hơn để điều tra trước khi dọn tự động",
+        "en": "Retain DEAD_LETTER events longer for root-cause inspection before automatic purge."
+      }
     },
     {
       "key": "outbox.cleanup_batch_size",
@@ -290,11 +477,23 @@
       "description": "Giới hạn số dòng xóa mỗi lượt để tránh khóa bảng lâu trên DB lớn",
       "valueType": "NUMBER",
       "defaultValue": 1000,
-      "validationRules": { "min": 50, "max": 10000, "integerOnly": true },
+      "validationRules": {
+        "min": 50,
+        "max": 10000,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 14
+      "sortOrder": 14,
+      "labels": {
+        "vi": "Số bản ghi xóa tối đa mỗi đợt dọn Outbox",
+        "en": "Outbox Cleanup Batch Size"
+      },
+      "descriptions": {
+        "vi": "Giới hạn số dòng xóa mỗi lượt để tránh khóa bảng lâu trên DB lớn",
+        "en": "Maximum rows deleted per cleanup pass to avoid prolonged table locks."
+      }
     },
     {
       "key": "outbox.alert_admin_roles",
@@ -304,11 +503,22 @@
       "name": "Vai trò quản trị nhận cảnh báo tồn đọng / Dead Letter Outbox",
       "description": "Danh sách mã vai trò nhận thông báo khi Outbox tồn đọng hoặc phát sinh Dead Letter",
       "valueType": "JSON",
-      "defaultValue": ["super_admin", "admin"],
+      "defaultValue": [
+        "super_admin",
+        "admin"
+      ],
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 15
+      "sortOrder": 15,
+      "labels": {
+        "vi": "Vai trò quản trị nhận cảnh báo tồn đọng / Dead Letter Outbox",
+        "en": "Roles Notified on Outbox Lag / DLQ"
+      },
+      "descriptions": {
+        "vi": "Danh sách mã vai trò nhận thông báo khi Outbox tồn đọng hoặc phát sinh Dead Letter",
+        "en": "Role codes receiving notifications when outbox lag or Dead Letter events occur."
+      }
     },
     {
       "key": "outbox.alert_channels",
@@ -318,11 +528,22 @@
       "name": "Kênh gửi cảnh báo Outbox",
       "description": "Các kênh gửi thông báo cảnh báo tồn đọng hoặc Dead Letter (IN_APP, EMAIL)",
       "valueType": "JSON",
-      "defaultValue": ["IN_APP", "EMAIL"],
+      "defaultValue": [
+        "IN_APP",
+        "EMAIL"
+      ],
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 16
+      "sortOrder": 16,
+      "labels": {
+        "vi": "Kênh gửi cảnh báo Outbox",
+        "en": "Outbox Alert Delivery Channels"
+      },
+      "descriptions": {
+        "vi": "Các kênh gửi thông báo cảnh báo tồn đọng hoặc Dead Letter (IN_APP, EMAIL)",
+        "en": "Notification channels used for outbox lag or Dead Letter alerts (IN_APP, EMAIL)."
+      }
     },
     {
       "key": "outbox.alert_cooldown_sec",
@@ -333,11 +554,23 @@
       "description": "Khoảng thời gian tối thiểu giữa hai lần gửi thông báo cảnh báo tồn đọng liên tiếp",
       "valueType": "NUMBER",
       "defaultValue": 900,
-      "validationRules": { "min": 60, "max": 86400, "integerOnly": true },
+      "validationRules": {
+        "min": 60,
+        "max": 86400,
+        "integerOnly": true
+      },
       "isSensitive": false,
       "allowUnitOverride": false,
       "isSystem": true,
-      "sortOrder": 17
+      "sortOrder": 17,
+      "labels": {
+        "vi": "Thời gian chống gửi lặp cảnh báo Outbox (giây)",
+        "en": "Outbox Alert Cooldown (seconds)"
+      },
+      "descriptions": {
+        "vi": "Khoảng thời gian tối thiểu giữa hai lần gửi thông báo cảnh báo tồn đọng liên tiếp",
+        "en": "Minimum interval between consecutive outbox lag notifications."
+      }
     }
   ],
   "menus": [

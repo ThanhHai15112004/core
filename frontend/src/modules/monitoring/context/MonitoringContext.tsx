@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { useLiveQuery } from '@core/data';
+import { useLocale } from '@core/i18n/index';
 import { navigateTo, useLocation } from '@core/router';
 import { toneOf, worstTone, type Tone } from '@core/theme';
 import { MONITORING_BASE_PATH } from '../constants/monitoring.constants';
@@ -25,6 +26,7 @@ function pageFromPathname(pathname: string): MonitoringPageId {
 }
 
 export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { t } = useLocale();
   const { pathname } = useLocation();
   const [declareOpen, setDeclareOpen] = useState(false);
   const [includeInternal, setIncludeInternal] = useState(false);
@@ -115,37 +117,40 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const mig = overview?.migrationStatus;
     if (mig && (mig.tampered > 0 || mig.pending > 0)) {
       const migTone: Tone = mig.tampered > 0 ? 'crit' : 'warn';
-      const label = mig.tampered > 0 ? `${mig.tampered} err` : `${mig.pending} mig`;
+      const label =
+        mig.tampered > 0
+          ? t('mon.badge.err', { count: mig.tampered })
+          : t('mon.badge.mig', { count: mig.pending });
       mergeTone('database', migTone, label);
     }
 
     const bkp = overview?.backupStatus;
     if (bkp && (bkp.status === 'critical' || bkp.stale)) {
-      mergeTone('backups', bkp.status === 'critical' ? 'crit' : 'warn', bkp.stale ? 'stale' : 'err');
+      mergeTone('backups', bkp.status === 'critical' ? 'crit' : 'warn', bkp.stale ? t('mon.badge.stale') : t('mon.badge.bkpErr'));
     }
 
     if (runtimes?.summary) {
       const { down, warnings } = runtimes.summary;
-      if (down > 0) mergeTone('runtimes', 'crit', `${down} down`);
-      else if (warnings > 0) mergeTone('runtimes', 'warn', `${warnings} warn`);
+      if (down > 0) mergeTone('runtimes', 'crit', t('mon.badge.down', { count: down }));
+      else if (warnings > 0) mergeTone('runtimes', 'warn', t('mon.badge.warn', { count: warnings }));
     }
 
     if (signals.missingSecrets && signals.missingSecrets > 0) {
-      mergeTone('security', 'warn', `${signals.missingSecrets} miss`);
+      mergeTone('security', 'warn', t('mon.badge.miss', { count: signals.missingSecrets }));
     }
 
     if (signals.errorPackages && signals.errorPackages > 0) {
-      mergeTone('releases', 'crit', `${signals.errorPackages} err`);
+      mergeTone('releases', 'crit', t('mon.badge.err', { count: signals.errorPackages }));
     } else if (signals.securityUpdateCount && signals.securityUpdateCount > 0) {
-      mergeTone('releases', 'crit', `${signals.securityUpdateCount} sec`);
+      mergeTone('releases', 'crit', t('mon.badge.sec', { count: signals.securityUpdateCount }));
     } else if (signals.warnPackages && signals.warnPackages > 0) {
-      mergeTone('releases', 'warn', `${signals.warnPackages} warn`);
+      mergeTone('releases', 'warn', t('mon.badge.warn', { count: signals.warnPackages }));
     } else if (signals.upgradableCount && signals.upgradableCount > 0) {
-      mergeTone('releases', 'info', `${signals.upgradableCount} upd`);
+      mergeTone('releases', 'info', t('mon.badge.upd', { count: signals.upgradableCount }));
     }
 
     return out;
-  }, [overview, runtimes, signals]);
+  }, [overview, runtimes, signals, t]);
 
   const value = useMemo<MonitoringContextValue>(
     () => ({
