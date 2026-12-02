@@ -107,24 +107,18 @@ export function Sidebar({
           onNavigate?.();
         }}
         className={cn(
-          'group relative flex h-8 w-full items-center gap-2.5 rounded-md text-sm transition-colors',
-          rail ? 'justify-center px-0' : 'px-2.5',
+          'group relative flex h-8 w-full items-center gap-2.5 rounded-lg text-sm transition-colors',
+          rail ? 'justify-center px-0' : 'px-3',
           active
-            ? 'bg-primary-subtle font-medium text-fg'
-            : 'text-fg-2 hover:bg-panel-2 hover:text-fg',
+            ? 'bg-sidebar-active font-medium text-sidebar-active-fg shadow-sm'
+            : 'text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-fg',
         )}
       >
-        {active && (
-          <span
-            className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-primary"
-            aria-hidden="true"
-          />
-        )}
         <span className="relative flex">
           <Icon
             className={cn(
               'size-4 shrink-0 transition-colors',
-              active ? 'text-primary-hover' : 'text-muted group-hover:text-fg-2',
+              active ? 'text-sidebar-active-fg' : 'text-sidebar-muted group-hover:text-sidebar-fg',
             )}
           />
           {rail && showTone && <StatusDot tone={item.tone!} size="xs" className="absolute -right-1 -top-1" />}
@@ -133,8 +127,10 @@ export function Sidebar({
         {!rail && hasTextBadge && (
           <span
             className={cn(
-              'shrink-0 rounded-sm border px-1.5 py-px font-mono text-2xs font-medium tabular-nums',
-              badgeClasses.soft,
+              'shrink-0 rounded-full px-2 py-px font-mono text-2xs font-medium tabular-nums',
+              item.badgeTone === 'crit'
+                ? 'bg-crit text-primary-fg'
+                : cn('border', badgeClasses.soft),
             )}
             title={item.countLabel}
           >
@@ -142,7 +138,7 @@ export function Sidebar({
           </span>
         )}
         {!rail && !hasTextBadge && item.count !== undefined && item.count > 0 && (
-          <span className="shrink-0 rounded-sm bg-crit-bg px-1.5 font-mono text-2xs text-crit-fg tabular-nums" title={item.countLabel}>
+          <span className="shrink-0 rounded-full bg-crit px-2 font-mono text-2xs font-medium text-primary-fg tabular-nums" title={item.countLabel}>
             {item.count}
           </span>
         )}
@@ -163,16 +159,16 @@ export function Sidebar({
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-fg">
       {/* Brand header + nút thu gọn đặt gọn góc phải */}
-      <div className={cn('flex h-14 shrink-0 items-center gap-2 border-b border-border', rail ? 'justify-center px-0' : 'px-3')}>
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-fg">
+      <div className={cn('flex h-15 shrink-0 items-center gap-2.5 border-b border-sidebar-border', rail ? 'justify-center px-0' : 'px-3.5')}>
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-active text-sidebar-active-fg shadow-sm">
           <BrandIcon className="size-4" />
         </span>
         {!rail && (
           <span className="flex min-w-0 flex-1 flex-col leading-tight">
-            <span className="truncate text-sm font-semibold text-fg">{brand.title}</span>
-            {brand.subtitle && <span className="truncate text-2xs text-muted">{brand.subtitle}</span>}
+            <span className="truncate text-sm font-semibold text-sidebar-fg">{brand.title}</span>
+            {brand.subtitle && <span className="truncate text-2xs text-sidebar-muted">{brand.subtitle}</span>}
           </span>
         )}
         {!rail && (
@@ -180,7 +176,7 @@ export function Sidebar({
             <button
               type="button"
               onClick={toggleCollapsed}
-              className="hidden size-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel-2 hover:text-fg md:inline-flex"
+              className="hidden size-7 shrink-0 items-center justify-center rounded-md text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-fg md:inline-flex"
               aria-label={t('ui.sidebar.collapse')}
             >
               <PanelLeftClose className="size-4" />
@@ -191,22 +187,22 @@ export function Sidebar({
 
       {/* Ô lọc nhanh menu khi mở rộng */}
       {searchable && !rail && (
-        <div className="shrink-0 px-2.5 pt-2.5">
+        <div className="shrink-0 px-3 pt-3">
           <div className="relative flex items-center">
-            <Search className="pointer-events-none absolute left-2.5 size-3.5 text-faint" />
+            <Search className="pointer-events-none absolute left-2.5 size-3.5 text-sidebar-faint" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={searchPlaceholder ?? t('ui.action.search')}
               aria-label={searchPlaceholder ?? t('ui.action.search')}
-              className="h-8 w-full rounded-md border border-border bg-bg pl-8 pr-7 text-xs text-fg placeholder:text-faint transition-colors focus:border-focus focus:outline-none"
+              className="h-8 w-full rounded-lg border border-sidebar-border bg-sidebar-surface pl-8 pr-7 text-xs text-sidebar-fg placeholder:text-sidebar-faint transition-colors focus:border-focus focus:outline-none"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className="absolute right-1.5 flex size-5 items-center justify-center rounded text-faint hover:text-fg"
+                className="absolute right-1.5 flex size-5 items-center justify-center rounded text-sidebar-faint hover:text-sidebar-fg"
                 aria-label={t('ui.action.close')}
               >
                 <X className="size-3" />
@@ -216,7 +212,7 @@ export function Sidebar({
         </div>
       )}
 
-      <nav className="min-h-0 flex-1 overflow-y-auto px-2 py-2.5" aria-label={brand.title}>
+      <nav className="min-h-0 flex-1 overflow-y-auto px-2.5 py-2" aria-label={brand.title}>
         {visibleGroups.map((group, i) => {
           const containsActive = group.items.some((item) => item.id === activeId);
           const isGroupClosed = Boolean(
@@ -229,49 +225,49 @@ export function Sidebar({
               : null;
 
           return (
-            <div key={group.id} className={cn(i > 0 && 'mt-3')}>
+            <div key={group.id} className={cn(i > 0 && 'mt-2.5')}>
               {group.label && !rail && (
                 group.collapsible ? (
                   <button
                     type="button"
                     onClick={() => toggleGroup(group.id)}
                     aria-expanded={!isGroupClosed}
-                    className="mb-1 flex w-full items-center justify-between gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-panel-2/60 hover:text-fg"
+                    className="mb-1 flex w-full items-center justify-between gap-1.5 rounded-md px-2.5 py-1 text-2xs font-semibold uppercase tracking-wider text-sidebar-faint transition-colors hover:bg-sidebar-hover hover:text-sidebar-muted"
                   >
                     <span className="flex items-center gap-1.5 truncate">
                       {isGroupClosed ? (
-                        <ChevronRight className="size-3.5 shrink-0 text-faint" />
+                        <ChevronRight className="size-3.5 shrink-0 text-sidebar-faint" />
                       ) : (
-                        <ChevronDown className="size-3.5 shrink-0 text-faint" />
+                        <ChevronDown className="size-3.5 shrink-0 text-sidebar-faint" />
                       )}
                       <span className="truncate">{group.label}</span>
                     </span>
                     <span className="flex shrink-0 items-center gap-1.5">
                       {isGroupClosed && groupAlertTone && <StatusDot tone={groupAlertTone} size="xs" />}
                       {isGroupClosed && (
-                        <span className="font-mono text-2xs tabular-nums text-faint">{group.items.length}</span>
+                        <span className="font-mono text-2xs tabular-nums text-sidebar-faint">{group.items.length}</span>
                       )}
                     </span>
                   </button>
                 ) : (
-                  <div className="mb-1 px-2.5 text-xs font-medium text-muted">{group.label}</div>
+                  <div className="mb-1 px-3 text-2xs font-semibold uppercase tracking-wider text-sidebar-faint">{group.label}</div>
                 )
               )}
-              {group.label && rail && i > 0 && <div className="mx-2 mb-2 h-px bg-border" aria-hidden="true" />}
+              {group.label && rail && i > 0 && <div className="mx-2 mb-2 h-px bg-sidebar-border" aria-hidden="true" />}
               {!isGroupClosed && <ul className="flex flex-col gap-0.5">{group.items.map(renderItem)}</ul>}
             </div>
           );
         })}
       </nav>
 
-      <div className="shrink-0 border-t border-border p-2">
+      <div className="shrink-0 border-t border-sidebar-border p-2.5">
         {footer?.(rail)}
         {rail && (
           <Hint content={t('ui.sidebar.expand')} side="right">
             <button
               type="button"
               onClick={toggleCollapsed}
-              className="hidden h-8 w-full items-center justify-center rounded-md text-muted transition-colors hover:bg-panel-2 hover:text-fg md:flex"
+              className="mt-1 hidden h-8 w-full items-center justify-center rounded-lg text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-fg md:flex"
               aria-label={collapsed ? t('ui.sidebar.expand') : t('ui.sidebar.collapse')}
             >
               <PanelLeftOpen className="size-4" />

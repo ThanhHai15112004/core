@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority';
 
 export const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+  'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
     variants: {
       variant: {
@@ -11,7 +11,7 @@ export const buttonVariants = cva(
         ghost: 'text-fg-2 hover:bg-panel-2 hover:text-fg',
         danger: 'bg-crit text-primary-fg hover:opacity-90',
         'danger-outline': 'border border-crit-border text-crit-fg hover:bg-crit-bg',
-        link: 'h-auto px-0 text-info-fg underline-offset-4 hover:underline',
+        link: 'h-auto px-0 text-info-fg hover:text-primary-hover',
       },
       size: {
         xs: 'h-6 px-2 text-xs [&_svg]:size-3.5',

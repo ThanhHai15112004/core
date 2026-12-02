@@ -4,7 +4,7 @@ export const MONITORING_LOGIN_PATH = `${MONITORING_BASE_PATH}/login`;
 export const MONITORING_STORAGE_KEYS = {
   accessToken: 'core_monitoring_access_token',
   refreshToken: 'core_monitoring_refresh_token',
-  theme: 'core_monitoring_theme',
+  theme: 'core_monitoring_theme_v3',
 } as const;
 
 export const MONITORING_AUTH_EXPIRED_EVENT = 'core:monitoring-auth-expired';

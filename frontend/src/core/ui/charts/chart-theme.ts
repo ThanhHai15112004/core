@@ -10,9 +10,9 @@ export function baseOption(tokens: ThemeTokens) {
       backgroundColor: tokens.chart.tooltipBg,
       borderColor: tokens.chart.tooltipBorder,
       borderWidth: 1,
-      padding: [6, 10],
+      padding: [8, 12],
       textStyle: { color: tokens.chart.tooltipText, fontSize: 12, fontFamily: tokens.fontSans },
-      extraCssText: 'box-shadow: none; border-radius: 6px;',
+      extraCssText: 'box-shadow: var(--ui-shadow-md); border-radius: 10px;',
     },
   };
 }

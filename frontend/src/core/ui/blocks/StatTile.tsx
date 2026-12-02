@@ -19,12 +19,24 @@ export interface StatTileProps {
   /** Giá trị đã định dạng (null-safe: truyền `NO_VALUE` khi không có). */
   value: React.ReactNode;
   unit?: string;
+  /** Ghi chú ngắn hiển thị cùng dòng với giá trị chính (vd. "100%", "Hệ thống ổn định"). */
+  inlineNote?: React.ReactNode;
+  /** Màu chữ cho inlineNote. */
+  inlineNoteTone?: Tone;
   /** Dòng phụ dưới giá trị. */
   sub?: React.ReactNode;
   tone?: Tone;
+  /** Icon nổi bật bên trái (kích hoạt layout thẻ KPI kèm ô icon bo góc). */
+  icon?: React.ReactNode;
+  /** Tone riêng cho ô icon (mặc định dùng `tone` hoặc `'info'`). */
+  iconTone?: Tone;
   delta?: StatDelta | null;
   /** Chuỗi giá trị gần đây — vẽ sparkline. */
   trend?: (number | null)[] | null;
+  /** Tone riêng cho sparkline (mặc định dùng `tone`). */
+  trendTone?: Tone;
+  /** Hiển thị sparkline diện tích mượt tràn đáy thẻ thay vì sparkline nhỏ bên phải. */
+  trendArea?: boolean;
   /** Nguồn / công thức / cửa sổ thời gian — hiện ở tooltip ⓘ. */
   hint?: React.ReactNode;
   onClick?: () => void;
@@ -36,21 +48,35 @@ export interface StatTileProps {
 
 const DELTA_CLASS = (good: boolean | null) => (good === null ? 'text-muted' : good ? 'text-ok-fg' : 'text-crit-fg');
 
-/** Ô số liệu: nhãn, giá trị lớn, đơn vị, thay đổi so với kỳ trước, sparkline. */
-export function StatTile({ label, value, unit, sub, tone, delta, trend, hint, onClick, loading, wrap, className }: StatTileProps) {
+/** Ô số liệu dùng chung: nhãn, icon (tùy chọn), giá trị lớn, đơn vị, delta và sparkline. */
+export function StatTile({
+  label,
+  value,
+  unit,
+  inlineNote,
+  inlineNoteTone,
+  sub,
+  tone,
+  icon,
+  iconTone,
+  delta,
+  trend,
+  trendTone,
+  trendArea = false,
+  hint,
+  onClick,
+  loading,
+  wrap,
+  className,
+}: StatTileProps) {
   const interactive = Boolean(onClick);
   const Comp = interactive ? 'button' : 'div';
-  return (
-    <Comp
-      type={interactive ? 'button' : undefined}
-      onClick={onClick}
-      className={cn(
-        'relative flex min-w-0 flex-col gap-1 overflow-hidden rounded-lg border border-border bg-panel p-3 text-left',
-        interactive && 'transition-colors hover:border-border-strong hover:bg-panel-2',
-        className,
-      )}
-    >
-      {tone && tone !== 'unknown' && tone !== 'ok' && <span className={cn('absolute inset-y-0 left-0 w-0.5', TONE_CLASS[tone].bg)} aria-hidden="true" />}
+  const heroLayout = Boolean(icon) || trendArea;
+  const resolvedIconTone = iconTone ?? (tone && tone !== 'unknown' ? tone : 'info');
+  const resolvedTrendTone = trendTone ?? tone;
+
+  const headerAndValue = (
+    <div className="min-w-0 flex-1">
       <div className="flex items-center gap-1.5 text-xs font-medium text-muted">
         <span className="truncate">{label}</span>
         {hint && (
@@ -62,36 +88,107 @@ export function StatTile({ label, value, unit, sub, tone, delta, trend, hint, on
         )}
       </div>
       {loading ? (
-        <>
+        <div className="mt-1 space-y-1.5">
           <Skeleton className="h-7 w-24" />
           <Skeleton className="h-3.5 w-32" />
-        </>
+        </div>
       ) : (
-        <>
-          <div className={cn('flex items-baseline gap-1.5', wrap && 'flex-wrap gap-y-0.5')}>
+        <div className={cn('mt-0.5 flex items-baseline gap-2', wrap && 'flex-wrap gap-y-0.5')}>
+          <span
+            className={cn(
+              'text-xl tabular-nums',
+              heroLayout ? 'font-bold' : 'font-semibold',
+              wrap ? 'shrink-0' : 'truncate',
+              !heroLayout && (tone === 'warn' || tone === 'crit') ? TONE_CLASS[tone].fg : 'text-fg',
+            )}
+          >
+            {value}
+          </span>
+          {unit && <span className="text-sm text-muted">{unit}</span>}
+          {inlineNote && (
             <span
               className={cn(
-                'font-mono text-xl font-semibold tabular-nums',
-                wrap ? 'shrink-0' : 'truncate',
-                tone === 'warn' || tone === 'crit' ? TONE_CLASS[tone].fg : 'text-fg',
+                'truncate text-xs font-medium tabular-nums',
+                inlineNoteTone && inlineNoteTone !== 'unknown'
+                  ? TONE_CLASS[inlineNoteTone].fg
+                  : 'text-faint',
               )}
             >
-              {value}
+              {inlineNote}
             </span>
-            {unit && <span className="text-sm text-muted">{unit}</span>}
-            {delta && (
-              <span className={cn('ml-auto inline-flex items-center gap-0.5 font-mono text-xs', wrap && 'whitespace-nowrap', DELTA_CLASS(delta.good))}>
-                {delta.direction === 'up' ? <ArrowUpRight className="size-3.5" /> : delta.direction === 'down' ? <ArrowDownRight className="size-3.5" /> : null}
-                {delta.text}
-              </span>
-            )}
-          </div>
-          <div className="flex min-h-4 items-end justify-between gap-2">
-            {sub ? <div className="min-w-0 truncate text-xs text-faint">{sub}</div> : <span />}
-            {trend && trend.length > 1 && <Sparkline values={trend} tone={tone} className="w-20 shrink-0" />}
-          </div>
-        </>
+          )}
+          {delta && (
+            <span
+              className={cn(
+                'inline-flex items-center gap-0.5 text-xs font-semibold tabular-nums',
+                !heroLayout && 'ml-auto',
+                wrap && 'whitespace-nowrap',
+                DELTA_CLASS(delta.good),
+              )}
+            >
+              {delta.direction === 'up' ? (
+                <ArrowUpRight className="size-3.5" />
+              ) : delta.direction === 'down' ? (
+                <ArrowDownRight className="size-3.5" />
+              ) : null}
+              {delta.text}
+            </span>
+          )}
+        </div>
       )}
+    </div>
+  );
+
+  return (
+    <Comp
+      type={interactive ? 'button' : undefined}
+      onClick={onClick}
+      className={cn(
+        'relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-border bg-panel text-left shadow-sm',
+        heroLayout ? 'gap-2 p-4' : 'gap-1 p-3',
+        interactive &&
+          (heroLayout
+            ? 'transition-all hover:border-border-strong hover:shadow-md'
+            : 'transition-colors hover:border-border-strong hover:bg-panel-2'),
+        className,
+      )}
+    >
+      {!heroLayout && tone && tone !== 'unknown' && tone !== 'ok' && (
+        <span className={cn('absolute inset-y-0 left-0 w-0.5', TONE_CLASS[tone].bg)} aria-hidden="true" />
+      )}
+      {icon ? (
+        <div className="flex items-center gap-3">
+          <span
+            className={cn(
+              'flex size-10 shrink-0 items-center justify-center rounded-xl',
+              TONE_CLASS[resolvedIconTone].soft,
+            )}
+          >
+            {icon}
+          </span>
+          {headerAndValue}
+        </div>
+      ) : (
+        headerAndValue
+      )}
+      {!loading &&
+        (trendArea ? (
+          <>
+            {sub && <div className="min-w-0 truncate text-xs text-faint">{sub}</div>}
+            {trend && trend.length > 1 && (
+              <Sparkline values={trend} tone={resolvedTrendTone} height={28} area smooth />
+            )}
+          </>
+        ) : (
+          (sub || (trend && trend.length > 1)) && (
+            <div className="flex min-h-4 items-end justify-between gap-2">
+              {sub ? <div className="min-w-0 truncate text-xs text-faint">{sub}</div> : <span />}
+              {trend && trend.length > 1 && (
+                <Sparkline values={trend} tone={resolvedTrendTone} className="w-20 shrink-0" />
+              )}
+            </div>
+          )
+        ))}
     </Comp>
   );
 }

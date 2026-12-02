@@ -107,11 +107,11 @@ export const MonitoringLoginPage: React.FC = () => {
         <ThemeToggle />
       </div>
 
-      <div className="w-full max-w-sm rounded-lg border border-border bg-panel p-6 shadow-sm">
+      <div className="w-full max-w-sm rounded-xl border border-border bg-panel p-7 shadow-md">
         <div className="mb-6 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-subtle text-primary-hover">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-fg shadow-sm">
                 <Activity className="size-5" />
               </span>
               <div className="min-w-0">

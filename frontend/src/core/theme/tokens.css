@@ -16,6 +16,17 @@
   --ui-panel-3: #1e2f4d;
   --ui-overlay: rgba(4, 8, 18, 0.72);
 
+  /* Sidebar bề mặt riêng (Dark-Navy Telemetry) */
+  --ui-sidebar-bg: #080e1c;
+  --ui-sidebar-surface: #111b2e;
+  --ui-sidebar-border: rgba(148, 163, 184, 0.12);
+  --ui-sidebar-text: #f1f5f9;
+  --ui-sidebar-muted: #94a3b8;
+  --ui-sidebar-faint: #64748b;
+  --ui-sidebar-hover: rgba(255, 255, 255, 0.06);
+  --ui-sidebar-active-bg: #2563eb;
+  --ui-sidebar-active-text: #ffffff;
+
   /* Viền */
   --ui-border: #1e2d47;
   --ui-border-strong: #2d4163;
@@ -68,14 +79,14 @@
   --ui-level-debug: #8fa3bf;
 
   /* Series biểu đồ (telemetry palette rõ nét) */
-  --ui-series-1: #38bdf8;
-  --ui-series-2: #818cf8;
+  --ui-series-1: #3b82f6;
+  --ui-series-2: #a78bfa;
   --ui-series-3: #34d399;
   --ui-series-4: #fbbf24;
   --ui-series-5: #f87171;
   --ui-series-6: #22d3ee;
-  --ui-series-7: #c084fc;
-  --ui-series-8: #fb923c;
+  --ui-series-7: #f472b6;
+  --ui-series-8: #818cf8;
 
   /* Biểu đồ */
   --ui-chart-grid: rgba(148, 163, 184, 0.1);
@@ -91,89 +102,112 @@
   --ui-shadow-md: 0 6px 18px rgba(2, 6, 23, 0.5);
   --ui-shadow-lg: 0 14px 36px rgba(2, 6, 23, 0.65);
 
+  /* Scrollbar mảnh, mờ khi nghỉ và sáng dần khi hover */
+  --ui-scrollbar-size: 5px;
+  --ui-scrollbar-thumb: rgba(148, 163, 184, 0.1);
+  --ui-scrollbar-thumb-hover: rgba(148, 163, 184, 0.36);
+  --ui-scrollbar-thumb-active: rgba(148, 163, 184, 0.62);
+
   /* Code / terminal */
   --ui-code-bg: #070c17;
   --ui-code-text: #cbd5e1;
 }
 
-/* Light */
+/* Light (mặc định System Monitor: Deep Navy Sidebar + Airy Light Canvas) */
 [data-theme='light'] {
   color-scheme: light;
 
-  --ui-bg: #f4f5f5;
+  --ui-bg: #f4f7fb;
   --ui-elevated: #ffffff;
   --ui-panel: #ffffff;
-  --ui-panel-2: #f4f5f5;
-  --ui-panel-3: #e8e9eb;
-  --ui-overlay: rgba(24, 27, 31, 0.45);
+  --ui-panel-2: #f8fafd;
+  --ui-panel-3: #e8eef6;
+  --ui-overlay: rgba(15, 23, 42, 0.45);
 
-  --ui-border: #dcdee1;
-  --ui-border-strong: #c3c6cb;
-  --ui-focus: #3d71d9;
+  /* Sidebar Navy đậm chuẩn DevOps Control Plane */
+  --ui-sidebar-bg: #111c33;
+  --ui-sidebar-surface: #182742;
+  --ui-sidebar-border: rgba(255, 255, 255, 0.08);
+  --ui-sidebar-text: #f8fafc;
+  --ui-sidebar-muted: #9fb0cc;
+  --ui-sidebar-faint: #6f82a3;
+  --ui-sidebar-hover: rgba(255, 255, 255, 0.08);
+  --ui-sidebar-active-bg: #2563eb;
+  --ui-sidebar-active-text: #ffffff;
 
-  --ui-text: #24292e;
-  --ui-text-2: #444b52;
-  --ui-muted: #6c737a;
-  --ui-faint: #9da3a9;
+  --ui-border: #e5ebf4;
+  --ui-border-strong: #d3deec;
+  --ui-focus: #2563eb;
+
+  --ui-text: #0f172a;
+  --ui-text-2: #334155;
+  --ui-muted: #64748b;
+  --ui-faint: #94a3b8;
   --ui-inverse: #ffffff;
 
-  --ui-primary: #3d71d9;
-  --ui-primary-hover: #2f5fc0;
+  --ui-primary: #2563eb;
+  --ui-primary-hover: #1d4ed8;
   --ui-primary-fg: #ffffff;
-  --ui-primary-subtle: rgba(61, 113, 217, 0.1);
+  --ui-primary-subtle: rgba(37, 99, 235, 0.1);
 
-  --ui-ok: #1b855e;
-  --ui-ok-bg: rgba(27, 133, 94, 0.1);
-  --ui-ok-border: rgba(27, 133, 94, 0.35);
-  --ui-ok-fg: #0f6b49;
+  --ui-ok: #10b981;
+  --ui-ok-bg: rgba(16, 185, 129, 0.11);
+  --ui-ok-border: rgba(16, 185, 129, 0.34);
+  --ui-ok-fg: #059669;
 
-  --ui-warn: #c75b00;
-  --ui-warn-bg: rgba(255, 152, 48, 0.14);
-  --ui-warn-border: rgba(199, 91, 0, 0.38);
-  --ui-warn-fg: #9a4600;
+  --ui-warn: #f59e0b;
+  --ui-warn-bg: rgba(245, 158, 11, 0.13);
+  --ui-warn-border: rgba(245, 158, 11, 0.38);
+  --ui-warn-fg: #d97706;
 
-  --ui-crit: #d0273a;
-  --ui-crit-bg: rgba(208, 39, 58, 0.09);
-  --ui-crit-border: rgba(208, 39, 58, 0.36);
-  --ui-crit-fg: #a8172a;
+  --ui-crit: #ef4444;
+  --ui-crit-bg: rgba(239, 68, 68, 0.11);
+  --ui-crit-border: rgba(239, 68, 68, 0.35);
+  --ui-crit-fg: #dc2626;
 
-  --ui-info: #1f62e0;
-  --ui-info-bg: rgba(31, 98, 224, 0.09);
-  --ui-info-border: rgba(31, 98, 224, 0.34);
-  --ui-info-fg: #154ab0;
+  --ui-info: #3b82f6;
+  --ui-info-bg: rgba(59, 130, 246, 0.11);
+  --ui-info-border: rgba(59, 130, 246, 0.34);
+  --ui-info-fg: #2563eb;
 
-  --ui-unknown: #7b8087;
-  --ui-unknown-bg: rgba(123, 128, 135, 0.1);
-  --ui-unknown-border: rgba(123, 128, 135, 0.32);
-  --ui-unknown-fg: #555b62;
+  --ui-unknown: #64748b;
+  --ui-unknown-bg: rgba(100, 116, 139, 0.12);
+  --ui-unknown-border: rgba(100, 116, 139, 0.3);
+  --ui-unknown-fg: #475569;
 
-  --ui-level-fatal: #a8172a;
-  --ui-level-error: #d0273a;
-  --ui-level-warn: #c75b00;
-  --ui-level-info: #1f62e0;
-  --ui-level-debug: #6c737a;
+  --ui-level-fatal: #b91c1c;
+  --ui-level-error: #ef4444;
+  --ui-level-warn: #f59e0b;
+  --ui-level-info: #3b82f6;
+  --ui-level-debug: #64748b;
 
-  --ui-series-1: #56a64b;
-  --ui-series-2: #c99a00;
-  --ui-series-3: #2fa5b8;
-  --ui-series-4: #e0752d;
-  --ui-series-5: #d0273a;
-  --ui-series-6: #1f62e0;
-  --ui-series-7: #a1309a;
-  --ui-series-8: #6550a8;
+  --ui-series-1: #3b82f6;
+  --ui-series-2: #8b5cf6;
+  --ui-series-3: #10b981;
+  --ui-series-4: #f59e0b;
+  --ui-series-5: #ef4444;
+  --ui-series-6: #06b6d4;
+  --ui-series-7: #ec4899;
+  --ui-series-8: #6366f1;
 
-  --ui-chart-grid: rgba(36, 41, 46, 0.08);
-  --ui-chart-axis: #6c737a;
-  --ui-chart-tooltip-bg: #ffffff;
-  --ui-chart-tooltip-border: #dcdee1;
-  --ui-chart-tooltip-text: #24292e;
+  --ui-chart-grid: rgba(15, 23, 42, 0.06);
+  --ui-chart-axis: #64748b;
+  --ui-chart-tooltip-bg: #111c33;
+  --ui-chart-tooltip-border: #243656;
+  --ui-chart-tooltip-text: #f8fafc;
 
-  --ui-skeleton: #e8e9eb;
-  --ui-skeleton-shine: #f4f5f5;
-  --ui-shadow-sm: 0 1px 2px rgba(24, 27, 31, 0.08);
-  --ui-shadow-md: 0 4px 12px rgba(24, 27, 31, 0.1);
-  --ui-shadow-lg: 0 12px 32px rgba(24, 27, 31, 0.16);
+  --ui-skeleton: #e8eef6;
+  --ui-skeleton-shine: #f4f7fb;
+  --ui-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --ui-shadow-md: 0 6px 20px rgba(15, 23, 42, 0.07);
+  --ui-shadow-lg: 0 14px 36px rgba(15, 23, 42, 0.12);
 
-  --ui-code-bg: #f4f5f5;
-  --ui-code-text: #24292e;
+  /* Scrollbar mảnh, mờ khi nghỉ và sáng dần khi hover */
+  --ui-scrollbar-size: 5px;
+  --ui-scrollbar-thumb: rgba(100, 116, 139, 0.12);
+  --ui-scrollbar-thumb-hover: rgba(100, 116, 139, 0.38);
+  --ui-scrollbar-thumb-active: rgba(100, 116, 139, 0.62);
+
+  --ui-code-bg: #f1f5f9;
+  --ui-code-text: #1e293b;
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useLocale } from '@core/i18n/index';
 import { errorMessage } from '@core/data';
@@ -12,13 +12,12 @@ import { OverviewChartsGrid } from './OverviewChartsGrid';
 import { OverviewDiagnosticsRow } from './OverviewDiagnosticsRow';
 
 /**
- * Trang Tổng quan (Chart-First Command Center):
- *  Status Bar → 4 KPI (RED + Saturation) → Lưới 2×2 Biểu đồ đồng bộ trục thời gian → 3 Khối chẩn đoán trực quan.
+ * Trang Tổng quan (Bento Command Center):
+ *  Hero Header → 4 KPI Sparkline → Bento Row (System Overview + Services Status + Recent Alerts) → Diagnostics Row.
  */
 export const OverviewPage: React.FC = () => {
   const { t } = useLocale();
-  const [includeInternal, setIncludeInternal] = useState(false);
-  const { isOffline, overviewError, refetchOverview } = useMonitoring();
+  const { isOffline, overviewError, refetchOverview, includeInternal } = useMonitoring();
   const { range, trafficSummary, runtimeMetrics, perfOverview, slowEndpoints } =
     useOverviewTelemetry(includeInternal);
 
@@ -38,12 +37,13 @@ export const OverviewPage: React.FC = () => {
         />
       )}
 
-      <OverviewStatusStrip
-        includeInternal={includeInternal}
-        onToggleInternal={() => setIncludeInternal((v) => !v)}
-      />
+      <OverviewStatusStrip />
 
-      <OverviewKpiStrip traffic={trafficSummary.data} perf={perfOverview.data} />
+      <OverviewKpiStrip
+        traffic={trafficSummary.data}
+        perf={perfOverview.data}
+        runtimeMetrics={runtimeMetrics.data}
+      />
 
       <OverviewChartsGrid
         range={range}
@@ -55,6 +55,9 @@ export const OverviewPage: React.FC = () => {
       />
 
       <OverviewDiagnosticsRow
+        range={range}
+        includeInternal={includeInternal}
+        traffic={trafficSummary.data}
         slowEndpoints={slowEndpoints.data}
         slowEndpointsLoading={slowEndpoints.isPending}
         slowEndpointsError={slowEndpoints.error}

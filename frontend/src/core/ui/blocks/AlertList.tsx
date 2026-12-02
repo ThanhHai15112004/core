@@ -64,7 +64,7 @@ export function AlertList({ items, okChecks = [], emptyMessage, className }: Ale
       </ul>
       {okChecks.length > 0 && (
         <div className="mt-1 border-t border-border pt-2">
-          <button type="button" onClick={() => setShowOk((s) => !s)} className="flex items-center gap-2 text-xs text-ok-fg hover:underline">
+          <button type="button" onClick={() => setShowOk((s) => !s)} className="flex items-center gap-2 text-xs text-ok-fg transition-opacity hover:opacity-80">
             <CheckCircle2 className="size-3.5" />
             {t('ui.alerts.okChecks', { count: okChecks.length })}
           </button>

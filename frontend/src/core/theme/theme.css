@@ -25,17 +25,17 @@
   --radius-*: initial;
   --shadow-*: initial;
 
-  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Be Vietnam Pro', 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --text-2xs: 0.6875rem;
-  --text-2xs--line-height: 1rem;
+  --text-2xs--line-height: 1.125rem;
   --text-xs: 0.75rem;
-  --text-xs--line-height: 1.125rem;
+  --text-xs--line-height: 1.25rem;
   --text-sm: 0.8125rem;
-  --text-sm--line-height: 1.25rem;
+  --text-sm--line-height: 1.375rem;
   --text-base: 0.875rem;
-  --text-base--line-height: 1.375rem;
+  --text-base--line-height: 1.5rem;
   --text-md: 1rem;
   --text-md--line-height: 1.5rem;
   --text-lg: 1.25rem;
@@ -43,9 +43,10 @@
   --text-xl: 1.5rem;
   --text-xl--line-height: 2rem;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
   --radius-full: 9999px;
 
   --animate-shimmer: ui-shimmer 1.4s ease-in-out infinite;
@@ -70,6 +71,16 @@
   --color-panel-2: var(--ui-panel-2);
   --color-panel-3: var(--ui-panel-3);
   --color-overlay: var(--ui-overlay);
+
+  --color-sidebar: var(--ui-sidebar-bg);
+  --color-sidebar-surface: var(--ui-sidebar-surface);
+  --color-sidebar-border: var(--ui-sidebar-border);
+  --color-sidebar-fg: var(--ui-sidebar-text);
+  --color-sidebar-muted: var(--ui-sidebar-muted);
+  --color-sidebar-faint: var(--ui-sidebar-faint);
+  --color-sidebar-hover: var(--ui-sidebar-hover);
+  --color-sidebar-active: var(--ui-sidebar-active-bg);
+  --color-sidebar-active-fg: var(--ui-sidebar-active-text);
 
   --color-border: var(--ui-border);
   --color-border-strong: var(--ui-border-strong);
@@ -181,8 +192,47 @@
     background: var(--ui-primary-subtle);
   }
 
-  html[data-theme] * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--ui-border-strong) transparent;
+  html[data-theme] a {
+    text-decoration: none;
+  }
+
+  html[data-theme]::-webkit-scrollbar,
+  html[data-theme] *::-webkit-scrollbar {
+    width: var(--ui-scrollbar-size);
+    height: var(--ui-scrollbar-size);
+  }
+
+  html[data-theme]::-webkit-scrollbar-track,
+  html[data-theme] *::-webkit-scrollbar-track,
+  html[data-theme]::-webkit-scrollbar-corner,
+  html[data-theme] *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  html[data-theme]::-webkit-scrollbar-thumb,
+  html[data-theme] *::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: var(--ui-scrollbar-thumb);
+  }
+
+  html[data-theme] *:hover::-webkit-scrollbar-thumb {
+    background-color: var(--ui-scrollbar-thumb-hover);
+  }
+
+  html[data-theme]::-webkit-scrollbar-thumb:hover,
+  html[data-theme] *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--ui-scrollbar-thumb-active);
+  }
+
+  @supports (-moz-appearance: none) {
+    html[data-theme],
+    html[data-theme] * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--ui-scrollbar-thumb) transparent;
+    }
+
+    html[data-theme] *:hover {
+      scrollbar-color: var(--ui-scrollbar-thumb-hover) transparent;
+    }
   }
 }

@@ -1,5 +1,6 @@
 export { TimeSeriesChart, StackedBarChart, type TimeSeries, type TimePoint, type TimeSeriesChartProps, type ChartThreshold, type ChartMarker, type ChartBand } from './TimeSeriesChart';
 export { Sparkline } from './Sparkline';
+export { DonutGauge, type DonutGaugeProps } from './DonutGauge';
 export { BarList, type BarListItem } from './BarList';
 export { Heatmap } from './Heatmap';
 export { Gantt, type GanttItem, type GanttRow } from './Gantt';

@@ -8,6 +8,8 @@ import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '..
 
 export interface PanelProps {
   title?: React.ReactNode;
+  /** Icon nhỏ bên cạnh tiêu đề panel. */
+  icon?: React.ReactNode;
   /** Giải thích ngắn: nguồn dữ liệu, công thức… (tooltip ⓘ). */
   hint?: React.ReactNode;
   actions?: React.ReactNode;
@@ -21,17 +23,18 @@ export interface PanelProps {
 }
 
 /** Khung chứa chuẩn: tiêu đề + ⓘ + hành động + thân. */
-export function Panel({ title, hint, actions, expandable, flush, className, bodyClassName, children }: PanelProps) {
+export function Panel({ title, icon, hint, actions, expandable, flush, className, bodyClassName, children }: PanelProps) {
   const { t } = useLocale();
   const [expanded, setExpanded] = useState(false);
   const hasHead = title || actions || expandable;
   return (
-    <section className={cn('flex min-w-0 flex-col rounded-lg border border-border bg-panel', className)}>
+    <section className={cn('flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-panel shadow-sm', className)}>
       {hasHead && (
-        <header className="flex min-h-10 flex-wrap items-center gap-2 border-b border-border px-3 py-2">
+        <header className="flex min-h-11 flex-wrap items-center gap-2 border-b border-border/60 px-4 py-2.5">
           {/* basis tối thiểu: hết chỗ thì nút hành động xuống dòng thay vì ép mất tiêu đề */}
           <div className="min-w-0 flex-1 basis-32">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
+              {icon && <span className="inline-flex shrink-0 text-primary-hover">{icon}</span>}
               {title && <h2 className="truncate text-sm font-semibold text-fg">{title}</h2>}
               {hint && (
                 <Hint content={hint}>
@@ -52,7 +55,7 @@ export function Panel({ title, hint, actions, expandable, flush, className, body
           )}
         </header>
       )}
-      <div className={cn('min-w-0 flex-1', !flush && 'p-3', bodyClassName)}>{children}</div>
+      <div className={cn('min-w-0 flex-1', !flush && 'p-4', bodyClassName)}>{children}</div>
       {expandable && (
         <Dialog open={expanded} onOpenChange={setExpanded}>
           <DialogContent className="max-h-[92vh] max-w-[min(1400px,calc(100%-2rem))]" aria-describedby={undefined}>

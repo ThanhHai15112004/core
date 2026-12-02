@@ -27,6 +27,7 @@ function pageFromPathname(pathname: string): MonitoringPageId {
 export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { pathname } = useLocation();
   const [declareOpen, setDeclareOpen] = useState(false);
+  const [includeInternal, setIncludeInternal] = useState(false);
 
   const activePage = useMemo(() => pageFromPathname(pathname), [pathname]);
 
@@ -150,6 +151,8 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     () => ({
       activePage,
       navigate,
+      includeInternal,
+      setIncludeInternal,
       overview,
       overviewLoading,
       overviewError,
@@ -164,6 +167,7 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     [
       activePage,
       navigate,
+      includeInternal,
       overview,
       overviewLoading,
       overviewError,

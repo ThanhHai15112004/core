@@ -24,7 +24,7 @@ export function KeyValueGrid({ items, columns = 2, className }: { items: KeyValu
             <dt className="truncate text-xs text-muted">
               {item.hint ? (
                 <Hint content={item.hint}>
-                  <span className="cursor-help underline decoration-dotted underline-offset-2">{item.label}</span>
+                  <span className="cursor-help hover:text-fg-2">{item.label}</span>
                 </Hint>
               ) : (
                 item.label

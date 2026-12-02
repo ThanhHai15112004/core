@@ -64,9 +64,9 @@ export const OVERVIEW_RANGES: readonly TimeRange[] = ['15m', '1h', '6h', '24h'];
 
 export const MONITORING_GROUPS: readonly { id: MonitoringGroupId; defaultCollapsed?: boolean }[] = [
   { id: 'watch' },
-  { id: 'debug' },
-  { id: 'traffic' },
-  { id: 'data' },
+  { id: 'debug', defaultCollapsed: true },
+  { id: 'traffic', defaultCollapsed: true },
+  { id: 'data', defaultCollapsed: true },
   { id: 'background', defaultCollapsed: true },
   { id: 'platform', defaultCollapsed: true },
 ];
@@ -103,8 +103,8 @@ export const MONITORING_PAGES: readonly MonitoringPageDef[] = [
   // 6. Continuity & Platform
   { id: 'backups', group: 'platform', icon: ArchiveRestore, specFile: '10-backup-ops.md', keywords: ['restore', 'drill', 'retention', 'versioning'] },
   { id: 'dr', group: 'platform', icon: RefreshCw, specFile: '11-dr-ops.md', keywords: ['disaster', 'rpo', 'rto', 'failover', 'failback'] },
-  { id: 'releases', group: 'platform', icon: Package, specFile: '01-system-ops.md', keywords: ['packages', 'modules', 'upgrade', 'versioning', 'fleet'] },
-  { id: 'security', group: 'platform', icon: ShieldCheck, specFile: '01-system-ops.md', keywords: ['jwt', 'secrets', 'config', 'env'] },
+  { id: 'releases', group: 'platform', icon: Package, specFile: '19-modules-releases.md', keywords: ['packages', 'modules', 'upgrade', 'versioning', 'fleet'] },
+  { id: 'security', group: 'platform', icon: ShieldCheck, specFile: '20-security-config.md', keywords: ['jwt', 'secrets', 'config', 'env'] },
 ];
 
 const PAGE_MAP = new Map<MonitoringPageId, MonitoringPageDef>(MONITORING_PAGES.map((p) => [p.id, p]));

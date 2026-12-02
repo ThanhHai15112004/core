@@ -5,6 +5,7 @@ import type { Tone } from '../../theme/tone';
 import { CHART_HEIGHT_PX } from '../../constants/ui.constants';
 import { NO_VALUE } from '../../lib/format';
 import { PanelState } from '../blocks/PanelState';
+import { echarts } from './echarts';
 import { EChart, type ChartEventHandler } from './EChart';
 import { axisStyle, baseOption, escapeHtml } from './chart-theme';
 import { resolveColor, type ChartColor } from './colors';
@@ -74,7 +75,18 @@ export interface TimeSeriesChartProps {
 
 const DAY_MS = 86_400_000;
 const BAR_MAX_WIDTH = 28;
-const AREA_OPACITY = 0.14;
+const AREA_OPACITY = 0.16;
+
+function applyHexAlpha(color: string, alpha: number): string {
+  const trimmed = color.trim();
+  if (trimmed.length === 7 && trimmed.charCodeAt(0) === 35) {
+    const hexAlpha = Math.round(Math.min(1, Math.max(0, alpha)) * 255)
+      .toString(16)
+      .padStart(2, '0');
+    return `${trimmed}${hexAlpha}`;
+  }
+  return trimmed;
+}
 
 /** Biểu đồ theo thời gian (đường / cột / cột chồng) — màu, chữ, lưới lấy từ theme. */
 export function TimeSeriesChart({
@@ -149,7 +161,7 @@ export function TimeSeriesChart({
       ...baseOption(tokens),
       color: colors,
       grid: { left: 8, right: hasRight ? 8 : 16, top: legend ? 32 : 16, bottom: 4, containLabel: true },
-      legend: legend ? { top: 0, left: 0, icon: 'roundRect', itemWidth: 10, itemHeight: 4, textStyle: { color: tokens.text2, fontSize: 11 } } : undefined,
+      legend: legend ? { top: 0, left: 0, icon: 'circle', itemWidth: 8, itemHeight: 8, itemGap: 14, textStyle: { color: tokens.text2, fontSize: 11 } } : undefined,
       tooltip: {
         ...baseOption(tokens).tooltip,
         trigger: 'axis',
@@ -178,6 +190,8 @@ export function TimeSeriesChart({
       ],
       series: series.map((s, i) => {
         const side = s.axis ?? 'left';
+        const seriesColor = colors[i] ?? tokens.primary;
+        const showArea = s.area || (stacked && kind === 'line');
         return {
           id: s.id,
           name: s.label,
@@ -185,12 +199,21 @@ export function TimeSeriesChart({
           yAxisIndex: side === 'right' ? 1 : 0,
           data: s.points.map((p) => [p.t, p.v]),
           stack: stacked ? 'total' : undefined,
+          smooth: kind === 'line' ? 0.35 : false,
           showSymbol: false,
-          symbolSize: 5,
+          symbolSize: 6,
           connectNulls: false,
           barMaxWidth: BAR_MAX_WIDTH,
-          lineStyle: { width: 1.5, type: s.dashed ? 'dashed' : 'solid' },
-          areaStyle: s.area || (stacked && kind === 'line') ? { opacity: AREA_OPACITY } : undefined,
+          itemStyle: kind === 'bar' ? { borderRadius: [4, 4, 0, 0] } : undefined,
+          lineStyle: { width: 2, type: s.dashed ? 'dashed' : 'solid' },
+          areaStyle: showArea
+            ? {
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                  { offset: 0, color: applyHexAlpha(seriesColor, AREA_OPACITY) },
+                  { offset: 1, color: applyHexAlpha(seriesColor, 0.01) },
+                ]),
+              }
+            : undefined,
           emphasis: { focus: 'series' },
           markLine: firstOn(side) === i ? markLine(side) : undefined,
           markArea: i === 0 ? markArea : undefined,

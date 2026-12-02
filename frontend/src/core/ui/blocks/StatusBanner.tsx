@@ -40,7 +40,7 @@ export function StatusBanner({ tone, title, description, reasons, meta, actions,
                   •
                 </span>
                 {r.onClick ? (
-                  <button type="button" onClick={r.onClick} className="text-left underline-offset-2 hover:text-fg hover:underline">
+                  <button type="button" onClick={r.onClick} className="text-left transition-colors hover:text-fg">
                     {r.text}
                   </button>
                 ) : (

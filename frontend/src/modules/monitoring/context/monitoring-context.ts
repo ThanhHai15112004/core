@@ -36,6 +36,8 @@ export interface PlatformSignals {
 export interface MonitoringContextValue {
   activePage: MonitoringPageId;
   navigate: (page: MonitoringPageId | string) => void;
+  includeInternal: boolean;
+  setIncludeInternal: (next: boolean) => void;
   overview: SystemOverviewDto | undefined;
   overviewLoading: boolean;
   overviewError: unknown;

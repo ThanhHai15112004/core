@@ -43,7 +43,7 @@ export function Truncate({ text, lines = TRUNCATE_LINES_DEFAULT as keyof typeof 
             e.stopPropagation();
             setOpen((o) => !o);
           }}
-          className="mt-0.5 text-xs text-info-fg hover:underline"
+          className="mt-0.5 text-xs text-info-fg hover:text-primary-hover"
         >
           {open ? t('ui.action.showLess') : t('ui.action.showMore')}
         </button>

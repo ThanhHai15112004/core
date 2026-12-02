@@ -28,7 +28,7 @@ export function PageHeader({ title, icon: Icon, status, description, actions, on
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2.5">
           {Icon && <Icon className="size-5 shrink-0 text-muted" />}
-          <h1 className="text-lg font-semibold text-fg">{title}</h1>
+          <h1 className="text-xl font-bold tracking-tight text-fg">{title}</h1>
           {status && (
             <Badge tone={status.tone}>
               <StatusDot tone={status.tone} size="xs" />

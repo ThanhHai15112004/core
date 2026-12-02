@@ -17,6 +17,7 @@ export interface MetricStat {
 
 export interface MetricChartProps<K extends string> extends Omit<TimeSeriesChartProps, 'series' | 'ariaLabel'> {
   title: React.ReactNode;
+  icon?: React.ReactNode;
   hint?: React.ReactNode;
   /** Có từ 2 lựa chọn → hiện nút chuyển chỉ số. */
   metrics?: MetricOption<K>[];
@@ -36,6 +37,7 @@ export interface MetricChartProps<K extends string> extends Omit<TimeSeriesChart
 /** Panel biểu đồ theo thời gian kèm nút chọn chỉ số — dùng cho mọi trang có "biểu đồ chỉ số chính". */
 export function MetricChart<K extends string>({
   title,
+  icon,
   hint,
   metrics,
   value,
@@ -53,6 +55,7 @@ export function MetricChart<K extends string>({
   return (
     <Panel
       title={title}
+      icon={icon}
       hint={hint}
       expandable
       className={className}

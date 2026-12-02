@@ -50,7 +50,7 @@ export function CommandPalette({ sections, className }: { sections: CommandSecti
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`flex h-8 items-center gap-2 rounded-md border border-border-strong bg-bg px-2.5 text-xs text-muted transition-colors hover:border-focus hover:text-fg lg:w-64 xl:w-72 ${className ?? ''}`}
+        className={`flex h-9 items-center gap-2.5 rounded-xl border border-border bg-bg px-3 text-xs text-muted transition-colors hover:border-border-strong hover:text-fg lg:w-80 xl:w-96 ${className ?? ''}`}
         aria-label={t('ui.command.open')}
       >
         <Search className="size-3.5 shrink-0 text-faint" />

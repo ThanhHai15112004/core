@@ -52,15 +52,15 @@ export function AppShell({ sidebar, topbar, children, className }: AppShellProps
       <div className={cn('flex min-h-screen bg-bg text-fg', className)}>
         <aside
           className={cn(
-            'sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-elevated transition-[width] duration-200 md:flex',
-            collapsed ? 'w-14' : 'w-64',
+            'sticky top-0 hidden h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-fg transition-[width] duration-200 md:flex',
+            collapsed ? 'w-16' : 'w-64',
           )}
         >
           {sidebar({ rail: collapsed, onNavigate: () => undefined })}
         </aside>
 
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-          <SheetContent side="left" width="sm" className="w-64 bg-elevated" hideClose aria-describedby={undefined}>
+          <SheetContent side="left" width="sm" className="w-64 border-sidebar-border bg-sidebar text-sidebar-fg" hideClose aria-describedby={undefined}>
             <SheetTitle className="sr-only">{t('ui.sidebar.menu')}</SheetTitle>
             {sidebar({ rail: false, onNavigate: closeMobile })}
           </SheetContent>
@@ -68,7 +68,7 @@ export function AppShell({ sidebar, topbar, children, className }: AppShellProps
 
         <div className="flex min-w-0 flex-1 flex-col">
           {topbar}
-          <main className="min-w-0 flex-1 px-3 py-4 md:px-6 md:py-5">{children}</main>
+          <main className="min-w-0 flex-1 px-4 py-5 md:px-7 md:py-6">{children}</main>
         </div>
       </div>
     </ShellContext.Provider>
