@@ -305,6 +305,44 @@ export const MONITORING_API_PATHS = {
       CONFIG: `${OPS_PREFIX}/scheduler/config`,
       CRON: (qs: string) => `${OPS_PREFIX}/scheduler/cron${qs ? `?${qs}` : ''}`,
     },
+    JOBS: {
+      OVERVIEW: (qs: string) => `${OPS_PREFIX}/jobs/overview${qs ? `?${qs}` : ''}`,
+      SEARCH: (qs: string) => `${OPS_PREFIX}/jobs${qs ? `?${qs}` : ''}`,
+      FAILURES: (qs: string) => `${OPS_PREFIX}/jobs/failures${qs ? `?${qs}` : ''}`,
+      REPORT: (qs: string) => `${OPS_PREFIX}/jobs/report${qs ? `?${qs}` : ''}`,
+      EVENTS: (qs: string) => `${OPS_PREFIX}/jobs/events${qs ? `?${qs}` : ''}`,
+      OPERATIONS: `${OPS_PREFIX}/jobs/operations`,
+      CONFIG: `${OPS_PREFIX}/jobs/config`,
+      BULK_RETRY: `${OPS_PREFIX}/jobs/retry`,
+      DETAIL: (id: string, qs = '') =>
+        `${OPS_PREFIX}/jobs/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}`,
+      PAYLOAD: (id: string, qs = '') =>
+        `${OPS_PREFIX}/jobs/${encodeURIComponent(id)}/payload${qs ? `?${qs}` : ''}`,
+      RETRY: (id: string) => `${OPS_PREFIX}/jobs/${encodeURIComponent(id)}/retry`,
+      CANCEL: (id: string) => `${OPS_PREFIX}/jobs/${encodeURIComponent(id)}/cancel`,
+      REMOVE: (id: string, qs = '') =>
+        `${OPS_PREFIX}/jobs/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}`,
+    },
+    LOGS: {
+      OVERVIEW: (qs: string) => `${OPS_PREFIX}/logs/overview${qs ? `?${qs}` : ''}`,
+      METRICS: (qs: string) => `${OPS_PREFIX}/logs/metrics${qs ? `?${qs}` : ''}`,
+      SEARCH: (qs: string) => `${OPS_PREFIX}/logs${qs ? `?${qs}` : ''}`,
+      TAIL: (qs: string) => `${OPS_PREFIX}/logs/tail${qs ? `?${qs}` : ''}`,
+      SLOW_REQUESTS: (qs: string) => `${OPS_PREFIX}/logs/slow-requests${qs ? `?${qs}` : ''}`,
+      EXPORT: (qs: string) => `${OPS_PREFIX}/logs/export${qs ? `?${qs}` : ''}`,
+      ENTRY: (id: string) => `${OPS_PREFIX}/logs/entries/${encodeURIComponent(id)}`,
+      ERRORS: (qs: string) => `${OPS_PREFIX}/logs/errors${qs ? `?${qs}` : ''}`,
+      ERROR_GROUP: (fingerprint: string, qs: string) =>
+        `${OPS_PREFIX}/logs/errors/${encodeURIComponent(fingerprint)}${qs ? `?${qs}` : ''}`,
+      TRACES_RECENT: (qs: string) => `${OPS_PREFIX}/logs/traces/recent${qs ? `?${qs}` : ''}`,
+      TRACE: (id: string) => `${OPS_PREFIX}/logs/trace/${encodeURIComponent(id)}`,
+      AUDIT: (qs: string) => `${OPS_PREFIX}/logs/audit${qs ? `?${qs}` : ''}`,
+      REPORT: `${OPS_PREFIX}/logs/report`,
+      CONFIG: `${OPS_PREFIX}/logs/config`,
+      LEVEL: `${OPS_PREFIX}/logs/level`,
+      LEVEL_REVERT: (runtime: string) =>
+        `${OPS_PREFIX}/logs/level/${encodeURIComponent(runtime)}`,
+    },
   },
   SETTINGS: {
     LIST: '/settings',

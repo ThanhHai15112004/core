@@ -62,6 +62,7 @@ export interface MonitoringPageDef {
 
 export const OVERVIEW_RANGES: readonly TimeRange[] = ['15m', '1h', '6h', '24h'];
 export const METRICS_RANGES: readonly TimeRange[] = ['5m', '15m', '1h', '6h', '24h'];
+export const LOGS_RANGES: readonly TimeRange[] = ['15m', '1h', '6h', '24h', '7d'];
 export const SCHEDULER_RANGES: readonly TimeRange[] = ['1h', '6h', '24h', '7d'];
 
 export const MONITORING_GROUPS: readonly { id: MonitoringGroupId; defaultCollapsed?: boolean }[] = [
@@ -81,8 +82,8 @@ export const MONITORING_PAGES: readonly MonitoringPageDef[] = [
   { id: 'incidents', group: 'watch', icon: ShieldAlert, specFile: '18-incidents-ops.md', keywords: ['p1', 'p2', 'siem', 'runbook', 'postmortem'] },
 
   // 2. Debug & Trace
-  { id: 'logs', group: 'debug', icon: FileText, specFile: '17-logs-ops.md', ranges: OVERVIEW_RANGES, keywords: ['tail', 'stream', 'error', 'level'] },
-  { id: 'traces', group: 'debug', icon: GitBranch, specFile: '17-logs-ops.md', ranges: OVERVIEW_RANGES, keywords: ['span', 'waterfall', 'slow', 'request', 'correlation'] },
+  { id: 'logs', group: 'debug', icon: FileText, specFile: '17-logs-ops.md', ranges: LOGS_RANGES, keywords: ['tail', 'stream', 'error', 'level'] },
+  { id: 'traces', group: 'debug', icon: GitBranch, specFile: '17-logs-ops.md', ranges: LOGS_RANGES, keywords: ['span', 'waterfall', 'slow', 'request', 'correlation'] },
   { id: 'audit', group: 'debug', icon: FileSearch, specFile: '17-logs-ops.md', keywords: ['operations', 'history', 'actor', 'security'] },
 
   // 3. Traffic & Runtimes

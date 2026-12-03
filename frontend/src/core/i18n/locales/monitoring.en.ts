@@ -14,6 +14,9 @@ import { monitoringMessagingEn } from './monitoring-messaging.en';
 import { monitoringResilienceEn } from './monitoring-resilience.en';
 import { monitoringWorkersEn } from './monitoring-workers.en';
 import { monitoringSchedulerEn } from './monitoring-scheduler.en';
+import { monitoringJobsEn } from './monitoring-jobs.en';
+import { monitoringLogsEn } from './monitoring-logs.en';
+import { monitoringIncidentsEn } from './monitoring-incidents.en';
 
 export const monitoringEn: typeof monitoringVi = {
   brand: {
@@ -81,6 +84,9 @@ export const monitoringEn: typeof monitoringVi = {
     failed: '{{count}} failed',
     paused: 'Paused',
     missed: '{{count}} missed',
+    debugLevel: 'DEBUG',
+    slaBreach: '{{count}} SLA',
+    p1p2: '{{count}} P1/P2',
   },
   env: {
     production: 'PROD',
@@ -309,4 +315,7 @@ export const monitoringEn: typeof monitoringVi = {
   resilience: monitoringResilienceEn,
   workers: monitoringWorkersEn,
   scheduler: monitoringSchedulerEn,
+  jobs: monitoringJobsEn,
+  ...monitoringLogsEn,
+  incidents: monitoringIncidentsEn,
 };

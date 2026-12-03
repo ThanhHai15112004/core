@@ -5,11 +5,16 @@ import { MonitoringShell } from './shell/MonitoringShell';
 import { OverviewPage } from './pages/overview/OverviewPage';
 import { HealthPage } from './pages/health/HealthPage';
 import { AlertsPage } from './pages/alerts/AlertsPage';
+import { IncidentsPage } from './pages/incidents/IncidentsPage';
+import { LogsPage } from './pages/logs/LogsPage';
+import { TracesPage } from './pages/traces/TracesPage';
+import { AuditPage } from './pages/audit/AuditPage';
 import { RuntimesPage } from './pages/runtimes/RuntimesPage';
 import { DatabasePage } from './pages/database/DatabasePage';
 import { CachePage } from './pages/cache/CachePage';
 import { StoragePage } from './pages/storage/StoragePage';
 import { WorkersPage } from './pages/workers/WorkersPage';
+import { JobsPage } from './pages/jobs/JobsPage';
 import { SchedulerPage } from './pages/scheduler/SchedulerPage';
 import { BackupsPage } from './pages/backups/BackupsPage';
 import { DrPage } from './pages/dr/DrPage';
@@ -33,6 +38,14 @@ export const MonitoringRouter: React.FC = () => {
         return <HealthPage />;
       case 'alerts':
         return <AlertsPage />;
+      case 'incidents':
+        return <IncidentsPage />;
+      case 'logs':
+        return <LogsPage />;
+      case 'traces':
+        return <TracesPage />;
+      case 'audit':
+        return <AuditPage />;
       case 'traffic':
         return <TrafficPage />;
       case 'performance':
@@ -49,6 +62,8 @@ export const MonitoringRouter: React.FC = () => {
         return <StoragePage />;
       case 'workers':
         return <WorkersPage />;
+      case 'jobs':
+        return <JobsPage />;
       case 'scheduler':
         return <SchedulerPage />;
       case 'messaging':

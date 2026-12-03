@@ -15,6 +15,9 @@ import { SYSTEM_OPS_KEYS, systemOpsApi } from '../services/system-ops.api';
 import { TRAFFIC_KEYS, trafficApi } from '../services/traffic.api';
 import { WORKER_OPS_KEYS, workerOpsApi } from '../services/worker-ops.api';
 import { SCHEDULER_OPS_KEYS, schedulerOpsApi } from '../services/scheduler-ops.api';
+import { JOBS_OPS_KEYS, jobsOpsApi } from '../services/jobs-ops.api';
+import { LOGS_OPS_KEYS, logsOpsApi } from '../services/logs-ops.api';
+import { INCIDENTS_OPS_KEYS, incidentsOpsApi } from '../services/incidents-ops.api';
 import { DeclareIncidentDialog } from '../components/DeclareIncidentDialog';
 import {
   MONITORING_KEYS,
@@ -124,6 +127,21 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     schedulerOpsApi.getMissed,
     { tier: 'slow' },
   );
+  const jobsOverviewQuery = useLiveQuery(
+    JOBS_OPS_KEYS.overview('15m'),
+    () => jobsOpsApi.getOverview('15m'),
+    { tier: 'slow' },
+  );
+  const logsOverviewQuery = useLiveQuery(
+    LOGS_OPS_KEYS.overview('15m'),
+    () => logsOpsApi.getOverview('15m'),
+    { tier: 'slow' },
+  );
+  const incidentsOverviewQuery = useLiveQuery(
+    INCIDENTS_OPS_KEYS.overview,
+    incidentsOpsApi.getOverview,
+    { tier: 'slow' },
+  );
 
   const {
     data: overview,
@@ -158,6 +176,9 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const workerOverviewData = workerOverviewQuery.data;
   const schedulerOverviewData = schedulerOverviewQuery.data;
   const schedulerMissedData = schedulerMissedQuery.data;
+  const jobsOverviewData = jobsOverviewQuery.data;
+  const logsOverviewData = logsOverviewQuery.data;
+  const incidentsOverviewData = incidentsOverviewQuery.data;
 
   const signals = useMemo<PlatformSignals>(() => {
     const totalSecrets = secretsData ? secretsData.length : null;
@@ -197,7 +218,20 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
 
     const activeIncidents = overview?.incidents ?? [];
-    if (activeIncidents.length > 0) {
+    if (incidentsOverviewData) {
+      const p1p2 = incidentsOverviewData.openBySeverity.P1 + incidentsOverviewData.openBySeverity.P2;
+      if (incidentsOverviewData.slaBreachedCount > 0) {
+        mergeTone(
+          'incidents',
+          'crit',
+          t('mon.badge.slaBreach', { count: incidentsOverviewData.slaBreachedCount }),
+        );
+      } else if (p1p2 > 0) {
+        mergeTone('incidents', 'crit', t('mon.badge.p1p2', { count: p1p2 }));
+      } else if (incidentsOverviewData.openTotal > 0) {
+        mergeTone('incidents', 'warn', String(incidentsOverviewData.openTotal));
+      }
+    } else if (activeIncidents.length > 0) {
       const hasCrit = activeIncidents.some((i) => i.severity === 'critical');
       mergeTone('incidents', hasCrit ? 'crit' : 'warn', String(activeIncidents.length));
     }
@@ -384,8 +418,46 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       }
     }
 
+    if (jobsOverviewData) {
+      const stalledCount = jobsOverviewData.kpis.stalled ?? 0;
+      const failedNow = jobsOverviewData.kpis.failedNow ?? 0;
+      const probCount = jobsOverviewData.problems.length;
+
+      if (jobsOverviewData.status === 'unavailable') {
+        mergeTone('jobs', 'crit', t('mon.badge.down', { count: 1 }));
+      } else if (stalledCount > 0) {
+        mergeTone('jobs', 'crit', t('mon.badge.stalled', { count: stalledCount }));
+      } else if (failedNow > 0) {
+        mergeTone('jobs', 'crit', t('mon.badge.failed', { count: failedNow }));
+      } else if (jobsOverviewData.status === 'critical') {
+        mergeTone('jobs', 'crit', t('mon.badge.err', { count: Math.max(1, probCount) }));
+      } else if (jobsOverviewData.status === 'degraded') {
+        mergeTone('jobs', 'warn', t('mon.badge.warn', { count: Math.max(1, probCount) }));
+      }
+    }
+
+    if (logsOverviewData) {
+      const fatalCount = logsOverviewData.kpis.fatal ?? 0;
+      const errCount = logsOverviewData.kpis.errors ?? 0;
+      const hasDebugOverride = logsOverviewData.levelsActive.some(
+        (l) => l.level === 'DEBUG' || l.level === 'VERBOSE',
+      );
+
+      if (logsOverviewData.status === 'unavailable') {
+        mergeTone('logs', 'crit', t('mon.badge.down', { count: 1 }));
+      } else if (fatalCount > 0) {
+        mergeTone('logs', 'crit', t('mon.badge.err', { count: fatalCount }));
+      } else if (logsOverviewData.status === 'degraded' && errCount > 0) {
+        mergeTone('logs', 'crit', t('mon.badge.err', { count: errCount }));
+      } else if (hasDebugOverride) {
+        mergeTone('logs', 'warn', t('mon.badge.debugLevel'));
+      } else if (errCount > 0) {
+        mergeTone('logs', 'warn', t('mon.badge.err', { count: errCount }));
+      }
+    }
+
     return out;
-  }, [overview, runtimes, signals, trafficSummaryData, trafficInsightsData, metricsOverviewData, backupOverviewData, drOverviewData, messagingOverviewData, domainEventsData, httpClientOverviewData, workerOverviewData, schedulerOverviewData, schedulerMissedData, t]);
+  }, [overview, runtimes, signals, trafficSummaryData, trafficInsightsData, metricsOverviewData, backupOverviewData, drOverviewData, messagingOverviewData, domainEventsData, httpClientOverviewData, workerOverviewData, schedulerOverviewData, schedulerMissedData, jobsOverviewData, logsOverviewData, incidentsOverviewData, t]);
 
   const value = useMemo<MonitoringContextValue>(
     () => ({

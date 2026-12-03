@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from '@core/ui/primitives';
 import { monitoringApi } from '../services/monitoring.api';
+import { INCIDENTS_OPS_KEYS } from '../services/incidents-ops.api';
 import { MONITORING_KEYS } from '../context/monitoring-context';
 import type { CreateIncidentInput } from '../types/monitoring.types';
 
@@ -38,7 +39,7 @@ export const DeclareIncidentDialog: React.FC<DeclareIncidentDialogProps> = ({ op
 
   const mutation = useAppMutation({
     mutationFn: (payload: CreateIncidentInput) => monitoringApi.createIncident(payload),
-    invalidate: [MONITORING_KEYS.overview],
+    invalidate: [MONITORING_KEYS.overview, INCIDENTS_OPS_KEYS.all],
     success: t('mon.incident.created'),
     onSuccess: () => {
       setTitle('');

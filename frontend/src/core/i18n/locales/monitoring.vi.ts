@@ -13,6 +13,9 @@ import { monitoringMessagingVi } from './monitoring-messaging.vi';
 import { monitoringResilienceVi } from './monitoring-resilience.vi';
 import { monitoringWorkersVi } from './monitoring-workers.vi';
 import { monitoringSchedulerVi } from './monitoring-scheduler.vi';
+import { monitoringJobsVi } from './monitoring-jobs.vi';
+import { monitoringLogsVi } from './monitoring-logs.vi';
+import { monitoringIncidentsVi } from './monitoring-incidents.vi';
 
 export const monitoringVi = {
   brand: {
@@ -80,6 +83,9 @@ export const monitoringVi = {
     failed: '{{count}} lỗi',
     paused: 'Tạm dừng',
     missed: '{{count}} lỡ lịch',
+    debugLevel: 'DEBUG',
+    slaBreach: '{{count}} SLA',
+    p1p2: '{{count}} P1/P2',
   },
   env: {
     production: 'PROD',
@@ -308,4 +314,7 @@ export const monitoringVi = {
   resilience: monitoringResilienceVi,
   workers: monitoringWorkersVi,
   scheduler: monitoringSchedulerVi,
+  jobs: monitoringJobsVi,
+  ...monitoringLogsVi,
+  incidents: monitoringIncidentsVi,
 };
