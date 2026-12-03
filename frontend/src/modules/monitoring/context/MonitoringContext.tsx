@@ -8,10 +8,13 @@ import { resolveMonitoringPage, type MonitoringPageId } from '../constants/navig
 import { monitoringApi } from '../services/monitoring.api';
 import { BACKUP_OPS_KEYS, backupOpsApi } from '../services/backup-ops.api';
 import { DR_OPS_KEYS, drOpsApi } from '../services/dr-ops.api';
+import { HTTP_CLIENT_OPS_KEYS, httpClientOpsApi } from '../services/http-client-ops.api';
 import { MESSAGING_OPS_KEYS, messagingOpsApi } from '../services/messaging-ops.api';
 import { METRICS_OPS_KEYS, metricsOpsApi } from '../services/metrics-ops.api';
 import { SYSTEM_OPS_KEYS, systemOpsApi } from '../services/system-ops.api';
 import { TRAFFIC_KEYS, trafficApi } from '../services/traffic.api';
+import { WORKER_OPS_KEYS, workerOpsApi } from '../services/worker-ops.api';
+import { SCHEDULER_OPS_KEYS, schedulerOpsApi } from '../services/scheduler-ops.api';
 import { DeclareIncidentDialog } from '../components/DeclareIncidentDialog';
 import {
   MONITORING_KEYS,
@@ -101,6 +104,26 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     messagingOpsApi.getDomainEvents,
     { tier: 'slow' },
   );
+  const httpClientOverviewQuery = useLiveQuery(
+    HTTP_CLIENT_OPS_KEYS.overview,
+    httpClientOpsApi.getOverview,
+    { tier: 'slow' },
+  );
+  const workerOverviewQuery = useLiveQuery(
+    WORKER_OPS_KEYS.overview('15m'),
+    () => workerOpsApi.getOverview('15m'),
+    { tier: 'slow' },
+  );
+  const schedulerOverviewQuery = useLiveQuery(
+    SCHEDULER_OPS_KEYS.overview('24h'),
+    () => schedulerOpsApi.getOverview('24h'),
+    { tier: 'slow' },
+  );
+  const schedulerMissedQuery = useLiveQuery(
+    SCHEDULER_OPS_KEYS.missed,
+    schedulerOpsApi.getMissed,
+    { tier: 'slow' },
+  );
 
   const {
     data: overview,
@@ -131,6 +154,10 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const drOverviewData = drOverviewQuery.data;
   const messagingOverviewData = messagingOverviewQuery.data;
   const domainEventsData = domainEventsQuery.data;
+  const httpClientOverviewData = httpClientOverviewQuery.data;
+  const workerOverviewData = workerOverviewQuery.data;
+  const schedulerOverviewData = schedulerOverviewQuery.data;
+  const schedulerMissedData = schedulerMissedQuery.data;
 
   const signals = useMemo<PlatformSignals>(() => {
     const totalSecrets = secretsData ? secretsData.length : null;
@@ -285,8 +312,80 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       mergeTone('releases', 'info', t('mon.badge.upd', { count: signals.upgradableCount }));
     }
 
+    if (httpClientOverviewData) {
+      const { openCircuits, halfOpenCircuits, activeRetryStorms, errorRatePercent, serviceCount } =
+        httpClientOverviewData.totals;
+      const hasCriticalStorm = httpClientOverviewData.retryStorm.alerts.some(
+        (a) => a.active && a.severity === 'critical',
+      );
+      if (openCircuits > 0) {
+        mergeTone('resilience', 'crit', t('mon.badge.cbOpen', { count: openCircuits }));
+      } else if (activeRetryStorms > 0) {
+        mergeTone(
+          'resilience',
+          hasCriticalStorm ? 'crit' : 'warn',
+          t('mon.badge.storm', { count: activeRetryStorms }),
+        );
+      } else if (halfOpenCircuits > 0) {
+        mergeTone('resilience', 'warn', t('mon.badge.cbHalfOpen', { count: halfOpenCircuits }));
+      } else if (httpClientOverviewData.status === 'warning') {
+        mergeTone(
+          'resilience',
+          'warn',
+          errorRatePercent >= 5
+            ? `${errorRatePercent.toFixed(1)}%`
+            : t('mon.badge.warn', { count: 1 }),
+        );
+      } else if (httpClientOverviewData.status === 'healthy' && serviceCount > 0 && !out.resilience) {
+        mergeTone('resilience', 'ok', t('mon.badge.cbClosed'));
+      }
+    }
+
+    if (workerOverviewData) {
+      const noConsumerCount = workerOverviewData.queues.available
+        ? workerOverviewData.queues.data.filter((q) => q.status === 'no_consumer').length
+        : 0;
+      const stalledCount = workerOverviewData.failures.stalled ?? 0;
+      const failedCount = workerOverviewData.kpis.failed ?? 0;
+
+      if (workerOverviewData.health.status === 'down') {
+        mergeTone('workers', 'crit', t('mon.badge.down', { count: 1 }));
+      } else if (noConsumerCount > 0) {
+        mergeTone('workers', 'crit', t('mon.badge.noWorker', { count: noConsumerCount }));
+      } else if (stalledCount > 0) {
+        mergeTone('workers', 'crit', t('mon.badge.stalled', { count: stalledCount }));
+      } else if (failedCount > 0) {
+        mergeTone('workers', 'crit', t('mon.badge.failed', { count: failedCount }));
+      } else if (workerOverviewData.health.status === 'paused') {
+        mergeTone('workers', 'warn', t('mon.badge.paused'));
+      } else if (workerOverviewData.rates.state === 'growing') {
+        mergeTone('workers', 'warn', t('mon.badge.growing'));
+      } else if (workerOverviewData.health.status === 'degraded') {
+        mergeTone('workers', 'warn', t('mon.badge.warn', { count: 1 }));
+      }
+    }
+
+    if (schedulerOverviewData || schedulerMissedData) {
+      const missedCount = schedulerMissedData?.length ?? 0;
+      const failedToday = schedulerOverviewData?.kpis.failedToday ?? 0;
+      const concCount = schedulerOverviewData?.concentration.length ?? 0;
+      const schStatus = schedulerOverviewData?.health.status;
+
+      if (schStatus === 'down') {
+        mergeTone('scheduler', 'crit', t('mon.badge.down', { count: 1 }));
+      } else if (missedCount > 0) {
+        mergeTone('scheduler', 'crit', t('mon.badge.missed', { count: missedCount }));
+      } else if (failedToday > 0) {
+        mergeTone('scheduler', 'crit', t('mon.badge.failed', { count: failedToday }));
+      } else if (schStatus === 'paused') {
+        mergeTone('scheduler', 'warn', t('mon.badge.paused'));
+      } else if (concCount > 0 || schStatus === 'degraded') {
+        mergeTone('scheduler', 'warn', t('mon.badge.warn', { count: Math.max(1, concCount) }));
+      }
+    }
+
     return out;
-  }, [overview, runtimes, signals, trafficSummaryData, trafficInsightsData, metricsOverviewData, backupOverviewData, drOverviewData, messagingOverviewData, domainEventsData, t]);
+  }, [overview, runtimes, signals, trafficSummaryData, trafficInsightsData, metricsOverviewData, backupOverviewData, drOverviewData, messagingOverviewData, domainEventsData, httpClientOverviewData, workerOverviewData, schedulerOverviewData, schedulerMissedData, t]);
 
   const value = useMemo<MonitoringContextValue>(
     () => ({

@@ -10,6 +10,9 @@ import { monitoringStorageVi } from './monitoring-storage.vi';
 import { monitoringBackupsVi } from './monitoring-backups.vi';
 import { monitoringDrVi } from './monitoring-dr.vi';
 import { monitoringMessagingVi } from './monitoring-messaging.vi';
+import { monitoringResilienceVi } from './monitoring-resilience.vi';
+import { monitoringWorkersVi } from './monitoring-workers.vi';
+import { monitoringSchedulerVi } from './monitoring-scheduler.vi';
 
 export const monitoringVi = {
   brand: {
@@ -68,6 +71,15 @@ export const monitoringVi = {
     drSla: 'Vượt SLA',
     dlq: '{{count}} DLQ',
     growing: 'Tăng lag',
+    cbOpen: '{{count}} OPEN',
+    cbHalfOpen: '{{count}} HALF',
+    cbClosed: 'CLOSED',
+    storm: '{{count}} bão',
+    noWorker: '{{count}} không worker',
+    stalled: '{{count}} treo',
+    failed: '{{count}} lỗi',
+    paused: 'Tạm dừng',
+    missed: '{{count}} lỡ lịch',
   },
   env: {
     production: 'PROD',
@@ -293,4 +305,7 @@ export const monitoringVi = {
   backups: monitoringBackupsVi,
   dr: monitoringDrVi,
   messaging: monitoringMessagingVi,
+  resilience: monitoringResilienceVi,
+  workers: monitoringWorkersVi,
+  scheduler: monitoringSchedulerVi,
 };

@@ -62,6 +62,7 @@ export interface MonitoringPageDef {
 
 export const OVERVIEW_RANGES: readonly TimeRange[] = ['15m', '1h', '6h', '24h'];
 export const METRICS_RANGES: readonly TimeRange[] = ['5m', '15m', '1h', '6h', '24h'];
+export const SCHEDULER_RANGES: readonly TimeRange[] = ['1h', '6h', '24h', '7d'];
 
 export const MONITORING_GROUPS: readonly { id: MonitoringGroupId; defaultCollapsed?: boolean }[] = [
   { id: 'watch' },
@@ -98,7 +99,7 @@ export const MONITORING_PAGES: readonly MonitoringPageDef[] = [
   // 5. Background & Async
   { id: 'workers', group: 'background', icon: Boxes, specFile: '14-worker-ops.md', ranges: OVERVIEW_RANGES, keywords: ['queue', 'bullmq', 'concurrency', 'drain'] },
   { id: 'jobs', group: 'background', icon: ListChecks, specFile: '16-jobs-ops.md', ranges: OVERVIEW_RANGES, keywords: ['retry', 'stalled', 'failed', 'payload'] },
-  { id: 'scheduler', group: 'background', icon: Clock, specFile: '15-scheduler-ops.md', ranges: OVERVIEW_RANGES, keywords: ['cron', 'task', 'missed', 'timeline'] },
+  { id: 'scheduler', group: 'background', icon: Clock, specFile: '15-scheduler-ops.md', ranges: SCHEDULER_RANGES, keywords: ['cron', 'task', 'missed', 'timeline'] },
   { id: 'messaging', group: 'background', icon: Radio, specFile: '12-messaging-ops.md', ranges: OVERVIEW_RANGES, keywords: ['broker', 'dlq', 'dead-letter', 'domain-events'] },
 
   // 6. Continuity & Platform

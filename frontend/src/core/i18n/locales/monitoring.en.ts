@@ -11,6 +11,9 @@ import { monitoringStorageEn } from './monitoring-storage.en';
 import { monitoringBackupsEn } from './monitoring-backups.en';
 import { monitoringDrEn } from './monitoring-dr.en';
 import { monitoringMessagingEn } from './monitoring-messaging.en';
+import { monitoringResilienceEn } from './monitoring-resilience.en';
+import { monitoringWorkersEn } from './monitoring-workers.en';
+import { monitoringSchedulerEn } from './monitoring-scheduler.en';
 
 export const monitoringEn: typeof monitoringVi = {
   brand: {
@@ -69,6 +72,15 @@ export const monitoringEn: typeof monitoringVi = {
     drSla: 'SLA breach',
     dlq: '{{count}} DLQ',
     growing: 'Growing',
+    cbOpen: '{{count}} OPEN',
+    cbHalfOpen: '{{count}} HALF',
+    cbClosed: 'CLOSED',
+    storm: '{{count}} storm',
+    noWorker: '{{count}} no worker',
+    stalled: '{{count}} stalled',
+    failed: '{{count}} failed',
+    paused: 'Paused',
+    missed: '{{count}} missed',
   },
   env: {
     production: 'PROD',
@@ -294,4 +306,7 @@ export const monitoringEn: typeof monitoringVi = {
   backups: monitoringBackupsEn,
   dr: monitoringDrEn,
   messaging: monitoringMessagingEn,
+  resilience: monitoringResilienceEn,
+  workers: monitoringWorkersEn,
+  scheduler: monitoringSchedulerEn,
 };

@@ -244,6 +244,67 @@ export const MONITORING_API_PATHS = {
       path: (path = '', qs = '') =>
         `${OPS_PREFIX}/incidents${path ? `/${path}` : ''}${qs ? `?${qs}` : ''}`,
     },
+    HTTP_CLIENT: {
+      OVERVIEW: `${OPS_PREFIX}/http-client/overview`,
+      SERVICES: `${OPS_PREFIX}/http-client/services`,
+      CIRCUITS: `${OPS_PREFIX}/http-client/circuits`,
+      CIRCUIT_RESET: (service: string) =>
+        `${OPS_PREFIX}/http-client/circuits/${encodeURIComponent(service)}/reset`,
+      CIRCUITS_RESET_ALL: `${OPS_PREFIX}/http-client/circuits/reset-all`,
+      ERRORS: (qs = '') => `${OPS_PREFIX}/http-client/errors${qs ? `?${qs}` : ''}`,
+      CONFIG: `${OPS_PREFIX}/http-client/config`,
+      RESILIENCE: `${OPS_PREFIX}/http-client/resilience`,
+    },
+    WORKERS: {
+      OVERVIEW: (qs: string) => `${OPS_PREFIX}/workers/overview${qs ? `?${qs}` : ''}`,
+      METRICS: (qs: string) => `${OPS_PREFIX}/workers/metrics${qs ? `?${qs}` : ''}`,
+      LIST: `${OPS_PREFIX}/workers`,
+      DETAIL: (id: string) => `${OPS_PREFIX}/workers/${encodeURIComponent(id)}`,
+      FAILURES: (qs: string) => `${OPS_PREFIX}/workers/failures${qs ? `?${qs}` : ''}`,
+      DELAYED: `${OPS_PREFIX}/workers/delayed`,
+      EVENTS: (qs: string) => `${OPS_PREFIX}/workers/events${qs ? `?${qs}` : ''}`,
+      OPERATIONS: `${OPS_PREFIX}/workers/operations`,
+      CONFIG: `${OPS_PREFIX}/workers/config`,
+    },
+    QUEUES: {
+      LIST: (qs: string) => `${OPS_PREFIX}/queues${qs ? `?${qs}` : ''}`,
+      DETAIL: (name: string, qs: string) =>
+        `${OPS_PREFIX}/queues/${encodeURIComponent(name)}${qs ? `?${qs}` : ''}`,
+      METRICS: (name: string, qs: string) =>
+        `${OPS_PREFIX}/queues/${encodeURIComponent(name)}/metrics${qs ? `?${qs}` : ''}`,
+      JOBS: (name: string, qs: string) =>
+        `${OPS_PREFIX}/queues/${encodeURIComponent(name)}/jobs${qs ? `?${qs}` : ''}`,
+      FAILURES: (name: string, qs: string) =>
+        `${OPS_PREFIX}/queues/${encodeURIComponent(name)}/failures${qs ? `?${qs}` : ''}`,
+      PAUSE: (name: string) => `${OPS_PREFIX}/queues/${encodeURIComponent(name)}/pause`,
+      RESUME: (name: string) => `${OPS_PREFIX}/queues/${encodeURIComponent(name)}/resume`,
+      RETRY_FAILED: (name: string) =>
+        `${OPS_PREFIX}/queues/${encodeURIComponent(name)}/retry-failed`,
+      DRAIN: (name: string) => `${OPS_PREFIX}/queues/${encodeURIComponent(name)}/drain`,
+    },
+    SCHEDULER: {
+      OVERVIEW: (qs: string) => `${OPS_PREFIX}/scheduler/overview${qs ? `?${qs}` : ''}`,
+      METRICS: (qs: string) => `${OPS_PREFIX}/scheduler/metrics${qs ? `?${qs}` : ''}`,
+      TASKS: `${OPS_PREFIX}/scheduler/tasks`,
+      TASK_DETAIL: (id: string, qs: string) =>
+        `${OPS_PREFIX}/scheduler/tasks/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}`,
+      TASK_RUN: (id: string) => `${OPS_PREFIX}/scheduler/tasks/${encodeURIComponent(id)}/run`,
+      TASK_ENABLE: (id: string) =>
+        `${OPS_PREFIX}/scheduler/tasks/${encodeURIComponent(id)}/enable`,
+      TASK_DISABLE: (id: string) =>
+        `${OPS_PREFIX}/scheduler/tasks/${encodeURIComponent(id)}/disable`,
+      EXECUTIONS: (qs: string) => `${OPS_PREFIX}/scheduler/executions${qs ? `?${qs}` : ''}`,
+      EXECUTION_DETAIL: (id: string) =>
+        `${OPS_PREFIX}/scheduler/executions/${encodeURIComponent(id)}`,
+      UPCOMING: (qs: string) => `${OPS_PREFIX}/scheduler/upcoming${qs ? `?${qs}` : ''}`,
+      TIMELINE: (qs: string) => `${OPS_PREFIX}/scheduler/timeline${qs ? `?${qs}` : ''}`,
+      FAILURES: (qs: string) => `${OPS_PREFIX}/scheduler/failures${qs ? `?${qs}` : ''}`,
+      MISSED: `${OPS_PREFIX}/scheduler/missed`,
+      FAILURE_ALERTS: `${OPS_PREFIX}/scheduler/failure-alerts`,
+      OPERATIONS: `${OPS_PREFIX}/scheduler/operations`,
+      CONFIG: `${OPS_PREFIX}/scheduler/config`,
+      CRON: (qs: string) => `${OPS_PREFIX}/scheduler/cron${qs ? `?${qs}` : ''}`,
+    },
   },
   SETTINGS: {
     LIST: '/settings',

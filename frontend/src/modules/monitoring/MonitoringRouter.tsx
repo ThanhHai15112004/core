@@ -9,11 +9,14 @@ import { RuntimesPage } from './pages/runtimes/RuntimesPage';
 import { DatabasePage } from './pages/database/DatabasePage';
 import { CachePage } from './pages/cache/CachePage';
 import { StoragePage } from './pages/storage/StoragePage';
+import { WorkersPage } from './pages/workers/WorkersPage';
+import { SchedulerPage } from './pages/scheduler/SchedulerPage';
 import { BackupsPage } from './pages/backups/BackupsPage';
 import { DrPage } from './pages/dr/DrPage';
 import { MessagingPage } from './pages/messaging/MessagingPage';
 import { TrafficPage } from './pages/traffic/TrafficPage';
 import { PerformancePage } from './pages/performance/PerformancePage';
+import { ResiliencePage } from './pages/resilience/ResiliencePage';
 import { ReleasesPage } from './pages/releases/ReleasesPage';
 import { SecurityConfigPage } from './pages/security/SecurityConfigPage';
 import { ModulePlaceholderPage } from './components/ModulePlaceholderPage';
@@ -34,6 +37,8 @@ export const MonitoringRouter: React.FC = () => {
         return <TrafficPage />;
       case 'performance':
         return <PerformancePage />;
+      case 'resilience':
+        return <ResiliencePage />;
       case 'runtimes':
         return <RuntimesPage />;
       case 'database':
@@ -42,6 +47,10 @@ export const MonitoringRouter: React.FC = () => {
         return <CachePage />;
       case 'storage':
         return <StoragePage />;
+      case 'workers':
+        return <WorkersPage />;
+      case 'scheduler':
+        return <SchedulerPage />;
       case 'messaging':
         return <MessagingPage />;
       case 'backups':
