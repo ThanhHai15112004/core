@@ -129,6 +129,14 @@ export const IncidentsHeaderStrip: React.FC<IncidentsHeaderStripProps> = ({
                 <Badge size="xs">
                   <span>{t('mon.incidents.header.siemOff')}</span>
                 </Badge>
+              ) : overview.siem.driver === 'internal_log' ? (
+                <Badge tone="info" size="xs">
+                  <span className="font-mono">
+                    {t('mon.incidents.header.siemLocalOnly', {
+                      count: f.number(overview.siem.sentLast24h),
+                    })}
+                  </span>
+                </Badge>
               ) : (
                 <Badge tone={overview.siem.failedLast24h > 0 ? 'warn' : 'ok'} size="xs">
                   <span className="font-mono">

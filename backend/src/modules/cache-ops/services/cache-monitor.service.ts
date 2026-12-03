@@ -204,6 +204,7 @@ export class CacheMonitorService implements OnApplicationBootstrap, OnModuleDest
 
     const input: CacheRuleInput = {
       connection: this.connection.getStatus().state,
+      cacheKeys: ks?.totalKeys ?? null,
       hitRate: { current: curHit, baseline: base.hitRatePercent, reads: total },
       missRate: {
         current: curMiss,

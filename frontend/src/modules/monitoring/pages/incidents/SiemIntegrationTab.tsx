@@ -183,11 +183,19 @@ export const SiemIntegrationTab: React.FC = () => {
       {
         accessorKey: 'status',
         header: t('mon.incidents.siemTab.logCols.status'),
-        cell: ({ row }) => (
-          <Badge tone={siemStatusTone(row.original.status)} size="xs">
-            <span>{t(`mon.incidents.siemStatus.${row.original.status}`)}</span>
-          </Badge>
-        ),
+        cell: ({ row }) => {
+          const isLocalOnly =
+            row.original.status === 'SENT' && row.original.driver === 'internal_log';
+          return (
+            <Badge tone={isLocalOnly ? 'info' : siemStatusTone(row.original.status)} size="xs">
+              <span>
+                {isLocalOnly
+                  ? t('mon.incidents.siemStatus.LOCAL_LOG')
+                  : t(`mon.incidents.siemStatus.${row.original.status}`)}
+              </span>
+            </Badge>
+          );
+        },
       },
       {
         accessorKey: 'httpStatus',
@@ -264,6 +272,14 @@ export const SiemIntegrationTab: React.FC = () => {
               tone="warn"
               className="mb-0"
               title={t('mon.incidents.siemTab.readOnlyHint')}
+            />
+          )}
+
+          {siemDriver === 'internal_log' && (
+            <StatusBanner
+              tone="info"
+              className="mb-0"
+              title={t('mon.incidents.siemTab.internalLogNotice')}
             />
           )}
 
@@ -411,7 +427,9 @@ export const SiemIntegrationTab: React.FC = () => {
             data={logs}
             columns={columns}
             getRowId={(r) => String(r.id)}
-            rowTone={(r) => siemStatusTone(r.status)}
+            rowTone={(r) =>
+              r.status === 'SENT' && r.driver === 'internal_log' ? 'info' : siemStatusTone(r.status)
+            }
             onRowClick={setSelectedLog}
             emptyMessage={t('mon.incidents.siemTab.logsEmpty')}
           />
@@ -441,10 +459,15 @@ export const SiemIntegrationTab: React.FC = () => {
         }
         status={
           selectedLog
-            ? {
-                tone: siemStatusTone(selectedLog.status),
-                label: t(`mon.incidents.siemStatus.${selectedLog.status}`),
-              }
+            ? selectedLog.status === 'SENT' && selectedLog.driver === 'internal_log'
+              ? {
+                  tone: 'info',
+                  label: t('mon.incidents.siemStatus.LOCAL_LOG'),
+                }
+              : {
+                  tone: siemStatusTone(selectedLog.status),
+                  label: t(`mon.incidents.siemStatus.${selectedLog.status}`),
+                }
             : undefined
         }
       >

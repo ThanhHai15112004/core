@@ -89,9 +89,12 @@ export interface ApplyUpgradeResult {
   readonly rollbackGuide: UpgradeRollbackGuide;
 }
 
+const UPDATES_CACHE_TTL_MS = 60_000;
+
 @Injectable()
 export class UpgradeOrchestratorService {
   private readonly logger = new Logger(UpgradeOrchestratorService.name);
+  private cachedUpdates: { value: UpdatesCheckReport; expiresAt: number } | null = null;
 
   constructor(
     private readonly catalogService: VersionCatalogService,
@@ -100,9 +103,18 @@ export class UpgradeOrchestratorService {
     @Optional() private readonly auditLog?: AuditLogService,
   ) {}
 
+  public clearCache(): void {
+    this.cachedUpdates = null;
+  }
+
   public async checkUpdates(
     options: { catalogPath?: string | undefined; backendRoot?: string | undefined } = {},
   ): Promise<UpdatesCheckReport> {
+    const useCache = !options.catalogPath && !options.backendRoot;
+    const now = Date.now();
+    if (useCache && this.cachedUpdates && this.cachedUpdates.expiresAt > now) {
+      return this.cachedUpdates.value;
+    }
     const { manifest } = this.catalogService.readProjectState(options.backendRoot);
     const coreVersion = manifest.coreVersion?.trim() || '1.0.0';
     const catalog = this.catalogService.loadCatalog(options.catalogPath, options.backendRoot);
@@ -171,7 +183,7 @@ export class UpgradeOrchestratorService {
       (coreUpdate?.securityAdvisories.length ? 1 : 0) +
       moduleUpdates.filter((m) => m.securityAdvisories.length > 0).length;
 
-    return {
+    const report: UpdatesCheckReport = {
       checkedAt: new Date().toISOString(),
       coreVersion,
       latestCoreVersion: catalog.latestCoreVersion,
@@ -180,6 +192,10 @@ export class UpgradeOrchestratorService {
       upgradableCount: (coreUpdate ? 1 : 0) + moduleUpdates.length,
       securityUpdateCount,
     };
+    if (useCache) {
+      this.cachedUpdates = { value: report, expiresAt: Date.now() + UPDATES_CACHE_TTL_MS };
+    }
+    return report;
   }
 
   public async previewUpgrade(input: {
@@ -505,6 +521,8 @@ export class UpgradeOrchestratorService {
         })
         .catch(() => undefined);
     }
+
+    this.cachedUpdates = null;
 
     this.logger.log(
       `Upgraded ${preview.targetType}:${preview.targetName} from ${preview.currentVersion} to ${preview.targetVersion} (${upgradeCode})`,

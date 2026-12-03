@@ -116,6 +116,21 @@ describe('toJobRecord — trạng thái chuẩn hoá', () => {
       error: null,
     });
     expect(r.payloadSize).toBeGreaterThan(0);
+
+    // Job định kỳ / có delay: BullMQ có thể reset `job.delay = 0` khi hoàn thành nhưng vẫn giữ `opts.delay`
+    const delayedCron = toJobRecord(
+      job({
+        timestamp: NOW - 305_000,
+        delay: 0,
+        opts: { attempts: 3, delay: 300_000 },
+        processedOn: NOW - 4_950,
+        finishedOn: NOW - 4_900,
+      }),
+      'completed',
+      { now: NOW },
+    );
+    expect(delayedCron.waitMs).toBe(50);
+    expect(delayedCron.durationMs).toBe(50);
   });
 });
 

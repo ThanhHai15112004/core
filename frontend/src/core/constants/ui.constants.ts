@@ -30,7 +30,13 @@ export const TIME_RANGE_MS: Record<TimeRange, number> = {
 
 /** Query */
 export const QUERY_RETRY_COUNT = 1;
-export const QUERY_STALE_MS = 2_000;
+export const QUERY_STALE_MS = 8_000;
+export const QUERY_STALE_BY_TIER_MS: Record<QueryTier, number> = {
+  live: 8_000,
+  slow: 45_000,
+  static: 300_000,
+};
+export const QUERY_GC_MS = 10 * 60_000;
 
 /** Bảng */
 export const TABLE_PAGE_SIZE = 50;

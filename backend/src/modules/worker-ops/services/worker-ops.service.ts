@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
-import { CoreI18nService } from '@packages/i18n/index.js';
+import { CoreI18nService, LocaleContext } from '@packages/i18n/index.js';
 import { RedisService } from '@packages/redis/index.js';
 import {
   MessagingMonitoringService,
@@ -103,6 +103,8 @@ const JOB_SAMPLE = 100;
 const STALLED_SCAN = 200;
 const RETRYING_SCAN = 500;
 const DELAYED_LIMIT = 200;
+const OVERVIEW_CACHE_TTL_MS = 5_000;
+const DAILY_METRIC_BUCKET_MS = 15_000;
 /** Trong khoảng này sau khi một cảnh báo hết → "đang hồi phục". */
 const RECOVERING_MS = 5 * MINUTE;
 /** Chênh lệch incoming − processing nhỏ hơn mức này (job/phút) coi là cân bằng. */
@@ -130,6 +132,12 @@ interface Live {
  */
 @Injectable()
 export class WorkerOpsService {
+  private readonly cachedOverviewByKey = new Map<
+    string,
+    { value: WorkerOverviewDto; expiresAt: number }
+  >();
+  private readonly inflightOverviewByKey = new Map<string, Promise<WorkerOverviewDto>>();
+
   constructor(
     private readonly monitoring: QueueMonitoringService,
     private readonly operations: QueueOperationsService,
@@ -141,6 +149,10 @@ export class WorkerOpsService {
     private readonly redis: RedisService,
     private readonly i18n: CoreI18nService,
   ) {}
+
+  public clearCache(): void {
+    this.cachedOverviewByKey.clear();
+  }
 
   private get cfg() {
     return this.config.queue;
@@ -415,14 +427,81 @@ export class WorkerOpsService {
 
   // ─── Overview ─────────────────────────────────────────────────────────────
 
+  /** Tín hiệu gọn cho sidebar monitoring — bỏ qua 42 query báo cáo ngày và scan job retry. */
+  public async getSidebarSignal(range: WorkerRange = '15m'): Promise<{
+    healthStatus: BackgroundStatus;
+    noConsumerCount: number;
+    stalled: number;
+    failed: number;
+    ratesState: RateBalanceDto['state'];
+  }> {
+    const now = Date.now();
+    const [win, live, alerts, events, active] = await Promise.all([
+      this.rangeWindow(range, now),
+      this.live(),
+      this.alerts(),
+      this.eventsSince(now - DAY),
+      this.monitoring.usable()
+        ? this.monitoring.provider.jobs(null, ['active'], STALLED_SCAN).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+    const queues = this.queueRows(live, win, now);
+    const workers = this.workerRows(live, now);
+    const waiting = queues.available ? queues.data.reduce((s, q) => s + q.waiting, 0) : null;
+    const failed = queues.available ? queues.data.reduce((s, q) => s + q.failed, 0) : 0;
+
+    return {
+      healthStatus: this.health(live, alerts, events, workers.length).status,
+      noConsumerCount: queues.available
+        ? queues.data.filter((q) => q.status === 'no_consumer').length
+        : 0,
+      stalled: active ? stalledJobs(active, this.cfg.rules.stalledMin, now).length : 0,
+      failed,
+      ratesState: this.rates(win, null, waiting).state,
+    };
+  }
+
   public async getOverview(range: WorkerRange): Promise<WorkerOverviewDto> {
+    const key = `${range}:${LocaleContext.get() ?? 'default'}`;
+    const now = Date.now();
+    const cached = this.cachedOverviewByKey.get(key);
+    if (cached && cached.expiresAt > now) {
+      return cached.value;
+    }
+    const existing = this.inflightOverviewByKey.get(key);
+    if (existing) {
+      return existing;
+    }
+
+    const task = this.buildOverview(range).then((overview) => {
+      this.cachedOverviewByKey.set(key, {
+        value: overview,
+        expiresAt: Date.now() + OVERVIEW_CACHE_TTL_MS,
+      });
+      return overview;
+    });
+    this.inflightOverviewByKey.set(key, task);
+    try {
+      return await task;
+    } finally {
+      if (this.inflightOverviewByKey.get(key) === task) {
+        this.inflightOverviewByKey.delete(key);
+      }
+    }
+  }
+
+  private async buildOverview(range: WorkerRange): Promise<WorkerOverviewDto> {
     const now = Date.now();
     const today = startOfDay(now);
+    const metricNow = Math.max(
+      today + 1_000,
+      Math.floor(now / DAILY_METRIC_BUCKET_MS) * DAILY_METRIC_BUCKET_MS,
+    );
     const [win, todayWin, yesterdayWin, live, alerts, events, retrying, active] = await Promise.all(
       [
         this.rangeWindow(range, now),
-        this.metrics.window(today, now, now),
-        this.metrics.window(today - DAY, today, now),
+        this.metrics.window(today, metricNow, metricNow),
+        this.metrics.window(today - DAY, today, metricNow),
         this.live(),
         this.alerts(),
         this.eventsSince(now - DAY),
@@ -1138,7 +1217,9 @@ export class WorkerOpsService {
   /** Thực hiện thao tác vận hành kèm ghi nhận sự kiện */
   private async act<T>(fn: () => Promise<T>): Promise<T> {
     try {
-      return await fn();
+      const result = await fn();
+      this.clearCache();
+      return result;
     } catch (err) {
       throw this.operationError(err);
     }

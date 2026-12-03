@@ -323,7 +323,7 @@ export class RuntimesService {
         history.push({
           at: event.at,
           reasonCode,
-          reason: this.i18n.t(`runtime.stopReason.${reasonCode}`),
+          reason: this.translateStopReason(reasonCode),
           downtimeMs: stoppedCleanly ? Date.parse(event.at) - Date.parse(previous.at) : null,
           exitCode: stoppedCleanly ? Number(previous.data['exitCode'] ?? 0) : null,
         });
@@ -356,12 +356,25 @@ export class RuntimesService {
     };
   }
 
+  /** Dịch mã lý do dừng runtime; trả về mã gốc nếu không có key dịch thay vì lộ raw key. */
+  private translateStopReason(reasonCode: string): string {
+    const key = `runtime.stopReason.${reasonCode}`;
+    const translated = this.i18n.t(key);
+    return translated === key ? reasonCode : translated;
+  }
+
   /** Chuyển đổi dữ liệu sự kiện nội bộ sang đối tượng Event DTO */
   private toEventDto(e: RuntimeEvent): RuntimeEventDto {
     const d = e.data;
+    const hasExitCode = d['exitCode'] !== undefined && d['exitCode'] !== null;
+    const reasonCode = d['reason'] ? String(d['reason']) : null;
     const params: Record<string, string | number> = {
       runtime: this.i18n.t(`runtime.name.${e.runtime}`),
-      ...(d['reason'] ? { reason: this.i18n.t(`runtime.stopReason.${String(d['reason'])}`) } : {}),
+      ...(reasonCode
+        ? { reason: this.translateStopReason(reasonCode) }
+        : e.type === 'stopped'
+          ? { reason: this.translateStopReason('shutdown') }
+          : {}),
       ...(d['metric'] ? { metric: this.i18n.t(`runtime.metric.${String(d['metric'])}`) } : {}),
       ...(d['mode'] ? { mode: this.i18n.t(`runtime.mode.${String(d['mode'])}`) } : {}),
       ...(d['value'] !== undefined && d['value'] !== null ? { value: Number(d['value']) } : {}),
@@ -370,10 +383,12 @@ export class RuntimesService {
         : {}),
       ...(d['message'] ? { message: this.i18n.t(String(d['message'])) } : {}),
       ...(d['action'] ? { action: String(d['action']) } : {}),
-      ...(d['exitCode'] !== undefined && d['exitCode'] !== null
-        ? { exitCode: Number(d['exitCode']) }
-        : {}),
+      ...(hasExitCode ? { exitCode: Number(d['exitCode']) } : {}),
     };
+    const eventKey =
+      e.type === 'stopped' && !hasExitCode
+        ? 'runtime.event.stopped_no_code'
+        : `runtime.event.${e.type}`;
     return {
       id: e.id,
       runtime: e.runtime,
@@ -381,7 +396,7 @@ export class RuntimesService {
       type: e.type,
       level: EVENT_LEVEL[e.type] ?? 'info',
       at: e.at,
-      message: this.i18n.t(`runtime.event.${e.type}`, params),
+      message: this.i18n.t(eventKey, params),
     };
   }
 }

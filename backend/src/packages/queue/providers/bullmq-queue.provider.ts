@@ -72,7 +72,13 @@ export function toJobSummary(job: Job, state: BullState, runAt: number | null = 
     finishedAt,
     runAt: state === 'delayed' ? (runAt ?? job.timestamp + (job.delay ?? 0)) : null,
     durationMs: processedAt !== null && finishedAt !== null ? finishedAt - processedAt : null,
-    waitMs: processedAt !== null ? Math.max(0, processedAt - job.timestamp) : null,
+    waitMs:
+      processedAt !== null
+        ? Math.max(
+            0,
+            processedAt - (job.timestamp + Math.max(0, job.delay || job.opts?.delay || 0)),
+          )
+        : null,
     error: job.failedReason || null,
     correlationId: env?.correlationId ?? null,
     processedBy: job.processedBy ?? null,

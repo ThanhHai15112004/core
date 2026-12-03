@@ -258,6 +258,59 @@ export class LogsOpsService {
 
   // ─── Overview / biểu đồ ───────────────────────────────────────────────────
 
+  /** Tín hiệu gọn cho sidebar monitoring — bỏ qua audit, groupRows và thống kê phân nhóm. */
+  public async getSidebarSignal(
+    range: LogsRange = '15m',
+    now = Date.now(),
+  ): Promise<{
+    status: LogsOverviewDto['status'];
+    fatal: number;
+    errors: number;
+    hasDebugOverride: boolean;
+  }> {
+    if (!this.store.isAvailable()) {
+      return { status: 'unavailable', fatal: 0, errors: 0, hasDebugOverride: false };
+    }
+
+    const from = now - LOGS_RANGES[range] * 60_000;
+    const [snap, ingest, overrides] = await Promise.all([
+      this.store.logs(),
+      this.store.ingestStates().catch(() => []),
+      this.store.overrides().catch(() => new Map<string, LogLevelOverrideRecord>()),
+    ]);
+
+    let fatal = 0;
+    let errors = 0;
+    for (const e of snap.entries) {
+      if (entryTime(e) < from) break;
+      if (e.level === 'fatal') {
+        fatal++;
+        errors++;
+      } else if (e.level === 'error') {
+        errors++;
+      }
+    }
+
+    const live = ingest.filter((s) => s.updatedAt >= now - INGEST_TTL_MS);
+    const dropped = live.reduce((a, s) => a + s.dropped, 0);
+    const failing = live.filter(
+      (s) => s.lastErrorAt && (!s.lastSuccessAt || s.lastErrorAt > s.lastSuccessAt),
+    );
+    const lastEventAt = snap.entries[0] ? entryTime(snap.entries[0]) : null;
+    const status: LogsOverviewDto['status'] =
+      failing.length || dropped > 0
+        ? 'degraded'
+        : lastEventAt && lastEventAt >= now - STREAMING_SEC * 1000
+          ? 'streaming'
+          : 'idle';
+
+    const hasDebugOverride = [...overrides.values()].some(
+      (o) => (o.until === null || o.until > now) && (o.level === 'DEBUG' || o.level === 'VERBOSE'),
+    );
+
+    return { status, fatal, errors, hasDebugOverride };
+  }
+
   public async getOverview(range: LogsRange, now = Date.now()): Promise<LogsOverviewDto> {
     if (!this.store.isAvailable())
       return {

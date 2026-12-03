@@ -38,9 +38,10 @@ export const monitoringIncidentsVi = {
     SENT: 'Đã gửi',
     FAILED: 'Thất bại',
     SKIPPED: 'Bỏ qua',
+    LOCAL_LOG: 'Ghi log nội bộ',
   },
   siemDriver: {
-    internal_log: 'Internal Log',
+    internal_log: 'Internal Log (chỉ ghi nội bộ)',
     webhook: 'HTTP Webhook',
     splunk_hec: 'Splunk HEC',
     elastic: 'Elasticsearch / Bulk',
@@ -56,6 +57,7 @@ export const monitoringIncidentsVi = {
     siem24h: 'SIEM 24h',
     siemOff: 'SIEM đang tắt',
     siemCounts: '{{sent}} gửi · {{failed}} lỗi',
+    siemLocalOnly: 'Log nội bộ ({{count}})',
   },
   sla: {
     breached: 'Quá hạn {{min}}p',
@@ -309,6 +311,8 @@ export const monitoringIncidentsVi = {
     saveSuccess: 'Đã cập nhật cấu hình SIEM.',
     saveError: 'Không thể lưu cấu hình SIEM.',
     readOnlyHint: 'Tài khoản hoặc cấu hình không cho phép chỉnh sửa Settings từ trang này.',
+    internalLogNotice:
+      'Đang dùng driver Internal Log — sự kiện chỉ được ghi vào log nội bộ, chưa gửi ra hệ thống SIEM bên ngoài.',
     fields: {
       enabled: 'Bật gửi sự kiện bảo mật ra SIEM ngoài',
       driver: 'SIEM Driver',

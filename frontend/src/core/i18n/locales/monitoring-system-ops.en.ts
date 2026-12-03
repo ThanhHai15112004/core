@@ -347,7 +347,6 @@ export const monitoringSystemOpsEn: typeof monitoringSystemOpsVi = {
     },
     jwt: {
       statusTitle: 'Security Layer',
-      skeletonWarning: 'TokenService is in Skeleton mode — JWT signatures are not verified yet.',
       decoderTitle: 'JWT Inspector',
       clientSideTag: 'Client-side',
       decoderHint: 'Decodes Base64URL locally in your browser; tokens are never sent over the network.',

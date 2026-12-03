@@ -157,6 +157,20 @@ describe('evaluateCacheRules', () => {
     expect(v.find((x) => x.rule === 'HIT_RATE_LOW')).toBeUndefined();
   });
 
+  it('app cache chưa có key (cacheKeys = 0) → không báo giả HIT_RATE_LOW / MISS_STORM từ Redis dùng chung', () => {
+    const v = evaluateCacheRules(
+      {
+        ...base,
+        cacheKeys: 0,
+        hitRate: { current: 20, baseline: 90, reads: 5000 },
+        missRate: { current: 80, baseline: 10 },
+      },
+      cfg,
+    );
+    expect(v.find((x) => x.rule === 'HIT_RATE_LOW')).toBeUndefined();
+    expect(v.find((x) => x.rule === 'MISS_STORM')).toBeUndefined();
+  });
+
   it('diff: bắt đầu / hồi phục', () => {
     const [violation] = evaluateCacheRules({ ...base, evictionsPerMin: 5 }, cfg);
     const first = diffCacheAlerts([violation!], new Map(), 1000);

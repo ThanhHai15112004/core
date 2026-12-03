@@ -57,7 +57,7 @@ function toTrafficQuery(raw: RawQuery): TrafficQuery {
 
 /**
  * HTTP Traffic — lưu lượng, latency, lỗi theo endpoint (Prometheus). Chi tiết từng request xem ở trang Logs.
- * Lưu ý: /ops/* chưa có RBAC (TokenService còn là skeleton).
+ * Bảo vệ bằng JWT + `@RequireRoles('super_admin', 'SUPER_ADMIN')`.
  */
 @RequireRoles('super_admin', 'SUPER_ADMIN')
 @Controller(TRAFFIC_ROUTES.PREFIX)

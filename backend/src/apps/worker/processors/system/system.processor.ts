@@ -144,7 +144,7 @@ export class SystemProcessor extends BaseQueueProcessor {
 
   /** Điều phối sự kiện hệ thống sang hàm xử lý chuyên biệt theo từng topic */
   protected async handle(envelope: MessageEnvelope, job: Job): Promise<unknown> {
-    this.logger.log(
+    this.logger.debug(
       `Processing message "${envelope.topic}" (${envelope.id}) from ${envelope.producer ?? 'unknown'}`,
     );
 

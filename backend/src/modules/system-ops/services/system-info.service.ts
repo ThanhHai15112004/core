@@ -88,20 +88,48 @@ function readBackendPackageMeta(): PackageJsonMeta {
   return {};
 }
 
+const SYSTEM_INFO_CACHE_TTL_MS = 60_000;
+
+interface CachedStaticMeta {
+  projectName: string;
+  coreVersion: string;
+  projectVersion: string;
+  expiresAt: number;
+}
+
 @Injectable()
 export class SystemInfoService {
   private cachedCommit: string | null | undefined = undefined;
+  private cachedModules: { value: InstalledModulesResponseDto; expiresAt: number } | null = null;
+  private cachedStaticMeta: CachedStaticMeta | null = null;
 
   constructor(
     private readonly configService: CoreConfigService,
     @Optional() private readonly ownershipService?: ModuleOwnershipService,
   ) {}
 
+  public clearCache(): void {
+    this.cachedCommit = undefined;
+    this.cachedModules = null;
+    this.cachedStaticMeta = null;
+  }
+
   /** Tổng hợp phiên bản Core, phiên bản dự án, deployment và thống kê module đang cài. */
   public getSystemInfo(): SystemInfoResponseDto {
-    const manifest = loadProjectManifest();
-    const pkgMeta = readBackendPackageMeta();
+    const now = Date.now();
     const appCfg = this.configService.app;
+    let meta = this.cachedStaticMeta;
+    if (!meta || meta.expiresAt <= now) {
+      const manifest = loadProjectManifest();
+      const pkgMeta = readBackendPackageMeta();
+      meta = {
+        projectName: manifest?.name ?? appCfg.name,
+        coreVersion: manifest?.coreVersion ?? pkgMeta.version ?? '1.0.0',
+        projectVersion: manifest?.version ?? appCfg.version ?? '1.0.0',
+        expiresAt: now + SYSTEM_INFO_CACHE_TTL_MS,
+      };
+      this.cachedStaticMeta = meta;
+    }
     const modules = this.getInstalledModules();
 
     const env = appCfg.env;
@@ -109,9 +137,9 @@ export class SystemInfoService {
       env === 'production' || env === 'staging' ? env : 'development';
 
     return {
-      projectName: manifest?.name ?? appCfg.name,
-      coreVersion: manifest?.coreVersion ?? pkgMeta.version ?? '1.0.0',
-      projectVersion: manifest?.version ?? appCfg.version ?? '1.0.0',
+      projectName: meta.projectName,
+      coreVersion: meta.coreVersion,
+      projectVersion: meta.projectVersion,
       environment,
       uptimeSeconds: Math.round(process.uptime()),
       deployment: this.getDeploymentInfo(),
@@ -121,6 +149,10 @@ export class SystemInfoService {
 
   /** Danh sách toàn bộ module đã phát hiện kèm tên, version và trạng thái enabled/disabled. */
   public getInstalledModules(): InstalledModulesResponseDto {
+    const now = Date.now();
+    if (this.cachedModules && this.cachedModules.expiresAt > now) {
+      return this.cachedModules.value;
+    }
     const enabledSet = new Set(discoverInstalledModules().map((m) => m.toLowerCase()));
     const manifests = scanModuleManifests();
 
@@ -179,7 +211,12 @@ export class SystemInfoService {
       project: items.filter((m) => m.type === 'project').length,
     };
 
-    return { summary, items };
+    const result = { summary, items };
+    this.cachedModules = {
+      value: result,
+      expiresAt: Date.now() + SYSTEM_INFO_CACHE_TTL_MS,
+    };
+    return result;
   }
 
   /** Thông tin deployment (commit, image, digest, build time, chiến lược rollout) ưu tiên env, fallback `.git/HEAD`. */

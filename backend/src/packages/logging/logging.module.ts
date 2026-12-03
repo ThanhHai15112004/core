@@ -20,6 +20,7 @@ import { LogLevelService } from './providers/log-level.service.js';
 import { LogStreamReader } from './providers/log-stream.reader.js';
 import { LoggingManageableAdapter } from './providers/logging-manageable.adapter.js';
 import { getHttpLogMeta } from './utils/http-log-meta.js';
+import { redactText } from './utils/log-redaction.js';
 import { resolveRequestId } from './utils/request-id.js';
 
 /** Request không ghi log tự động (scrape metric, health check). */
@@ -84,6 +85,9 @@ export class LoggingModule implements NestModule, OnModuleInit {
               customLogLevel: (req: IncomingMessage, res: ServerResponse, err?: Error) => {
                 if (err || res.statusCode >= 500) return 'error';
                 if (res.statusCode >= 400) return 'warn';
+                if (QUIET_URL.test(req.url ?? '')) {
+                  return 'silent';
+                }
                 if (
                   OPS_URL.test(req.url ?? '') &&
                   (req.method === 'GET' || req.method === 'HEAD')
@@ -119,9 +123,11 @@ export class LoggingModule implements NestModule, OnModuleInit {
               serializers: {
                 req: (req: { method?: string; url?: string }) => ({
                   method: req.method,
-                  url: req.url,
+                  url: typeof req.url === 'string' ? redactText(req.url).text : req.url,
                 }),
-                res: (res: { statusCode?: number }) => ({ statusCode: res.statusCode }),
+                res: (res: { statusCode?: number; raw?: { statusCode?: number } }) => ({
+                  statusCode: res.statusCode ?? res.raw?.statusCode ?? null,
+                }),
               },
             },
           }),

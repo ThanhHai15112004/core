@@ -345,7 +345,6 @@ export const monitoringSystemOpsVi = {
     },
     jwt: {
       statusTitle: 'Lớp bảo mật',
-      skeletonWarning: 'TokenService đang chạy ở chế độ Skeleton — chưa xác minh chữ ký JWT thực tế.',
       decoderTitle: 'Kiểm tra JWT',
       clientSideTag: 'Trình duyệt',
       decoderHint: 'Giải mã Base64URL trực tiếp trên trình duyệt, không gửi token qua mạng.',

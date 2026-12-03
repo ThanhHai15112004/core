@@ -5,6 +5,29 @@ const BATCH = 100;
 const FLUSH_MS = 500;
 /** Redis chậm / mất kết nối: giữ tối đa chừng này dòng, quá thì bỏ (đếm `dropped`). */
 const MAX_BUFFER = 5_000;
+const NOISY_BOOTSTRAP_CONTEXTS = new Set(['RouterExplorer', 'InstanceLoader', 'RoutesResolver']);
+
+/** Lọc bỏ log khởi tạo framework ở mức INFO/DEBUG khỏi Redis Stream để tránh trôi log nghiệp vụ. */
+function isNoisyBootstrapLine(line: string): boolean {
+  if (
+    !line.includes('RouterExplorer') &&
+    !line.includes('InstanceLoader') &&
+    !line.includes('RoutesResolver')
+  ) {
+    return false;
+  }
+  try {
+    const parsed = JSON.parse(line) as { level?: unknown; context?: unknown };
+    return (
+      typeof parsed.level === 'number' &&
+      parsed.level <= 30 &&
+      typeof parsed.context === 'string' &&
+      NOISY_BOOTSTRAP_CONTEXTS.has(parsed.context)
+    );
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Đích phụ của pino (multistream): gom dòng JSON và ghi theo lô vào Redis Stream
@@ -39,7 +62,7 @@ export class RedisStreamDestination {
 
   /** Ghi dữ liệu vào luồng xuất (stream) hoặc tệp tin */
   public write(line: string): void {
-    if (!this.redis) return;
+    if (!this.redis || isNoisyBootstrapLine(line)) return;
     if (this.buffer.length >= MAX_BUFFER) {
       this.dropped++;
       return;

@@ -88,7 +88,7 @@ function parse<T>(schema: z.ZodType<T>, value: unknown): T {
 
 /**
  * Runtime Operations — theo dõi & điều khiển API/Worker/Scheduler/CLI và Autoscaling.
- * Lưu ý: /ops/* chưa có RBAC (TokenService còn là skeleton); action có thể khoá bằng OPS_RUNTIME_ACTIONS_ENABLED.
+ * Bảo vệ bằng JWT + `@RequireRoles('super_admin', 'SUPER_ADMIN')`; action có thể khoá bằng `OPS_RUNTIME_ACTIONS_ENABLED`.
  */
 @RequireRoles('super_admin', 'SUPER_ADMIN')
 @Controller(RUNTIMES_ROUTES.PREFIX)

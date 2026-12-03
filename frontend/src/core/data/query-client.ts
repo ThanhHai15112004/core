@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { ApiError } from '../services/api';
-import { QUERY_RETRY_COUNT, QUERY_STALE_MS } from '../constants/ui.constants';
+import { QUERY_GC_MS, QUERY_RETRY_COUNT, QUERY_STALE_MS } from '../constants/ui.constants';
 
 /** Lỗi 4xx không retry (sai tham số / không có quyền / không tồn tại) — retry chỉ cho lỗi mạng & 5xx. */
 const shouldRetry = (failureCount: number, error: unknown) =>
@@ -12,8 +12,9 @@ export function createQueryClient(): QueryClient {
       queries: {
         retry: shouldRetry,
         staleTime: QUERY_STALE_MS,
+        gcTime: QUERY_GC_MS,
         refetchIntervalInBackground: false,
-        refetchOnWindowFocus: true,
+        refetchOnWindowFocus: false,
       },
       mutations: { retry: false },
     },

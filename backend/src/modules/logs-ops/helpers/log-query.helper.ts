@@ -235,9 +235,15 @@ function endpointMatcher(endpoint: string): (path: string) => boolean {
   return match;
 }
 
-/** Trích xuất mốc thời gian ghi nhận của bản ghi log */
+const entryTimeCache = new WeakMap<LogEntry, number>();
+
+/** Trích xuất mốc thời gian ghi nhận của bản ghi log (có bộ nhớ đệm theo tham chiếu). */
 export function entryTime(e: LogEntry): number {
-  return Date.parse(e.t);
+  const cached = entryTimeCache.get(e);
+  if (cached !== undefined) return cached;
+  const ts = Date.parse(e.t);
+  entryTimeCache.set(e, ts);
+  return ts;
 }
 
 /** Kiểm tra xem dòng log có thỏa mãn bộ lọc tìm kiếm hay không */

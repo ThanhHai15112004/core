@@ -64,6 +64,7 @@ const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 /** Số job tối đa đọc mỗi trạng thái mỗi queue (lịch sử chỉ là job còn giữ trên broker). */
 const JOBS_PER_STATE = 500;
+const SNAPSHOT_CACHE_TTL_MS = 5_000;
 const CONCENTRATION_WINDOW_MS = 5 * MINUTE;
 const STATE_OF: Record<string, ExecutionStatus> = {
   completed: 'success',
@@ -137,6 +138,9 @@ function taskOfJob(job: Job): { taskId: string; trigger: ExecutionTrigger } | nu
  */
 @Injectable()
 export class SchedulerOpsService {
+  private cachedSnapshot: { value: Snapshot; expiresAt: number } | null = null;
+  private inflightSnapshot: Promise<Snapshot> | null = null;
+
   constructor(
     private readonly config: CoreConfigService,
     private readonly i18n: CoreI18nService,
@@ -146,6 +150,10 @@ export class SchedulerOpsService {
     private readonly connection: MessagingConnectionService,
   ) {}
 
+  public clearCache(): void {
+    this.cachedSnapshot = null;
+  }
+
   private get settings(): SchedulerSettingsDto {
     return { run: this.config.scheduler.run, toggle: this.config.scheduler.toggle };
   }
@@ -153,6 +161,29 @@ export class SchedulerOpsService {
   // ─── Nguồn dữ liệu ───────────────────────────────────────────────────────
 
   private async snapshot(): Promise<Snapshot> {
+    const now = Date.now();
+    if (this.cachedSnapshot && this.cachedSnapshot.expiresAt > now) {
+      return this.cachedSnapshot.value;
+    }
+    if (this.inflightSnapshot) {
+      return this.inflightSnapshot;
+    }
+
+    const task = this.loadSnapshot().then((snap) => {
+      this.cachedSnapshot = { value: snap, expiresAt: Date.now() + SNAPSHOT_CACHE_TTL_MS };
+      return snap;
+    });
+    this.inflightSnapshot = task;
+    try {
+      return await task;
+    } finally {
+      if (this.inflightSnapshot === task) {
+        this.inflightSnapshot = null;
+      }
+    }
+  }
+
+  private async loadSnapshot(): Promise<Snapshot> {
     const keys = schedulerKeys(this.redis);
     const ready = this.redis.isReady();
     const [rawDefs, disabled, missedRuns] = await Promise.all([
@@ -169,45 +200,56 @@ export class SchedulerOpsService {
     const schedulers = new Map<string, LiveScheduler>();
     const executions: ExecutionDto[] = [];
     let brokerUp = queues.size > 0;
-    for (const [queueName, queue] of queues) {
-      try {
-        const list = await this.queueRegistry.withTimeout(queue.getJobSchedulers());
-        for (const s of list)
-          schedulers.set(s.id ?? s.key, {
-            next: s.next ?? null,
-            iterations: s.iterationCount ?? null,
-          });
-        executions.push(...(await this.executionsOf(queue, queueName, defs)));
-      } catch {
-        brokerUp = false;
-      }
-    }
+    await Promise.all(
+      [...queues.entries()].map(async ([queueName, queue]) => {
+        try {
+          const [list, queueExecs] = await Promise.all([
+            this.queueRegistry.withTimeout(queue.getJobSchedulers()),
+            this.executionsOf(queue, queueName, defs),
+          ]);
+          for (const s of list) {
+            schedulers.set(s.id ?? s.key, {
+              next: s.next ?? null,
+              iterations: s.iterationCount ?? null,
+            });
+          }
+          executions.push(...queueExecs);
+        } catch {
+          brokerUp = false;
+        }
+      }),
+    );
     executions.sort((a, b) => Date.parse(b.scheduledAt ?? '') - Date.parse(a.scheduledAt ?? ''));
     return { defs, disabled: new Set(disabled), schedulers, executions, missedRuns, brokerUp };
   }
 
-  /** Job của task trên một queue — đọc theo từng trạng thái nên không cần gọi `getState()` từng job. */
+  /** Job của task trên một queue — đọc song song mọi trạng thái. */
   private async executionsOf(
     queue: Queue,
     queueName: string,
     defs: Map<string, TaskDefinition>,
   ): Promise<ExecutionDto[]> {
     const now = Date.now();
+    const batches = await Promise.all(
+      READ_STATES.map((state) =>
+        this.queueRegistry
+          .withTimeout(queue.getJobs([state], 0, JOBS_PER_STATE - 1, false))
+          .then((jobs) => ({ state, jobs })),
+      ),
+    );
+
     const out: ExecutionDto[] = [];
-    for (const state of READ_STATES) {
-      const jobs = await this.queueRegistry.withTimeout(
-        queue.getJobs([state], 0, JOBS_PER_STATE - 1, false),
-      );
+    const slowThreshold = this.config.scheduler.rules.slowTaskMs ?? 10_000;
+    for (const { state, jobs } of batches) {
+      const status = STATE_OF[state] ?? 'scheduled';
       for (const job of jobs) {
         if (!job) continue;
         const owner = taskOfJob(job);
         if (!owner) continue;
-        const status = STATE_OF[state] ?? 'scheduled';
         const def = defs.get(owner.taskId);
         const durationMs =
           job.processedOn && job.finishedOn ? Math.max(0, job.finishedOn - job.processedOn) : null;
         const runningMs = status === 'running' && job.processedOn ? now - job.processedOn : null;
-        const slowThreshold = this.config.scheduler.rules.slowTaskMs ?? 10_000;
         out.push({
           id: String(job.id),
           taskId: owner.taskId,
@@ -915,17 +957,22 @@ export class SchedulerOpsService {
   /** Kích hoạt chạy ngay một scheduled task ngoài lịch định kỳ */
   public async runNow(taskId: string, ctx: SchedulerOperationContext): Promise<RunNowDto> {
     const res = await this.operations.runNow(taskId, ctx);
+    this.clearCache();
     return { executionId: res.executionId };
   }
 
   /** Kích hoạt một tác vụ hoặc module trong hệ thống */
   public async enable(taskId: string, ctx: SchedulerOperationContext) {
-    return this.operationDto(await this.operations.enable(taskId, ctx));
+    const op = await this.operations.enable(taskId, ctx);
+    this.clearCache();
+    return this.operationDto(op);
   }
 
   /** Vô hiệu hóa một tác vụ hoặc module trong hệ thống */
   public async disable(taskId: string, ctx: SchedulerOperationContext) {
-    return this.operationDto(await this.operations.disable(taskId, ctx));
+    const op = await this.operations.disable(taskId, ctx);
+    this.clearCache();
+    return this.operationDto(op);
   }
 
   /** Lấy danh sách các lần chạy bị bỏ lỡ đã phát hiện (7.4.8) */

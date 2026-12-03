@@ -1,16 +1,20 @@
 import React from 'react';
+import { useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDuration, NO_VALUE } from '@core/lib/format';
 import { API_LATENCY_THRESHOLD_MS } from '@core/constants/ui.constants';
 import { cn } from '@core/lib/cn';
 import { TONE_CLASS, toneOf, type Tone } from '@core/theme';
 import { StatusDot } from '@core/ui/blocks';
-import { useMonitoring } from '../context/monitoring-context';
+import { MONITORING_KEYS, useMonitoring } from '../context/monitoring-context';
+import { monitoringApi } from '../services/monitoring.api';
 
-/** Thẻ trạng thái hệ thống gọn ở đáy Sidebar — chỉ hiển thị nhịp tim, CPU, RAM và độ trễ API thực. */
-export const SidebarVitals: React.FC = () => {
+/** Thẻ trạng thái hệ thống gọn ở đáy Sidebar — tự theo dõi độ trễ API để không kéo re-render toàn shell. */
+export const SidebarVitals: React.FC = React.memo(() => {
   const { t } = useLocale();
-  const { overview, runtimes, latencyMs, isOffline } = useMonitoring();
+  const { overview, runtimes, isOffline } = useMonitoring();
+  const pingQuery = useLiveQuery(MONITORING_KEYS.healthPing, monitoringApi.pingHealth);
+  const latencyMs = pingQuery.data?.latencyMs ?? null;
 
   const cpuPercent = runtimes?.summary.totalCpuPercent ?? null;
   const memMb = runtimes?.summary.totalMemoryMb ?? null;
@@ -62,4 +66,4 @@ export const SidebarVitals: React.FC = () => {
       </div>
     </div>
   );
-};
+});

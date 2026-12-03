@@ -42,7 +42,6 @@
   "overview.map.cache.metric": "{keys} keys • Hit {hitRate}",
   "overview.map.messaging.name": "Messaging",
   "overview.map.messaging.subtext": "Queue & Pub/Sub",
-  "overview.map.security.skeleton": "JWT verify not implemented",
   "overview.runtime.status.healthy": "Running normally",
   "overview.runtime.status.starting": "Starting",
   "overview.runtime.status.degraded": "Degraded",

@@ -47,7 +47,6 @@ export interface MonitoringContextValue {
   overviewError: unknown;
   refetchOverview: () => void;
   runtimes: RuntimesOverviewDto | undefined;
-  latencyMs: number | null;
   isOffline: boolean;
   badges: Partial<Record<MonitoringPageId, SidebarBadge>>;
   signals: PlatformSignals;

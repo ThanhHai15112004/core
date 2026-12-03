@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery, type QueryKey, type UseQueryResult } from '@tanstack/react-query';
 import { useLive } from './live-context';
-import { QUERY_TIER_MULTIPLIER, type QueryTier } from '../constants/ui.constants';
+import { QUERY_STALE_BY_TIER_MS, QUERY_TIER_MULTIPLIER, type QueryTier } from '../constants/ui.constants';
 
 export interface LiveQueryOptions {
   /** Tầng làm mới (mặc định `live`). */
@@ -16,12 +16,17 @@ export interface LiveQueryOptions {
  */
 export function useLiveQuery<T>(key: QueryKey, fetcher: () => Promise<T>, options: LiveQueryOptions = {}): UseQueryResult<T> {
   const { refreshMs } = useLive();
-  const multiplier = QUERY_TIER_MULTIPLIER[options.tier ?? 'live'];
+  const tier = options.tier ?? 'live';
+  const multiplier = QUERY_TIER_MULTIPLIER[tier];
   const interval = refreshMs > 0 && multiplier > 0 ? refreshMs * multiplier : false;
+  const baseStale = QUERY_STALE_BY_TIER_MS[tier];
+  const staleTime =
+    tier === 'static' || !interval ? baseStale : Math.min(baseStale, Math.max(2_000, interval - 1_000));
   return useQuery({
     queryKey: key,
     queryFn: fetcher,
     refetchInterval: interval,
+    staleTime,
     enabled: options.enabled ?? true,
     placeholderData: options.keepPrevious === false ? undefined : keepPreviousData,
   });

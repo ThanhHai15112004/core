@@ -1,6 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
-import { CoreI18nService } from '@packages/i18n/index.js';
+import { CoreI18nService, LocaleContext } from '@packages/i18n/index.js';
 import { DatabaseOpsService } from '@modules/database-ops/index.js';
 import {
   TrafficService,
@@ -88,8 +88,16 @@ interface OverviewContext {
   dbPingMs: number | null;
 }
 
+const OVERVIEW_CACHE_TTL_MS = 4_000;
+
 @Injectable()
 export class SystemOverviewService {
+  private readonly cachedByLocale = new Map<
+    string,
+    { value: SystemOverviewResponseDto; expiresAt: number }
+  >();
+  private readonly inflightByLocale = new Map<string, Promise<SystemOverviewResponseDto>>();
+
   constructor(
     private readonly configService: CoreConfigService,
     private readonly registryService: PackageRegistryService,
@@ -105,8 +113,41 @@ export class SystemOverviewService {
     @Optional() private readonly databaseOps?: DatabaseOpsService,
   ) {}
 
-  /** Lấy dữ liệu tổng quan trạng thái hệ thống */
+  public clearCache(): void {
+    this.cachedByLocale.clear();
+  }
+
+  /** Lấy dữ liệu tổng quan trạng thái hệ thống (cache ngắn 4 giây theo locale + gộp request trùng). */
   public async getOverview(): Promise<SystemOverviewResponseDto> {
+    const localeKey = LocaleContext.get() ?? 'default';
+    const now = Date.now();
+    const cached = this.cachedByLocale.get(localeKey);
+    if (cached && cached.expiresAt > now) {
+      return cached.value;
+    }
+    const existing = this.inflightByLocale.get(localeKey);
+    if (existing) {
+      return existing;
+    }
+
+    const task = this.buildOverview().then((overview) => {
+      this.cachedByLocale.set(localeKey, {
+        value: overview,
+        expiresAt: Date.now() + OVERVIEW_CACHE_TTL_MS,
+      });
+      return overview;
+    });
+    this.inflightByLocale.set(localeKey, task);
+    try {
+      return await task;
+    } finally {
+      if (this.inflightByLocale.get(localeKey) === task) {
+        this.inflightByLocale.delete(localeKey);
+      }
+    }
+  }
+
+  private async buildOverview(): Promise<SystemOverviewResponseDto> {
     // Chỉ tính traffic nghiệp vụ (loại /ops & /health) để trang Monitoring không tự gây cảnh báo spike giả.
     const trafficQuery = { range: '15m', includeInternal: false } as const;
     const [
@@ -661,10 +702,7 @@ export class SystemOverviewService {
         status: toHealthMapStatus(securityPackage?.statusReport.status),
         subtext: this.i18n.t('overview.map.security.subtext'),
         secondarySubtext: securityPackage?.statusReport.summary ?? UNAVAILABLE,
-        metric:
-          securityPackage?.statusReport.metrics['tokenVerification'] === 'skeleton'
-            ? this.i18n.t('overview.map.security.skeleton')
-            : this.i18n.t('overview.map.security.subtext'),
+        metric: this.i18n.t('overview.map.security.subtext'),
         targetSection: 'security',
       },
     ];

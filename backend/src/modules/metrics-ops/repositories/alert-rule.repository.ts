@@ -76,4 +76,27 @@ export class AlertRuleRepository extends BaseTypeOrmRepository<AlertRuleEntity> 
     const result = await this.paginateQueryBuilder(qb, filter);
     return createPaginatedResult(result.items, result.nullableTotal, result.page, result.limit);
   }
+
+  /** Cập nhật hàng loạt mốc đánh giá/kích hoạt mà không tăng `@VersionColumn`. */
+  public async markEvaluatedBatch(
+    ids: readonly number[],
+    evaluatedAt: Date,
+    triggeredIds: readonly number[],
+  ): Promise<void> {
+    if (!this.isDatabaseReady() || ids.length === 0) return;
+    await this.repository
+      .createQueryBuilder()
+      .update(AlertRuleEntity)
+      .set({ lastEvaluatedAt: evaluatedAt })
+      .whereInIds([...ids])
+      .execute();
+    if (triggeredIds.length > 0) {
+      await this.repository
+        .createQueryBuilder()
+        .update(AlertRuleEntity)
+        .set({ lastTriggeredAt: evaluatedAt })
+        .whereInIds([...triggeredIds])
+        .execute();
+    }
+  }
 }

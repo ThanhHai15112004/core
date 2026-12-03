@@ -39,13 +39,13 @@ export class LogLevelService implements OnApplicationBootstrap, OnApplicationShu
 
   /** Thực thi tác vụ khởi động sau khi toàn bộ ứng dụng hoàn tất bootstrap */
   public onApplicationBootstrap(): void {
+    if (this.options.runtime === 'cli') return;
     redisStream.attach(this.redis, logsKeys(this.redis).stream(this.config.app.env));
     externalLogSink.configure(
       this.config.logs.sink,
       this.config.app.env,
       this.config.logs.serviceName,
     );
-    if (this.options.runtime === 'cli') return;
     void this.sync();
     this.timer = setInterval(() => void this.sync(), SYNC_MS);
     this.timer.unref();
@@ -55,8 +55,9 @@ export class LogLevelService implements OnApplicationBootstrap, OnApplicationShu
   public async onApplicationShutdown(): Promise<void> {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    if (this.options.runtime === 'cli') return;
     await Promise.all([redisStream.flush(), externalLogSink.flush()]);
-    if (this.options.runtime !== 'cli' && this.redis.isReady())
+    if (this.redis.isReady())
       await this.redis.client.hdel(logsKeys(this.redis).ingest(), this.ingestField).catch(() => 0);
     redisStream.detach(this.redis);
   }

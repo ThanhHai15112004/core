@@ -16,7 +16,7 @@ import { compareNewestFirst } from '../helpers/log-query.helper.js';
 /** Số log gần nhất đọc từ stream cho mỗi lần tìm / tổng hợp (cửa sổ phân tích của trang Logs). */
 export const LOG_SCAN_LIMIT = 10_000;
 /** Đọc lại stream tối đa mỗi chừng này ms (nhiều request cùng lúc dùng chung một lần đọc). */
-const SNAPSHOT_TTL_MS = 1500;
+const SNAPSHOT_TTL_MS = 4_000;
 
 export interface LogSnapshot {
   at: number;
@@ -31,6 +31,7 @@ export class LogsStoreService {
   private snapshot: LogSnapshot | null = null;
   private lastStreamId: string | null = null;
   private loading: Promise<LogSnapshot> | null = null;
+  private loadingIncludesFresh = false;
 
   constructor(
     private readonly redis: RedisService,
@@ -55,27 +56,44 @@ export class LogsStoreService {
     return this.stream.length();
   }
 
-  /** `LOG_SCAN_LIMIT` log gần nhất (mọi runtime). */
+  /** `LOG_SCAN_LIMIT` log gần nhất (mọi runtime). `fresh = true` bỏ qua TTL nhưng vẫn đọc tăng dần từ `lastStreamId`. */
   public async logs(fresh = false): Promise<LogSnapshot> {
     const now = Date.now();
     if (!fresh && this.snapshot && now - this.snapshot.at < SNAPSHOT_TTL_MS) return this.snapshot;
-    this.loading ??= this.load(fresh).finally(() => (this.loading = null));
+    if (fresh && this.loading && !this.loadingIncludesFresh) {
+      await this.loading;
+      return this.logs(true);
+    }
+    if (!this.loading) {
+      this.loadingIncludesFresh = fresh;
+      this.loading = this.load().finally(() => {
+        this.loading = null;
+        this.loadingIncludesFresh = false;
+      });
+    }
     return this.loading;
   }
 
   /** Tải dữ liệu log từ bộ lưu trữ (ưu tiên đọc phần chênh lệch từ `lastStreamId` nếu có snapshot). */
-  private async load(forceFull = false): Promise<LogSnapshot> {
-    if (!forceFull && this.snapshot && this.lastStreamId) {
+  private async load(): Promise<LogSnapshot> {
+    if (this.snapshot && this.lastStreamId) {
       const delta = await this.stream.recentAfter(this.lastStreamId, LOG_SCAN_LIMIT);
       if (delta.contiguous) {
         if (delta.entries.length === 0) {
           this.snapshot.at = Date.now();
           return this.snapshot;
         }
+        // `recentAfter` trả theo thứ tự Redis Stream ID mới nhất trước nên phần tử [0] luôn có Stream ID lớn nhất.
         this.lastStreamId = delta.entries[0]?.id ?? this.lastStreamId;
-        const merged = [...delta.entries, ...this.snapshot.entries]
-          .sort(compareNewestFirst)
-          .slice(0, LOG_SCAN_LIMIT);
+        const sortedDelta =
+          delta.entries.length > 1 ? [...delta.entries].sort(compareNewestFirst) : delta.entries;
+        const existing = this.snapshot.entries;
+        const canPrependDirectly =
+          existing.length === 0 ||
+          compareNewestFirst(sortedDelta[sortedDelta.length - 1]!, existing[0]!) <= 0;
+        const merged = canPrependDirectly
+          ? [...sortedDelta, ...existing].slice(0, LOG_SCAN_LIMIT)
+          : [...sortedDelta, ...existing].sort(compareNewestFirst).slice(0, LOG_SCAN_LIMIT);
         return this.buildSnapshot(merged);
       }
     }

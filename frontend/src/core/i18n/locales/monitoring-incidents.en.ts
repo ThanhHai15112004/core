@@ -40,9 +40,10 @@ export const monitoringIncidentsEn: typeof monitoringIncidentsVi = {
     SENT: 'Sent',
     FAILED: 'Failed',
     SKIPPED: 'Skipped',
+    LOCAL_LOG: 'Local Log Only',
   },
   siemDriver: {
-    internal_log: 'Internal Log',
+    internal_log: 'Internal Log (local only)',
     webhook: 'HTTP Webhook',
     splunk_hec: 'Splunk HEC',
     elastic: 'Elasticsearch / Bulk',
@@ -58,6 +59,7 @@ export const monitoringIncidentsEn: typeof monitoringIncidentsVi = {
     siem24h: 'SIEM 24h',
     siemOff: 'SIEM Disabled',
     siemCounts: '{{sent}} sent · {{failed}} failed',
+    siemLocalOnly: 'Local log ({{count}})',
   },
   sla: {
     breached: 'Breached {{min}}m ago',
@@ -311,6 +313,8 @@ export const monitoringIncidentsEn: typeof monitoringIncidentsVi = {
     saveSuccess: 'Saved SIEM settings.',
     saveError: 'Failed to save SIEM settings.',
     readOnlyHint: 'Dynamic Settings cannot be modified from this account.',
+    internalLogNotice:
+      'Using Internal Log driver — events are recorded locally in application logs only and are not forwarded to an external SIEM.',
     fields: {
       enabled: 'Forward Security Events to External SIEM',
       driver: 'SIEM Driver',

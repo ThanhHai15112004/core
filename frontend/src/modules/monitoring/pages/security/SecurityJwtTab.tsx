@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Code2, Info, ShieldCheck, Trash2 } from 'lucide-react';
+import { Code2, Info, ShieldCheck, Trash2 } from 'lucide-react';
 import { useLocale } from '@core/i18n/index';
 import { NO_VALUE } from '@core/lib/format';
 import { toneOf } from '@core/theme';
@@ -54,7 +54,6 @@ export const SecurityJwtTab: React.FC<{ securityPkg: PackageSummaryDto | undefin
     return tryDecodeJwt(token);
   }, [token]);
 
-  const isSkeleton = securityPkg?.statusReport.metrics['tokenVerification'] === 'skeleton';
   const secTone = toneOf(securityPkg?.statusReport.status);
   const secStatusKey =
     securityPkg?.statusReport.status === 'error'
@@ -98,12 +97,6 @@ export const SecurityJwtTab: React.FC<{ securityPkg: PackageSummaryDto | undefin
           ) : undefined
         }
       >
-        {isSkeleton && (
-          <div className="mb-3 flex items-start gap-2 rounded-xl border border-warn-border bg-warn-bg p-3 text-xs text-warn-fg">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-            <span>{t('mon.security.jwt.skeletonWarning')}</span>
-          </div>
-        )}
         <p className="mb-3 text-xs leading-relaxed text-fg-2">
           {securityPkg?.statusReport.summary ?? NO_VALUE}
         </p>

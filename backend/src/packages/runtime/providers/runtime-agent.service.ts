@@ -273,6 +273,7 @@ export class RuntimeAgentService implements OnApplicationBootstrap, BeforeApplic
     this.state = 'stopping';
     await this.recordEvent('stopped', {
       reason: this.stopReason ?? 'graceful_shutdown',
+      exitCode: typeof process.exitCode === 'number' ? process.exitCode : 0,
       uptimeSec: Math.round(process.uptime()),
     });
     await this.safe(() =>

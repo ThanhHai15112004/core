@@ -256,10 +256,14 @@ export function toJobRecord(
           : job.repeatJobKey
             ? 'repeat'
             : 'delay',
-    // Sau lần thử đầu, `processedOn` là lần thử mới nhất → (processedOn − timestamp) gộp cả backoff: không phải thời gian chờ.
+    // Sau lần thử đầu, `processedOn` là lần thử mới nhất → không tính lại `waitMs`.
+    // BullMQ đặt `job.delay = 0` khi promote job sang `wait`/`completed`, nhưng vẫn giữ delay gốc ở `job.opts.delay`.
     waitMs:
       processedAt !== null && Math.max(job.attemptsStarted ?? 0, job.attemptsMade) <= 1
-        ? Math.max(0, processedAt - job.timestamp)
+        ? Math.max(
+            0,
+            processedAt - (job.timestamp + Math.max(0, job.delay || job.opts?.delay || 0)),
+          )
         : null,
     durationMs: processedAt !== null && finishedAt !== null ? finishedAt - processedAt : null,
     heartbeat,

@@ -42,7 +42,6 @@
   "overview.map.cache.metric": "{keys} key • Hit {hitRate}",
   "overview.map.messaging.name": "Messaging",
   "overview.map.messaging.subtext": "Queue & Pub/Sub",
-  "overview.map.security.skeleton": "Verify JWT chưa triển khai",
   "overview.runtime.status.healthy": "Đang chạy ổn định",
   "overview.runtime.status.starting": "Đang khởi động",
   "overview.runtime.status.degraded": "Có cảnh báo",

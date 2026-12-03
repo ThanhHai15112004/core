@@ -113,7 +113,13 @@ export function summarize(job: Job, state: JobState | ListState | 'unknown'): Me
     nextAttemptAt:
       status === 'retrying' || status === 'scheduled' ? job.timestamp + (job.delay ?? 0) : null,
     durationMs: processedAt !== null && finishedAt !== null ? finishedAt - processedAt : null,
-    waitMs: processedAt !== null ? Math.max(0, processedAt - job.timestamp) : null,
+    waitMs:
+      processedAt !== null
+        ? Math.max(
+            0,
+            processedAt - (job.timestamp + Math.max(0, job.delay || job.opts?.delay || 0)),
+          )
+        : null,
     error: job.failedReason || null,
     size: envelopeSize(job.data),
   };

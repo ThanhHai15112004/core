@@ -259,7 +259,12 @@ export class JobsInspectorService {
     const typicalMs = row.typicalMs;
     const avgWait = b.wait.get(j.queue) ?? b.wait.get('*') ?? null;
     const firstPicked = raw.lifecycle.find((e) => e.type === 'received')?.at ?? null;
-    const waitMs = firstPicked !== null ? Math.max(0, firstPicked - j.createdAt) : row.waitMs;
+    const waitMs =
+      row.waitMs !== null
+        ? row.waitMs
+        : firstPicked !== null
+          ? Math.max(0, firstPicked - (j.availableAt ?? j.createdAt))
+          : null;
     const processingMs = row.runningMs ?? j.durationMs;
     const totalMs = j.finishedAt !== null ? j.finishedAt - j.createdAt : now - j.createdAt;
     const own = consumers.filter((c) => c.queue === j.queue);

@@ -62,6 +62,11 @@ export class TypeOrmPinoLogger implements ITypeOrmLogger {
   public log(level: 'log' | 'info' | 'warn', message: unknown, _queryRunner?: QueryRunner): void {
     if (level === 'warn') {
       this.logger.warn(message);
+    } else if (
+      typeof message === 'string' &&
+      message.startsWith('All classes found using provided glob pattern')
+    ) {
+      this.logger.debug(message);
     } else {
       this.logger.log(message);
     }

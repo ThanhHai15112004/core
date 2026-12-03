@@ -38,6 +38,7 @@ const DB_AUDIT_EVENTS = new Set([
 /** Sự kiện runtime do lệnh từ Console (restart / pause / resume). */
 const RUNTIME_AUDIT_EVENTS = new Set(['restart_requested', 'paused', 'resumed', 'command_failed']);
 const RUNTIME_EVENT_SCAN = 2000;
+const AUDIT_CACHE_TTL_MS = 5_000;
 
 export interface AuditQuery {
   from: number | null;
@@ -49,13 +50,22 @@ export interface AuditQuery {
   limit: number;
 }
 
+type AuditAllResult = { items: AuditEventDto[]; domains: AuditListDto['domains'] };
+
 /**
  * Audit log hợp nhất — tách khỏi application log: ai đã làm gì trên hệ thống (xoá cache, retry job, tắt task, đổi
  * log level…). Chỉ đọc; không có thao tác xoá (retention do từng module giữ N bản ghi gần nhất).
  */
 @Injectable()
 export class LogAuditService {
+  private cached: { value: AuditAllResult; expiresAt: number } | null = null;
+  private inflight: Promise<AuditAllResult> | null = null;
+
   constructor(private readonly redis: RedisService) {}
+
+  public clearCache(): void {
+    this.cached = null;
+  }
 
   /** Lấy danh sách các nguồn phát sinh sự kiện hoặc log */
   private sources(): { domain: AuditDomain; key: string }[] {
@@ -70,9 +80,32 @@ export class LogAuditService {
     ];
   }
 
-  /** Mọi bản ghi audit, mới nhất trước. */
-  public async all(): Promise<{ items: AuditEventDto[]; domains: AuditListDto['domains'] }> {
+  /** Mọi bản ghi audit, mới nhất trước (có cache 5 giây + gộp request trùng). */
+  public async all(): Promise<AuditAllResult> {
     if (!this.redis.isReady()) return { items: [], domains: [] };
+    const now = Date.now();
+    if (this.cached && this.cached.expiresAt > now) {
+      return this.cached.value;
+    }
+    if (this.inflight) {
+      return this.inflight;
+    }
+
+    const task = this.loadAll().then((res) => {
+      this.cached = { value: res, expiresAt: Date.now() + AUDIT_CACHE_TTL_MS };
+      return res;
+    });
+    this.inflight = task;
+    try {
+      return await task;
+    } finally {
+      if (this.inflight === task) {
+        this.inflight = null;
+      }
+    }
+  }
+
+  private async loadAll(): Promise<AuditAllResult> {
     const sources = this.sources();
     const pipe = this.redis.client.pipeline();
     for (const s of sources) pipe.lrange(s.key, 0, -1);

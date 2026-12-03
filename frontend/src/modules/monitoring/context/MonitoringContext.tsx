@@ -62,12 +62,11 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     [],
   );
 
-  // Chỉ giữ 4 query nền (overview, runtimes, ping, sidebar-summary) thay cho 20 request lẻ.
+  // Chỉ giữ 3 query nền (overview, runtimes, sidebar-summary); pingHealth được cô lập tại SidebarVitals để tránh re-render toàn shell.
   const overviewQuery = useLiveQuery(MONITORING_KEYS.overview, monitoringApi.getOverview);
   const runtimesQuery = useLiveQuery(MONITORING_KEYS.runtimes, monitoringApi.getRuntimes, {
     tier: 'slow',
   });
-  const pingQuery = useLiveQuery(MONITORING_KEYS.healthPing, monitoringApi.pingHealth);
   const sidebarSummaryQuery = useLiveQuery(
     MONITORING_KEYS.sidebarSummary,
     monitoringApi.getSidebarSummary,
@@ -84,7 +83,6 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const runtimes = runtimesQuery.data;
   const sidebarSummary = sidebarSummaryQuery.data;
   const isOffline = Boolean(overviewIsError && !overview);
-  const latencyMs = pingQuery.data?.latencyMs ?? null;
 
   const refetchOverview = useCallback(() => {
     void refetchOverviewQuery();
@@ -122,7 +120,6 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       overviewError,
       refetchOverview,
       runtimes,
-      latencyMs,
       isOffline,
       badges,
       signals,
@@ -137,7 +134,6 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       overviewError,
       refetchOverview,
       runtimes,
-      latencyMs,
       isOffline,
       badges,
       signals,

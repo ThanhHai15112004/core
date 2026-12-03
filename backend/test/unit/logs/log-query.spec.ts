@@ -178,4 +178,74 @@ describe('log query', () => {
     expect(emptyTail.items).toHaveLength(0);
     expect(emptyTail.latestCursor).toBe(tailRes.latestCursor);
   });
+
+  it('LogsStoreService.logs(true) vẫn đọc tăng dần via recentAfter khi đã có snapshot và getSidebarSignal bỏ qua audit', async () => {
+    const batch1 = [
+      e({ id: '1700000002000-0', t: '2026-09-30T14:00:02.000Z', level: 'error', message: 'err-1' }),
+      e({ id: '1700000001000-0', t: '2026-09-30T14:00:01.000Z', level: 'info', message: 'info-1' }),
+    ];
+    const recent = jest.fn<() => Promise<LogEntry[]>>().mockResolvedValue(batch1);
+    const recentAfter = jest
+      .fn<() => Promise<{ entries: LogEntry[]; contiguous: boolean }>>()
+      .mockResolvedValueOnce({
+        entries: [
+          e({
+            id: '1700000003000-0',
+            t: '2026-09-30T14:00:03.000Z',
+            level: 'fatal',
+            message: 'fatal-1',
+          }),
+        ],
+        contiguous: true,
+      });
+
+    const redis = {
+      isReady: () => true,
+      key: (...parts: string[]) => parts.join(':'),
+      client: {
+        hvals: jest.fn<() => Promise<string[]>>().mockResolvedValue([]),
+        hgetall: jest
+          .fn<() => Promise<Record<string, string>>>()
+          .mockResolvedValue({
+            api: JSON.stringify({
+              runtime: 'api',
+              level: 'DEBUG',
+              previous: 'INFO',
+              until: null,
+              modules: [],
+              setAt: 1700000000000,
+              actor: 'admin',
+            }),
+          }),
+      },
+    } as unknown as RedisService;
+    const stream = { isAvailable: () => true, recent, recentAfter } as unknown as LogStreamReader;
+    const store = new LogsStoreService(redis, stream);
+
+    // Lần đầu nạp toàn bộ từ recent()
+    await store.logs();
+    expect(recent).toHaveBeenCalledTimes(1);
+
+    // fresh = true phải dùng recentAfter() thay vì tải lại toàn bộ recent()
+    const freshSnap = await store.logs(true);
+    expect(recent).toHaveBeenCalledTimes(1);
+    expect(recentAfter).toHaveBeenCalledTimes(1);
+    expect(freshSnap.entries).toHaveLength(3);
+    expect(freshSnap.entries[0]?.id).toBe('1700000003000-0');
+
+    const auditAll = jest.fn();
+    const ops = new LogsOpsService(
+      {} as unknown as CoreConfigService,
+      store,
+      { all: auditAll } as unknown as LogAuditService,
+    );
+    const signal = await ops.getSidebarSignal('15m', Date.parse('2026-09-30T14:05:00.000Z'));
+    expect(auditAll).not.toHaveBeenCalled();
+    expect(signal).toEqual({
+      status: 'idle',
+      fatal: 1,
+      errors: 2,
+      hasDebugOverride: true,
+    });
+  });
 });

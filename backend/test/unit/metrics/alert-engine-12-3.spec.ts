@@ -141,6 +141,7 @@ describe('12.3 Alert Rules Engine & Severity Dispatch Unit Tests', () => {
       isDatabaseReady: () => true,
       listEnabled: jest.fn(async () => [rule]),
       saveEntity: jest.fn(async (e: AlertRuleEntity) => e),
+      markEvaluatedBatch: jest.fn(async () => undefined),
     };
     const eventRepo = {
       listOpenEvents: jest.fn(async () => eventsStore.filter((e) => e.status !== 'RESOLVED')),
@@ -223,5 +224,14 @@ describe('12.3 Alert Rules Engine & Severity Dispatch Unit Tests', () => {
     expect((dispatcher.dispatch as jest.Mock).mock.calls[1]?.[0]).toMatchObject({
       kind: 'resolved',
     });
+    expect(ruleRepo.saveEntity).not.toHaveBeenCalled();
+    expect(ruleRepo.markEvaluatedBatch).toHaveBeenCalledTimes(4);
+    expect(ruleRepo.markEvaluatedBatch).toHaveBeenNthCalledWith(1, [10], new Date(t0), []);
+    expect(ruleRepo.markEvaluatedBatch).toHaveBeenNthCalledWith(
+      2,
+      [10],
+      new Date(t0 + 70_000),
+      [10],
+    );
   });
 });

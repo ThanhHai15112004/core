@@ -105,6 +105,8 @@ export class AlertEvaluatorService implements OnApplicationBootstrap, OnModuleDe
     }
 
     const activeFingerprints = new Set<string>();
+    const evaluatedRuleIds: number[] = [];
+    const triggeredRuleIds: number[] = [];
     const nowDate = new Date(now);
     let firedNew = 0;
     let renotified = 0;
@@ -173,8 +175,15 @@ export class AlertEvaluatorService implements OnApplicationBootstrap, OnModuleDe
       }
 
       rule.lastEvaluatedAt = nowDate;
-      if (ruleTriggered) rule.lastTriggeredAt = nowDate;
-      await this.txManager.runInTransaction(() => this.ruleRepo.saveEntity(rule));
+      evaluatedRuleIds.push(Number(rule.id));
+      if (ruleTriggered) {
+        rule.lastTriggeredAt = nowDate;
+        triggeredRuleIds.push(Number(rule.id));
+      }
+    }
+
+    if (typeof this.ruleRepo.markEvaluatedBatch === 'function') {
+      await this.ruleRepo.markEvaluatedBatch(evaluatedRuleIds, nowDate, triggeredRuleIds);
     }
 
     const enabledCodes = new Set(rules.map((r) => r.code));

@@ -128,10 +128,14 @@ export function createRootLogger(opts: RootLoggerOptions): Logger {
       formatters: {
         /** Che đệ quy dữ liệu nhạy cảm trong payload log và stack trace trước khi ghi. */
         log(obj) {
-          const sanitized = redactSensitiveData(obj, {
+          // Tách `req`/`res` thô trước khi redact để không phá prototype getter (như `res.headersSent`) trước khi pino serializer chạy.
+          const { req, res, ...rest } = obj as Record<string, unknown>;
+          const sanitized = redactSensitiveData(rest, {
             maxDepth: 6,
             redactStrings: (s) => redactText(s).text,
           }) as Record<string, unknown>;
+          if (req !== undefined) sanitized.req = req;
+          if (res !== undefined) sanitized.res = res;
           if (typeof sanitized.stack === 'string') {
             sanitized.stack = redactText(sanitized.stack).text;
           }

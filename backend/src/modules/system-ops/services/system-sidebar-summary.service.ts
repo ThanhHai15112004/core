@@ -16,7 +16,7 @@ import type { SidebarSummaryResponseDto } from '../responses/sidebar-summary.res
 import { PackageRegistryService } from './package-registry.service.js';
 import { UpgradeOrchestratorService } from './upgrade-orchestrator.service.js';
 
-const SIDEBAR_SUMMARY_CACHE_TTL_MS = 3_000;
+const SIDEBAR_SUMMARY_CACHE_TTL_MS = 15_000;
 const SOURCE_CALL_TIMEOUT_MS = 3_000;
 const TRAFFIC_DEFAULT_QUERY = { range: '15m', includeInternal: false } as const;
 
@@ -27,7 +27,7 @@ export interface SidebarSummaryOptions {
 
 /**
  * Tổng hợp tín hiệu cảnh báo cho toàn bộ nhóm Sidebar Monitoring trong 1 endpoint duy nhất.
- * Cô lập lỗi + timeout trên từng nguồn và giữ cache ngắn 3 giây kèm in-flight deduplication.
+ * Cô lập lỗi + timeout trên từng nguồn và giữ cache ngắn 15 giây kèm in-flight deduplication.
  */
 @Injectable()
 export class SystemSidebarSummaryService {
@@ -181,7 +181,23 @@ export class SystemSidebarSummaryService {
         timeoutMs,
       ),
       this.safeCall(
-        this.workerOps ? () => this.workerOps!.getOverview('15m') : undefined,
+        this.workerOps
+          ? async (): Promise<NonNullable<SidebarSummaryResponseDto['workers']>> => {
+              if (typeof this.workerOps!.getSidebarSignal === 'function') {
+                return this.workerOps!.getSidebarSignal('15m');
+              }
+              const overview = await this.workerOps!.getOverview('15m');
+              return {
+                healthStatus: overview.health.status,
+                noConsumerCount: overview.queues.available
+                  ? overview.queues.data.filter((q) => q.status === 'no_consumer').length
+                  : 0,
+                stalled: overview.failures.stalled ?? 0,
+                failed: overview.kpis.failed ?? 0,
+                ratesState: overview.rates.state,
+              };
+            }
+          : undefined,
         timeoutMs,
       ),
       this.safeCall(
@@ -197,7 +213,22 @@ export class SystemSidebarSummaryService {
         timeoutMs,
       ),
       this.safeCall(
-        this.logsOps ? () => this.logsOps!.getOverview('15m') : undefined,
+        this.logsOps
+          ? async (): Promise<NonNullable<SidebarSummaryResponseDto['logs']>> => {
+              if (typeof this.logsOps!.getSidebarSignal === 'function') {
+                return this.logsOps!.getSidebarSignal('15m');
+              }
+              const overview = await this.logsOps!.getOverview('15m');
+              return {
+                status: overview.status,
+                fatal: overview.kpis.fatal ?? 0,
+                errors: overview.kpis.errors ?? 0,
+                hasDebugOverride: overview.levelsActive.some(
+                  (l) => l.level === 'DEBUG' || l.level === 'VERBOSE',
+                ),
+              };
+            }
+          : undefined,
         timeoutMs,
       ),
     ]);
@@ -286,17 +317,7 @@ export class SystemSidebarSummaryService {
             errorRatePercent: httpClientOverview.totals.errorRatePercent,
           }
         : null,
-      workers: workerOverview
-        ? {
-            healthStatus: workerOverview.health.status,
-            noConsumerCount: workerOverview.queues.available
-              ? workerOverview.queues.data.filter((q) => q.status === 'no_consumer').length
-              : 0,
-            stalled: workerOverview.failures.stalled ?? 0,
-            failed: workerOverview.kpis.failed ?? 0,
-            ratesState: workerOverview.rates.state,
-          }
-        : null,
+      workers: workerOverview ?? null,
       scheduler:
         schedulerOverview || schedulerMissed
           ? {
@@ -314,16 +335,7 @@ export class SystemSidebarSummaryService {
             problemsCount: jobsOverview.problems.length,
           }
         : null,
-      logs: logsOverview
-        ? {
-            status: logsOverview.status,
-            fatal: logsOverview.kpis.fatal ?? 0,
-            errors: logsOverview.kpis.errors ?? 0,
-            hasDebugOverride: logsOverview.levelsActive.some(
-              (l) => l.level === 'DEBUG' || l.level === 'VERBOSE',
-            ),
-          }
-        : null,
+      logs: logsOverview ?? null,
     };
   }
 }

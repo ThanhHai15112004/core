@@ -35,6 +35,8 @@ export const RULE_TAB: Record<CacheRule, string> = {
 
 export interface CacheRuleInput {
   connection: CacheConnectionState;
+  /** Số key hiện có trong keyspace của ứng dụng; 0 nghĩa là app chưa dùng cache nên không kết luận hit rate thấp từ Redis dùng chung. */
+  cacheKeys?: number | null;
   /** Hit rate toàn Redis server từ lần tick trước (delta INFO) và baseline 60 phút trước đó (Prometheus). */
   hitRate: { current: number | null; baseline: number | null; reads: number };
   missRate: { current: number | null; baseline: number | null };
@@ -110,7 +112,9 @@ export function evaluateCacheRules(input: CacheRuleInput, cfg: CacheRuleConfig):
     });
   }
 
-  const enough = input.hitRate.reads >= cfg.minReads;
+  const hasAppCacheKeys =
+    input.cacheKeys === undefined || input.cacheKeys === null || input.cacheKeys > 0;
+  const enough = hasAppCacheKeys && input.hitRate.reads >= cfg.minReads;
   const hr = input.hitRate.current;
   if (enough && hr !== null && hr < cfg.hitRateWarnPercent)
     add(
