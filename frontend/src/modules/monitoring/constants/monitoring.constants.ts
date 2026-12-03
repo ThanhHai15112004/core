@@ -40,6 +40,7 @@ export const MONITORING_API_PATHS = {
   },
   OPS: {
     OVERVIEW: `${OPS_PREFIX}/overview`,
+    SIDEBAR_SUMMARY: `${OPS_PREFIX}/sidebar-summary`,
     SYSTEM_INFO: `${OPS_PREFIX}/system-info`,
     MODULES: `${OPS_PREFIX}/modules`,
     OWNERSHIP: `${OPS_PREFIX}/ownership`,

@@ -4,7 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { Toaster } from 'sonner';
 import { DataProvider } from '@core/data';
 import { useLocale } from '@core/i18n/index';
-import { navigateTo, useLocation } from '@core/router';
+import { Navigate, Route, Routes, useLocation, useSearchParams } from '@core/router';
 import { ThemeProvider, useTheme } from '@core/theme';
 import { TooltipProvider } from '@core/ui/primitives';
 import {
@@ -26,68 +26,82 @@ const MonitoringToaster: React.FC = () => {
 function sanitizeMonitoringTarget(candidate: string | null | undefined): string {
   if (!candidate) return MONITORING_BASE_PATH;
   const trimmed = candidate.trim();
+  const pathOnly = trimmed.split('?')[0] ?? '';
   if (
-    trimmed === MONITORING_BASE_PATH ||
-    (trimmed.startsWith(`${MONITORING_BASE_PATH}/`) && trimmed !== MONITORING_LOGIN_PATH)
+    pathOnly === MONITORING_BASE_PATH ||
+    (pathOnly.startsWith(`${MONITORING_BASE_PATH}/`) &&
+      pathOnly !== MONITORING_LOGIN_PATH &&
+      !pathOnly.startsWith(`${MONITORING_LOGIN_PATH}/`))
   ) {
     return trimmed;
   }
   return MONITORING_BASE_PATH;
 }
 
-const MonitoringAuthGate: React.FC = () => {
+const MonitoringCheckingScreen: React.FC = () => {
   const { t } = useLocale();
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-bg text-fg">
+      <Loader2 className="size-6 animate-spin text-primary-hover" />
+      <p className="text-sm text-muted">{t('mon.auth.checkingSession')}</p>
+    </div>
+  );
+};
+
+const MonitoringAuthGate: React.FC = () => {
   const { pathname, search } = useLocation();
+  const [searchParams] = useSearchParams();
   const { status } = useMonitoringAuth();
   const pendingPathRef = useRef<string>(MONITORING_BASE_PATH);
 
-  const isLoginRoute = pathname === MONITORING_LOGIN_PATH || pathname.startsWith(`${MONITORING_LOGIN_PATH}/`);
-  const redirectParam = search.get('redirect');
+  const isLoginRoute =
+    pathname === MONITORING_LOGIN_PATH || pathname.startsWith(`${MONITORING_LOGIN_PATH}/`);
+  const redirectParam = searchParams.get('redirect');
 
   useEffect(() => {
     if (!isLoginRoute && pathname.startsWith(MONITORING_BASE_PATH)) {
-      pendingPathRef.current = sanitizeMonitoringTarget(pathname);
+      pendingPathRef.current = sanitizeMonitoringTarget(`${pathname}${search}`);
     } else if (isLoginRoute && redirectParam) {
       pendingPathRef.current = sanitizeMonitoringTarget(redirectParam);
     }
-  }, [isLoginRoute, pathname, redirectParam]);
-
-  useEffect(() => {
-    if (status === 'unauthenticated' && !isLoginRoute) {
-      const target = sanitizeMonitoringTarget(pathname);
-      pendingPathRef.current = target;
-      const loginUrl =
-        target !== MONITORING_BASE_PATH
-          ? `${MONITORING_LOGIN_PATH}?redirect=${encodeURIComponent(target)}`
-          : MONITORING_LOGIN_PATH;
-      navigateTo(loginUrl, 'replace');
-    } else if (status === 'authenticated' && isLoginRoute) {
-      const destination = sanitizeMonitoringTarget(redirectParam ?? pendingPathRef.current);
-      navigateTo(destination, 'replace');
-    }
-  }, [status, isLoginRoute, pathname, redirectParam]);
+  }, [isLoginRoute, pathname, redirectParam, search]);
 
   if (status === 'checking') {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-bg text-fg">
-        <Loader2 className="size-6 animate-spin text-primary-hover" />
-        <p className="text-sm text-muted">{t('mon.auth.checkingSession')}</p>
-      </div>
-    );
+    return <MonitoringCheckingScreen />;
   }
 
-  if (status === 'unauthenticated') {
-    return <MonitoringLoginPage />;
-  }
-
-  if (isLoginRoute) {
-    return null;
-  }
+  const loginDestination = sanitizeMonitoringTarget(redirectParam ?? pendingPathRef.current);
+  const protectedTarget = sanitizeMonitoringTarget(`${pathname}${search}`);
+  const loginRedirectUrl =
+    protectedTarget !== MONITORING_BASE_PATH
+      ? `${MONITORING_LOGIN_PATH}?redirect=${encodeURIComponent(protectedTarget)}`
+      : MONITORING_LOGIN_PATH;
 
   return (
-    <MonitoringProvider>
-      <MonitoringRouter />
-    </MonitoringProvider>
+    <Routes>
+      <Route
+        path="login/*"
+        element={
+          status === 'authenticated' ? (
+            <Navigate to={loginDestination} replace />
+          ) : (
+            <MonitoringLoginPage />
+          )
+        }
+      />
+      <Route
+        path="*"
+        element={
+          status === 'unauthenticated' ? (
+            <Navigate to={loginRedirectUrl} replace />
+          ) : (
+            <MonitoringProvider>
+              <MonitoringRouter />
+            </MonitoringProvider>
+          )
+        }
+      />
+    </Routes>
   );
 };
 

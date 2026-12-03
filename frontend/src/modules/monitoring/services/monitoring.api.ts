@@ -9,6 +9,7 @@ import type {
   PerformanceOverviewDto,
   RuntimeSeriesDto,
   RuntimesOverviewDto,
+  SidebarSummaryDto,
   SlowEndpointDto,
   SystemOverviewDto,
   TrafficSummaryDto,
@@ -17,6 +18,9 @@ import type {
 
 export const monitoringApi = {
   getOverview: () => monitoringFetchApi<SystemOverviewDto>(MONITORING_API_PATHS.OPS.OVERVIEW),
+
+  getSidebarSummary: () =>
+    monitoringFetchApi<SidebarSummaryDto>(MONITORING_API_PATHS.OPS.SIDEBAR_SUMMARY),
 
   getRuntimes: () => monitoringFetchApi<RuntimesOverviewDto>(MONITORING_API_PATHS.OPS.RUNTIMES.LIST),
 

@@ -3,7 +3,7 @@ import { Clock, GitBranch, Search } from 'lucide-react';
 import { useLiveQuery, useTimeRange } from '@core/data';
 import { useFormat } from '@core/hooks/useFormat';
 import { useLocale } from '@core/i18n/index';
-import { useLocation } from '@core/router';
+import { useSearchParams } from '@core/router';
 import { NO_VALUE } from '@core/lib/format';
 import { Badge, Button, Input } from '@core/ui/primitives';
 import {
@@ -35,7 +35,7 @@ export const TracesPage: React.FC = () => {
   const { t } = useLocale();
   const f = useFormat();
   const range = useTimeRange(LOGS_RANGES) as LogsRange;
-  const { search } = useLocation();
+  const [search] = useSearchParams();
   const searchString = search.toString();
 
   const [activeTab, setActiveTab] = useState<TracesTabId>('traces');

@@ -143,6 +143,7 @@ body {
   border-radius: var(--radius-sm);
   border: none;
   cursor: pointer;
+  text-decoration: none;
   box-shadow: 0 4px 14px var(--primary-glow);
   transition: var(--transition-fast);
   display: inline-flex;
@@ -170,6 +171,7 @@ body {
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
   cursor: pointer;
+  text-decoration: none;
   transition: var(--transition-fast);
   display: inline-flex;
   align-items: center;
@@ -222,6 +224,7 @@ body {
   align-items: center;
   gap: 12px;
   cursor: pointer;
+  text-decoration: none;
 }
 
 .header-logo-badge {
@@ -260,6 +263,7 @@ body {
   font-weight: 600;
   cursor: pointer;
   font-size: 13.5px;
+  text-decoration: none;
   transition: var(--transition-fast);
   display: inline-flex;
   align-items: center;

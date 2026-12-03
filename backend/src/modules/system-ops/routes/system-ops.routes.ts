@@ -10,6 +10,7 @@ export const SYSTEM_OPS_ROUTES = {
   OWNERSHIP: 'ownership',
   SECRETS: 'secrets',
   CONFIGURATION: 'configuration',
+  SIDEBAR_SUMMARY: 'sidebar-summary',
   buildPackagesPath: () => `/${PREFIX}/packages`,
   buildExecuteActionPath: (packageId: string, actionId: string) =>
     `/${PREFIX}/packages/${packageId}/actions/${actionId}`,
@@ -19,6 +20,7 @@ export const SYSTEM_OPS_ROUTES = {
   buildOwnershipPath: () => `/${PREFIX}/ownership`,
   buildSecretsPath: () => `/${PREFIX}/secrets`,
   buildConfigurationPath: () => `/${PREFIX}/configuration`,
+  buildSidebarSummaryPath: () => `/${PREFIX}/sidebar-summary`,
 } as const;
 
 const VERSIONING_PREFIX = 'ops/versioning';

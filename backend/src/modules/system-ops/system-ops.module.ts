@@ -3,6 +3,7 @@ import { DiscoveryModule } from '@nestjs/core';
 import { PackageRegistryService } from './services/package-registry.service.js';
 import { SystemInfoService } from './services/system-info.service.js';
 import { SystemOverviewService } from './services/system-overview.service.js';
+import { SystemSidebarSummaryService } from './services/system-sidebar-summary.service.js';
 import { OpsEventService } from './services/ops-event.service.js';
 import { SystemOpsController } from './controllers/system-ops.controller.js';
 import { SystemVersioningController } from './controllers/system-versioning.controller.js';
@@ -48,11 +49,18 @@ import { DrOpsModule } from '@modules/dr-ops/index.js';
     DrOpsModule,
   ],
   controllers: [SystemOpsController, SystemVersioningController],
-  providers: [PackageRegistryService, SystemInfoService, SystemOverviewService, OpsEventService],
+  providers: [
+    PackageRegistryService,
+    SystemInfoService,
+    SystemOverviewService,
+    SystemSidebarSummaryService,
+    OpsEventService,
+  ],
   exports: [
     PackageRegistryService,
     SystemInfoService,
     SystemOverviewService,
+    SystemSidebarSummaryService,
     OpsEventService,
     SystemVersioningModule,
     HealthModule,

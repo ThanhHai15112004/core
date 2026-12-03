@@ -254,11 +254,6 @@ export const monitoringVi = {
     submit: 'Tạo sự cố',
     created: 'Đã tạo sự cố mới',
   },
-  placeholder: {
-    readyTag: 'Sẵn sàng triển khai',
-    desc: 'Trang độc lập theo cấu trúc Monitoring v2 (0 sub-tab lồng nhau). Checklist BE đầy đủ nằm tại:',
-    backOverview: 'Về Tổng quan',
-  },
   auth: {
     subtitle: 'Cổng giám sát hệ thống',
     roleBadge: 'Yêu cầu SUPER_ADMIN',

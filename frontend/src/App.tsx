@@ -1,92 +1,81 @@
-import { lazy, Suspense, useCallback, useEffect, type ComponentType } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Header } from './core/layouts/Header';
 import { Footer } from './core/layouts/Footer';
 import { AppProviders } from './providers/index';
-import {
-  resolveRouteForTab,
-  resolveTabFromPathname,
-  type NavigationTabId,
-} from './core/constants/index';
 import { ROUTES } from './routes/index';
 import { LocaleProvider } from './core/i18n/index';
-import { navigateTo, useLocation } from './core/router/index';
+import { lazyNamed, Navigate, Outlet, Route, Routes, useLocation } from './core/router/index';
 
-// Helper nạp trang theo cơ chế Code-Splitting (React.lazy)
-const loadPage = <K extends string, P = object>(
-  loader: () => Promise<Record<K, ComponentType<P>>>,
-  exportName: K,
-) => lazy(() => loader().then((m) => ({ default: m[exportName] })));
-
-const HomePage = loadPage(() => import('./web/home/HomePage'), 'HomePage');
-const AuthManagementPage = loadPage(
+const HomePage = lazyNamed(() => import('./web/home/HomePage'), 'HomePage');
+const AuthManagementPage = lazyNamed(
   () => import('./modules/auth/AuthManagementPage'),
   'AuthManagementPage',
 );
-const OrganizationsManagementPage = loadPage(
+const OrganizationsManagementPage = lazyNamed(
   () => import('./modules/organizations/OrganizationsManagementPage'),
   'OrganizationsManagementPage',
 );
-const RolesManagementPage = loadPage(
+const RolesManagementPage = lazyNamed(
   () => import('./modules/roles/RolesManagementPage'),
   'RolesManagementPage',
 );
-const UsersManagementPage = loadPage(
+const UsersManagementPage = lazyNamed(
   () => import('./modules/users/UsersManagementPage'),
   'UsersManagementPage',
 );
-const CodesManagementPage = loadPage(
+const CodesManagementPage = lazyNamed(
   () => import('./modules/codes/CodesManagementPage'),
   'CodesManagementPage',
 );
-const SettingsManagementPage = loadPage(
+const SettingsManagementPage = lazyNamed(
   () => import('./modules/settings/SettingsManagementPage'),
   'SettingsManagementPage',
 );
-const FileManagerPage = loadPage(
+const FileManagerPage = lazyNamed(
   () => import('./modules/files/FileManagerPage'),
   'FileManagerPage',
 );
-const NotificationsManagementPage = loadPage(
+const NotificationsManagementPage = lazyNamed(
   () => import('./modules/notifications/NotificationsManagementPage'),
   'NotificationsManagementPage',
 );
-const WorkflowsManagementPage = loadPage(
+const WorkflowsManagementPage = lazyNamed(
   () => import('./modules/workflows/WorkflowsManagementPage'),
   'WorkflowsManagementPage',
 );
-const CalendarManagementPage = loadPage(
+const CalendarManagementPage = lazyNamed(
   () => import('./modules/calendar/CalendarManagementPage'),
   'CalendarManagementPage',
 );
-const CustomFieldsManagementPage = loadPage(
+const CustomFieldsManagementPage = lazyNamed(
   () => import('./modules/custom-fields/CustomFieldsManagementPage'),
   'CustomFieldsManagementPage',
 );
-const WebhooksManagementPage = loadPage(
+const WebhooksManagementPage = lazyNamed(
   () => import('./modules/webhooks/WebhooksManagementPage'),
   'WebhooksManagementPage',
 );
-const PaymentsManagementPage = loadPage(
+const PaymentsManagementPage = lazyNamed(
   () => import('./modules/payments/PaymentsManagementPage'),
   'PaymentsManagementPage',
 );
-const ProviderRegistryPage = loadPage(
+const ProviderRegistryPage = lazyNamed(
   () => import('./modules/provider-registry/ProviderRegistryPage'),
   'ProviderRegistryPage',
 );
-const OutboxManagementPage = loadPage(
+const OutboxManagementPage = lazyNamed(
   () => import('./modules/outbox/OutboxManagementPage'),
   'OutboxManagementPage',
 );
-const IdempotencyManagementPage = loadPage(
+const IdempotencyManagementPage = lazyNamed(
   () => import('./modules/idempotency/IdempotencyManagementPage'),
   'IdempotencyManagementPage',
 );
-const ReconciliationManagementPage = loadPage(
+const ReconciliationManagementPage = lazyNamed(
   () => import('./modules/reconciliation/ReconciliationManagementPage'),
   'ReconciliationManagementPage',
 );
-const InternalRequestsPage = loadPage(
+const InternalRequestsPage = lazyNamed(
   () => import('./project-modules/internal-requests/InternalRequestsPage'),
   'InternalRequestsPage',
 );
@@ -111,73 +100,64 @@ function PageSkeletonFallback() {
   );
 }
 
-function App() {
+function ScrollToTop() {
   const { pathname } = useLocation();
-  const isMonitoringMode =
-    pathname === ROUTES.MONITORING || pathname.startsWith(`${ROUTES.MONITORING}/`);
-  const activeTab = resolveTabFromPathname(pathname);
-
-  const handleNavigateTab = useCallback((tab: NavigationTabId) => {
-    navigateTo(resolveRouteForTab(tab));
-  }, []);
-
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
+  return null;
+}
 
+function MainAppLayout() {
+  return (
+    <AppProviders>
+      <Header />
+      <Suspense fallback={<PageSkeletonFallback />}>
+        <Outlet />
+      </Suspense>
+      <Footer />
+    </AppProviders>
+  );
+}
+
+const routeSubpath = (route: string) => `${route.replace(/^\//, '')}/*`;
+
+function App() {
   return (
     <LocaleProvider>
-      {isMonitoringMode ? (
-        <Suspense fallback={null}>
-          <MonitoringApp />
-        </Suspense>
-      ) : (
-        <AppProviders>
-          <Header activeTab={activeTab} onTabChange={handleNavigateTab} />
-          <Suspense fallback={<PageSkeletonFallback />}>
-            {activeTab === 'auth' ? (
-              <AuthManagementPage />
-            ) : activeTab === 'organizations' ? (
-              <OrganizationsManagementPage />
-            ) : activeTab === 'roles' ? (
-              <RolesManagementPage />
-            ) : activeTab === 'users' ? (
-              <UsersManagementPage />
-            ) : activeTab === 'codes' ? (
-              <CodesManagementPage />
-            ) : activeTab === 'settings' ? (
-              <SettingsManagementPage />
-            ) : activeTab === 'files' ? (
-              <FileManagerPage />
-            ) : activeTab === 'notifications' ? (
-              <NotificationsManagementPage />
-            ) : activeTab === 'workflows' ? (
-              <WorkflowsManagementPage />
-            ) : activeTab === 'calendar' ? (
-              <CalendarManagementPage />
-            ) : activeTab === 'custom-fields' ? (
-              <CustomFieldsManagementPage />
-            ) : activeTab === 'webhooks' ? (
-              <WebhooksManagementPage />
-            ) : activeTab === 'payments' ? (
-              <PaymentsManagementPage />
-            ) : activeTab === 'provider-registry' ? (
-              <ProviderRegistryPage />
-            ) : activeTab === 'outbox' ? (
-              <OutboxManagementPage />
-            ) : activeTab === 'idempotency' ? (
-              <IdempotencyManagementPage />
-            ) : activeTab === 'reconciliation' ? (
-              <ReconciliationManagementPage />
-            ) : activeTab === 'internal-requests' ? (
-              <InternalRequestsPage />
-            ) : (
-              <HomePage onNavigateTab={handleNavigateTab} />
-            )}
-          </Suspense>
-          <Footer />
-        </AppProviders>
-      )}
+      <ScrollToTop />
+      <Routes>
+        <Route
+          path={routeSubpath(ROUTES.MONITORING)}
+          element={
+            <Suspense fallback={null}>
+              <MonitoringApp />
+            </Suspense>
+          }
+        />
+        <Route element={<MainAppLayout />}>
+          <Route index element={<HomePage />} />
+          <Route path={routeSubpath(ROUTES.AUTH)} element={<AuthManagementPage />} />
+          <Route path={routeSubpath(ROUTES.ORGANIZATIONS)} element={<OrganizationsManagementPage />} />
+          <Route path={routeSubpath(ROUTES.ROLES)} element={<RolesManagementPage />} />
+          <Route path={routeSubpath(ROUTES.USERS)} element={<UsersManagementPage />} />
+          <Route path={routeSubpath(ROUTES.CODES)} element={<CodesManagementPage />} />
+          <Route path={routeSubpath(ROUTES.SETTINGS)} element={<SettingsManagementPage />} />
+          <Route path={routeSubpath(ROUTES.FILES)} element={<FileManagerPage />} />
+          <Route path={routeSubpath(ROUTES.NOTIFICATIONS)} element={<NotificationsManagementPage />} />
+          <Route path={routeSubpath(ROUTES.WORKFLOWS)} element={<WorkflowsManagementPage />} />
+          <Route path={routeSubpath(ROUTES.CALENDAR)} element={<CalendarManagementPage />} />
+          <Route path={routeSubpath(ROUTES.CUSTOM_FIELDS)} element={<CustomFieldsManagementPage />} />
+          <Route path={routeSubpath(ROUTES.WEBHOOKS)} element={<WebhooksManagementPage />} />
+          <Route path={routeSubpath(ROUTES.PAYMENTS)} element={<PaymentsManagementPage />} />
+          <Route path={routeSubpath(ROUTES.PROVIDER_REGISTRY)} element={<ProviderRegistryPage />} />
+          <Route path={routeSubpath(ROUTES.OUTBOX)} element={<OutboxManagementPage />} />
+          <Route path={routeSubpath(ROUTES.IDEMPOTENCY)} element={<IdempotencyManagementPage />} />
+          <Route path={routeSubpath(ROUTES.RECONCILIATION)} element={<ReconciliationManagementPage />} />
+          <Route path={routeSubpath(ROUTES.INTERNAL_REQUESTS)} element={<InternalRequestsPage />} />
+          <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
+        </Route>
+      </Routes>
     </LocaleProvider>
   );
 }

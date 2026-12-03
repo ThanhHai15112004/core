@@ -255,11 +255,6 @@ export const monitoringEn: typeof monitoringVi = {
     submit: 'Declare Incident',
     created: 'Incident created',
   },
-  placeholder: {
-    readyTag: 'Ready to implement',
-    desc: 'Dedicated flat page in Monitoring v2 (zero nested tabs). Full BE checklist is documented at:',
-    backOverview: 'Back to Overview',
-  },
   auth: {
     subtitle: 'System Monitoring Portal',
     roleBadge: 'SUPER_ADMIN Required',

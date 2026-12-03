@@ -201,3 +201,84 @@ export interface CreateIncidentInput {
   alertCode: string;
   source?: 'MANUAL';
 }
+
+export interface SidebarSummaryDto {
+  generatedAt: string;
+  secrets: { total: number; missing: number } | null;
+  updates: { upgradableCount: number; securityUpdateCount: number } | null;
+  packages: { errorCount: number; warnCount: number } | null;
+  traffic: {
+    errorRatePercent: number | null;
+    errorRateWarnPercent: number;
+    errorRateCritPercent: number;
+    problemsCount: number;
+    hasCriticalProblem: boolean;
+  } | null;
+  alerts: {
+    total: number;
+    critical: number;
+    warning: number;
+    info: number;
+  } | null;
+  incidents: {
+    openTotal: number;
+    openP1P2: number;
+    slaBreachedCount: number;
+  } | null;
+  backups: {
+    healthStatus: 'healthy' | 'warning' | 'critical' | 'unknown';
+    failedRecords24h: number;
+    latestDatabaseFailed: boolean;
+    latestStorageFailed: boolean;
+    stalePoliciesCount: number;
+  } | null;
+  dr: {
+    effectiveEnabled: boolean;
+    activeSwitchMode: string | null;
+    activeSite: string;
+    healthStatus: string;
+    rpoBreached: boolean;
+    rtoBreached: boolean;
+    drillOverdue: boolean;
+  } | null;
+  messaging: {
+    healthStatus: string;
+    deadLetter: number;
+    balanceState: string;
+    requiredFailures: number;
+  } | null;
+  resilience: {
+    status: string;
+    serviceCount: number;
+    openCircuits: number;
+    halfOpenCircuits: number;
+    activeRetryStorms: number;
+    hasCriticalStorm: boolean;
+    errorRatePercent: number;
+  } | null;
+  workers: {
+    healthStatus: string;
+    noConsumerCount: number;
+    stalled: number;
+    failed: number;
+    ratesState: string | null;
+  } | null;
+  scheduler: {
+    healthStatus: string;
+    missedCount: number;
+    failedToday: number;
+    concentrationCount: number;
+  } | null;
+  jobs: {
+    status: string;
+    stalled: number;
+    failedNow: number;
+    problemsCount: number;
+  } | null;
+  logs: {
+    status: string;
+    fatal: number;
+    errors: number;
+    hasDebugOverride: boolean;
+  } | null;
+}

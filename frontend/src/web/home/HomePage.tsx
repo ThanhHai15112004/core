@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useLocale } from '../../core/i18n/index';
+import { Link } from '../../core/router/index';
+import { ROUTES } from '../../routes/index';
 import {
   Sparkles,
   Zap,
@@ -89,23 +91,37 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigateTab }) => {
         </p>
 
         <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap' }}>
-          <button
-            type="button"
+          <Link
+            to={ROUTES.AUTH}
             className="btn-primary"
-            onClick={() => onNavigateTab?.('auth')}
+            onClick={
+              onNavigateTab
+                ? (e) => {
+                    e.preventDefault();
+                    onNavigateTab('auth');
+                  }
+                : undefined
+            }
           >
             <ShieldCheck size={17} />
             <span>Mở Module Xác Thực (Auth)</span>
-          </button>
+          </Link>
 
-          <button
-            type="button"
+          <Link
+            to={ROUTES.FILES}
             className="btn-secondary"
-            onClick={() => onNavigateTab?.('files')}
+            onClick={
+              onNavigateTab
+                ? (e) => {
+                    e.preventDefault();
+                    onNavigateTab('files');
+                  }
+                : undefined
+            }
           >
             <FolderOpen size={17} />
             <span>Quản Lý File & Media</span>
-          </button>
+          </Link>
 
           <button
             type="button"

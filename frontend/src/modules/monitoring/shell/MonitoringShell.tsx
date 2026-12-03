@@ -18,7 +18,12 @@ import {
   type CommandSection,
   type NavGroup,
 } from '@core/ui/layout';
-import { MONITORING_GROUPS, MONITORING_PAGES, getMonitoringPageDef } from '../constants/navigation';
+import {
+  MONITORING_GROUPS,
+  MONITORING_PAGES,
+  getMonitoringPageDef,
+  getMonitoringPagePath,
+} from '../constants/navigation';
 import { useMonitoringAuth } from '../context/monitoring-auth-context';
 import { useMonitoring } from '../context/monitoring-context';
 import { monitoringApi } from '../services/monitoring.api';
@@ -81,6 +86,7 @@ export const MonitoringShell: React.FC<{ children: React.ReactNode }> = ({ child
             id: p.id,
             label: t(`mon.nav.page.${p.id}`),
             icon: p.icon,
+            to: getMonitoringPagePath(p.id),
             keywords: p.keywords,
             tone: badge?.tone,
             badgeText: badge?.text,

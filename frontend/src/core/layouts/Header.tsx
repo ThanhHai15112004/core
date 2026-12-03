@@ -2,10 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   APP_NAME,
   NAVIGATION_ITEMS,
-  resolveRouteForTab,
-  resolveTabFromPathname,
   type NavigationTabId,
 } from '../constants/index';
+import { ROUTES } from '../../routes/index';
 import { useLocale } from '../i18n/index';
 import { useTheme } from '../theme/index';
 import {
@@ -32,7 +31,7 @@ import {
   Sun,
   Moon,
 } from 'lucide-react';
-import { navigateTo, useLocation } from '../router/index';
+import { Link, NavLink } from '../router/index';
 import {
   getStoredAccessToken,
   getStoredRefreshToken,
@@ -49,22 +48,9 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange }) => {
-  const { pathname } = useLocation();
-  const effectiveTab = activeTab ?? resolveTabFromPathname(pathname);
   const { locale, toggleLocale, t } = useLocale();
   const { theme, toggleTheme } = useTheme();
   const [unreadCount, setUnreadCount] = useState<number>(0);
-
-  const handleSelectTab = useCallback(
-    (tab: NavigationTabId) => {
-      if (onTabChange) {
-        onTabChange(tab);
-      } else {
-        navigateTo(resolveRouteForTab(tab));
-      }
-    },
-    [onTabChange],
-  );
 
   const fetchUnread = useCallback(async () => {
     if (!getStoredAccessToken() && !getStoredRefreshToken()) {
@@ -141,23 +127,44 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange }) => {
   return (
     <header className="glass header-root">
       <div className="header-content">
-        <div onClick={() => handleSelectTab('home')} className="header-brand">
+        <Link
+          to={ROUTES.HOME}
+          onClick={
+            onTabChange
+              ? (e) => {
+                  e.preventDefault();
+                  onTabChange('home');
+                }
+              : undefined
+          }
+          className="header-brand"
+        >
           <div className="header-logo-badge" aria-hidden="true">
             <Boxes size={18} />
           </div>
           <span className="gradient-text header-brand-name">{APP_NAME}</span>
-        </div>
+        </Link>
 
         <nav className="header-nav">
           {NAVIGATION_ITEMS.map((item) => {
-            const isActive = effectiveTab === item.id;
             const label = t(item.labelKey);
             return (
-              <button
+              <NavLink
                 key={item.id}
-                type="button"
-                onClick={() => handleSelectTab(item.id)}
-                className={`nav-tab-btn ${isActive ? 'nav-tab-btn-active' : ''}`}
+                to={item.route}
+                end={item.route === ROUTES.HOME}
+                onClick={
+                  onTabChange
+                    ? (e) => {
+                        e.preventDefault();
+                        onTabChange(item.id);
+                      }
+                    : undefined
+                }
+                className={({ isActive }) => {
+                  const selected = activeTab ? activeTab === item.id : isActive;
+                  return `nav-tab-btn ${selected ? 'nav-tab-btn-active' : ''}`;
+                }}
               >
                 <span style={{ display: 'inline-flex', alignItems: 'center' }}>
                   {resolveNavIcon(item.id)}
@@ -183,7 +190,7 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange }) => {
                     {unreadCount > 99 ? '99+' : unreadCount}
                   </span>
                 )}
-              </button>
+              </NavLink>
             );
           })}
 

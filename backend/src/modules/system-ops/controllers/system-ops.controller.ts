@@ -9,6 +9,7 @@ import {
 } from '../services/package-registry.service.js';
 import { SystemInfoService } from '../services/system-info.service.js';
 import { SystemOverviewService } from '../services/system-overview.service.js';
+import { SystemSidebarSummaryService } from '../services/system-sidebar-summary.service.js';
 import {
   ModuleOwnershipService,
   type OwnershipAuditReport,
@@ -18,6 +19,7 @@ import type {
   SystemInfoResponseDto,
   SystemOverviewResponseDto,
 } from '../responses/overview.response.js';
+import type { SidebarSummaryResponseDto } from '../responses/sidebar-summary.response.js';
 import { SYSTEM_OPS_ROUTES } from '../routes/system-ops.routes.js';
 
 @RequireRoles('super_admin', 'SUPER_ADMIN')
@@ -30,12 +32,19 @@ export class SystemOpsController {
     private readonly secretRegistry: SecretRegistryService,
     private readonly configInspector: ConfigInspectorService,
     private readonly ownershipService: ModuleOwnershipService,
+    private readonly sidebarSummaryService: SystemSidebarSummaryService,
   ) {}
 
   /** Lấy dữ liệu tổng quan trạng thái hệ thống */
   @Get(SYSTEM_OPS_ROUTES.OVERVIEW)
   public async getOverview(): Promise<SystemOverviewResponseDto> {
     return this.overviewService.getOverview();
+  }
+
+  /** Tổng hợp tín hiệu cảnh báo theo từng phân vùng Sidebar */
+  @Get(SYSTEM_OPS_ROUTES.SIDEBAR_SUMMARY)
+  public async getSidebarSummary(): Promise<SidebarSummaryResponseDto> {
+    return this.sidebarSummaryService.getSummary();
   }
 
   /** Lấy thông tin phiên bản Core/Project, deployment (commit, image, build time) và tóm tắt module */

@@ -5,6 +5,7 @@ import type { RuntimesOverviewDto, SystemOverviewDto } from '../types/monitoring
 
 export const MONITORING_KEYS = {
   overview: ['monitoring', 'overview'] as const,
+  sidebarSummary: ['monitoring', 'sidebar-summary'] as const,
   runtimes: ['monitoring', 'runtimes'] as const,
   runtimeMetrics: (range: string) => ['monitoring', 'runtime-metrics', range] as const,
   healthPing: ['monitoring', 'health-ping'] as const,

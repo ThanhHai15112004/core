@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { navigateTo } from '@core/router';
+import { useNavigate } from '@core/router';
 import {
   isMonitoringAuthorizedUser,
   MONITORING_AUTH_EXPIRED_EVENT,
@@ -28,6 +28,7 @@ import {
 
 export const MonitoringAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const queryClient = useQueryClient();
+  const routerNavigate = useNavigate();
   const [status, setStatus] = useState<MonitoringAuthStatus>(() =>
     getMonitoringAccessToken() || getMonitoringRefreshToken() ? 'checking' : 'unauthenticated',
   );
@@ -40,10 +41,10 @@ export const MonitoringAuthProvider: React.FC<{ children: React.ReactNode }> = (
       setUser(null);
       setStatus('unauthenticated');
       if (redirectToLogin) {
-        navigateTo(MONITORING_LOGIN_PATH, 'replace');
+        routerNavigate(MONITORING_LOGIN_PATH, { replace: true });
       }
     },
-    [queryClient],
+    [queryClient, routerNavigate],
   );
 
   useEffect(() => {

@@ -3,7 +3,7 @@ import { FileSearch, ShieldAlert } from 'lucide-react';
 import { errorStatus, useLiveQuery } from '@core/data';
 import { useFormat } from '@core/hooks/useFormat';
 import { useLocale } from '@core/i18n/index';
-import { useLocation } from '@core/router';
+import { useSearchParams } from '@core/router';
 import { NO_VALUE } from '@core/lib/format';
 import { cn } from '@core/lib/cn';
 import {
@@ -53,7 +53,7 @@ interface AuditOlderState {
 export const AuditPage: React.FC = () => {
   const { t } = useLocale();
   const f = useFormat();
-  const { search } = useLocation();
+  const [search] = useSearchParams();
   const searchString = search.toString();
 
   const initial = parseAuditUrlFilters(search);

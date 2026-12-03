@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  LEGACY_SECTION_ALIAS,
   MONITORING_GROUPS,
   MONITORING_PAGES,
   getMonitoringPageDef,
+  getMonitoringPagePath,
   resolveMonitoringPage,
 } from './navigation';
 
@@ -34,5 +36,13 @@ describe('monitoring navigation registry', () => {
     expect(resolveMonitoringPage('')).toBe('overview');
     expect(resolveMonitoringPage(null)).toBe('overview');
     expect(resolveMonitoringPage('non-existent-route')).toBe('overview');
+  });
+
+  it('builds canonical URL paths and exposes legacy alias mappings', () => {
+    expect(getMonitoringPagePath('overview')).toBe('/monitoring');
+    expect(getMonitoringPagePath('jobs')).toBe('/monitoring/jobs');
+    expect(getMonitoringPagePath('incidents')).toBe('/monitoring/incidents');
+    expect(LEGACY_SECTION_ALIAS['http-traffic']).toBe('traffic');
+    expect(LEGACY_SECTION_ALIAS['metrics-alerts']).toBe('alerts');
   });
 });

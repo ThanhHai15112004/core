@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { useAppMutation, useLiveQuery, useTimeRange } from '@core/data';
 import { useLocale } from '@core/i18n/index';
-import { useLocation } from '@core/router';
+import { useSearchParams } from '@core/router';
 import { Badge, Button } from '@core/ui/primitives';
 import {
   PageHeader,
@@ -54,7 +54,7 @@ type JobsTabId = 'explorer' | 'failures' | 'report';
 export const JobsPage: React.FC = () => {
   const { t } = useLocale();
   const range = useTimeRange(OVERVIEW_RANGES) as JobsRange;
-  const { search } = useLocation();
+  const [search] = useSearchParams();
   const searchString = search.toString();
 
   const [activeTab, setActiveTab] = useState<JobsTabId>('explorer');

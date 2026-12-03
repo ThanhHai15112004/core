@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import { ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { useLocale } from '../../i18n/index';
+import { Link } from '../../router/index';
 import { TONE_CLASS, type Tone } from '../../theme/tone';
 import { Hint } from '../primitives/tooltip';
 import { StatusDot } from '../blocks/StatusDot';
@@ -12,6 +13,8 @@ export interface NavItem {
   id: string;
   label: string;
   icon: LucideIcon;
+  /** Đường dẫn URL thật; khi khai báo sẽ render thẻ `<Link>` thay cho `<button>`. */
+  to?: string;
   /** Từ khóa hỗ trợ lọc nhanh trong menu. */
   keywords?: readonly string[];
   /** Chấm trạng thái (chỉ hiện khi warn / crit). */
@@ -98,22 +101,16 @@ export function Sidebar({
     const hasTextBadge = Boolean(item.badgeText);
     const badgeClasses = TONE_CLASS[item.badgeTone ?? item.tone ?? 'unknown'];
 
-    const button = (
-      <button
-        type="button"
-        aria-current={active ? 'page' : undefined}
-        onClick={() => {
-          onSelect(item.id);
-          onNavigate?.();
-        }}
-        className={cn(
-          'group relative flex h-8 w-full items-center gap-2.5 rounded-lg text-sm transition-colors',
-          rail ? 'justify-center px-0' : 'px-3',
-          active
-            ? 'bg-sidebar-active font-medium text-sidebar-active-fg shadow-sm'
-            : 'text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-fg',
-        )}
-      >
+    const itemClassName = cn(
+      'group relative flex h-8 w-full items-center gap-2.5 rounded-lg text-sm no-underline transition-colors',
+      rail ? 'justify-center px-0' : 'px-3',
+      active
+        ? 'bg-sidebar-active font-medium text-sidebar-active-fg shadow-sm'
+        : 'text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-fg',
+    );
+
+    const itemContent = (
+      <>
         <span className="relative flex">
           <Icon
             className={cn(
@@ -143,16 +140,39 @@ export function Sidebar({
           </span>
         )}
         {!rail && !hasTextBadge && showTone && <StatusDot tone={item.tone!} size="sm" aria-label={t(`ui.status.${item.tone}`)} />}
+      </>
+    );
+
+    const control = item.to ? (
+      <Link
+        to={item.to}
+        aria-current={active ? 'page' : undefined}
+        onClick={() => onNavigate?.()}
+        className={itemClassName}
+      >
+        {itemContent}
+      </Link>
+    ) : (
+      <button
+        type="button"
+        aria-current={active ? 'page' : undefined}
+        onClick={() => {
+          onSelect(item.id);
+          onNavigate?.();
+        }}
+        className={itemClassName}
+      >
+        {itemContent}
       </button>
     );
     return (
       <li key={item.id}>
         {rail ? (
           <Hint content={item.badgeText ? `${item.label} (${item.badgeText})` : item.label} side="right">
-            {button}
+            {control}
           </Hint>
         ) : (
-          button
+          control
         )}
       </li>
     );

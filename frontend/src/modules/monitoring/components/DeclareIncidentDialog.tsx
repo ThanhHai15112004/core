@@ -39,7 +39,11 @@ export const DeclareIncidentDialog: React.FC<DeclareIncidentDialogProps> = ({ op
 
   const mutation = useAppMutation({
     mutationFn: (payload: CreateIncidentInput) => monitoringApi.createIncident(payload),
-    invalidate: [MONITORING_KEYS.overview, INCIDENTS_OPS_KEYS.all],
+    invalidate: [
+      MONITORING_KEYS.overview,
+      MONITORING_KEYS.sidebarSummary,
+      INCIDENTS_OPS_KEYS.all,
+    ],
     success: t('mon.incident.created'),
     onSuccess: () => {
       setTitle('');
