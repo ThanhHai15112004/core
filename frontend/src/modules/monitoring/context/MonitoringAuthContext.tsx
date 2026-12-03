@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@core/router';
 import {
@@ -29,6 +29,10 @@ import {
 export const MonitoringAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const queryClient = useQueryClient();
   const routerNavigate = useNavigate();
+  const navigateRef = useRef(routerNavigate);
+  useEffect(() => {
+    navigateRef.current = routerNavigate;
+  }, [routerNavigate]);
   const [status, setStatus] = useState<MonitoringAuthStatus>(() =>
     getMonitoringAccessToken() || getMonitoringRefreshToken() ? 'checking' : 'unauthenticated',
   );
@@ -41,10 +45,10 @@ export const MonitoringAuthProvider: React.FC<{ children: React.ReactNode }> = (
       setUser(null);
       setStatus('unauthenticated');
       if (redirectToLogin) {
-        routerNavigate(MONITORING_LOGIN_PATH, { replace: true });
+        navigateRef.current(MONITORING_LOGIN_PATH, { replace: true });
       }
     },
-    [queryClient, routerNavigate],
+    [queryClient],
   );
 
   useEffect(() => {

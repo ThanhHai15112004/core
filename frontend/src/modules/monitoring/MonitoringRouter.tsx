@@ -1,45 +1,39 @@
 import React, { Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
-import { lazyNamed, Navigate, Route, Routes, useLocation } from '@core/router';
+import { Navigate, Route, Routes, useLocation } from '@core/router';
 import { MONITORING_BASE_PATH } from './constants/monitoring.constants';
 import {
   LEGACY_SECTION_ALIAS,
   getMonitoringPagePath,
   type MonitoringPageId,
 } from './constants/navigation';
+import { MONITORING_PAGE_COMPONENTS } from './constants/page-loaders';
 import { MonitoringShell } from './shell/MonitoringShell';
 
-const OverviewPage = lazyNamed(() => import('./pages/overview/OverviewPage'), 'OverviewPage');
-const HealthPage = lazyNamed(() => import('./pages/health/HealthPage'), 'HealthPage');
-const AlertsPage = lazyNamed(() => import('./pages/alerts/AlertsPage'), 'AlertsPage');
-const IncidentsPage = lazyNamed(() => import('./pages/incidents/IncidentsPage'), 'IncidentsPage');
-const LogsPage = lazyNamed(() => import('./pages/logs/LogsPage'), 'LogsPage');
-const TracesPage = lazyNamed(() => import('./pages/traces/TracesPage'), 'TracesPage');
-const AuditPage = lazyNamed(() => import('./pages/audit/AuditPage'), 'AuditPage');
-const RuntimesPage = lazyNamed(() => import('./pages/runtimes/RuntimesPage'), 'RuntimesPage');
-const DatabasePage = lazyNamed(() => import('./pages/database/DatabasePage'), 'DatabasePage');
-const CachePage = lazyNamed(() => import('./pages/cache/CachePage'), 'CachePage');
-const StoragePage = lazyNamed(() => import('./pages/storage/StoragePage'), 'StoragePage');
-const WorkersPage = lazyNamed(() => import('./pages/workers/WorkersPage'), 'WorkersPage');
-const JobsPage = lazyNamed(() => import('./pages/jobs/JobsPage'), 'JobsPage');
-const SchedulerPage = lazyNamed(() => import('./pages/scheduler/SchedulerPage'), 'SchedulerPage');
-const BackupsPage = lazyNamed(() => import('./pages/backups/BackupsPage'), 'BackupsPage');
-const DrPage = lazyNamed(() => import('./pages/dr/DrPage'), 'DrPage');
-const MessagingPage = lazyNamed(() => import('./pages/messaging/MessagingPage'), 'MessagingPage');
-const TrafficPage = lazyNamed(() => import('./pages/traffic/TrafficPage'), 'TrafficPage');
-const PerformancePage = lazyNamed(
-  () => import('./pages/performance/PerformancePage'),
-  'PerformancePage',
-);
-const ResiliencePage = lazyNamed(
-  () => import('./pages/resilience/ResiliencePage'),
-  'ResiliencePage',
-);
-const ReleasesPage = lazyNamed(() => import('./pages/releases/ReleasesPage'), 'ReleasesPage');
-const SecurityConfigPage = lazyNamed(
-  () => import('./pages/security/SecurityConfigPage'),
-  'SecurityConfigPage',
-);
+const {
+  overview: OverviewPage,
+  health: HealthPage,
+  alerts: AlertsPage,
+  incidents: IncidentsPage,
+  logs: LogsPage,
+  traces: TracesPage,
+  audit: AuditPage,
+  runtimes: RuntimesPage,
+  database: DatabasePage,
+  cache: CachePage,
+  storage: StoragePage,
+  workers: WorkersPage,
+  jobs: JobsPage,
+  scheduler: SchedulerPage,
+  backups: BackupsPage,
+  dr: DrPage,
+  messaging: MessagingPage,
+  traffic: TrafficPage,
+  performance: PerformancePage,
+  resilience: ResiliencePage,
+  releases: ReleasesPage,
+  security: SecurityConfigPage,
+} = MONITORING_PAGE_COMPONENTS;
 
 const MonitoringRouteFallback: React.FC = () => (
   <div className="flex min-h-[260px] items-center justify-center">

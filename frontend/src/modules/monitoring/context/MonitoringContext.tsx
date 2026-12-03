@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { useLocation, useNavigate } from '@core/router';
@@ -32,6 +32,10 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const { t } = useLocale();
   const { pathname } = useLocation();
   const routerNavigate = useNavigate();
+  const navigateRef = useRef(routerNavigate);
+  useEffect(() => {
+    navigateRef.current = routerNavigate;
+  }, [routerNavigate]);
   const [declareOpen, setDeclareOpen] = useState(false);
   const [includeInternal, setIncludeInternal] = useState(false);
 
@@ -53,9 +57,9 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         }
       }
       const qs = params.toString();
-      routerNavigate(qs ? `${basePath}?${qs}` : basePath);
+      navigateRef.current(qs ? `${basePath}?${qs}` : basePath);
     },
-    [routerNavigate],
+    [],
   );
 
   // Chỉ giữ 4 query nền (overview, runtimes, ping, sidebar-summary) thay cho 20 request lẻ.

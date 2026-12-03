@@ -1,5 +1,5 @@
 import '@core/theme/theme.css';
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { Toaster } from 'sonner';
 import { DataProvider } from '@core/data';
@@ -14,6 +14,7 @@ import {
 } from './constants/monitoring.constants';
 import { MonitoringAuthProvider } from './context/MonitoringAuthContext';
 import { useMonitoringAuth } from './context/monitoring-auth-context';
+import type { MonitoringAuthStatus } from './context/monitoring-auth-context';
 import { MonitoringProvider } from './context/MonitoringContext';
 import { MonitoringLoginPage } from './pages/auth/MonitoringLoginPage';
 import { MonitoringRouter } from './MonitoringRouter';
@@ -48,52 +49,40 @@ const MonitoringCheckingScreen: React.FC = () => {
   );
 };
 
-const MonitoringAuthGate: React.FC = () => {
-  const { pathname, search } = useLocation();
+const MonitoringLoginRoute: React.FC<{ status: MonitoringAuthStatus }> = ({ status }) => {
   const [searchParams] = useSearchParams();
-  const { status } = useMonitoringAuth();
-  const pendingPathRef = useRef<string>(MONITORING_BASE_PATH);
-
-  const isLoginRoute =
-    pathname === MONITORING_LOGIN_PATH || pathname.startsWith(`${MONITORING_LOGIN_PATH}/`);
-  const redirectParam = searchParams.get('redirect');
-
-  useEffect(() => {
-    if (!isLoginRoute && pathname.startsWith(MONITORING_BASE_PATH)) {
-      pendingPathRef.current = sanitizeMonitoringTarget(`${pathname}${search}`);
-    } else if (isLoginRoute && redirectParam) {
-      pendingPathRef.current = sanitizeMonitoringTarget(redirectParam);
-    }
-  }, [isLoginRoute, pathname, redirectParam, search]);
-
-  if (status === 'checking') {
-    return <MonitoringCheckingScreen />;
+  if (status === 'authenticated') {
+    const destination = sanitizeMonitoringTarget(searchParams.get('redirect'));
+    return <Navigate to={destination} replace />;
   }
+  return <MonitoringLoginPage />;
+};
 
-  const loginDestination = sanitizeMonitoringTarget(redirectParam ?? pendingPathRef.current);
+const UnauthenticatedRedirect: React.FC = () => {
+  const { pathname, search } = useLocation();
   const protectedTarget = sanitizeMonitoringTarget(`${pathname}${search}`);
   const loginRedirectUrl =
     protectedTarget !== MONITORING_BASE_PATH
       ? `${MONITORING_LOGIN_PATH}?redirect=${encodeURIComponent(protectedTarget)}`
       : MONITORING_LOGIN_PATH;
+  return <Navigate to={loginRedirectUrl} replace />;
+};
+
+const MonitoringAuthGate: React.FC = () => {
+  const { status } = useMonitoringAuth();
+
+  if (status === 'checking') {
+    return <MonitoringCheckingScreen />;
+  }
 
   return (
     <Routes>
-      <Route
-        path="login/*"
-        element={
-          status === 'authenticated' ? (
-            <Navigate to={loginDestination} replace />
-          ) : (
-            <MonitoringLoginPage />
-          )
-        }
-      />
+      <Route path="login/*" element={<MonitoringLoginRoute status={status} />} />
       <Route
         path="*"
         element={
           status === 'unauthenticated' ? (
-            <Navigate to={loginRedirectUrl} replace />
+            <UnauthenticatedRedirect />
           ) : (
             <MonitoringProvider>
               <MonitoringRouter />

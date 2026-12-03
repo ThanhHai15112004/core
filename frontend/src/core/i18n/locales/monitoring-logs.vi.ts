@@ -36,6 +36,22 @@ export const monitoringLogsVi = {
       exportSuccess: 'Đã xuất {{count}} dòng log ({{file}}).',
       exportError: 'Không thể xuất file log.',
       configBtn: 'Pipeline & .env',
+      actionsMenu: 'Thao tác',
+    },
+    kpi: {
+      throughput: 'Logs / phút',
+      errors: 'Lỗi & Fatal',
+      warnings: 'Cảnh báo',
+      uniqueErrors: 'Nhóm lỗi',
+      droppedNote: '{{count}} rớt',
+      perMinUnit: '/phút',
+    },
+    charts: {
+      volumeTitle: 'Lưu lượng log theo mức độ',
+      topModulesTitle: 'Top Module phát sinh',
+      topSourcesTitle: 'Phân bổ theo Runtime',
+      moduleErrorsTag: '{{count}} lỗi',
+      modulesEmpty: 'Chưa có dữ liệu module.',
     },
     override: {
       bannerTitle: '{{runtime}} đang bật mức {{level}}',
@@ -132,6 +148,15 @@ export const monitoringLogsVi = {
       unavailableDesc: 'Không thể đọc hoặc tail log cho tới khi kết nối Redis được khôi phục.',
       unknownRuntime: 'khác',
       unknownModule: 'chung',
+      wrapOn: 'Xuống dòng',
+      wrapOff: '1 dòng',
+      columns: {
+        time: 'Thời gian',
+        level: 'Mức',
+        source: 'Nguồn',
+        message: 'Nội dung',
+        meta: 'HTTP / Thời lượng',
+      },
     },
     expand: {
       contextBtn: '± Ngữ cảnh xung quanh',

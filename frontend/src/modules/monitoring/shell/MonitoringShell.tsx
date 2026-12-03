@@ -24,6 +24,7 @@ import {
   getMonitoringPageDef,
   getMonitoringPagePath,
 } from '../constants/navigation';
+import { preloadMonitoringPage } from '../constants/page-loaders';
 import { useMonitoringAuth } from '../context/monitoring-auth-context';
 import { useMonitoring } from '../context/monitoring-context';
 import { monitoringApi } from '../services/monitoring.api';
@@ -56,7 +57,7 @@ export const MonitoringShell: React.FC<{ children: React.ReactNode }> = ({ child
     document.title = `${t(`mon.nav.page.${activePage}`)} · ${t('mon.brand.title')}`;
   }, [activePage, t]);
 
-  const probe = useAppMutation({
+  const { mutate: runProbe, isPending: isProbing } = useAppMutation({
     mutationFn: monitoringApi.pingHealth,
     success: false,
     onSuccess: ({ result, latencyMs }) => {
@@ -87,6 +88,7 @@ export const MonitoringShell: React.FC<{ children: React.ReactNode }> = ({ child
             label: t(`mon.nav.page.${p.id}`),
             icon: p.icon,
             to: getMonitoringPagePath(p.id),
+            onPrefetch: () => preloadMonitoringPage(p.id),
             keywords: p.keywords,
             tone: badge?.tone,
             badgeText: badge?.text,
@@ -117,7 +119,7 @@ export const MonitoringShell: React.FC<{ children: React.ReactNode }> = ({ child
         heading: t('ui.command.actions'),
         items: [
           { id: 'declare', label: t('mon.topbar.declareIncident'), icon: ShieldAlert, onSelect: openDeclareIncident },
-          { id: 'health-check', label: t('mon.overview.runDiagnostic'), icon: Activity, onSelect: () => probe.mutate() },
+          { id: 'health-check', label: t('mon.overview.runDiagnostic'), icon: Activity, onSelect: () => runProbe() },
           { id: 'refresh', label: t('ui.action.refresh'), icon: RefreshCw, onSelect: refreshNow },
           { id: 'theme', label: t('ui.theme.toggle'), icon: Moon, onSelect: toggleTheme },
           { id: 'locale', label: t('ui.locale.toggle'), icon: Languages, onSelect: toggleLocale },
@@ -125,7 +127,7 @@ export const MonitoringShell: React.FC<{ children: React.ReactNode }> = ({ child
         ],
       },
     ],
-    [t, navigate, openDeclareIncident, probe, refreshNow, toggleTheme, toggleLocale, logout],
+    [t, navigate, openDeclareIncident, runProbe, refreshNow, toggleTheme, toggleLocale, logout],
   );
 
   const incidentCount = overview?.incidents.length ?? 0;
@@ -223,9 +225,9 @@ export const MonitoringShell: React.FC<{ children: React.ReactNode }> = ({ child
 
                 <button
                   type="button"
-                  disabled={probe.isPending}
+                  disabled={isProbing}
                   onClick={() => {
-                    probe.mutate();
+                    runProbe();
                     setSettingsOpen(false);
                   }}
                   className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs font-medium text-fg transition-colors hover:bg-panel-2 disabled:opacity-50"

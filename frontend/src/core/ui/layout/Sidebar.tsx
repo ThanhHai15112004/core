@@ -15,6 +15,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Đường dẫn URL thật; khi khai báo sẽ render thẻ `<Link>` thay cho `<button>`. */
   to?: string;
+  /** Làm nóng chunk trang trước khi click (hover / focus). */
+  onPrefetch?: () => void;
   /** Từ khóa hỗ trợ lọc nhanh trong menu. */
   keywords?: readonly string[];
   /** Chấm trạng thái (chỉ hiện khi warn / crit). */
@@ -148,6 +150,8 @@ export function Sidebar({
         to={item.to}
         aria-current={active ? 'page' : undefined}
         onClick={() => onNavigate?.()}
+        onMouseEnter={item.onPrefetch}
+        onFocus={item.onPrefetch}
         className={itemClassName}
       >
         {itemContent}
@@ -160,6 +164,8 @@ export function Sidebar({
           onSelect(item.id);
           onNavigate?.();
         }}
+        onMouseEnter={item.onPrefetch}
+        onFocus={item.onPrefetch}
         className={itemClassName}
       >
         {itemContent}

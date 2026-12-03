@@ -62,9 +62,11 @@ export const LogEntryExpandedRow: React.FC<LogEntryExpandedRowProps> = ({
 
   const traceTarget = d.links.traceId ?? d.links.correlationId ?? d.links.request?.id ?? null;
   const depPageId = dependencyToPageId(d.links.dependency);
+  const hasStack = Boolean(d.stack);
+  const hasMeta = Boolean(d.metadata && Object.keys(d.metadata).length > 0);
 
   return (
-    <div className="flex flex-col gap-3 border-t border-border/70 bg-panel-2/50 px-4 py-3">
+    <div className="flex flex-col gap-3 border-t border-l-[3px] border-border/70 border-l-info/50 bg-panel-2/50 py-3 pl-9 pr-4">
       {/* 1-Click Action Strip */}
       <div className="flex flex-wrap items-center gap-1.5">
         <Button size="xs" variant="secondary" onClick={() => onOpenContext(d.id)}>
@@ -147,46 +149,30 @@ export const LogEntryExpandedRow: React.FC<LogEntryExpandedRowProps> = ({
         )}
       </div>
 
-      {/* Contextual IDs */}
-      <div className="flex flex-wrap items-center gap-2 text-2xs text-muted">
-        {d.instance && (
-          <Badge size="xs">
-            <span className="font-mono">{d.instance}</span>
-          </Badge>
-        )}
-        {d.action && (
-          <Badge size="xs">
-            <span className="font-mono">{d.action}</span>
-          </Badge>
-        )}
+      {/* Contextual IDs gọn phẳng */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-2xs text-muted">
+        {d.instance && <span>instance={d.instance}</span>}
+        {d.action && <span>action={d.action}</span>}
         {d.correlationId && (
-          <span className="inline-flex items-center gap-1 rounded border border-border bg-panel px-1.5 py-0.5 font-mono">
-            <span>corr:{d.correlationId}</span>
+          <span className="inline-flex items-center gap-1">
+            <span>corr={d.correlationId}</span>
             <CopyButton value={d.correlationId} size="xs" />
           </span>
         )}
         {d.traceId && (
-          <span className="inline-flex items-center gap-1 rounded border border-border bg-panel px-1.5 py-0.5 font-mono">
-            <span>trace:{d.traceId}</span>
+          <span className="inline-flex items-center gap-1">
+            <span>trace={d.traceId}</span>
             <CopyButton value={d.traceId} size="xs" />
           </span>
         )}
         {d.requestId && (
-          <span className="inline-flex items-center gap-1 rounded border border-border bg-panel px-1.5 py-0.5 font-mono">
-            <span>req:{d.requestId}</span>
+          <span className="inline-flex items-center gap-1">
+            <span>req={d.requestId}</span>
             <CopyButton value={d.requestId} size="xs" />
           </span>
         )}
-        {d.userId && (
-          <span className="rounded border border-border bg-panel px-1.5 py-0.5 font-mono">
-            user:{d.userId}
-          </span>
-        )}
-        {d.durationMs !== null && (
-          <span className="rounded border border-border bg-panel px-1.5 py-0.5 font-mono">
-            {f.duration(d.durationMs)}
-          </span>
-        )}
+        {d.userId && <span>user={d.userId}</span>}
+        {d.durationMs !== null && <span>duration={f.duration(d.durationMs)}</span>}
       </div>
 
       {d.detailsHidden && (
@@ -196,25 +182,29 @@ export const LogEntryExpandedRow: React.FC<LogEntryExpandedRowProps> = ({
         </div>
       )}
 
-      {d.stack && (
-        <div className="flex flex-col gap-1">
-          <div className="text-2xs font-semibold uppercase tracking-wide text-crit-fg">
-            {t('mon.logs.expand.stackTitle')}
-          </div>
-          <CodeBlock code={d.stack} wrap maxHeight={220} />
+      {(hasStack || hasMeta) && (
+        <div className={hasStack && hasMeta ? 'grid grid-cols-1 gap-3 lg:grid-cols-2' : 'flex flex-col gap-3'}>
+          {hasStack && (
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="text-2xs font-semibold uppercase tracking-wide text-crit-fg">
+                {t('mon.logs.expand.stackTitle')}
+              </div>
+              <CodeBlock code={d.stack!} wrap maxHeight={240} />
+            </div>
+          )}
+
+          {hasMeta && (
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="text-2xs font-semibold uppercase tracking-wide text-muted">
+                {t('mon.logs.expand.metadataTitle')}
+              </div>
+              <JsonView value={d.metadata!} maxHeight={240} />
+            </div>
+          )}
         </div>
       )}
 
-      {d.metadata && Object.keys(d.metadata).length > 0 && (
-        <div className="flex flex-col gap-1">
-          <div className="text-2xs font-semibold uppercase tracking-wide text-muted">
-            {t('mon.logs.expand.metadataTitle')}
-          </div>
-          <JsonView value={d.metadata} maxHeight={240} />
-        </div>
-      )}
-
-      {!d.detailsHidden && !d.stack && (!d.metadata || Object.keys(d.metadata).length === 0) && (
+      {!d.detailsHidden && !hasStack && !hasMeta && (
         <div className="text-xs text-faint">{t('mon.logs.expand.emptyMetadata')}</div>
       )}
     </div>

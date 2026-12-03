@@ -19,6 +19,8 @@ interface AppShellProps {
   className?: string;
 }
 
+const NOOP = () => undefined;
+
 function readCollapsed(): boolean {
   try {
     return localStorage.getItem(UI_STORAGE_KEYS.sidebarCollapsed) === '1';
@@ -56,7 +58,7 @@ export function AppShell({ sidebar, topbar, children, className }: AppShellProps
             collapsed ? 'w-16' : 'w-64',
           )}
         >
-          {sidebar({ rail: collapsed, onNavigate: () => undefined })}
+          {sidebar({ rail: collapsed, onNavigate: NOOP })}
         </aside>
 
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>

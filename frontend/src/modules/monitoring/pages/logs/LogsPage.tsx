@@ -12,10 +12,10 @@ import { useLocale } from '@core/i18n/index';
 import { useSearchParams } from '@core/router';
 import { Badge, Button } from '@core/ui/primitives';
 import {
-  PageHeader,
   PageTabs,
   PanelState,
   StatusBanner,
+  StatusDot,
   type PageTab,
 } from '@core/ui/blocks';
 import { LOGS_RANGES } from '../../constants/navigation';
@@ -45,7 +45,7 @@ export const LogsPage: React.FC = () => {
   const searchString = search.toString();
 
   const [activeTab, setActiveTab] = useState<LogsTabId>('stream');
-  const [liveTail, setLiveTail] = useState(true);
+  const [liveTail, setLiveTail] = useState(false);
   const [selectedFingerprint, setSelectedFingerprint] = useState<string | null>(null);
   const [filters, setFilters] = useState<LogsStreamFilters>(() => ({
     ...EMPTY_LOGS_FILTERS,
@@ -83,6 +83,8 @@ export const LogsPage: React.FC = () => {
   const overview = overviewQuery.data;
   const cfg = configQuery.data;
   const uniqueErrors = overview?.kpis.uniqueErrors ?? 0;
+  const showStatusAlert =
+    overview && (overview.status === 'degraded' || overview.status === 'unavailable');
 
   const tabs = useMemo<PageTab<LogsTabId>[]>(
     () => [
@@ -107,7 +109,10 @@ export const LogsPage: React.FC = () => {
     [t, uniqueErrors],
   );
 
-  const exportParams = useMemo(() => toLogSearchParams(filters, 100), [filters]);
+  const exportParams = useMemo(
+    () => toLogSearchParams({ ...filters, window: filters.window || range }, 100),
+    [filters, range],
+  );
   const activeOverrides = useMemo(
     () => (cfg?.runtimes ?? []).filter((r) => Boolean(r.override)),
     [cfg?.runtimes],
@@ -121,60 +126,59 @@ export const LogsPage: React.FC = () => {
 
   if (overviewQuery.isError && !overview) {
     return (
-      <div className="flex flex-col gap-4">
-        <PageHeader title={t('mon.logs.title')} icon={FileText} />
-        <PanelState
-          status="error"
-          error={overviewQuery.error}
-          onRetry={() => void overviewQuery.refetch()}
-        />
-      </div>
+      <PanelState
+        status="error"
+        error={overviewQuery.error}
+        onRetry={() => void overviewQuery.refetch()}
+      />
     );
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <PageHeader
-        className="mb-0"
-        icon={FileText}
-        title={t('mon.logs.title')}
-        description={t('mon.logs.subtitle')}
-        status={
-          overview
-            ? {
-                tone: logsOverviewStatusTone(overview.status),
-                label: t(`mon.logs.status.${overview.status}`),
-              }
-            : undefined
-        }
-        actions={
-          <>
-            <Button
-              size="sm"
-              variant={liveTail ? 'primary' : 'secondary'}
-              onClick={() => setLiveTail((v) => !v)}
-            >
-              {liveTail ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
-              <span>
-                {liveTail ? t('mon.logs.toolbar.liveTailOn') : t('mon.logs.toolbar.liveTailOff')}
-              </span>
-            </Button>
+    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-3">
+      {/* 1 thanh điều khiển duy nhất: Tabs trái + Live Tail / Tools phải */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <PageTabs
+            tabs={tabs}
+            value={activeTab}
+            onChange={setActiveTab}
+            className="mb-0"
+          />
+          {showStatusAlert && overview && (
+            <Badge tone={logsOverviewStatusTone(overview.status)} size="xs">
+              <StatusDot tone={logsOverviewStatusTone(overview.status)} size="xs" />
+              <span>{t(`mon.logs.status.${overview.status}`)}</span>
+            </Badge>
+          )}
+        </div>
 
-            <LogLevelOverridePopover config={cfg} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant={liveTail ? 'primary' : 'secondary'}
+            onClick={() => setLiveTail((v) => !v)}
+          >
+            {liveTail ? (
+              <StatusDot tone="ok" pulse size="xs" />
+            ) : (
+              <Play className="size-3.5" />
+            )}
+            <span>
+              {liveTail ? t('mon.logs.toolbar.liveTailOn') : t('mon.logs.toolbar.liveTailOff')}
+            </span>
+            {liveTail && <Pause className="size-3 opacity-80" />}
+          </Button>
 
-            <LogExportMenu
-              searchParams={exportParams}
-              exportEnabled={cfg?.permissions.export ?? false}
-              exportMax={cfg?.permissions.exportMax ?? 10000}
-            />
+          <LogLevelOverridePopover config={cfg} />
 
-            <Button size="sm" variant="secondary" onClick={() => setActiveTab('config')}>
-              <Settings2 className="size-3.5" />
-              <span>{t('mon.logs.toolbar.configBtn')}</span>
-            </Button>
-          </>
-        }
-      />
+          <LogExportMenu
+            searchParams={exportParams}
+            exportEnabled={cfg?.permissions.export ?? false}
+            exportMax={cfg?.permissions.exportMax ?? 10000}
+          />
+        </div>
+      </div>
 
       {overview?.status === 'unavailable' && (
         <StatusBanner
@@ -185,7 +189,7 @@ export const LogsPage: React.FC = () => {
         />
       )}
 
-      {/* Active Override Countdown Banner */}
+      {/* Banner cảnh báo chỉ hiện khi có runtime đang bật Debug/Verbose Override */}
       {activeOverrides.map((item) => {
         const ov = item.override!;
         const mins = remainingMinutesUntil(ov.until);
@@ -234,16 +238,11 @@ export const LogsPage: React.FC = () => {
         );
       })}
 
-      <PageTabs
-        tabs={tabs}
-        value={activeTab}
-        onChange={setActiveTab}
-        className="mb-0"
-      />
-
       {activeTab === 'stream' && (
         <LogsStreamTab
           range={range}
+          overview={overview}
+          overviewLoading={overviewQuery.isPending && !overview}
           filters={filters}
           onFiltersChange={setFilters}
           onClearFilters={() => setFilters(EMPTY_LOGS_FILTERS)}
@@ -251,6 +250,7 @@ export const LogsPage: React.FC = () => {
           runtimes={runtimeOptions}
           modules={cfg?.modules ?? []}
           onInspectErrorGroup={setSelectedFingerprint}
+          onOpenErrorsTab={() => setActiveTab('errors')}
         />
       )}
 

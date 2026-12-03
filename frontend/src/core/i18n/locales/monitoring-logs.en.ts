@@ -38,6 +38,22 @@ export const monitoringLogsEn: typeof monitoringLogsVi = {
       exportSuccess: 'Exported {{count}} log entries ({{file}}).',
       exportError: 'Failed to export logs.',
       configBtn: 'Pipeline & .env',
+      actionsMenu: 'Tools',
+    },
+    kpi: {
+      throughput: 'Logs / min',
+      errors: 'Errors & Fatal',
+      warnings: 'Warnings',
+      uniqueErrors: 'Error Groups',
+      droppedNote: '{{count}} dropped',
+      perMinUnit: '/min',
+    },
+    charts: {
+      volumeTitle: 'Log Volume by Level',
+      topModulesTitle: 'Top Active Modules',
+      topSourcesTitle: 'Volume by Runtime',
+      moduleErrorsTag: '{{count}} err',
+      modulesEmpty: 'No module activity yet.',
     },
     override: {
       bannerTitle: '{{runtime}} log level is overridden to {{level}}',
@@ -134,6 +150,15 @@ export const monitoringLogsEn: typeof monitoringLogsVi = {
       unavailableDesc: 'Log queries and live tailing will resume once Redis reconnects.',
       unknownRuntime: 'other',
       unknownModule: 'general',
+      wrapOn: 'Wrap',
+      wrapOff: 'Single line',
+      columns: {
+        time: 'Time',
+        level: 'Level',
+        source: 'Source',
+        message: 'Message',
+        meta: 'HTTP / Time',
+      },
     },
     expand: {
       contextBtn: '± Surrounding Context',
