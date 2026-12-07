@@ -6,63 +6,37 @@ Behavioral guidelines to reduce common LLM coding mistakes, followed by the rule
 
 ## 1. Think Before Coding
 
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
+**Don't assume. Don't hide confusion. Surface tradeoffs. Never guess or wing it.**
 
-Before implementing:
-
-- State your assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them - don't pick silently.
+- State your assumptions explicitly. If anything is unclear, ambiguous, missing, or under-specified, **stop, name what's confusing, and ask the user** — **NEVER** guess, improvise, rush, or produce half-hearted placeholder work.
+- If multiple interpretations exist, present them — don't pick silently.
 - If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
 
-## 2. Simplicity First
+## 2. Readability & Simplicity First
 
-**Minimum code that solves the problem. Nothing speculative.**
+**Plain, readable, maintainable code beats "clever" or ornate code.**
 
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- No error handling for impossible scenarios.
-- If you write 200 lines and it could be 50, rewrite it.
-
-Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
+- Prefer straightforward, easy-to-read, easy-to-maintain code even if less flashy — never sacrifice clarity for clever abstractions.
+- **Reuse before writing:** Check and reuse existing shared helpers, modules, and components first.
+- **Decompose & name clearly:** Split non-trivial logic into well-structured, focused functions; choose descriptive, non-cryptic variable and function names that even a non-IT reader can roughly understand at a glance.
+- **Brief top comments:** Write 1 short, simple comment at the top of each function or key logic block summarizing what it does — never verbose walls of text.
+- No features beyond what was asked; no abstractions for single-use code; no unrequested "flexibility" or "configurability"; no error handling for impossible scenarios.
+- If you write 200 lines and it could be 50, rewrite it. Ask yourself: *"Would a senior engineer say this is overcomplicated — or hard for the owner to read?"* If yes, simplify.
 
 ## 3. Surgical Changes
 
 **Touch only what you must. Clean up only your own mess.**
 
-When editing existing code:
+- Don't "improve" adjacent code, comments, or formatting; don't refactor things that aren't broken; match existing style.
+- If you notice unrelated dead code, mention it — don't delete it.
+- Remove imports/variables/functions that **your** changes made unused; don't remove pre-existing dead code unless asked.
+- Every changed line should trace directly to the user's request.
 
-- Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- If you notice unrelated dead code, mention it - don't delete it.
+## 4. Goal-Driven Execution & 100% Completion
 
-When your changes create orphans:
+**Define success criteria. Loop until verified. Finish 100% or explicitly list what remains.**
 
-- Remove imports/variables/functions that YOUR changes made unused.
-- Don't remove pre-existing dead code unless asked.
+- Transform tasks into verifiable goals (`1. [Step] → verify: [check]`).
+- Aim to deliver a fully working, verified result in one clean pass. If 100% completion is not possible due to scope limits or blockers, **always end your reply with a `Phần chưa làm / Bước tiếp theo` section** explicitly listing every remaining item.
 
-The test: Every changed line should trace directly to the user's request.
-
-## 4. Goal-Driven Execution
-
-**Define success criteria. Loop until verified.**
-
-Transform tasks into verifiable goals:
-
-- "Add validation" → "Write tests for invalid inputs, then make them pass"
-- "Fix the bug" → "Write a test that reproduces it, then make it pass"
-- "Refactor X" → "Ensure tests pass before and after"
-
-For multi-step tasks, state a brief plan:
-
-```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
-```
-
-Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
-
-These guidelines are working if: fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+→ Repo-specific architecture & technical rules (on-demand docs): [.agents/AGENTS.md](file:///home/thanhhai/Projects/myProjects/CoreProjects/core/.agents/AGENTS.md).
