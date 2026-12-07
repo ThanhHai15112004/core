@@ -51,7 +51,7 @@ export const CronInspectorPopover: React.FC<CronInspectorPopoverProps> = ({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button size="sm" variant="secondary">
+        <Button size="xs" variant="secondary">
           <CalendarClock className="size-3.5" />
           <span>{t('mon.scheduler.header.cronInspectorBtn')}</span>
         </Button>

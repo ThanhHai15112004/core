@@ -35,17 +35,13 @@ const rawModules = (process.env.BENCHMARK_MODULES ?? '')
   .map((m) => m.trim())
   .filter(Boolean);
 
-const { SelectiveApiModule } = await import('../dist/apps/api/api.module.js');
-const { selectRuntimeFeatureModules } = await import('../dist/apps/runtime-module.registry.js');
+const { SelectiveApiModule } = await import('../dist/apps/api/selective-api.module.js');
 
 const tImportDone = performance.now();
 
-const { loadedNames } = selectRuntimeFeatureModules(
-  'api',
+const { dynamicModule: rootModule, loadedNames } = await SelectiveApiModule.registerAsync(
   rawModules.length > 0 ? rawModules : null,
 );
-
-const rootModule = SelectiveApiModule.register(rawModules.length > 0 ? rawModules : null);
 const adapter = new FastifyAdapter({ logger: false });
 const app = await NestFactory.create(rootModule, adapter, { logger: false });
 await app.init();

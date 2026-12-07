@@ -10,7 +10,7 @@ apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: core-worker-hpa
-  namespace: default
+  namespace: core-platform
   labels:
     app.kubernetes.io/name: core-worker
     app.kubernetes.io/component: worker

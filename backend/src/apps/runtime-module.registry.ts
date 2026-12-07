@@ -1,8 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
-import path from 'node:path';
 import type { Type } from '@nestjs/common';
-import { appConfig } from '@packages/config/index.js';
-import { ProjectManifestSchema } from '@packages/kernel/index.js';
 import { HealthModule } from '@modules/health/index.js';
 import { SystemOpsModule } from '@modules/system-ops/index.js';
 import { OrganizationsModule } from '@modules/organizations/index.js';
@@ -139,91 +135,10 @@ export const WORKER_FEATURE_MODULE_REGISTRY: Readonly<Record<string, Type<unknow
   'internal-requests': InternalRequestsModule,
 };
 
-export interface ResolvedSelectiveModules {
-  readonly active: boolean;
-  readonly source: 'default' | 'env-override' | 'project-manifest';
-  readonly manifestPath: string | null;
-  readonly enabledModuleNames: readonly string[];
-}
-
-/**
- * Đọc cấu hình nạp chọn lọc module từ `CORE_ENABLED_MODULES` hoặc `CORE_PROJECT_MANIFEST_PATH`.
- * Nếu không cấu hình, trả về `active: false` để runtime khởi chạy chế độ mặc định đầy đủ.
- */
-export function resolveSelectiveModuleConfig(options?: {
-  readonly enabledModules?: readonly string[] | null | undefined;
-  readonly manifestPath?: string | null | undefined;
-}): ResolvedSelectiveModules {
-  if (options?.enabledModules && options.enabledModules.length > 0) {
-    const names = [
-      ...new Set(options.enabledModules.map((m) => m.trim().toLowerCase()).filter(Boolean)),
-    ];
-    return {
-      active: true,
-      source: 'env-override',
-      manifestPath: null,
-      enabledModuleNames: names,
-    };
-  }
-
-  const cfg = appConfig();
-  if (cfg.enabledModulesOverride) {
-    const names = [
-      ...new Set(
-        cfg.enabledModulesOverride
-          .split(',')
-          .map((m) => m.trim().toLowerCase())
-          .filter(Boolean),
-      ),
-    ];
-    if (names.length > 0) {
-      return {
-        active: true,
-        source: 'env-override',
-        manifestPath: null,
-        enabledModuleNames: names,
-      };
-    }
-  }
-
-  const manifestCandidate = options?.manifestPath ?? cfg.projectManifestPath;
-  if (manifestCandidate) {
-    const resolvedPath = resolveExistingManifestPath(manifestCandidate);
-    if (resolvedPath) {
-      const raw = JSON.parse(readFileSync(resolvedPath, 'utf8')) as unknown;
-      const parsed = ProjectManifestSchema.parse(raw);
-      const names = [
-        ...new Set(parsed.enabledModules.map((m) => m.trim().toLowerCase()).filter(Boolean)),
-      ];
-      return {
-        active: true,
-        source: 'project-manifest',
-        manifestPath: resolvedPath,
-        enabledModuleNames: names,
-      };
-    }
-  }
-
-  return {
-    active: false,
-    source: 'default',
-    manifestPath: null,
-    enabledModuleNames: Object.keys(API_FEATURE_MODULE_REGISTRY),
-  };
-}
-
-function resolveExistingManifestPath(rawPath: string): string | null {
-  const candidates = [
-    path.isAbsolute(rawPath) ? rawPath : path.resolve(process.cwd(), rawPath),
-    path.resolve(process.cwd(), '..', rawPath),
-  ];
-  for (const candidate of candidates) {
-    if (existsSync(candidate)) {
-      return candidate;
-    }
-  }
-  return null;
-}
+export {
+  resolveSelectiveModuleConfig,
+  type ResolvedSelectiveModules,
+} from './runtime-module.loaders.js';
 
 /** Chuyển danh sách tên module sang mảng NestJS Module classes (loại trùng) cho API hoặc Worker. */
 export function selectRuntimeFeatureModules(

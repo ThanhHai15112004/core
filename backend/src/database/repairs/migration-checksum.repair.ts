@@ -28,11 +28,19 @@ export class MigrationChecksumRepairScript implements DataRepairContract {
     context: { readonly dryRun: boolean },
   ): Promise<DataRepairExecutionResult> {
     const tableName = this.config.database.migrationsTableName;
+    if (!/^[a-zA-Z0-9_]+$/.test(tableName)) {
+      return {
+        scannedCount: 0,
+        affectedCount: 0,
+        summary: `Tên bảng migration không hợp lệ: ${tableName}`,
+      };
+    }
     const migrations = manager.connection.migrations ?? [];
 
     let rows: Array<{ name?: unknown; timestamp?: unknown }> = [];
     try {
       rows = (await manager.query(`SELECT name, timestamp FROM ${tableName}`)) as Array<{
+        // sast-ok: validated identifier
         name?: unknown;
         timestamp?: unknown;
       }>;

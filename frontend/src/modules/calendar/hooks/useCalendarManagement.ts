@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { calendarApi } from '../services/calendar.api';
 import type {
   CalendarEventDetail,
@@ -13,6 +13,9 @@ export function useCalendarManagement() {
   const [loading, setLoading] = useState(false);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  const hasSelectedEventRef = useRef(false);
+  hasSelectedEventRef.current = Boolean(selectedEvent);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
@@ -23,7 +26,7 @@ export function useCalendarManagement() {
       const items = Array.isArray(evRes.data) ? evRes.data : [];
       setEvents(items);
       setProviders(provRes);
-      if (items[0] && !selectedEvent) {
+      if (items[0] && !hasSelectedEventRef.current) {
         const detail = await calendarApi.getEventById(items[0].id).catch(() => null);
         if (detail) setSelectedEvent(detail);
       }
@@ -35,11 +38,11 @@ export function useCalendarManagement() {
     } finally {
       setLoading(false);
     }
-  }, [selectedEvent]);
+  }, []);
 
   useEffect(() => {
     void loadAll();
-  }, []);
+  }, [loadAll]);
 
   const selectEvent = useCallback(async (id: number) => {
     try {

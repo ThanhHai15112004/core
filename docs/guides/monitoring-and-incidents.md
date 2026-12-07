@@ -13,7 +13,7 @@ Tài liệu mô tả 3 trụ cột quan sát (**Logs**, **Traces**, **Metrics**)
   ```
 - **Ngữ cảnh tự động:** `RequestContextService` tự đính kèm `correlationId`, `requestId`, `jobId`, `userId` cho mọi dòng log trong cùng vòng đời request → queue job → worker.
 - **Che dữ liệu nhạy cảm (Redaction):** Các khóa `password`, `authorization`, `token`, `secret`, `cookie`, JWT và mật khẩu trong URL bị che trước khi xuất ra stdout hay ring buffer Redis.
-- **Điều tra nhanh trên System Console (`/system-console/logs`):** Hỗ trợ cú pháp lọc `level:error source:worker jobId:<id> status:5xx`, tra theo `correlationId`, gom nhóm lỗi theo fingerprint và nâng log level tạm thời có tự hết hạn (`PUT /api/v1/ops/logs/level`).
+- **Điều tra nhanh trên Operations Console (`/monitoring/logs`):** Hỗ trợ cú pháp lọc `level:error source:worker jobId:<id> status:5xx`, tra theo `correlationId`, gom nhóm lỗi theo fingerprint và nâng log level tạm thời có tự hết hạn (`PUT /api/v1/ops/logs/level`).
 
 ### 1.2. Distributed Tracing (`@packages/tracing`)
 - Gắn tự động ở tầng Fastify qua `HttpTracingHook` và middleware OpenTelemetry; hỗ trợ decorator `@Traced()` cho các hàm nghiệp vụ quan trọng.
@@ -39,7 +39,7 @@ Tài liệu mô tả 3 trụ cột quan sát (**Logs**, **Traces**, **Metrics**)
 
 ## 2. Phân cấp mức độ sự cố (Severity & SLA)
 
-Quản lý tập trung qua `incidents-ops` (`/system-console/incidents`) và `metrics-ops` (`/system-console/metrics-alerts`):
+Quản lý tập trung qua `incidents-ops` (`/monitoring/incidents`) và `metrics-ops` (`/monitoring/alerts`):
 
 | Mức độ | Định nghĩa | Thời gian phản hồi (Ack) | Tần suất cập nhật | Kênh & Hành động |
 | :--- | :--- | :---: | :---: | :--- |
@@ -58,20 +58,20 @@ Quản lý tập trung qua `incidents-ops` (`/system-console/incidents`) và `me
 3. Nếu vừa deploy < 30 phút: kiểm tra `GET /api/v1/ops/system-info` và thực hiện **Rollback ngay** theo [Hướng dẫn Docker & Deployment](./docker-and-deployment.md#5-rollback-khẩn-cấp).
 
 ### 3.2. Database nghẽn kết nối / Lock / Slow Query
-1. Mở **System Console → Database** (`/system-console/database`): xem tab **Queries** (truy vấn đang chạy lâu), **Transactions/Locks** và **Connections**.
+1. Mở **Operations Console → Database** (`/monitoring/database`): xem tab **Queries** (truy vấn đang chạy lâu), **Transactions/Locks** và **Connections**.
 2. Kiểm tra pool theo công thức `(api + worker replicas) × DB_MAX_CONNECTIONS < 0.8 × DB max_connections`.
 3. Khi cần xử lý truy vấn treo trong sự cố: dùng thao tác `Cancel Query` / `Terminate Session` (chỉ tác động session của app user và ghi audit).
 4. Nếu xảy ra ngay sau migration: kiểm tra `npm --prefix backend run cli -- migration:history --limit=5`.
 
 ### 3.3. Redis / Cache suy giảm hoặc Miss Storm
-1. Mở **System Console → Cache** (`/system-console/cache`): kiểm tra `hit rate`, bộ nhớ Redis, `evicted_keys`, key lớn bất thường.
+1. Mở **Operations Console → Cache** (`/monitoring/cache`): kiểm tra `hit rate`, bộ nhớ Redis, `evicted_keys`, key lớn bất thường.
 2. Core được thiết kế fail-open cho cache (lỗi Redis đọc trả `miss`, không crash API), nhưng tải sẽ dồn xuống DB — cần bảo vệ DB trước khi flush cache.
 3. Tuyệt đối không chạy `FLUSHDB` trên Redis dùng chung; chỉ clear theo namespace (`POST /api/v1/ops/cache/namespaces/:name/clear`).
 
 ### 3.4. Queue Backlog tăng cao / Worker treo / Dead Letter
-1. Mở **System Console → Worker & Queue** và **Jobs** (`/system-console/worker`, `/system-console/jobs`).
-2. Kiểm tra Worker heartbeat tại **Runtimes** (`/system-console/runtimes`) — nếu mất heartbeat, kiểm tra logs container worker (OOMKill/crash loop).
-3. Nếu 1 downstream provider đang lỗi gây bão retry (Retry Storm): **Pause** queue tương ứng tạm thời, kiểm tra **Outbound HTTP Client** (`/system-console/http-client`), khắc phục nguyên nhân rồi **Resume** và **Retry Failed** có giới hạn batch.
+1. Mở **Operations Console → Workers & Queues** và **Jobs** (`/monitoring/workers`, `/monitoring/jobs`).
+2. Kiểm tra Worker heartbeat tại **Runtimes** (`/monitoring/runtimes`) — nếu mất heartbeat, kiểm tra logs container worker (OOMKill/crash loop).
+3. Nếu 1 downstream provider đang lỗi gây bão retry (Retry Storm): **Pause** queue tương ứng tạm thời, kiểm tra **Outbound & Resilience** (`/monitoring/resilience`), khắc phục nguyên nhân rồi **Resume** và **Retry Failed** có giới hạn batch.
 4. Với Dead Letter: kiểm tra payload đã redact và xác minh handler có `idempotent = true` trước khi **Replay**.
 
 ---

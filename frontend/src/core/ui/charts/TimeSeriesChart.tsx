@@ -3,6 +3,7 @@ import { useLocale } from '../../i18n/index';
 import { useThemeTokens } from '../../theme/useThemeTokens';
 import type { Tone } from '../../theme/tone';
 import { CHART_HEIGHT_PX } from '../../constants/ui.constants';
+import { cn } from '../../lib/cn';
 import { NO_VALUE } from '../../lib/format';
 import { PanelState } from '../blocks/PanelState';
 import { echarts } from './echarts';
@@ -227,7 +228,13 @@ export function TimeSeriesChart({
     [onTimeClick],
   );
 
-  if (!hasData) return <PanelState status="empty" message={emptyMessage ?? t('ui.chart.noData')} className={className} />;
+  if (!hasData) {
+    return (
+      <div style={{ height: px }} className={cn('flex items-center justify-center', className)}>
+        <PanelState status="empty" message={emptyMessage ?? t('ui.chart.noData')} />
+      </div>
+    );
+  }
   return <EChart option={option} height={px} group={group} onEvents={onEvents} ariaLabel={ariaLabel} className={className} />;
 }
 

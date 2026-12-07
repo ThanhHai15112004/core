@@ -10,7 +10,7 @@ apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: core-api-hpa
-  namespace: default
+  namespace: core-platform
   labels:
     app.kubernetes.io/name: core-api
     app.kubernetes.io/component: api

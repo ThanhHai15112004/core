@@ -337,7 +337,10 @@ export function newerThan(e: LogEntry, c: LogCursor): boolean {
 export function normalizeStoredEntry(raw: LogEntry, runtime: string): LogEntry {
   const e: LogEntry = { ...raw, runtime: raw.runtime ?? runtime };
   if (!e.id) {
-    const h = createHash('sha1').update(`${runtime}|${e.t}|${e.message}`).digest('hex').slice(0, 8);
+    const h = createHash('sha256')
+      .update(`${runtime}|${e.t}|${e.message}`)
+      .digest('hex')
+      .slice(0, 8);
     e.id = `${Date.parse(e.t).toString(36)}-l${h}`;
   }
   if (!e.stack && /\n\s+at\s/.test(e.message)) {

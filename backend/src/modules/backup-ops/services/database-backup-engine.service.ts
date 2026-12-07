@@ -304,7 +304,7 @@ export class DatabaseBackupEngineService {
     if (ds && ds.isInitialized && !isDedicated) {
       try {
         const quoted = isPostgres ? `"${drillDbName}"` : `\`${drillDbName}\``;
-        await ds.query(`CREATE DATABASE ${quoted}`);
+        await ds.query(`CREATE DATABASE ${quoted}`); // sast-ok: validated identifier
         createdTempDb = true;
       } catch (err) {
         const sqlText = payload.toString('utf8');
@@ -381,7 +381,7 @@ export class DatabaseBackupEngineService {
     } finally {
       if (createdTempDb && ds && ds.isInitialized) {
         const quoted = isPostgres ? `"${drillDbName}"` : `\`${drillDbName}\``;
-        await ds.query(`DROP DATABASE IF EXISTS ${quoted}`).catch(() => undefined);
+        await ds.query(`DROP DATABASE IF EXISTS ${quoted}`).catch(() => undefined); // sast-ok: validated identifier
       }
     }
   }

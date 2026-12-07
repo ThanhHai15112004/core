@@ -26,6 +26,7 @@ const PLATFORM_SECURITY_HOOKS_WATERMARK = Symbol.for('core:fastify_platform_secu
 
 interface FastifyHookRequestLike {
   method?: string;
+  url?: string;
   headers?: Record<string, string | string[] | undefined>;
 }
 
@@ -55,6 +56,9 @@ interface FastifySecurityInstanceLike {
  * - `onRequest`: Kiểm soát CORS theo danh sách domain cho phép (Allowlist), chặn preflight từ origin lạ.
  * - `onSend`: Đính kèm đầy đủ Security Headers (HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy...).
  */
+const DOCS_CONTENT_SECURITY_POLICY =
+  "default-src 'self' https://cdn.jsdelivr.net; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https:; font-src 'self' data: https:; connect-src 'self'";
+
 export function configureFastifyPlatformSecurityHooks(
   instance: unknown,
   platformSecurity: PlatformSecurityService,
@@ -71,9 +75,14 @@ export function configureFastifyPlatformSecurityHooks(
     fastify.addHook(
       'onRequest',
       (req: FastifyHookRequestLike, reply: FastifyHookReplyLike, done?: unknown) => {
+        const isDocsRoute = typeof req.url === 'string' && req.url.startsWith('/docs');
         const secHeaders = platformSecurity.getSecurityHeaders();
         for (const [headerName, headerValue] of Object.entries(secHeaders)) {
-          reply.header(headerName, headerValue);
+          const effectiveValue =
+            isDocsRoute && headerName === 'content-security-policy'
+              ? DOCS_CONTENT_SECURITY_POLICY
+              : headerValue;
+          reply.header(headerName, effectiveValue);
         }
 
         const rawOrigin = req.headers?.['origin'];
@@ -125,15 +134,20 @@ export function configureFastifyPlatformSecurityHooks(
     fastify.addHook(
       'onSend',
       (
-        _req: FastifyHookRequestLike,
+        req: FastifyHookRequestLike,
         reply: FastifyHookReplyLike,
         payload: unknown,
         done?: (err?: Error | null, value?: unknown) => void,
       ) => {
+        const isDocsRoute = typeof req.url === 'string' && req.url.startsWith('/docs');
         const secHeaders = platformSecurity.getSecurityHeaders();
         for (const [headerName, headerValue] of Object.entries(secHeaders)) {
           if (!reply.getHeader?.(headerName)) {
-            reply.header(headerName, headerValue);
+            const effectiveValue =
+              isDocsRoute && headerName === 'content-security-policy'
+                ? DOCS_CONTENT_SECURITY_POLICY
+                : headerValue;
+            reply.header(headerName, effectiveValue);
           }
         }
         if (typeof done === 'function') {

@@ -22,7 +22,7 @@ Tài liệu hướng dẫn chuẩn khi thực hiện sao lưu, kiểm tra diễn
    ```bash
    docker compose -f docker-compose.prod.yml stop worker scheduler
    ```
-2. Kiểm tra danh sách bản backup qua System Console (`/system-console/backups`) hoặc API `GET /api/v1/ops/backups/records`, ưu tiên bản có `status = SUCCESS` và `verifyStatus = PASSED`.
+2. Kiểm tra danh sách bản backup qua Operations Console (`/monitoring/backups`) hoặc API `GET /api/v1/ops/backups/records`, ưu tiên bản có `status = SUCCESS` và `verifyStatus = PASSED`.
 3. Chạy xác minh lại bản backup vào môi trường cô lập trước khi restore chính thức:
    ```bash
    npm --prefix backend run cli -- backup:verify --id=<RECORD_ID> --reason="Pre-restore verification"
@@ -48,7 +48,7 @@ Tài liệu hướng dẫn chuẩn khi thực hiện sao lưu, kiểm tra diễn
      ```bash
      npm --prefix backend run cli -- migration:check
      ```
-  3. Ghi nhận lịch sử thao tác Restore qua Console (`/system-console/backups` → tab Lịch sử Restore) hoặc CLI:
+  3. Ghi nhận lịch sử thao tác Restore qua Console (`/monitoring/backups` → tab Lịch sử Restore) hoặc CLI:
      ```bash
      npm --prefix backend run cli -- backup:restore \
        --id=<RECORD_ID> --scope=DATABASE --target=production \
@@ -134,5 +134,5 @@ Khi mất máy chủ hoặc dựng lại môi trường mới, khôi phục bộ
 - [ ] `npm --prefix backend run cli -- migration:check` báo không còn pending migration.
 - [ ] `npm --prefix backend run cli -- arch:check` báo passed.
 - [ ] Đăng nhập tài khoản quản trị thành công, mở được file mẫu từ Storage.
-- [ ] Các runtime (`api`, `worker`, `scheduler`) báo heartbeat xanh trên `/system-console/runtimes`.
+- [ ] Các runtime (`api`, `worker`, `scheduler`) báo heartbeat xanh trên `/monitoring/runtimes`.
 - [ ] Bản ghi trong `backup_restore_histories` và `audit_logs` đã có đầy đủ **người thực hiện** và **lý do**.

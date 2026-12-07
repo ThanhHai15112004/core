@@ -1,24 +1,4 @@
-import { type DynamicModule, Module } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
-import { KernelModule } from '@packages/kernel/index.js';
-import { ConfigModule } from '@packages/config/index.js';
-import {
-  DeprecationHeaderInterceptor,
-  GlobalExceptionFilter,
-  HttpModule,
-  IdempotencyInterceptor,
-  RequestTimeoutInterceptor,
-  TransformResponseInterceptor,
-} from '@packages/http/index.js';
-import { DatabaseModule } from '@packages/database/index.js';
-import { HttpLoggingContextInterceptor, LoggingModule } from '@packages/logging/index.js';
-import { AuthGuard, SecurityModule } from '@packages/security/index.js';
-import { MessagingModule } from '@packages/messaging/index.js';
-import { QueueModule } from '@packages/queue/index.js';
-import { CacheModule } from '@packages/cache/index.js';
-import { StorageModule } from '@packages/storage/index.js';
-import { HttpClientModule } from '@packages/http-client/index.js';
-import { I18nModule } from '@packages/i18n/index.js';
+import { Module } from '@nestjs/common';
 import { HealthModule } from '@modules/health/index.js';
 import { SystemOpsModule } from '@modules/system-ops/index.js';
 import { OrganizationsModule } from '@modules/organizations/index.js';
@@ -63,83 +43,12 @@ import { ProviderRegistryModule } from '@modules/provider-registry/index.js';
 import { OutboxModule } from '@modules/outbox/index.js';
 import { IdempotencyModule } from '@modules/idempotency/index.js';
 import { ReconciliationModule } from '@modules/reconciliation/index.js';
-import { RedisModule } from '@packages/redis/index.js';
-import { RuntimeAgentModule } from '@packages/runtime/index.js';
-import { ApiRuntimeContributor } from './runtime/api-runtime.contributor.js';
-import { MetricsModule } from '@packages/metrics/index.js';
-import { TracingModule } from '@packages/tracing/index.js';
 import { InternalRequestsModule } from '@project-modules/internal-requests/index.js';
-import { selectRuntimeFeatureModules } from '../runtime-module.registry.js';
-
-const API_INFRASTRUCTURE_IMPORTS = [
-  KernelModule,
-  ConfigModule,
-  RedisModule,
-  RuntimeAgentModule.forRuntime({ id: 'api', kind: 'long-running' }),
-  MetricsModule.forRuntime({ runtime: 'api' }),
-  HttpModule,
-  DatabaseModule,
-  TracingModule.forRuntime({ runtime: 'api' }),
-  LoggingModule.forRoot({ runtime: 'api' }),
-  SecurityModule,
-  MessagingModule,
-  QueueModule,
-  CacheModule,
-  StorageModule,
-  HttpClientModule,
-  I18nModule,
-];
-
-const API_GLOBAL_PROVIDERS = [
-  ApiRuntimeContributor,
-  {
-    provide: APP_FILTER,
-    useClass: GlobalExceptionFilter,
-  },
-  {
-    provide: APP_INTERCEPTOR,
-    useExisting: RequestTimeoutInterceptor,
-  },
-  {
-    provide: APP_INTERCEPTOR,
-    useExisting: HttpLoggingContextInterceptor,
-  },
-  {
-    provide: APP_INTERCEPTOR,
-    useClass: TransformResponseInterceptor,
-  },
-  {
-    provide: APP_INTERCEPTOR,
-    useClass: IdempotencyInterceptor,
-  },
-  {
-    provide: APP_INTERCEPTOR,
-    useExisting: DeprecationHeaderInterceptor,
-  },
-  {
-    provide: APP_GUARD,
-    useClass: AuthGuard,
-  },
-];
+import { API_GLOBAL_PROVIDERS, API_INFRASTRUCTURE_IMPORTS } from './api-infra.constants.js';
 
 @Module({
   imports: [
-    KernelModule,
-    ConfigModule,
-    RedisModule,
-    RuntimeAgentModule.forRuntime({ id: 'api', kind: 'long-running' }),
-    MetricsModule.forRuntime({ runtime: 'api' }),
-    HttpModule,
-    DatabaseModule,
-    TracingModule.forRuntime({ runtime: 'api' }),
-    LoggingModule.forRoot({ runtime: 'api' }),
-    SecurityModule,
-    MessagingModule,
-    QueueModule,
-    CacheModule,
-    StorageModule,
-    HttpClientModule,
-    I18nModule,
+    ...API_INFRASTRUCTURE_IMPORTS,
     HealthModule,
     SystemOpsModule,
     CodesModule,
@@ -189,19 +98,3 @@ const API_GLOBAL_PROVIDERS = [
   providers: API_GLOBAL_PROVIDERS,
 })
 export class ApiModule {}
-
-/**
- * Host module động cho phép khởi chạy API runtime chỉ với các module được khai báo trong
- * `project.manifest.json` hoặc `CORE_ENABLED_MODULES` (dự án nhỏ, Pilot, hoặc benchmark).
- */
-@Module({})
-export class SelectiveApiModule {
-  public static register(enabledModules?: readonly string[] | null): DynamicModule {
-    const { modules } = selectRuntimeFeatureModules('api', enabledModules);
-    return {
-      module: SelectiveApiModule,
-      imports: [...API_INFRASTRUCTURE_IMPORTS, ...modules],
-      providers: API_GLOBAL_PROVIDERS,
-    };
-  }
-}

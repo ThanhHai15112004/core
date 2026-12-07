@@ -22,7 +22,7 @@ services:
       retries: 5
 
   dr-minio:
-    image: minio/minio:latest
+    image: minio/minio:RELEASE.2025-02-28T09-55-16Z
     container_name: core-dr-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"

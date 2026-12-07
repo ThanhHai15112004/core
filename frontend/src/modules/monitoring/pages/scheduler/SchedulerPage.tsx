@@ -243,7 +243,43 @@ export const SchedulerPage: React.FC = () => {
         />
       </StatGrid>
 
-      {/* Alert Banners */}
+      <PageTabs tabs={tabs} value={activeTab} onChange={setActiveTab} className="mb-0" />
+
+      {activeTab === 'tasks' && (
+        <SchedulerTasksTab
+          tasks={overview?.tasks ?? []}
+          settings={overview?.settings}
+          loading={overviewQuery.isPending}
+          selectedTaskId={selectedTaskId}
+          runningTaskId={runNowMut.isPending ? (runNowMut.variables?.id ?? null) : null}
+          togglingTaskId={toggleMut.isPending ? (toggleMut.variables?.id ?? null) : null}
+          onSelectTask={setSelectedTaskId}
+          onToggleTask={(task) => toggleMut.mutate(task)}
+          onRunTask={(task) => runNowMut.mutate(task)}
+        />
+      )}
+
+      {activeTab === 'executions' && (
+        <SchedulerExecutionsTab
+          range={range}
+          tasks={overview?.tasks ?? []}
+          missed={missed}
+          failureAlerts={failureAlerts}
+          selectedExecutionId={selectedExecutionId}
+          onSelectExecution={setSelectedExecutionId}
+        />
+      )}
+
+      {activeTab === 'timeline' && (
+        <SchedulerTimelineTab
+          range={range}
+          timezone={scheduleTz}
+          onSelectTask={setSelectedTaskId}
+          onSelectExecution={setSelectedExecutionId}
+        />
+      )}
+
+      {/* Alert Banners (placed below primary tabs/table to prevent layout shift) */}
       {isDown && (
         <StatusBanner
           tone="crit"
@@ -291,42 +327,6 @@ export const SchedulerPage: React.FC = () => {
               <span>{t('mon.scheduler.banner.timelineAction')}</span>
             </Button>
           }
-        />
-      )}
-
-      <PageTabs tabs={tabs} value={activeTab} onChange={setActiveTab} className="mb-0" />
-
-      {activeTab === 'tasks' && (
-        <SchedulerTasksTab
-          tasks={overview?.tasks ?? []}
-          settings={overview?.settings}
-          loading={overviewQuery.isPending}
-          selectedTaskId={selectedTaskId}
-          runningTaskId={runNowMut.isPending ? (runNowMut.variables?.id ?? null) : null}
-          togglingTaskId={toggleMut.isPending ? (toggleMut.variables?.id ?? null) : null}
-          onSelectTask={setSelectedTaskId}
-          onToggleTask={(task) => toggleMut.mutate(task)}
-          onRunTask={(task) => runNowMut.mutate(task)}
-        />
-      )}
-
-      {activeTab === 'executions' && (
-        <SchedulerExecutionsTab
-          range={range}
-          tasks={overview?.tasks ?? []}
-          missed={missed}
-          failureAlerts={failureAlerts}
-          selectedExecutionId={selectedExecutionId}
-          onSelectExecution={setSelectedExecutionId}
-        />
-      )}
-
-      {activeTab === 'timeline' && (
-        <SchedulerTimelineTab
-          range={range}
-          timezone={scheduleTz}
-          onSelectTask={setSelectedTaskId}
-          onSelectExecution={setSelectedExecutionId}
         />
       )}
 

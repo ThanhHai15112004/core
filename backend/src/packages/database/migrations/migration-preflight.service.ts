@@ -702,8 +702,11 @@ export class MigrationPreflightService {
     query: <T = unknown>(sql: string) => Promise<T>;
   }): Promise<Set<string>> {
     const table = this.config.database.migrationsTableName;
+    if (!/^[a-zA-Z0-9_]+$/.test(table)) {
+      return new Set();
+    }
     try {
-      const rows = (await ds.query(`SELECT name FROM ${table}`)) as Array<{ name?: unknown }>;
+      const rows = (await ds.query(`SELECT name FROM ${table}`)) as Array<{ name?: unknown }>; // sast-ok: validated identifier
       return new Set(rows.map((r) => String(r.name ?? '')).filter(Boolean));
     } catch {
       return new Set();

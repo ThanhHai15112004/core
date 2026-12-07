@@ -35,11 +35,11 @@ export const MessagingHeaderStrip: React.FC<MessagingHeaderStripProps> = ({
 
   if (loading && !overview) {
     return (
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-panel p-4 shadow-sm">
-        <Skeleton className="h-7 w-96" />
-        <div className="flex gap-2">
-          <Skeleton className="h-8 w-28" />
-          <Skeleton className="h-8 w-28" />
+      <section className="flex min-h-[60px] flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-panel px-4 py-3 shadow-sm lg:flex-nowrap">
+        <Skeleton className="h-7 w-96 max-w-full" />
+        <div className="flex shrink-0 gap-2">
+          <Skeleton className="h-7 w-28" />
+          <Skeleton className="h-7 w-28" />
         </div>
       </section>
     );
@@ -68,29 +68,31 @@ export const MessagingHeaderStrip: React.FC<MessagingHeaderStripProps> = ({
       : NO_VALUE;
 
   return (
-    <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-panel p-4 shadow-sm">
-      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-        <Badge tone={healthTone}>
+    <section className="flex min-h-[60px] flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-panel px-4 py-3 shadow-sm lg:flex-nowrap">
+      <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+        <Badge tone={healthTone} className="shrink-0">
           <StatusDot tone={healthTone} size="xs" />
           <span>{t(`mon.messaging.health.${health.status}`)}</span>
         </Badge>
 
-        <Badge tone="unknown">
+        <Badge tone="unknown" className="shrink-0">
           <Radio className="size-3" />
           <span className="font-mono">{`${provider.product} · ${provider.broker}`}</span>
         </Badge>
 
-        <span className="truncate font-mono text-xs text-muted">{provider.endpoint}</span>
+        <span className="max-w-[160px] truncate font-mono text-xs text-muted">
+          {provider.endpoint}
+        </span>
 
         {health.pingMs !== null && (
-          <Badge tone="info" size="xs" className="font-mono tabular-nums">
+          <Badge tone="info" size="xs" className="shrink-0 font-mono tabular-nums">
             {t('mon.messaging.header.pingLabel', { ms: health.pingMs })}
           </Badge>
         )}
 
-        <div className="flex items-center gap-1.5 rounded-lg border border-border bg-panel-2/70 px-2.5 py-1 text-xs">
+        <div className="flex min-w-0 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-panel-2/70 px-2.5 py-1 text-xs">
           <span className="text-muted">{t('mon.messaging.header.balanceLabel')}</span>
-          <Badge tone={balanceTone} size="xs">
+          <Badge tone={balanceTone} size="xs" className="shrink-0">
             {balance.state === 'growing' ? (
               <TrendingUp className="size-3" />
             ) : balance.state === 'draining' ? (
@@ -106,9 +108,9 @@ export const MessagingHeaderStrip: React.FC<MessagingHeaderStripProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <Button
-          size="sm"
+          size="xs"
           variant="ghost"
           onClick={() => navigate('audit', { domain: 'messaging' })}
         >
@@ -116,12 +118,12 @@ export const MessagingHeaderStrip: React.FC<MessagingHeaderStripProps> = ({
           <span>{t('mon.messaging.header.auditBtn')}</span>
         </Button>
 
-        <Button size="sm" variant="secondary" onClick={onOpenConfig}>
+        <Button size="xs" variant="secondary" onClick={onOpenConfig}>
           <Settings2 className="size-3.5" />
           <span>{t('mon.messaging.header.configBtn')}</span>
         </Button>
 
-        <Button size="sm" variant="primary" onClick={onTestBroker}>
+        <Button size="xs" variant="primary" onClick={onTestBroker}>
           <Activity className="size-3.5" />
           <span>{t('mon.messaging.header.testBrokerBtn')}</span>
         </Button>

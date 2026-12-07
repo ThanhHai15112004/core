@@ -183,7 +183,24 @@ export const StorageOverviewTab: React.FC<StorageOverviewTabProps> = ({
           }
           inlineNoteTone={capTone}
           sub={
-            <div className="flex flex-col gap-1">
+            cap?.percent !== null && cap?.percent !== undefined ? (
+              <div className="flex items-center gap-2">
+                <span className="truncate">
+                  {cap?.totalBytes
+                    ? t('mon.storage.kpi.capacitySub', {
+                        limit: f.bytes(cap.totalBytes),
+                        source: cap.source ?? NO_VALUE,
+                      })
+                    : t('mon.storage.kpi.capacityNoLimit')}
+                </span>
+                <UsageBar
+                  percent={cap.percent}
+                  thresholds={{ warn: 80, crit: 90 }}
+                  showValue={false}
+                  className="w-16 shrink-0"
+                />
+              </div>
+            ) : (
               <span>
                 {cap?.totalBytes
                   ? t('mon.storage.kpi.capacitySub', {
@@ -192,14 +209,7 @@ export const StorageOverviewTab: React.FC<StorageOverviewTabProps> = ({
                     })
                   : t('mon.storage.kpi.capacityNoLimit')}
               </span>
-              {cap?.percent !== null && cap?.percent !== undefined && (
-                <UsageBar
-                  percent={cap.percent}
-                  thresholds={{ warn: 80, crit: 90 }}
-                  showValue={false}
-                />
-              )}
-            </div>
+            )
           }
           loading={loading && !overview}
           onClick={() => onSelectTab('explorer')}
@@ -273,7 +283,7 @@ export const StorageOverviewTab: React.FC<StorageOverviewTabProps> = ({
             icon={<TrendingUp className="size-4" />}
           >
             {usageQuery.isPending && !usage ? (
-              <PanelState status="loading" skeleton="chart" />
+              <PanelState status="loading" skeleton="chart" className="h-[240px]" />
             ) : (
               <TimeSeriesChart
                 series={historySeries}
@@ -310,30 +320,34 @@ export const StorageOverviewTab: React.FC<StorageOverviewTabProps> = ({
             title={t('mon.storage.overview.byKindTitle')}
             icon={<FileText className="size-4" />}
           >
-            {!usage?.byKind.length ? (
-              <PanelState status="empty" compact message={t('mon.storage.common.noData')} />
-            ) : (
-              <div className="flex flex-col gap-2.5">
-                {usage.byKind.map((row) => {
-                  const pct = Math.max(4, Math.round((row.bytes / byKindTotalBytes) * 100));
-                  return (
-                    <div key={row.kind} className="text-xs">
-                      <div className="mb-1 flex items-center justify-between gap-2">
-                        <span className="font-medium text-fg">
-                          {t(`mon.storage.kinds.${row.kind}`)}
-                        </span>
-                        <span className="font-mono text-2xs tabular-nums text-muted">
-                          {`${f.bytes(row.bytes)} · ${f.compact(row.objects)}`}
-                        </span>
+            <div className="min-h-[160px]">
+              {usageQuery.isPending && !usage ? (
+                <PanelState status="loading" skeleton="rows" />
+              ) : !usage?.byKind.length ? (
+                <PanelState status="empty" compact message={t('mon.storage.common.noData')} />
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  {usage.byKind.map((row) => {
+                    const pct = Math.max(4, Math.round((row.bytes / byKindTotalBytes) * 100));
+                    return (
+                      <div key={row.kind} className="text-xs">
+                        <div className="mb-1 flex items-center justify-between gap-2">
+                          <span className="font-medium text-fg">
+                            {t(`mon.storage.kinds.${row.kind}`)}
+                          </span>
+                          <span className="font-mono text-2xs tabular-nums text-muted">
+                            {`${f.bytes(row.bytes)} · ${f.compact(row.objects)}`}
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-panel-3">
+                          <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+                        </div>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-panel-3">
-                        <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </Panel>
 
           {/* By Age */}
@@ -341,30 +355,34 @@ export const StorageOverviewTab: React.FC<StorageOverviewTabProps> = ({
             title={t('mon.storage.overview.byAgeTitle')}
             icon={<Clock className="size-4" />}
           >
-            {!usage?.byAge.length ? (
-              <PanelState status="empty" compact message={t('mon.storage.common.noData')} />
-            ) : (
-              <div className="flex flex-col gap-2.5">
-                {usage.byAge.map((row) => {
-                  const pct = Math.max(4, Math.round((row.bytes / byAgeTotalBytes) * 100));
-                  return (
-                    <div key={row.bucket} className="text-xs">
-                      <div className="mb-1 flex items-center justify-between gap-2">
-                        <span className="font-medium text-fg">
-                          {t(`mon.storage.ages.${row.bucket}`)}
-                        </span>
-                        <span className="font-mono text-2xs tabular-nums text-muted">
-                          {`${f.bytes(row.bytes)} · ${f.compact(row.objects)}`}
-                        </span>
+            <div className="min-h-[160px]">
+              {usageQuery.isPending && !usage ? (
+                <PanelState status="loading" skeleton="rows" />
+              ) : !usage?.byAge.length ? (
+                <PanelState status="empty" compact message={t('mon.storage.common.noData')} />
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  {usage.byAge.map((row) => {
+                    const pct = Math.max(4, Math.round((row.bytes / byAgeTotalBytes) * 100));
+                    return (
+                      <div key={row.bucket} className="text-xs">
+                        <div className="mb-1 flex items-center justify-between gap-2">
+                          <span className="font-medium text-fg">
+                            {t(`mon.storage.ages.${row.bucket}`)}
+                          </span>
+                          <span className="font-mono text-2xs tabular-nums text-muted">
+                            {`${f.bytes(row.bytes)} · ${f.compact(row.objects)}`}
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-panel-3">
+                          <div className="h-full rounded-full bg-info" style={{ width: `${pct}%` }} />
+                        </div>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-panel-3">
-                        <div className="h-full rounded-full bg-info" style={{ width: `${pct}%` }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </Panel>
 
           {/* Active Alerts */}

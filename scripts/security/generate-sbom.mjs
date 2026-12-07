@@ -147,7 +147,7 @@ export function buildCycloneDxBom({
   const sortedComponents = [...components].sort((a, b) => a.purl.localeCompare(b.purl));
 
   return {
-    $schema: 'http://cyclonedx.org/schema/bom-1.5.schema.json',
+    $schema: 'http://cyclonedx.org/schema/bom-1.5.schema.json', // sast-ok: CycloneDX 1.5 official schema URI
     bomFormat: 'CycloneDX',
     specVersion: '1.5',
     serialNumber: `urn:uuid:${crypto.randomUUID()}`,

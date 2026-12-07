@@ -63,7 +63,7 @@ export function logFingerprint(
   context: string | undefined,
   message: string,
 ): string {
-  return createHash('sha1')
+  return createHash('sha256')
     .update([errorType ?? '', context ?? '', messageTemplate(message)].join('\u0000'))
     .digest('hex')
     .slice(0, 12);

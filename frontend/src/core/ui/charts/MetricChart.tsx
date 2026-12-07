@@ -1,6 +1,8 @@
 import React from 'react';
+import { CHART_HEIGHT_PX } from '../../constants/ui.constants';
 import { useLocale } from '../../i18n/index';
 import { ToggleGroup, ToggleGroupItem } from '../primitives/toggle-group';
+import { Skeleton } from '../primitives/skeleton';
 import { Panel } from '../blocks/Panel';
 import { PanelState } from '../blocks/PanelState';
 import { TimeSeriesChart, type TimeSeries, type TimeSeriesChartProps } from './TimeSeriesChart';
@@ -52,6 +54,7 @@ export function MetricChart<K extends string>({
 }: MetricChartProps<K>) {
   const { t } = useLocale();
   const current = metrics?.find((m) => m.id === value);
+  const px = typeof chart.height === 'number' ? chart.height : CHART_HEIGHT_PX[chart.height ?? 'md'];
   return (
     <Panel
       title={title}
@@ -85,7 +88,13 @@ export function MetricChart<K extends string>({
         </dl>
       )}
       {series === undefined ? (
-        <PanelState status={error ? 'error' : 'loading'} error={error} onRetry={onRetry} skeleton="chart" />
+        <div style={{ height: px }} className="flex items-center justify-center">
+          {error ? (
+            <PanelState status="error" error={error} onRetry={onRetry} />
+          ) : (
+            <Skeleton className="h-full w-full" />
+          )}
+        </div>
       ) : (
         <TimeSeriesChart series={series} ariaLabel={current?.label ?? (typeof title === 'string' ? title : t('ui.chart.metric'))} {...chart} />
       )}

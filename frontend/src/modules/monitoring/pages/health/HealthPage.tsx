@@ -273,7 +273,7 @@ export const HealthPage: React.FC = () => {
       </StatGrid>
 
       {/* 2. Action Strip */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-panel px-4 py-2.5 shadow-sm">
+      <div className="mb-4 flex min-h-[46px] flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-panel px-4 py-2.5 shadow-sm">
         <div className="flex flex-wrap items-center gap-2.5 text-xs">
           {details?.runtimeState && (
             <Badge tone={toneOf(details.status)} size="xs">
@@ -308,87 +308,7 @@ export const HealthPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Alert Banner (chỉ hiện khi có lỗi nghiêm trọng, cảnh báo hoặc tampered migration) */}
-      {hasAlerts && (
-        <div className="mb-4 flex flex-col gap-2.5">
-          {tamperedCount > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-crit-border/60 border-l-[3px] border-l-crit bg-crit-bg/60 p-3.5 shadow-sm">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 text-xs font-semibold text-crit-fg">
-                  <ShieldAlert className="size-4 shrink-0" />
-                  <span>{t('mon.health.alerts.tamperedBannerTitle', { count: tamperedCount })}</span>
-                </div>
-                <p className="mt-1 text-xs text-fg-2">{t('mon.health.alerts.tamperedBannerDesc')}</p>
-                {tamperedNames.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {tamperedNames.map((name) => (
-                      <Badge key={name} tone="crit" size="xs" className="font-mono">
-                        {name}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <Button size="xs" variant="danger" onClick={() => navigate('database')}>
-                <span>{t('mon.health.alerts.tamperedOpenDb')}</span>
-                <ArrowUpRight className="size-3.5" />
-              </Button>
-            </div>
-          )}
-
-          {criticalErrors.length > 0 && (
-            <div className="rounded-xl border border-crit-border/60 border-l-[3px] border-l-crit bg-crit-bg/50 p-3.5 shadow-sm">
-              <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-crit-fg">
-                <ShieldAlert className="size-4 shrink-0" />
-                <span>{t('mon.health.alerts.criticalTitle', { count: criticalErrors.length })}</span>
-              </div>
-              <ul className="flex flex-col gap-1.5">
-                {criticalErrors.map((msg, idx) => {
-                  const targetPage = resolveModuleTarget(msg);
-                  return (
-                    <li key={idx} className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg">
-                      <span className="min-w-0 flex-1">{msg}</span>
-                      {targetPage && (
-                        <Button size="xs" variant="danger-outline" onClick={() => navigate(targetPage)}>
-                          <span>{t('mon.health.alerts.jumpToModule')}</span>
-                          <ArrowUpRight className="size-3" />
-                        </Button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-
-          {warnings.length > 0 && (
-            <div className="rounded-xl border border-warn-border/60 border-l-[3px] border-l-warn bg-warn-bg/50 p-3.5 shadow-sm">
-              <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-warn-fg">
-                <AlertTriangle className="size-4 shrink-0" />
-                <span>{t('mon.health.alerts.warningTitle', { count: warnings.length })}</span>
-              </div>
-              <ul className="flex flex-col gap-1.5">
-                {warnings.map((msg, idx) => {
-                  const targetPage = resolveModuleTarget(msg);
-                  return (
-                    <li key={idx} className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
-                      <span className="min-w-0 flex-1">{msg}</span>
-                      {targetPage && (
-                        <Button size="xs" variant="secondary" onClick={() => navigate(targetPage)}>
-                          <span>{t('mon.health.alerts.jumpToModule')}</span>
-                          <ArrowUpRight className="size-3" />
-                        </Button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* 4. Asymmetric 2-Column Content (68% / 32%) */}
+      {/* 3. Asymmetric 2-Column Content (68% / 32%) */}
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
         {details ? (
           <div className="flex flex-col gap-4 xl:col-span-8">
@@ -470,6 +390,86 @@ export const HealthPage: React.FC = () => {
 
         <HealthSidePanels details={details} probeSnapshots={probeSnapshots} />
       </div>
+
+      {/* Alert Banner (placed below main grid to prevent layout shift when details resolve) */}
+      {hasAlerts && (
+        <div className="mt-4 flex flex-col gap-2.5">
+          {tamperedCount > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-crit-border/60 border-l-[3px] border-l-crit bg-crit-bg/60 p-3.5 shadow-sm">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 text-xs font-semibold text-crit-fg">
+                  <ShieldAlert className="size-4 shrink-0" />
+                  <span>{t('mon.health.alerts.tamperedBannerTitle', { count: tamperedCount })}</span>
+                </div>
+                <p className="mt-1 text-xs text-fg-2">{t('mon.health.alerts.tamperedBannerDesc')}</p>
+                {tamperedNames.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {tamperedNames.map((name) => (
+                      <Badge key={name} tone="crit" size="xs" className="font-mono">
+                        {name}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <Button size="xs" variant="danger" onClick={() => navigate('database')}>
+                <span>{t('mon.health.alerts.tamperedOpenDb')}</span>
+                <ArrowUpRight className="size-3.5" />
+              </Button>
+            </div>
+          )}
+
+          {criticalErrors.length > 0 && (
+            <div className="rounded-xl border border-crit-border/60 border-l-[3px] border-l-crit bg-crit-bg/50 p-3.5 shadow-sm">
+              <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-crit-fg">
+                <ShieldAlert className="size-4 shrink-0" />
+                <span>{t('mon.health.alerts.criticalTitle', { count: criticalErrors.length })}</span>
+              </div>
+              <ul className="flex flex-col gap-1.5">
+                {criticalErrors.map((msg, idx) => {
+                  const targetPage = resolveModuleTarget(msg);
+                  return (
+                    <li key={idx} className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg">
+                      <span className="min-w-0 flex-1">{msg}</span>
+                      {targetPage && (
+                        <Button size="xs" variant="danger-outline" onClick={() => navigate(targetPage)}>
+                          <span>{t('mon.health.alerts.jumpToModule')}</span>
+                          <ArrowUpRight className="size-3" />
+                        </Button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {warnings.length > 0 && (
+            <div className="rounded-xl border border-warn-border/60 border-l-[3px] border-l-warn bg-warn-bg/50 p-3.5 shadow-sm">
+              <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-warn-fg">
+                <AlertTriangle className="size-4 shrink-0" />
+                <span>{t('mon.health.alerts.warningTitle', { count: warnings.length })}</span>
+              </div>
+              <ul className="flex flex-col gap-1.5">
+                {warnings.map((msg, idx) => {
+                  const targetPage = resolveModuleTarget(msg);
+                  return (
+                    <li key={idx} className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
+                      <span className="min-w-0 flex-1">{msg}</span>
+                      {targetPage && (
+                        <Button size="xs" variant="secondary" onClick={() => navigate(targetPage)}>
+                          <span>{t('mon.health.alerts.jumpToModule')}</span>
+                          <ArrowUpRight className="size-3" />
+                        </Button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
 
       <HealthSettingsDrawer
         open={settingsOpen}

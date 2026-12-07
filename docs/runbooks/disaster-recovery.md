@@ -54,7 +54,7 @@ Cấu hình mẫu hạ tầng tham khảo: [docker-compose.dr.yml](../../docker/
    - Xác nhận đồng bộ Object Storage tại DR (`verify_dr_storage_sync`).
    - Chuyển DNS / Load Balancer sang DR (`switch_traffic_to_dr` hoặc qua `DR_SWITCH_WEBHOOK_URL`).
    - Kiểm tra `/health/ready` (`verify_dr_health_smoke`).
-3. Hoàn tất phiên chuyển đổi qua System Console (`/system-console/dr` → tab **Failover / Failback**) để ghi nhận `actualRtoSeconds` và đánh giá `rtoMet`.
+3. Hoàn tất phiên chuyển đổi qua Operations Console (`/monitoring/dr` → tab **Failover / Failback**) để ghi nhận `actualRtoSeconds` và đánh giá `rtoMet`.
 
 ---
 

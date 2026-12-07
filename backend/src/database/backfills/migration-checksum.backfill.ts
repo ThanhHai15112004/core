@@ -27,8 +27,12 @@ export class MigrationChecksumBackfillScript implements DataBackfillContract {
 
   public async estimateTotal(manager: EntityManager): Promise<number | null> {
     const tableName = this.config.database.migrationsTableName;
+    if (!/^[a-zA-Z0-9_]+$/.test(tableName)) {
+      return null;
+    }
     try {
       const rows = (await manager.query(`SELECT COUNT(*) AS cnt FROM ${tableName}`)) as Array<{
+        // sast-ok: validated identifier
         cnt?: unknown;
         count?: unknown;
       }>;
@@ -44,12 +48,15 @@ export class MigrationChecksumBackfillScript implements DataBackfillContract {
     ctx: DataBackfillBatchContext,
   ): Promise<DataBackfillBatchResult> {
     const tableName = this.config.database.migrationsTableName;
+    if (!/^[a-zA-Z0-9_]+$/.test(tableName)) {
+      return { processedCount: 0, updatedCount: 0, nextCursor: null, done: true };
+    }
     const offset = ctx.cursor ? Math.max(0, Number(ctx.cursor) || 0) : 0;
 
     let rows: Array<{ name?: unknown; timestamp?: unknown }> = [];
     try {
       rows = (await manager.query(
-        `SELECT name, timestamp FROM ${tableName} ORDER BY timestamp ASC LIMIT ${Math.max(1, ctx.batchSize)} OFFSET ${offset}`,
+        `SELECT name, timestamp FROM ${tableName} ORDER BY timestamp ASC LIMIT ${Math.max(1, ctx.batchSize)} OFFSET ${offset}`, // sast-ok: validated identifier
       )) as Array<{ name?: unknown; timestamp?: unknown }>;
     } catch {
       return { processedCount: 0, updatedCount: 0, nextCursor: null, done: true };

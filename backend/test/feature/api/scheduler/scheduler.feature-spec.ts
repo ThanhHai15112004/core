@@ -1,7 +1,15 @@
 import { describe, beforeAll, afterAll, it, expect } from '@jest/globals';
 import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
-import { SCHEDULER_OPS_ROUTES } from '@modules/scheduler-ops/index.js';
+import {
+  SCHEDULER_OPS_ROUTES,
+  type CronInspectDto,
+  type SchedulerConfigDto,
+  type SchedulerOperationDto,
+  type SchedulerOverviewDto,
+  type TaskRowDto,
+  type TasksListDto,
+} from '@modules/scheduler-ops/index.js';
 import { RedisService } from '@packages/redis/index.js';
 import { schedulerKeys } from '@packages/queue/index.js';
 import { runtimeKeys } from '@packages/runtime/index.js';
@@ -56,10 +64,10 @@ describe('Scheduler (/ops/scheduler)', () => {
   });
 
   it('GET /overview — chưa có heartbeat → down (không báo healthy giả); có heartbeat → instance thật', async () => {
-    const first = await call<any>('GET', `${base}/overview?range=24h`);
+    const first = await call<SchedulerOverviewDto>('GET', `${base}/overview?range=24h`);
     expect(first.status).toBe(200);
     expect(first.body.data.health.status).toBe('down');
-    expect(first.body.data.health.reasons[0].code).toBe('neverStarted');
+    expect(first.body.data.health.reasons[0]?.code).toBe('neverStarted');
     expect(first.body.data.instance).toBeNull();
     expect(first.body.data.kpis.registered).toBeGreaterThanOrEqual(1);
     // Broker không kết nối trong test → không có lần chạy nào, tỉ lệ thành công không bịa 100%.
@@ -76,7 +84,7 @@ describe('Scheduler (/ops/scheduler)', () => {
         process: { hostname: 'sched-host', pid: 4242 },
       }),
     );
-    const second = await call<any>('GET', `${base}/overview?range=24h`);
+    const second = await call<SchedulerOverviewDto>('GET', `${base}/overview?range=24h`);
     expect(second.body.data.health.status).toBe('healthy');
     expect(second.body.data.instance).toMatchObject({
       host: 'sched-host',
@@ -86,17 +94,17 @@ describe('Scheduler (/ops/scheduler)', () => {
   });
 
   it('GET /tasks — trả về danh sách task', async () => {
-    const { status, body } = await call<any>('GET', `${base}/tasks`);
+    const { status, body } = await call<TasksListDto>('GET', `${base}/tasks`);
     expect(status).toBe(200);
     expect(body.success).toBe(true);
-    const found = body.data.tasks.find((t: any) => t.id === 'system.maintenance');
+    const found = body.data.tasks.find((t: TaskRowDto) => t.id === 'system.maintenance');
     expect(found).toBeDefined();
-    expect(found.enabled).toBe(true);
-    expect(found.schedule.type).toBe('cron');
+    expect(found?.enabled).toBe(true);
+    expect(found?.schedule.type).toBe('cron');
   });
 
   it('GET /cron — thẩm định biểu thức cron', async () => {
-    const { status, body } = await call<any>(
+    const { status, body } = await call<CronInspectDto>(
       'GET',
       `${base}/cron?expression=${encodeURIComponent('*/15 * * * *')}&timezone=UTC`,
     );
@@ -107,14 +115,17 @@ describe('Scheduler (/ops/scheduler)', () => {
   });
 
   it('GET /config — trả về cấu hình scheduler', async () => {
-    const { status, body } = await call<any>('GET', `${base}/config`);
+    const { status, body } = await call<SchedulerConfigDto>('GET', `${base}/config`);
     expect(status).toBe(200);
     expect(body.success).toBe(true);
     expect(body.data.items).toBeDefined();
   });
 
   it('POST /tasks/:id/disable và enable — bật tắt task', async () => {
-    const disRes = await call<any>('POST', `${base}/tasks/system.maintenance/disable`);
+    const disRes = await call<SchedulerOperationDto>(
+      'POST',
+      `${base}/tasks/system.maintenance/disable`,
+    );
     expect(disRes.status).toBe(200);
     expect(disRes.body.success).toBe(true);
     expect(disRes.body.data.action).toBe('disable');
@@ -125,7 +136,10 @@ describe('Scheduler (/ops/scheduler)', () => {
     );
     expect(isMember).toBe(1);
 
-    const enRes = await call<any>('POST', `${base}/tasks/system.maintenance/enable`);
+    const enRes = await call<SchedulerOperationDto>(
+      'POST',
+      `${base}/tasks/system.maintenance/enable`,
+    );
     expect(enRes.status).toBe(200);
     expect(enRes.body.success).toBe(true);
     expect(enRes.body.data.action).toBe('enable');

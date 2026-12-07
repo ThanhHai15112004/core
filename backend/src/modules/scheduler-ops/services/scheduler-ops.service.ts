@@ -107,6 +107,11 @@ interface Snapshot {
   missedRuns: MissedExecutionRecord[];
   /** Broker đọc được (lịch sử có thể rỗng vì chưa chạy, không phải vì mất kết nối). */
   brokerUp: boolean;
+  /** Cache dẫn xuất theo snapshot (tasks + upcoming 24h) để warm request /overview không parse cron lại mỗi lần. */
+  derived?: {
+    readonly tasks: TaskRowDto[];
+    readonly upcoming24: UpcomingListDto;
+  };
 }
 
 /** Định dạng mốc thời gian sang chuỗi chuẩn ISO 8601 */
@@ -577,8 +582,19 @@ export class SchedulerOpsService {
 
   // ─── API ─────────────────────────────────────────────────────────────────
 
+  private derivedOf(s: Snapshot): { tasks: TaskRowDto[]; upcoming24: UpcomingListDto } {
+    if (!s.derived) {
+      const tasks = this.taskRows(s);
+      s.derived = {
+        tasks,
+        upcoming24: this.upcoming(tasks, 24),
+      };
+    }
+    return s.derived;
+  }
+
   public async getTasks(): Promise<TasksListDto> {
-    return { tasks: this.taskRows(await this.snapshot()), settings: this.settings };
+    return { tasks: this.derivedOf(await this.snapshot()).tasks, settings: this.settings };
   }
 
   /** Lấy dữ liệu tổng quan trạng thái hệ thống */
@@ -586,8 +602,7 @@ export class SchedulerOpsService {
     const now = Date.now();
     const today = startOfDay(now);
     const [s, { health, instance }] = await Promise.all([this.snapshot(), this.health()]);
-    const tasks = this.taskRows(s);
-    const upcoming = this.upcoming(tasks, 24);
+    const { tasks, upcoming24: upcoming } = this.derivedOf(s);
     const todayRuns = this.inRange(s.executions, today, now);
     const todayReport = this.report(todayRuns);
     const tz = this.config.scheduler.timezone;
@@ -765,14 +780,22 @@ export class SchedulerOpsService {
     };
   }
 
-  /** Tính toán các mốc thời gian chạy dự kiến tiếp theo của task */
-  private nextRuns(def: TaskDefinition, count: number): string[] {
+  /** Tính toán các mốc thời gian chạy dự kiến tiếp theo của task (dừng sớm khi vượt quá `untilMs`). */
+  private nextRuns(def: TaskDefinition, count: number, untilMs?: number): string[] {
     if (!def.pattern) return [];
     try {
       const it = CronExpressionParser.parse(def.pattern, {
         tz: def.tz ?? this.config.scheduler.timezone,
       });
-      return Array.from({ length: count }, () => it.next().toDate().toISOString());
+      const out: string[] = [];
+      for (let i = 0; i < count; i++) {
+        const dt = it.next().toDate();
+        if (untilMs !== undefined && dt.getTime() > untilMs) {
+          break;
+        }
+        out.push(dt.toISOString());
+      }
+      return out;
     } catch {
       return [];
     }
@@ -793,6 +816,7 @@ export class SchedulerOpsService {
               tz: task.schedule.timezone,
             },
             50,
+            until,
           )
         : task.nextRunAt
           ? [task.nextRunAt]
@@ -829,7 +853,9 @@ export class SchedulerOpsService {
 
   /** Lấy danh sách các lần thực thi dự kiến sắp diễn ra */
   public async getUpcoming(hours: number): Promise<UpcomingListDto> {
-    return this.upcoming(this.taskRows(await this.snapshot()), hours);
+    const derived = this.derivedOf(await this.snapshot());
+    if (hours === 24) return derived.upcoming24;
+    return this.upcoming(derived.tasks, hours);
   }
 
   /** Lấy dữ liệu dòng thời gian thực thi của các scheduled task */
@@ -851,7 +877,7 @@ export class SchedulerOpsService {
       from: new Date(now - SCHEDULER_RANGES[range] * MINUTE).toISOString(),
       to: new Date(now).toISOString(),
       lanes: [...lanes.values()],
-      upcoming: this.upcoming(this.taskRows(s), 6).items,
+      upcoming: this.upcoming(this.derivedOf(s).tasks, 6).items,
       truncated: false,
     };
   }
@@ -859,7 +885,7 @@ export class SchedulerOpsService {
   /** Lấy danh sách các lần thực thi bị thất bại */
   public async getFailures(range: SchedulerRange): Promise<FailuresDto> {
     const s = await this.snapshot();
-    const tasks = this.taskRows(s);
+    const { tasks } = this.derivedOf(s);
     const failed = this.inRange(s.executions, Date.now() - SCHEDULER_RANGES[range] * MINUTE).filter(
       (e) => e.status === 'failed',
     );

@@ -31,11 +31,11 @@ export const SchedulerHeaderStrip: React.FC<SchedulerHeaderStripProps> = ({
 
   if (loading && !overview) {
     return (
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-panel p-4 shadow-sm">
-        <Skeleton className="h-7 w-96" />
-        <div className="flex gap-2">
-          <Skeleton className="h-8 w-32" />
-          <Skeleton className="h-8 w-28" />
+      <section className="flex min-h-[60px] flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-panel px-4 py-3 shadow-sm lg:flex-nowrap">
+        <Skeleton className="h-7 w-96 max-w-full" />
+        <div className="flex shrink-0 gap-2">
+          <Skeleton className="h-7 w-32" />
+          <Skeleton className="h-7 w-28" />
         </div>
       </section>
     );
@@ -48,15 +48,18 @@ export const SchedulerHeaderStrip: React.FC<SchedulerHeaderStripProps> = ({
   const tzMismatch = hasTimezoneMismatch(timezone);
 
   return (
-    <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-panel p-4 shadow-sm">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <Badge tone={statusTone}>
+    <section className="flex min-h-[60px] flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-panel px-4 py-3 shadow-sm lg:flex-nowrap">
+      <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+        <Badge tone={statusTone} className="shrink-0">
           <StatusDot tone={statusTone} size="xs" />
           <span>{t(`mon.scheduler.health.${health.status}`)}</span>
         </Badge>
 
         {instance ? (
-          <Badge tone={instance.paused ? 'warn' : 'unknown'} className="font-mono tabular-nums">
+          <Badge
+            tone={instance.paused ? 'warn' : 'unknown'}
+            className="shrink-0 font-mono tabular-nums"
+          >
             {instance.paused && <Pause className="size-3" />}
             <span>
               {t('mon.scheduler.header.heartbeat', {
@@ -66,12 +69,12 @@ export const SchedulerHeaderStrip: React.FC<SchedulerHeaderStripProps> = ({
             </span>
           </Badge>
         ) : (
-          <Badge tone="crit" size="xs">
+          <Badge tone="crit" size="xs" className="shrink-0">
             <span>{t('mon.scheduler.header.noInstance')}</span>
           </Badge>
         )}
 
-        <Badge tone="info" size="xs" className="font-mono">
+        <Badge tone="info" size="xs" className="shrink-0 font-mono">
           <Globe className="size-3" />
           <span>
             {t('mon.scheduler.header.tzLabel', {
@@ -88,7 +91,7 @@ export const SchedulerHeaderStrip: React.FC<SchedulerHeaderStripProps> = ({
               runtime: timezone.runtime,
             })}
           >
-            <Badge tone="warn" size="xs" className="font-mono">
+            <Badge tone="warn" size="xs" className="shrink-0 font-mono">
               <AlertTriangle className="size-3" />
               <span>
                 {t('mon.scheduler.header.tzMismatch', {
@@ -100,27 +103,27 @@ export const SchedulerHeaderStrip: React.FC<SchedulerHeaderStripProps> = ({
           </Hint>
         )}
 
-        <div className="flex items-center gap-1.5 rounded-lg border border-border bg-panel-2/70 px-2.5 py-1 text-xs">
-          <Clock className="size-3.5 text-muted" />
+        <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-border bg-panel-2/70 px-2.5 py-1 text-xs">
+          <Clock className="size-3.5 shrink-0 text-muted" />
           {kpis.nextExecutionTask && kpis.nextExecutionAt ? (
             <>
-              <span className="font-mono font-medium text-fg">
+              <span className="max-w-[200px] truncate font-mono font-medium text-fg">
                 {t('mon.scheduler.header.nextRun', { task: kpis.nextExecutionTask })}
               </span>
               <RelativeTime
                 value={kpis.nextExecutionAt}
-                className="font-mono text-2xs text-muted"
+                className="shrink-0 font-mono text-2xs text-muted"
               />
             </>
           ) : (
-            <span className="text-muted">{t('mon.scheduler.header.noNextRun')}</span>
+            <span className="truncate text-muted">{t('mon.scheduler.header.noNextRun')}</span>
           )}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <Button
-          size="sm"
+          size="xs"
           variant="ghost"
           onClick={() => navigate('audit', { domain: 'scheduler' })}
         >
@@ -130,7 +133,7 @@ export const SchedulerHeaderStrip: React.FC<SchedulerHeaderStripProps> = ({
 
         <CronInspectorPopover defaultTimezone={timezone.schedule} />
 
-        <Button size="sm" variant="secondary" onClick={onOpenConfig}>
+        <Button size="xs" variant="secondary" onClick={onOpenConfig}>
           <Lock className="size-3.5" />
           <span>{t('mon.scheduler.header.configBtn')}</span>
         </Button>

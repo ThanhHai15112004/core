@@ -88,9 +88,8 @@ export function StatTile({
         )}
       </div>
       {loading ? (
-        <div className="mt-1 space-y-1.5">
-          <Skeleton className="h-7 w-24" />
-          <Skeleton className="h-3.5 w-32" />
+        <div className="mt-0.5">
+          <Skeleton className="h-8 w-24" />
         </div>
       ) : (
         <div className={cn('mt-0.5 flex items-baseline gap-2', wrap && 'flex-wrap gap-y-0.5')}>
@@ -145,7 +144,7 @@ export function StatTile({
       onClick={onClick}
       className={cn(
         'relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-border bg-panel text-left shadow-sm',
-        heroLayout ? 'gap-2 p-4' : 'gap-1 p-3',
+        heroLayout ? cn('gap-2 p-4', !trendArea && 'min-h-[122px]') : 'gap-1 p-3',
         interactive &&
           (heroLayout
             ? 'transition-all hover:border-border-strong hover:shadow-md'
@@ -171,8 +170,21 @@ export function StatTile({
       ) : (
         headerAndValue
       )}
-      {!loading &&
-        (trendArea ? (
+      {loading ? (
+        (heroLayout || sub !== undefined || Boolean(trend && trend.length > 1)) && (
+          trendArea ? (
+            <>
+              <Skeleton className="h-3.5 w-32" />
+              <Skeleton className="h-7 w-full" />
+            </>
+          ) : (
+            <div className="flex min-h-4 items-end justify-between gap-2">
+              <Skeleton className="h-4 w-32" />
+            </div>
+          )
+        )
+      ) : (
+        trendArea ? (
           <>
             {sub && <div className="min-w-0 truncate text-xs text-faint">{sub}</div>}
             {trend && trend.length > 1 && (
@@ -188,7 +200,8 @@ export function StatTile({
               )}
             </div>
           )
-        ))}
+        )
+      )}
     </Comp>
   );
 }

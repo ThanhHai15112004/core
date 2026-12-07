@@ -402,32 +402,6 @@ export const MessagingOverviewTab: React.FC<MessagingOverviewTabProps> = ({
         />
       </StatGrid>
 
-      {/* Active Alerts */}
-      {alertItems.length > 0 && (
-        <Panel title={t('mon.messaging.overviewTab.alertsTitle')}>
-          <AlertList items={alertItems} />
-        </Panel>
-      )}
-
-      {/* Unconsumed Queues Red Banner */}
-      {unconsumed.length > 0 && (
-        <StatusBanner
-          tone="crit"
-          className="mb-0"
-          title={t('mon.messaging.overviewTab.unconsumedTitle', {
-            count: unconsumed.length,
-          })}
-          description={t('mon.messaging.overviewTab.unconsumedDesc')}
-          reasons={unconsumed.map((q) => ({
-            id: q.name,
-            text: t('mon.messaging.overviewTab.unconsumedItem', {
-              queue: q.name,
-              waiting: q.waiting,
-            }),
-          }))}
-        />
-      )}
-
       {/* 4-Metric Time Series Chart */}
       <MetricChart
         title={t('mon.messaging.overviewTab.chartTitle')}
@@ -511,6 +485,32 @@ export const MessagingOverviewTab: React.FC<MessagingOverviewTabProps> = ({
           )}
         </Panel>
       </div>
+
+      {/* Active Alerts */}
+      {alertItems.length > 0 && (
+        <Panel title={t('mon.messaging.overviewTab.alertsTitle')}>
+          <AlertList items={alertItems} />
+        </Panel>
+      )}
+
+      {/* Unconsumed Queues Red Banner */}
+      {unconsumed.length > 0 && (
+        <StatusBanner
+          tone="crit"
+          className="mb-0"
+          title={t('mon.messaging.overviewTab.unconsumedTitle', {
+            count: unconsumed.length,
+          })}
+          description={t('mon.messaging.overviewTab.unconsumedDesc')}
+          reasons={unconsumed.map((q) => ({
+            id: q.name,
+            text: t('mon.messaging.overviewTab.unconsumedItem', {
+              queue: q.name,
+              waiting: q.waiting,
+            }),
+          }))}
+        />
+      )}
     </div>
   );
 };

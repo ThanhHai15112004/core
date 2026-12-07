@@ -12,11 +12,7 @@ import { PinoNestLogger } from '@packages/logging/index.js';
 import { RuntimeAgentService, installGracefulShutdown } from '@packages/runtime/index.js';
 import { PlatformSecurityService } from '@packages/security/index.js';
 import { ApiRuntimeContributor } from '../runtime/api-runtime.contributor.js';
-import { ApiModule, SelectiveApiModule } from '../api.module.js';
-import {
-  resolveSelectiveModuleConfig,
-  selectRuntimeFeatureModules,
-} from '../../runtime-module.registry.js';
+import { resolveSelectiveModuleConfig } from '../../runtime-module.loaders.js';
 import { setupApiDocs } from './api-docs.bootstrap.js';
 
 /** Khởi tạo và khởi chạy HTTP API server với NestJS và Fastify */
@@ -38,18 +34,23 @@ export async function bootstrapApi(): Promise<NestFastifyApplication> {
   });
 
   const selective = resolveSelectiveModuleConfig();
+  let loadedSelectiveNames: readonly string[] = [];
   const rootModule = selective.active
-    ? SelectiveApiModule.register(selective.enabledModuleNames)
-    : ApiModule;
+    ? await (async () => {
+        const { SelectiveApiModule } = await import('../selective-api.module.js');
+        const resolved = await SelectiveApiModule.registerAsync(selective.enabledModuleNames);
+        loadedSelectiveNames = resolved.loadedNames;
+        return resolved.dynamicModule;
+      })()
+    : (await import('../api.module.js')).ApiModule;
 
   const app = await NestFactory.create<NestFastifyApplication>(rootModule, adapter, {
     bufferLogs: true,
   });
   app.useLogger(app.get(PinoNestLogger));
   if (selective.active) {
-    const { loadedNames } = selectRuntimeFeatureModules('api', selective.enabledModuleNames);
     logger.log(
-      `Selective API boot active (source=${selective.source}, loadedModules=${loadedNames.length}): ${loadedNames.join(', ')}`,
+      `Selective API boot active (source=${selective.source}, loadedModules=${loadedSelectiveNames.length}): ${loadedSelectiveNames.join(', ')}`,
     );
   }
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { WORKFLOWS_TAB, type WorkflowsTabId } from '../enum/workflows.enum';
 import { workflowsApi } from '../services/workflows.api';
 import type {
@@ -30,6 +30,11 @@ export function useWorkflowsManagement() {
   const [selectedInstance, setSelectedInstance] = useState<WorkflowInstanceDetail | null>(null);
   const [lastSlaScanResult, setLastSlaScanResult] = useState<WorkflowSlaScanResult | null>(null);
 
+  const selectedDefinitionIdRef = useRef<number | null>(selectedDefinitionId);
+  selectedDefinitionIdRef.current = selectedDefinitionId;
+  const selectedInstanceIdRef = useRef<number | null>(selectedInstance?.id ?? null);
+  selectedInstanceIdRef.current = selectedInstance?.id ?? null;
+
   const selectedDefinition =
     definitions.find((d) => d.id === selectedDefinitionId) ?? definitions[0] ?? null;
 
@@ -57,11 +62,11 @@ export function useWorkflowsManagement() {
       setDefinitions(defList);
       setInstances(instList);
 
-      if (defList.length > 0 && !selectedDefinitionId) {
+      if (defList.length > 0 && !selectedDefinitionIdRef.current) {
         setSelectedDefinitionId(defList[0]!.id);
       }
       if (instList.length > 0) {
-        const targetId = selectedInstance?.id ?? instList[0]!.id;
+        const targetId = selectedInstanceIdRef.current ?? instList[0]!.id;
         await loadInstanceDetail(targetId);
       } else {
         setSelectedInstance(null);
@@ -74,11 +79,11 @@ export function useWorkflowsManagement() {
     } finally {
       setLoading(false);
     }
-  }, [loadInstanceDetail, selectedDefinitionId, selectedInstance?.id]);
+  }, [loadInstanceDetail]);
 
   useEffect(() => {
     void refreshAll();
-  }, []);
+  }, [refreshAll]);
 
   const handleCreateDefinition = async (payload: CreateWorkflowDefinitionPayload) => {
     setSubmitting(true);

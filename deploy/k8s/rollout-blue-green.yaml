@@ -6,7 +6,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: core-api-blue
-  namespace: default
+  namespace: core-platform
   labels:
     app.kubernetes.io/name: core-api
     slot: blue
@@ -65,7 +65,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: core-api-green
-  namespace: default
+  namespace: core-platform
   labels:
     app.kubernetes.io/name: core-api
     slot: green
@@ -124,7 +124,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: core-api
-  namespace: default
+  namespace: core-platform
 spec:
   type: ClusterIP
   selector:

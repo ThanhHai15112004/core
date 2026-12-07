@@ -6,7 +6,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: core-worker
-  namespace: default
+  namespace: core-platform
   labels:
     app.kubernetes.io/name: core-worker
     app.kubernetes.io/component: worker
@@ -70,7 +70,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: core-scheduler
-  namespace: default
+  namespace: core-platform
   labels:
     app.kubernetes.io/name: core-scheduler
     app.kubernetes.io/component: scheduler

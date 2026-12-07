@@ -630,4 +630,39 @@ describe('Phase 7.4 — Công việc định kỳ (Scheduler: Cron/Interval, Tim
     const missedList = await schedulerOps.getMissedExecutions();
     expect(missedList).toHaveLength(3);
   });
+
+  it('getOverview caches derived task/upcoming computation per snapshot and invalidates via clearCache()', async () => {
+    await redis.client.hset(
+      schedulerKeys(redis).definitions(),
+      'fast.overview.task',
+      JSON.stringify({
+        id: 'fast.overview.task',
+        queue: QUEUES.SYSTEM_EVENTS,
+        name: 'Fast Overview Task',
+        pattern: '*/5 * * * *',
+        tz: 'UTC',
+      }),
+    );
+
+    const first = await schedulerOps.getOverview('1h');
+    const second = await schedulerOps.getOverview('1h');
+    expect(first.tasks).toBe(second.tasks);
+    expect(first.upcoming).toEqual(second.upcoming);
+
+    await redis.client.hset(
+      schedulerKeys(redis).definitions(),
+      'fast.overview.task.2',
+      JSON.stringify({
+        id: 'fast.overview.task.2',
+        queue: QUEUES.SYSTEM_EVENTS,
+        name: 'Fast Overview Task 2',
+        pattern: '*/15 * * * *',
+        tz: 'UTC',
+      }),
+    );
+    schedulerOps.clearCache();
+    const afterInvalidate = await schedulerOps.getOverview('1h');
+    expect(afterInvalidate.tasks).not.toBe(first.tasks);
+    expect(afterInvalidate.kpis.registered).toBeGreaterThan(first.kpis.registered);
+  });
 });

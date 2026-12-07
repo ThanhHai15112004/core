@@ -166,7 +166,7 @@ services:
   # ==============================================================================
   certbot:
     container_name: core-certbot-prod
-    image: certbot/certbot:latest
+    image: certbot/certbot:v3.2.0
     volumes:
       - certbot_www:/var/www/certbot
       - certbot_conf:/etc/letsencrypt

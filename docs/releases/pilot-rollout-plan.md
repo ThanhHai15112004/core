@@ -63,7 +63,7 @@ npm --prefix backend run cli -- project:versions --report \
 ```
 
 ### Bước 3: Ghi nhận và xử lý phản hồi người dùng Pilot
-- **Qua giao diện Operations Console:** Vào `/system-console/packages?tab=release` (**Core V1 & Pilot**) để xem 7 cổng phát hành, danh sách module Stable/Optional/Excluded và gửi/đóng phản hồi Pilot trực tiếp.
+- **Qua giao diện Operations Console:** Vào `/monitoring/releases` (**Core V1 & Pilot**) để xem 7 cổng phát hành, danh sách module Stable/Optional/Excluded và gửi/đóng phản hồi Pilot trực tiếp.
 - **Qua CLI / API:**
 ```bash
 # Ghi nhận phản hồi mới (mức blocker sẽ tự chặn cổng phát hành Stable)

@@ -104,7 +104,7 @@ export const StoragePage: React.FC = () => {
   return (
     <div className="mx-auto w-full max-w-[1600px]">
       {/* 1. Header Strip */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-panel px-4 py-3 shadow-sm">
+      <div className="mb-4 flex min-h-[54px] flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-panel px-4 py-3 shadow-sm">
         <div className="flex min-w-0 flex-wrap items-center gap-2.5">
           <Badge tone={healthTone} size="sm">
             <StatusDot tone={healthTone} size="xs" />
@@ -116,7 +116,7 @@ export const StoragePage: React.FC = () => {
               <Badge tone="info" size="xs" className="font-mono uppercase">
                 {overview.provider.product}
               </Badge>
-              <span className="truncate font-mono text-xs font-medium text-fg-2">
+              <span className="max-w-[260px] truncate font-mono text-xs font-medium text-fg-2">
                 {overview.provider.location}
               </span>
             </>
@@ -137,7 +137,7 @@ export const StoragePage: React.FC = () => {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Button
             size="xs"
             variant="secondary"

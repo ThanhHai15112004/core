@@ -500,41 +500,6 @@ export const QueuesTab: React.FC<QueuesTabProps> = ({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Unconsumed Queues Red Banner */}
-      {unconsumedQueues.length > 0 && (
-        <StatusBanner
-          tone="crit"
-          className="mb-0"
-          title={t('mon.workers.queuesTab.unconsumedTitle', {
-            count: unconsumedQueues.length,
-          })}
-          description={t('mon.workers.queuesTab.unconsumedDesc')}
-          reasons={unconsumedQueues.map((q) => ({
-            id: q.name,
-            text: t('mon.workers.queuesTab.unconsumedItem', {
-              queue: q.name,
-              waiting: q.waiting,
-            }),
-            onClick: () => onSelectQueue(q.name),
-          }))}
-        />
-      )}
-
-      {/* Stalled Jobs Red Banner */}
-      {stalledCount > 0 && (
-        <StatusBanner
-          tone="crit"
-          className="mb-0"
-          title={t('mon.workers.queuesTab.stalledBannerTitle', { count: stalledCount })}
-          description={t('mon.workers.queuesTab.stalledBannerDesc')}
-          actions={
-            <Button size="sm" variant="danger" onClick={() => onJumpToTab('failures')}>
-              <span>{t('mon.workers.queuesTab.stalledBannerAction')}</span>
-            </Button>
-          }
-        />
-      )}
-
       {/* 4 KPI Cards */}
       <StatGrid columns={4} className="mb-0">
         <StatTile
@@ -641,23 +606,6 @@ export const QueuesTab: React.FC<QueuesTabProps> = ({
         />
       </StatGrid>
 
-      {conc && conc.utilizationPercent !== null && (
-        <div className="rounded-xl border border-border bg-panel px-4 py-2.5 shadow-sm">
-          <UsageBar
-            label={t('mon.workers.kpi.concurrency')}
-            percent={conc.utilizationPercent}
-            thresholds={{ warn: 75, crit: 90 }}
-          />
-        </div>
-      )}
-
-      {/* Active Alerts */}
-      {alertItems.length > 0 && (
-        <Panel title={t('mon.workers.queuesTab.alertsTitle')}>
-          <AlertList items={alertItems} />
-        </Panel>
-      )}
-
       {/* 5-Metric Time Series Chart */}
       <MetricChart
         title={t('mon.workers.metrics.chartTitle')}
@@ -743,6 +691,58 @@ export const QueuesTab: React.FC<QueuesTabProps> = ({
           )}
         </AvailableView>
       </Panel>
+
+      {conc && conc.utilizationPercent !== null && (
+        <div className="rounded-xl border border-border bg-panel px-4 py-2.5 shadow-sm">
+          <UsageBar
+            label={t('mon.workers.kpi.concurrency')}
+            percent={conc.utilizationPercent}
+            thresholds={{ warn: 75, crit: 90 }}
+          />
+        </div>
+      )}
+
+      {/* Unconsumed Queues Red Banner */}
+      {unconsumedQueues.length > 0 && (
+        <StatusBanner
+          tone="crit"
+          className="mb-0"
+          title={t('mon.workers.queuesTab.unconsumedTitle', {
+            count: unconsumedQueues.length,
+          })}
+          description={t('mon.workers.queuesTab.unconsumedDesc')}
+          reasons={unconsumedQueues.map((q) => ({
+            id: q.name,
+            text: t('mon.workers.queuesTab.unconsumedItem', {
+              queue: q.name,
+              waiting: q.waiting,
+            }),
+            onClick: () => onSelectQueue(q.name),
+          }))}
+        />
+      )}
+
+      {/* Stalled Jobs Red Banner */}
+      {stalledCount > 0 && (
+        <StatusBanner
+          tone="crit"
+          className="mb-0"
+          title={t('mon.workers.queuesTab.stalledBannerTitle', { count: stalledCount })}
+          description={t('mon.workers.queuesTab.stalledBannerDesc')}
+          actions={
+            <Button size="sm" variant="danger" onClick={() => onJumpToTab('failures')}>
+              <span>{t('mon.workers.queuesTab.stalledBannerAction')}</span>
+            </Button>
+          }
+        />
+      )}
+
+      {/* Active Alerts */}
+      {alertItems.length > 0 && (
+        <Panel title={t('mon.workers.queuesTab.alertsTitle')}>
+          <AlertList items={alertItems} />
+        </Panel>
+      )}
     </div>
   );
 };
