@@ -34,6 +34,7 @@ import { InboundWebhooksModule } from '@modules/inbound-webhooks/index.js';
 import { OutboxModule } from '@modules/outbox/index.js';
 import { IdempotencyModule } from '@modules/idempotency/index.js';
 import { PaymentsModule } from '@modules/payments/index.js';
+import { ProviderRegistryModule } from '@modules/provider-registry/index.js';
 import { ReconciliationModule } from '@modules/reconciliation/index.js';
 import { BackupOpsModule } from '@modules/backup-ops/index.js';
 import { DatabaseDeployModule } from '@modules/database-ops/index.js';
@@ -107,6 +108,7 @@ const WORKER_INFRASTRUCTURE_IMPORTS = [
     OutboxModule,
     IdempotencyModule,
     PaymentsModule,
+    ProviderRegistryModule,
     ReconciliationModule,
     BackupOpsModule,
     DatabaseDeployModule,

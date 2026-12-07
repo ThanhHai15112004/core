@@ -92,13 +92,7 @@ export interface CoreV1ReleaseScopePolicy {
 export type PilotFeedbackSeverity = 'blocker' | 'major' | 'minor' | 'enhancement';
 export type PilotFeedbackStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'WONT_FIX';
 export type PilotFeedbackCategory =
-  | 'bug'
-  | 'rbac'
-  | 'integration'
-  | 'performance'
-  | 'ux'
-  | 'ops'
-  | 'docs';
+  'bug' | 'rbac' | 'integration' | 'performance' | 'ux' | 'ops' | 'docs';
 
 export interface CoreReleaseCatalog {
   readonly schemaVersion: string;

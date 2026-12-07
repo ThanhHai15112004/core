@@ -124,9 +124,17 @@ describe('Unit: Trusted Proxy, Gateway Consistency, Rate Limit Layering & Servic
       expect(ctx.prefix).toBeNull();
 
       expect(buildFastifyTrustProxyOption({ ...privatePolicy, trustMode: 'off' })).toBe(false);
-      expect(
-        buildFastifyTrustProxyOption({ ...privatePolicy, trustMode: 'hops', maxHops: 2 }),
-      ).toBe(2);
+      const hopsFn = buildFastifyTrustProxyOption({
+        ...privatePolicy,
+        trustMode: 'hops',
+        maxHops: 2,
+      });
+      expect(typeof hopsFn).toBe('function');
+      if (typeof hopsFn === 'function') {
+        expect(hopsFn('1.2.3.4', 1)).toBe(true);
+        expect(hopsFn('1.2.3.4', 2)).toBe(true);
+        expect(hopsFn('1.2.3.4', 3)).toBe(false);
+      }
       const fn = buildFastifyTrustProxyOption(privatePolicy);
       expect(typeof fn).toBe('function');
       if (typeof fn === 'function') {

@@ -19,13 +19,17 @@ import {
   safeJsonParseObject,
   validateImportRowsAndCells,
   type ImportCellIssue,
+  type ImportDuplicateStrategy,
   type ImportHistoryQueryFilter,
   type ImportHistoryRecord,
+  type ImportJobStatus,
   type ImportPreviewResult,
   type ImportProfileHandler,
   type ImportProgressSnapshot,
   type ImportTemplateFileResult,
 } from '@packages/kernel/index.js';
+import { QUEUES } from '@packages/messaging/index.js';
+import { JobProgressTrackerService } from '@packages/queue/index.js';
 import type { UserIdentity } from '@packages/security/index.js';
 import type { IImportsPublicService } from '../contracts/index.js';
 import type { ImportHistoryEntity } from '../entities/import-history.entity.js';
@@ -48,6 +52,7 @@ export class ImportsService implements IImportsPublicService {
     @Optional() private readonly historyRepository?: ImportHistoryRepository,
     @Optional() importRegistry?: ImportRegistryService,
     @Optional() settingRegistry?: SettingRegistryService,
+    @Optional() private readonly progressTracker?: JobProgressTrackerService,
   ) {
     this.importRegistry = importRegistry ?? defaultImportRegistry;
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
@@ -326,13 +331,151 @@ export class ImportsService implements IImportsPublicService {
     ]);
   }
 
-  /** 8.2.8 — Xem tiến độ Import theo `jobId` hoặc `historyId` */
-  public getJobProgress(jobIdOrHistoryId: string | number): ImportProgressSnapshot {
-    const progress = this.importRegistry.getProgress(jobIdOrHistoryId);
-    if (!progress) {
-      throw new NotFoundAppException('imports.importJobNotFound', { id: jobIdOrHistoryId });
+  /** 8.2.8 — Xem tiến độ Import theo `jobId` hoặc `historyId` (tự động đồng bộ từ RAM, Redis & DB liên tiến trình) */
+  public async getJobProgress(jobIdOrHistoryId: string | number): Promise<ImportProgressSnapshot> {
+    const key = String(jobIdOrHistoryId).trim();
+    const memProgress = this.importRegistry.getProgress(jobIdOrHistoryId);
+    const isMemTerminal =
+      memProgress !== null &&
+      (memProgress.status === 'COMPLETED' ||
+        memProgress.status === 'PARTIAL' ||
+        memProgress.status === 'FAILED' ||
+        memProgress.status === 'CANCELLED');
+
+    let dbRecord: ImportHistoryRecord | null = null;
+    if ((!memProgress || !isMemTerminal) && this.historyRepository) {
+      const asNum = Number(key);
+      const entity =
+        (await this.historyRepository.findByJobId(key).catch(() => null)) ??
+        (Number.isInteger(asNum) && asNum > 0
+          ? await this.historyRepository.findById(asNum).catch(() => null)
+          : null);
+      if (entity) {
+        dbRecord = this.mapEntityToRecord(entity);
+      }
     }
-    return progress;
+
+    const effectiveJobId = dbRecord?.jobId ?? memProgress?.jobId ?? key;
+    const redisSnap =
+      !isMemTerminal && this.progressTracker && effectiveJobId
+        ? await this.progressTracker
+            .getProgressSnapshot(QUEUES.SYSTEM_HEAVY, effectiveJobId)
+            .catch(() => null)
+        : null;
+
+    if (dbRecord) {
+      const dbIsTerminal =
+        dbRecord.status === 'COMPLETED' ||
+        dbRecord.status === 'PARTIAL' ||
+        dbRecord.status === 'FAILED' ||
+        dbRecord.status === 'CANCELLED';
+      if (
+        !memProgress ||
+        dbIsTerminal ||
+        dbRecord.processedRows > memProgress.processedRows ||
+        (dbRecord.status === 'PROCESSING' && memProgress.status === 'QUEUED')
+      ) {
+        const redisProcessed = redisSnap?.processed ?? 0;
+        const useRedis =
+          !dbIsTerminal && redisSnap !== null && redisProcessed > dbRecord.processedRows;
+        const totalRows = useRedis
+          ? Math.max(dbRecord.totalRows, redisSnap.total ?? 0)
+          : dbRecord.totalRows;
+        const processedRows = useRedis ? redisProcessed : dbRecord.processedRows;
+        const createdCount = useRedis
+          ? (redisSnap.createdCount ?? dbRecord.createdCount)
+          : dbRecord.createdCount;
+        const updatedCount = useRedis
+          ? (redisSnap.updatedCount ?? dbRecord.updatedCount)
+          : dbRecord.updatedCount;
+        const skippedCount = useRedis
+          ? (redisSnap.skippedCount ?? dbRecord.skippedCount)
+          : dbRecord.skippedCount;
+        const failedCount = useRedis
+          ? (redisSnap.failedCount ?? dbRecord.failedCount)
+          : dbRecord.failedCount;
+        const remainingRows = Math.max(0, totalRows - processedRows);
+        const percent = dbIsTerminal
+          ? 100
+          : totalRows > 0
+            ? Math.min(100, Math.max(0, Math.round((processedRows / totalRows) * 100)))
+            : (redisSnap?.percent ?? 0);
+
+        return {
+          jobId: dbRecord.jobId ?? key,
+          profileCode: dbRecord.profileCode,
+          status: useRedis ? 'PROCESSING' : dbRecord.status,
+          totalRows,
+          processedRows,
+          remainingRows,
+          successCount: createdCount + updatedCount,
+          createdCount,
+          updatedCount,
+          skippedCount,
+          failedCount,
+          percent,
+          startedAt: dbRecord.createdAt,
+          finishedAt: dbRecord.completedAt,
+        };
+      }
+    }
+
+    if (memProgress) {
+      if (!isMemTerminal && redisSnap && (redisSnap.processed ?? 0) > memProgress.processedRows) {
+        const totalRows = Math.max(memProgress.totalRows, redisSnap.total ?? 0);
+        const processedRows = redisSnap.processed ?? memProgress.processedRows;
+        const createdCount = redisSnap.createdCount ?? memProgress.createdCount;
+        const updatedCount = redisSnap.updatedCount ?? memProgress.updatedCount;
+        const skippedCount = redisSnap.skippedCount ?? memProgress.skippedCount;
+        const failedCount = redisSnap.failedCount ?? memProgress.failedCount;
+        return {
+          ...memProgress,
+          status: processedRows >= totalRows && totalRows > 0 ? 'COMPLETED' : 'PROCESSING',
+          totalRows,
+          processedRows,
+          remainingRows: Math.max(0, totalRows - processedRows),
+          successCount: createdCount + updatedCount,
+          createdCount,
+          updatedCount,
+          skippedCount,
+          failedCount,
+          percent:
+            redisSnap.percent ??
+            (totalRows > 0 ? Math.min(100, Math.round((processedRows / totalRows) * 100)) : 0),
+        };
+      }
+      return memProgress;
+    }
+
+    if (redisSnap) {
+      const totalRows = Math.max(0, redisSnap.total ?? 0);
+      const processedRows = Math.max(0, redisSnap.processed ?? 0);
+      const createdCount = Math.max(0, redisSnap.createdCount ?? 0);
+      const updatedCount = Math.max(0, redisSnap.updatedCount ?? 0);
+      const skippedCount = Math.max(0, redisSnap.skippedCount ?? 0);
+      const failedCount = Math.max(0, redisSnap.failedCount ?? 0);
+      const percent =
+        redisSnap.percent ??
+        (totalRows > 0 ? Math.min(100, Math.round((processedRows / totalRows) * 100)) : 0);
+      return {
+        jobId: key,
+        profileCode: 'unknown',
+        status: percent >= 100 ? 'COMPLETED' : 'PROCESSING',
+        totalRows,
+        processedRows,
+        remainingRows: Math.max(0, totalRows - processedRows),
+        successCount: createdCount + updatedCount,
+        createdCount,
+        updatedCount,
+        skippedCount,
+        failedCount,
+        percent,
+        startedAt: new Date(redisSnap.updatedAt).toISOString(),
+        finishedAt: percent >= 100 ? new Date(redisSnap.updatedAt).toISOString() : null,
+      };
+    }
+
+    throw new NotFoundAppException('imports.importJobNotFound', { id: jobIdOrHistoryId });
   }
 
   /** 8.2.9 — Truy vấn danh sách lịch sử Import (kết hợp Database `import_histories` & Registry) */
@@ -463,9 +606,9 @@ export class ImportsService implements IImportsPublicService {
   public async persistHistoryRecordToDb(record: ImportHistoryRecord): Promise<void> {
     if (!this.historyRepository) return;
     try {
-      const existing = record.jobId
-        ? await this.historyRepository.findByJobId(record.jobId)
-        : await this.historyRepository.findById(record.id);
+      const existing =
+        (record.jobId ? await this.historyRepository.findByJobId(record.jobId) : null) ??
+        (await this.historyRepository.findById(record.id));
 
       await this.historyRepository.saveEntity({
         ...(existing ? { id: existing.id } : {}),
@@ -487,6 +630,66 @@ export class ImportsService implements IImportsPublicService {
         errorsJson: JSON.stringify(record.errors ?? []),
         startedAt: new Date(record.createdAt),
         completedAt: record.completedAt ? new Date(record.completedAt) : null,
+      });
+    } catch {
+      // Fallback an toàn khi chạy môi trường test in-memory không bật DB
+    }
+  }
+
+  /** Cập nhật trực tiếp tiến độ Import từ Worker xuống bảng `import_histories` (chạy độc lập tiến trình với API) */
+  public async syncWorkerProgressToDb(input: {
+    readonly historyId?: number | undefined;
+    readonly jobId?: string | null | undefined;
+    readonly profileCode: string;
+    readonly module: string;
+    readonly fileName: string;
+    readonly format: 'csv' | 'xlsx' | 'json';
+    readonly duplicateStrategy: ImportDuplicateStrategy;
+    readonly actorId?: number | null | undefined;
+    readonly status: ImportJobStatus;
+    readonly totalRows: number;
+    readonly processedRows: number;
+    readonly createdCount: number;
+    readonly updatedCount: number;
+    readonly skippedCount: number;
+    readonly failedCount: number;
+    readonly errors?: readonly ImportCellIssue[] | undefined;
+  }): Promise<void> {
+    if (!this.historyRepository) return;
+    try {
+      const existing =
+        (input.jobId ? await this.historyRepository.findByJobId(input.jobId) : null) ??
+        (input.historyId !== undefined
+          ? await this.historyRepository.findById(input.historyId)
+          : null);
+
+      const isTerminal =
+        input.status === 'COMPLETED' ||
+        input.status === 'PARTIAL' ||
+        input.status === 'FAILED' ||
+        input.status === 'CANCELLED';
+      const now = new Date();
+
+      await this.historyRepository.saveEntity({
+        ...(existing ? { id: existing.id } : {}),
+        profileCode: existing?.profileCode ?? input.profileCode,
+        module: existing?.module ?? input.module,
+        fileName: existing?.fileName ?? input.fileName,
+        format: existing?.format ?? input.format,
+        duplicateStrategy: existing?.duplicateStrategy ?? input.duplicateStrategy,
+        columnMappingJson: existing?.columnMappingJson ?? null,
+        status: input.status,
+        jobId: existing?.jobId ?? input.jobId ?? null,
+        actorId: existing?.actorId ?? input.actorId ?? null,
+        totalRows: input.totalRows,
+        processedRows: input.processedRows,
+        createdCount: input.createdCount,
+        updatedCount: input.updatedCount,
+        skippedCount: input.skippedCount,
+        failedCount: input.failedCount,
+        errorsJson: JSON.stringify(input.errors ?? []),
+        startedAt: existing?.startedAt ?? now,
+        completedAt: isTerminal ? (existing?.completedAt ?? now) : null,
       });
     } catch {
       // Fallback an toàn khi chạy môi trường test in-memory không bật DB

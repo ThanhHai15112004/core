@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { defaultDeprecationRegistry } from '@packages/http/index.js';
 import {
+  InMemoryTtlCache,
   compareSemver,
   diffSemverBump,
   isValidSemver,
@@ -70,11 +71,28 @@ const DEFAULT_EMPTY_CATALOG: CoreReleaseCatalog = {
   securityAdvisories: [],
 };
 
+const CATALOG_CACHE_TTL_MS = 60_000;
+
 @Injectable()
 export class VersionCatalogService {
   private readonly logger = new Logger(VersionCatalogService.name);
+  private readonly modulesCache = new InMemoryTtlCache<DiscoveredModuleState[]>({
+    defaultTtlMs: CATALOG_CACHE_TTL_MS,
+  });
+  private readonly catalogCache = new InMemoryTtlCache<CoreReleaseCatalog>({
+    defaultTtlMs: CATALOG_CACHE_TTL_MS,
+  });
+  private readonly matrixCache = new InMemoryTtlCache<CompatibilityMatrixReport>({
+    defaultTtlMs: CATALOG_CACHE_TTL_MS,
+  });
 
   constructor(@Optional() private readonly defaultBackendRoot?: string) {}
+
+  public clearCache(): void {
+    this.modulesCache.clear();
+    this.catalogCache.clear();
+    this.matrixCache.clear();
+  }
 
   public resolveBackendRoot(explicitRoot?: string | undefined): string {
     if (explicitRoot) return explicitRoot;
@@ -124,6 +142,13 @@ export class VersionCatalogService {
   }
 
   public discoverModules(backendRoot?: string | undefined): DiscoveredModuleState[] {
+    if (!backendRoot && !this.defaultBackendRoot) {
+      return this.modulesCache.getOrLoadSync('default', () => this.scanDiscoveredModules());
+    }
+    return this.scanDiscoveredModules(backendRoot);
+  }
+
+  private scanDiscoveredModules(backendRoot?: string | undefined): DiscoveredModuleState[] {
     const { manifest: projectManifest, backendRoot: resolvedRoot } =
       this.readProjectState(backendRoot);
     const enabledSet = new Set(
@@ -182,6 +207,16 @@ export class VersionCatalogService {
   }
 
   public loadCatalog(
+    catalogPath?: string | undefined,
+    backendRoot?: string | undefined,
+  ): CoreReleaseCatalog {
+    if (!catalogPath && !backendRoot && !this.defaultBackendRoot) {
+      return this.catalogCache.getOrLoadSync('default', () => this.readCatalogUncached());
+    }
+    return this.readCatalogUncached(catalogPath, backendRoot);
+  }
+
+  private readCatalogUncached(
     catalogPath?: string | undefined,
     backendRoot?: string | undefined,
   ): CoreReleaseCatalog {
@@ -293,6 +328,17 @@ export class VersionCatalogService {
   }
 
   public getCompatibilityMatrix(
+    options: { catalogPath?: string | undefined; backendRoot?: string | undefined } = {},
+  ): CompatibilityMatrixReport {
+    if (!options.catalogPath && !options.backendRoot && !this.defaultBackendRoot) {
+      return this.matrixCache.getOrLoadSync('default', () =>
+        this.computeCompatibilityMatrix(options),
+      );
+    }
+    return this.computeCompatibilityMatrix(options);
+  }
+
+  private computeCompatibilityMatrix(
     options: { catalogPath?: string | undefined; backendRoot?: string | undefined } = {},
   ): CompatibilityMatrixReport {
     const { manifest } = this.readProjectState(options.backendRoot);

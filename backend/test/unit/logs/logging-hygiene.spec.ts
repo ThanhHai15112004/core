@@ -32,7 +32,10 @@ describe('Logging pipeline hygiene', () => {
 
   it('LogLevelService với runtime cli không gắn redisStream', () => {
     const attachSpy = jest.spyOn(redisStream, 'attach');
-    const redis = { isReady: () => true, key: (...p: string[]) => p.join(':') } as unknown as RedisService;
+    const redis = {
+      isReady: () => true,
+      key: (...p: string[]) => p.join(':'),
+    } as unknown as RedisService;
     const config = {
       app: { env: 'test' },
       logs: {

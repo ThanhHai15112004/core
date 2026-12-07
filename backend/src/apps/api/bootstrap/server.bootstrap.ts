@@ -13,7 +13,10 @@ import { RuntimeAgentService, installGracefulShutdown } from '@packages/runtime/
 import { PlatformSecurityService } from '@packages/security/index.js';
 import { ApiRuntimeContributor } from '../runtime/api-runtime.contributor.js';
 import { ApiModule, SelectiveApiModule } from '../api.module.js';
-import { resolveSelectiveModuleConfig, selectRuntimeFeatureModules } from '../../runtime-module.registry.js';
+import {
+  resolveSelectiveModuleConfig,
+  selectRuntimeFeatureModules,
+} from '../../runtime-module.registry.js';
 import { setupApiDocs } from './api-docs.bootstrap.js';
 
 /** Khởi tạo và khởi chạy HTTP API server với NestJS và Fastify */

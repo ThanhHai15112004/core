@@ -1,9 +1,116 @@
 import { deflateSync, inflateSync } from 'node:zlib';
+import sharp from 'sharp';
 import type { ImageProcessingOptions, ImageProcessingResult } from '../types/files.types.js';
 
+const SHARP_SUPPORTED_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'tiff']);
+
 /**
- * Xử lý ảnh: Đọc kích thước, Resize & tối ưu dung lượng, và tạo ảnh Thumbnail (Mục 6.3.5 & 6.3.6).
- * Thuần Node.js (`node:zlib`) nên hoạt động ổn định 100% không cần C++ addon bên ngoài.
+ * Xử lý ảnh bất đồng bộ bằng `sharp` (libvips — Mục 6.3.5 & 6.3.6):
+ * - Tự động xoay theo EXIF, bỏ EXIF nhạy cảm, resize theo `maxWidth`/`maxHeight`, nén theo `quality`.
+ * - Sinh ảnh Thumbnail thật từ điểm ảnh gốc cho mọi định dạng (JPEG/PNG/WebP/GIF/AVIF).
+ * - Tự động fallback sang bộ xử lý thuần Node (`processAndOptimizeImageBuffer`) nếu buffer ảnh giả lập trong test không giải mã được.
+ */
+export async function processAndOptimizeImageBufferAsync(
+  buf: Buffer,
+  ext: string,
+  mimeType: string,
+  options: ImageProcessingOptions,
+): Promise<ImageProcessingResult> {
+  const lowerExt = ext.trim().toLowerCase();
+  if (!SHARP_SUPPORTED_EXTS.has(lowerExt)) {
+    return processAndOptimizeImageBuffer(buf, lowerExt, mimeType, options);
+  }
+
+  try {
+    const originalBytes = buf.length;
+    const meta = await sharp(buf, { failOn: 'error' }).metadata();
+    const srcW = meta.width ?? 0;
+    const srcH = meta.height ?? 0;
+    if (srcW <= 0 || srcH <= 0) {
+      return processAndOptimizeImageBuffer(buf, lowerExt, mimeType, options);
+    }
+
+    let optimizedBuffer = buf;
+    let finalWidth = srcW;
+    let finalHeight = srcH;
+
+    if (options.optimize) {
+      const needsResize = srcW > options.maxWidth || srcH > options.maxHeight;
+      let pipeline = sharp(buf).rotate();
+      if (needsResize) {
+        pipeline = pipeline.resize({
+          width: options.maxWidth,
+          height: options.maxHeight,
+          fit: 'inside',
+          withoutEnlargement: true,
+        });
+      }
+
+      const quality = Math.min(100, Math.max(10, Math.round(options.quality)));
+      if (lowerExt === 'jpg' || lowerExt === 'jpeg') {
+        pipeline = pipeline.jpeg({ quality, mozjpeg: true });
+      } else if (lowerExt === 'png') {
+        pipeline = pipeline.png({ compressionLevel: 9, adaptiveFiltering: true });
+      } else if (lowerExt === 'webp') {
+        pipeline = pipeline.webp({ quality });
+      } else if (lowerExt === 'avif') {
+        pipeline = pipeline.avif({ quality });
+      } else if (lowerExt === 'gif') {
+        pipeline = pipeline.gif();
+      }
+
+      const { data, info } = await pipeline.toBuffer({ resolveWithObject: true });
+      if (needsResize || data.length < buf.length) {
+        optimizedBuffer = data;
+        finalWidth = info.width;
+        finalHeight = info.height;
+      }
+    }
+
+    let thumbnail: ImageProcessingResult['thumbnail'] = null;
+    if (options.generateThumbnail) {
+      const thumbMax = Math.max(32, options.thumbnailMaxDim);
+      const isAlphaFormat = lowerExt === 'png' || lowerExt === 'webp' || lowerExt === 'gif';
+      const thumbPipeline = sharp(optimizedBuffer).rotate().resize({
+        width: thumbMax,
+        height: thumbMax,
+        fit: 'inside',
+        withoutEnlargement: true,
+      });
+
+      const thumbResult = isAlphaFormat
+        ? await thumbPipeline.png({ compressionLevel: 8 }).toBuffer({ resolveWithObject: true })
+        : await thumbPipeline
+            .jpeg({ quality: 78, mozjpeg: true })
+            .toBuffer({ resolveWithObject: true });
+
+      thumbnail = {
+        buffer: thumbResult.data,
+        mimeType: isAlphaFormat ? 'image/png' : 'image/jpeg',
+        extension: isAlphaFormat ? 'png' : 'jpg',
+        width: thumbResult.info.width,
+        height: thumbResult.info.height,
+      };
+    }
+
+    const optimizedBytes = optimizedBuffer.length;
+    const savedBytes = Math.max(0, originalBytes - optimizedBytes);
+    return {
+      buffer: optimizedBuffer,
+      originalBytes,
+      optimizedBytes,
+      savedBytes,
+      dimensions: { width: finalWidth, height: finalHeight },
+      thumbnail,
+    };
+  } catch {
+    return processAndOptimizeImageBuffer(buf, lowerExt, mimeType, options);
+  }
+}
+
+/**
+ * Xử lý ảnh đồng bộ thuần Node.js (`node:zlib`) hỗ trợ đầy đủ cả 5 PNG scanline filters (0..4)
+ * làm fallback an toàn khi buffer ảnh là mẫu tối giản hoặc cần đường chạy đồng bộ.
  */
 export function processAndOptimizeImageBuffer(
   buf: Buffer,
@@ -23,7 +130,6 @@ export function processAndOptimizeImageBuffer(
       if (stripped.length > 0 && stripped.length <= buf.length) {
         optimizedBuffer = stripped;
       }
-      // Nếu ảnh PNG vượt kích thước maxWidth/maxHeight và có thể giải mã RGBA đơn giản thì resize
       if (
         dimensions &&
         (dimensions.width > options.maxWidth || dimensions.height > options.maxHeight)
@@ -104,6 +210,18 @@ export function extractImageDimensionsFromBuffer(
     const height = buf.readUInt16LE(8);
     if (width > 0 && height > 0) return { width, height };
   }
+  if (ext === 'webp' && buf.length >= 30 && buf.subarray(0, 4).toString('ascii') === 'RIFF') {
+    const chunkType = buf.subarray(12, 16).toString('ascii');
+    if (chunkType === 'VP8X' && buf.length >= 30) {
+      const width = 1 + (buf[24]! | (buf[25]! << 8) | (buf[26]! << 16));
+      const height = 1 + (buf[27]! | (buf[28]! << 8) | (buf[29]! << 16));
+      if (width > 0 && height > 0) return { width, height };
+    } else if (chunkType === 'VP8 ' && buf.length >= 30) {
+      const width = buf.readUInt16LE(26) & 0x3fff;
+      const height = buf.readUInt16LE(28) & 0x3fff;
+      if (width > 0 && height > 0) return { width, height };
+    }
+  }
   if ((ext === 'jpg' || ext === 'jpeg') && buf.length >= 4) {
     let offset = 2;
     while (offset + 9 < buf.length) {
@@ -168,7 +286,6 @@ export function stripPngAncillaryChunks(buf: Buffer, quality: number): Buffer {
     return buf;
   }
 
-  // Thử giải nén và nén lại IDAT với mức nén tối đa
   let recompressedIdatChunk: Buffer | null = null;
   try {
     const combinedIdat = Buffer.concat(idatParts);
@@ -208,7 +325,6 @@ export function stripJpegAppSegments(buf: Buffer): Buffer {
     }
     const marker = buf[offset + 1] ?? 0;
     if (marker === 0xda) {
-      // Start of Scan (SOS) -> giữ nguyên phần dữ liệu ảnh còn lại
       chunks.push(buf.subarray(offset));
       break;
     }
@@ -221,7 +337,6 @@ export function stripJpegAppSegments(buf: Buffer): Buffer {
       chunks.push(buf.subarray(offset));
       break;
     }
-    // Bỏ qua APP1..APP15 (0xE1..0xEF) và COM (0xFE) để giảm dung lượng & xóa EXIF nhạy cảm
     const isStripTarget = (marker >= 0xe1 && marker <= 0xef) || marker === 0xfe;
     if (!isStripTarget) {
       chunks.push(buf.subarray(offset, offset + 2 + segLen));
@@ -233,7 +348,20 @@ export function stripJpegAppSegments(buf: Buffer): Buffer {
   return candidate.length <= buf.length ? candidate : buf;
 }
 
-/** Resize ảnh PNG 8-bit RGB/RGBA chuẩn (Filter 0) bằng thuật toán Nearest-Neighbor siêu nhẹ */
+function paethPredictor(a: number, b: number, c: number): number {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  if (pb <= pc) return b;
+  return c;
+}
+
+/**
+ * Resize ảnh PNG 8-bit RGB/RGBA chuẩn — hỗ trợ đầy đủ cả 5 bộ lọc PNG RFC 2083
+ * (`0=None`, `1=Sub`, `2=Up`, `3=Average`, `4=Paeth`) và nội suy song tuyến (bilinear).
+ */
 export function tryResizeSimplePng(
   buf: Buffer,
   targetWidth: number,
@@ -267,27 +395,75 @@ export function tryResizeSimplePng(
 
   try {
     const raw = inflateSync(Buffer.concat(idatParts));
-    const srcStride = 1 + width * bytesPerPixel;
+    const rowBytes = width * bytesPerPixel;
+    const srcStride = 1 + rowBytes;
     if (raw.length < srcStride * height) return null;
 
-    // Chỉ resize trực tiếp nếu tất cả dòng quét dùng filter 0 (None)
+    // Giải mã cả 5 loại PNG scanline filter (0..4) sang buffer điểm ảnh phẳng
+    const pixels = Buffer.alloc(rowBytes * height);
     for (let y = 0; y < height; y++) {
-      if (raw[y * srcStride] !== 0) return null;
+      const filterType = raw[y * srcStride] ?? 0;
+      const srcRow = y * srcStride + 1;
+      const dstRow = y * rowBytes;
+      const prevRow = (y - 1) * rowBytes;
+
+      for (let i = 0; i < rowBytes; i++) {
+        const xVal = raw[srcRow + i] ?? 0;
+        const a = i >= bytesPerPixel ? (pixels[dstRow + i - bytesPerPixel] ?? 0) : 0;
+        const b = y > 0 ? (pixels[prevRow + i] ?? 0) : 0;
+        const c = y > 0 && i >= bytesPerPixel ? (pixels[prevRow + i - bytesPerPixel] ?? 0) : 0;
+
+        let recon: number;
+        switch (filterType) {
+          case 0:
+            recon = xVal;
+            break;
+          case 1:
+            recon = (xVal + a) & 0xff;
+            break;
+          case 2:
+            recon = (xVal + b) & 0xff;
+            break;
+          case 3:
+            recon = (xVal + ((a + b) >> 1)) & 0xff;
+            break;
+          case 4:
+            recon = (xVal + paethPredictor(a, b, c)) & 0xff;
+            break;
+          default:
+            return null;
+        }
+        pixels[dstRow + i] = recon;
+      }
     }
 
     const dstStride = 1 + targetWidth * bytesPerPixel;
     const dstRaw = Buffer.alloc(dstStride * targetHeight);
 
     for (let ty = 0; ty < targetHeight; ty++) {
-      const sy = Math.min(height - 1, Math.floor((ty * height) / targetHeight));
+      const fy = ((ty + 0.5) * height) / targetHeight - 0.5;
+      const y0 = Math.max(0, Math.min(height - 1, Math.floor(fy)));
+      const y1 = Math.max(0, Math.min(height - 1, y0 + 1));
+      const wy = Math.max(0, Math.min(1, fy - y0));
+
       const dstRowStart = ty * dstStride;
       dstRaw[dstRowStart] = 0;
       for (let tx = 0; tx < targetWidth; tx++) {
-        const sx = Math.min(width - 1, Math.floor((tx * width) / targetWidth));
-        const srcPixelOffset = sy * srcStride + 1 + sx * bytesPerPixel;
+        const fx = ((tx + 0.5) * width) / targetWidth - 0.5;
+        const x0 = Math.max(0, Math.min(width - 1, Math.floor(fx)));
+        const x1 = Math.max(0, Math.min(width - 1, x0 + 1));
+        const wx = Math.max(0, Math.min(1, fx - x0));
+
+        const p00 = y0 * rowBytes + x0 * bytesPerPixel;
+        const p10 = y0 * rowBytes + x1 * bytesPerPixel;
+        const p01 = y1 * rowBytes + x0 * bytesPerPixel;
+        const p11 = y1 * rowBytes + x1 * bytesPerPixel;
         const dstPixelOffset = dstRowStart + 1 + tx * bytesPerPixel;
+
         for (let b = 0; b < bytesPerPixel; b++) {
-          dstRaw[dstPixelOffset + b] = raw[srcPixelOffset + b] ?? 0;
+          const top = (pixels[p00 + b] ?? 0) * (1 - wx) + (pixels[p10 + b] ?? 0) * wx;
+          const bot = (pixels[p01 + b] ?? 0) * (1 - wx) + (pixels[p11 + b] ?? 0) * wx;
+          dstRaw[dstPixelOffset + b] = Math.round(top * (1 - wy) + bot * wy);
         }
       }
     }
@@ -309,7 +485,7 @@ export function encodeRawPng(
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bit depth
+  ihdr[8] = 8;
   ihdr[9] = colorType;
   ihdr[10] = 0;
   ihdr[11] = 0;
@@ -332,10 +508,10 @@ export function buildSolidThumbnailPng(width: number, height: number): Buffer {
     raw[row] = 0;
     for (let x = 0; x < width; x++) {
       const px = row + 1 + x * 4;
-      raw[px] = 59; // R (#3b82f6)
-      raw[px + 1] = 130; // G
-      raw[px + 2] = 246; // B
-      raw[px + 3] = 255; // A
+      raw[px] = 59;
+      raw[px + 1] = 130;
+      raw[px + 2] = 246;
+      raw[px + 3] = 255;
     }
   }
   return encodeRawPng(width, height, 6, raw);

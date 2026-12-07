@@ -21,11 +21,7 @@ import {
 } from '@packages/kernel/index.js';
 import { createPaginatedResult } from '@packages/http/index.js';
 import { BaseMessagePublisherProvider, QUEUES } from '@packages/messaging/index.js';
-import {
-  AuditLogService,
-  DataScopeService,
-  type UserIdentity,
-} from '@packages/security/index.js';
+import { AuditLogService, DataScopeService, type UserIdentity } from '@packages/security/index.js';
 import { FILES_PUBLIC_SERVICE, type IFilesPublicService } from '@modules/files/index.js';
 import {
   NOTIFICATION_CHANNEL,
@@ -375,7 +371,10 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     }
 
     await this.recordAudit('INTERNAL_REQUEST_DELETE', entity.id, before, null, actor);
-    await this.publishDomainEvent('internal-requests.deleted', { id: entity.id, code: entity.code });
+    await this.publishDomainEvent('internal-requests.deleted', {
+      id: entity.id,
+      code: entity.code,
+    });
     return { deleted: true, id: entity.id };
   }
 
@@ -464,7 +463,8 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     let importedCount = 0;
     let updatedCount = 0;
     let skippedCount = 0;
-    let failedCount = validated.issues.length > 0 ? extractedRows.length - validated.validRows.length : 0;
+    let failedCount =
+      validated.issues.length > 0 ? extractedRows.length - validated.validRows.length : 0;
 
     for (const valid of validated.validRows) {
       const row = valid.data;

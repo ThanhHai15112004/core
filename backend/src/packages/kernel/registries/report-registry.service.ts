@@ -686,6 +686,41 @@ export class ReportRegistryService {
     return updated;
   }
 
+  /** Đồng bộ lại ID bản ghi lịch báo cáo trong RAM theo ID thực tế do Database cấp phát */
+  public rebindScheduleId(currentId: number, persistedId: number): ReportScheduleRecord | null {
+    const idx = this.schedules.findIndex((s) => s.id === Number(currentId));
+    if (idx < 0) return null;
+    const current = this.schedules[idx]!;
+    const rebound: ReportScheduleRecord = {
+      ...current,
+      id: persistedId,
+    };
+    this.schedules[idx] = rebound;
+    if (persistedId > this.scheduleSeq) {
+      this.scheduleSeq = persistedId;
+    }
+    return rebound;
+  }
+
+  /** Nạp hoặc cập nhật lịch gửi báo cáo từ Database vào Registry (phục vụ Worker/Multi-instance) */
+  public upsertHydratedSchedule(record: ReportScheduleRecord): ReportScheduleRecord {
+    const idx = this.schedules.findIndex((s) => s.id === Number(record.id));
+    if (idx >= 0) {
+      const existing = this.schedules[idx]!;
+      const existingUpdatedMs = Date.parse(existing.updatedAt);
+      const incomingUpdatedMs = Date.parse(record.updatedAt);
+      if (!Number.isFinite(existingUpdatedMs) || incomingUpdatedMs >= existingUpdatedMs) {
+        this.schedules[idx] = record;
+      }
+      return this.schedules[idx]!;
+    }
+    this.schedules.unshift(record);
+    if (record.id > this.scheduleSeq) {
+      this.scheduleSeq = record.id;
+    }
+    return record;
+  }
+
   /** Xóa lịch gửi báo cáo định kỳ theo ID */
   public deleteSchedule(scheduleId: number): boolean {
     const idx = this.schedules.findIndex((s) => s.id === Number(scheduleId));

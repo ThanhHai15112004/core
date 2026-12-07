@@ -154,9 +154,13 @@ export class DatabaseOperationsService {
     const ds = this.connection.connected();
     if (!ds) throw new DatabaseOperationError('UNAVAILABLE', this.connection.getStatus().state);
     const table = this.config.database.migrationsTableName;
+    if (!/^[a-zA-Z0-9_]+$/.test(table)) {
+      throw new DatabaseOperationError('FAILED', `Invalid migrations table: ${table}`);
+    }
     const applied = await this.monitoring
-      .withContext((ctx) =>
-        ctx.run<{ name: string; timestamp: number }>(`SELECT name, timestamp FROM ${table}`),
+      .withContext(
+        (ctx) =>
+          ctx.run<{ name: string; timestamp: number }>(`SELECT name, timestamp FROM ${table}`), // sast-ok: validated identifier
       )
       .catch(() => [] as { name: string; timestamp: number }[]);
     const appliedNames = new Map(applied.map((a) => [String(a.name), Number(a.timestamp)]));
@@ -286,6 +290,10 @@ export class DatabaseOperationsService {
           .sort((a, b) => a.ts - b.ts);
 
         const table = this.config.database.migrationsTableName;
+        if (!/^[a-zA-Z0-9_]+$/.test(table)) {
+          throw new DatabaseOperationError('FAILED', `Invalid migrations table: ${table}`);
+        }
+        await this.ensureMigrationsTable(ds, table, driver);
         for (const entry of declaredSorted) {
           const checksum = computeMigrationChecksum(entry.migration);
           const migMeta = entry.migration as {
@@ -317,8 +325,8 @@ export class DatabaseOperationsService {
                   const tsVal = entry.ts || Date.now();
                   await qr.query(
                     driver === 'postgres'
-                      ? `INSERT INTO ${table}(timestamp, name) VALUES ($1, $2)`
-                      : `INSERT INTO ${table}(timestamp, name) VALUES (?, ?)`,
+                      ? `INSERT INTO ${table}(timestamp, name) VALUES ($1, $2)` // sast-ok: validated identifier
+                      : `INSERT INTO ${table}(timestamp, name) VALUES (?, ?)`, // sast-ok: validated identifier
                     [tsVal, entry.name],
                   );
                 },
@@ -452,6 +460,30 @@ export class DatabaseOperationsService {
     } finally {
       await lockHandle.release();
     }
+  }
+
+  /** Bảo đảm bảng theo dõi lịch sử migration (`core_migrations`) đã tồn tại trên DB trống. */
+  private async ensureMigrationsTable(
+    ds: { query?: (sql: string) => Promise<unknown> },
+    table: string,
+    driver: string,
+  ): Promise<void> {
+    if (typeof ds.query !== 'function') return;
+    if (driver === 'postgres') {
+      await ds.query(
+        `CREATE TABLE IF NOT EXISTS "${table}" ("id" SERIAL PRIMARY KEY, "timestamp" BIGINT NOT NULL, "name" VARCHAR(255) NOT NULL)`, // sast-ok: validated identifier
+      );
+      return;
+    }
+    if (driver === 'mysql' || driver === 'mariadb') {
+      await ds.query(
+        `CREATE TABLE IF NOT EXISTS \`${table}\` (\`id\` INT NOT NULL AUTO_INCREMENT PRIMARY KEY, \`timestamp\` BIGINT NOT NULL, \`name\` VARCHAR(255) NOT NULL)`, // sast-ok: validated identifier
+      );
+      return;
+    }
+    await ds.query(
+      `CREATE TABLE IF NOT EXISTS "${table}" ("id" INTEGER PRIMARY KEY AUTOINCREMENT, "timestamp" BIGINT NOT NULL, "name" VARCHAR(255) NOT NULL)`, // sast-ok: validated identifier
+    );
   }
 
   /** Lưu checksum SHA-256 của các migration khai báo vào Redis sau khi chạy thành công. */

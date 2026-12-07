@@ -82,6 +82,27 @@ describe('Privileged Access Policy & MFA Step-Up Unit Tests (14.4)', () => {
           updatedAt: new Date(),
           deletedAt: null,
         } as PrivilegedAccessTargetEntity,
+        {
+          id: 2,
+          targetType: PRIVILEGED_TARGET_TYPE.ROLE,
+          targetCode: 'super_admin',
+          displayName: 'Super Admin',
+          description: null,
+          sensitivityLevel: 'CRITICAL',
+          requireMfaStepUp: true,
+          requireApproval: true,
+          autoApproveAllowed: false,
+          maxGrantMinutes: 60,
+          alertOnUse: true,
+          reviewIntervalDays: 30,
+          isEnabled: true,
+          createdBy: 1,
+          updatedBy: 1,
+          version: 1,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          deletedAt: null,
+        } as PrivilegedAccessTargetEntity,
       ],
     } as unknown as PrivilegedTargetsService;
 
@@ -210,5 +231,119 @@ describe('Privileged Access Policy & MFA Step-Up Unit Tests (14.4)', () => {
     await expect(guard.canActivate(makeCtx(mfaStepUp))).resolves.toBe(true);
     await new Promise((r) => setTimeout(r, 20));
     expect(savedAlerts.length).toBe(firstAlertCount);
+  });
+
+  it('bypasses PAM only for read-only GET polling on /ops/* and enforces MFA Step-Up + alerts on mutating /ops/* routes & Break-glass accounts', async () => {
+    const superAdminToken = await tokenService.signAccessToken({
+      sub: 1,
+      username: 'superadmin',
+      email: 'superadmin@gmail.com',
+      roles: ['super_admin'],
+      permissions: ['*'],
+    });
+    const breakGlassToken = await tokenService.signAccessToken({
+      sub: 99,
+      username: 'breakglass_admin',
+      email: 'breakglass@core.local',
+      roles: ['super_admin'],
+      permissions: ['*'],
+    });
+
+    const opsReflector = {
+      getAllAndOverride: jest.fn((key: string) => {
+        if (key === IS_PUBLIC_KEY) return false;
+        if (key === REQUIRED_PERMISSIONS_KEY) return [];
+        if (key === REQUIRED_ROLES_KEY) return ['super_admin', 'SUPER_ADMIN'];
+        if (key === REQUIRED_ANY_PERMISSIONS_KEY) return false;
+        return undefined;
+      }),
+    } as unknown as Reflector;
+
+    const guard = new AuthGuard(opsReflector, tokenService, undefined, undefined, hookRegistry);
+
+    const makeOpsCtx = (
+      method: string,
+      url: string,
+      opts?: { stepUpHeader?: string; token?: string },
+    ): ExecutionContext =>
+      ({
+        getHandler: () => ({}),
+        getClass: () => ({}),
+        switchToHttp: () => ({
+          getRequest: () => ({
+            headers: {
+              authorization: `Bearer ${opts?.token ?? superAdminToken}`,
+              ...(opts?.stepUpHeader ? { 'x-step-up-token': opts.stepUpHeader } : {}),
+            },
+            query: {},
+            method,
+            url,
+          }),
+          getResponse: () => ({ header: jest.fn() }),
+        }),
+      }) as unknown as ExecutionContext;
+
+    // 1. Read-only GET polling on /ops/* -> allowed without step-up & no alert spam
+    await expect(guard.canActivate(makeOpsCtx('GET', '/api/v1/ops/overview'))).resolves.toBe(true);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(savedAlerts).toHaveLength(0);
+
+    // 2. Mutating POST /ops/backups/1/restore without MFA step-up -> BLOCKED (403)
+    await expect(
+      guard.canActivate(makeOpsCtx('POST', '/api/v1/ops/backups/1/restore')),
+    ).rejects.toThrow(ForbiddenAppException);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(savedAlerts.some((a) => a['eventType'] === 'STEP_UP_MFA_BLOCKED')).toBe(true);
+
+    // 3. Mutating DELETE /ops/cache/flush without MFA step-up -> BLOCKED (403)
+    await expect(
+      guard.canActivate(makeOpsCtx('DELETE', '/api/v1/ops/cache/flush')),
+    ).rejects.toThrow(ForbiddenAppException);
+
+    // 4. Mutating POST /ops/backups/1/restore with valid MFA step-up -> ALLOWED + alert dispatched
+    const mfaStepUp = await tokenService.signStepUpToken({ sub: 1, method: 'TOTP' }, 300);
+    await expect(
+      guard.canActivate(
+        makeOpsCtx('POST', '/api/v1/ops/backups/1/restore', { stepUpHeader: mfaStepUp }),
+      ),
+    ).resolves.toBe(true);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(
+      savedAlerts.some(
+        (a) =>
+          a['eventType'] === 'PRIVILEGED_ACTION_USED' &&
+          String(a['endpoint'] ?? '').includes('/ops/backups/1/restore'),
+      ),
+    ).toBe(true);
+
+    // 5. Break-glass account on GET /ops/overview -> NEVER bypassed, blocked without MFA step-up
+    const breakGlassResolver = {
+      resolveIdentity: async () => ({
+        id: 99,
+        username: 'breakglass_admin',
+        email: 'breakglass@core.local',
+        roles: ['super_admin'],
+        permissions: ['*'],
+        isBreakGlass: true,
+      }),
+    };
+    const bgTokenService = new TokenService(
+      {
+        auth: {
+          jwt: {
+            accessSecret: 'unit-test-access-secret-1234567890123456',
+            refreshSecret: 'unit-test-refresh-secret-1234567890123456',
+            accessExpiration: '15m',
+            refreshExpiration: '7d',
+          },
+        },
+      } as never,
+      undefined,
+      breakGlassResolver,
+    );
+    const bgGuard = new AuthGuard(opsReflector, bgTokenService, undefined, undefined, hookRegistry);
+    await expect(
+      bgGuard.canActivate(makeOpsCtx('GET', '/api/v1/ops/overview', { token: breakGlassToken })),
+    ).rejects.toThrow(ForbiddenAppException);
   });
 });

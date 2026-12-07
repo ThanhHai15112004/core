@@ -474,7 +474,7 @@ export async function executeCreateUserRecordFlow(params: {
     : await work();
 
   if (dto.customFields && Object.keys(dto.customFields).length > 0) {
-    defaultCustomFieldRegistry.setRecordCustomFields({
+    await defaultCustomFieldRegistry.setRecordCustomFieldsAndPersist({
       entityCode: 'users.user',
       recordId: Number(created.id),
       values: dto.customFields,
@@ -647,7 +647,7 @@ export async function executeUpdateUserRecordFlow(params: {
   };
 
   if (dto.customFields && Object.keys(dto.customFields).length > 0) {
-    defaultCustomFieldRegistry.setRecordCustomFields({
+    await defaultCustomFieldRegistry.setRecordCustomFieldsAndPersist({
       entityCode: 'users.user',
       recordId: id,
       values: dto.customFields,

@@ -319,4 +319,38 @@ describe('SystemSidebarSummaryService', () => {
     await service.getSummary();
     expect(mocks.secretRegistry.listSecrets).toHaveBeenCalledTimes(2);
   });
+
+  it('serves stale summary immediately during SWR window and refreshes in background', async () => {
+    const mocks = buildFullMocks();
+    const service = createService(mocks);
+
+    const first = await service.getSummary();
+    expect(first.secrets).toEqual({ total: 3, missing: 2 });
+    expect(mocks.secretRegistry.listSecrets).toHaveBeenCalledTimes(1);
+
+    const cacheInternal = (
+      service as unknown as {
+        summaryCache: {
+          entries: Map<string, { value: unknown; freshUntil: number; staleUntil: number }>;
+        };
+      }
+    ).summaryCache;
+    const entry = cacheInternal.entries.get('summary')!;
+    cacheInternal.entries.set('summary', {
+      ...entry,
+      freshUntil: Date.now() - 10,
+      staleUntil: Date.now() + 30_000,
+    });
+
+    mocks.secretRegistry.listSecrets.mockResolvedValueOnce([{ key: 'JWT_SECRET', present: true }]);
+
+    const stale = await service.getSummary();
+    expect(stale.secrets).toEqual({ total: 3, missing: 2 });
+
+    await new Promise((r) => setTimeout(r, 20));
+    expect(mocks.secretRegistry.listSecrets).toHaveBeenCalledTimes(2);
+
+    const refreshed = await service.getSummary();
+    expect(refreshed.secrets).toEqual({ total: 1, missing: 0 });
+  });
 });

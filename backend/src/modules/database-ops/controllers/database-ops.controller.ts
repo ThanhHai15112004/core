@@ -231,12 +231,16 @@ export class DatabaseOpsController {
   /** Triển khai Migration an toàn (Preflight + Approval/Backup Gate + Dual Lock + Post-Check + History). */
   @Post(R.MIGRATIONS_DEPLOY)
   @HttpCode(HttpStatus.OK)
-  public deployMigrations(@Body() body?: unknown) {
+  public async deployMigrations(@Body() body?: unknown) {
     if (!this.migrationDeploy) {
       throw new DatabaseValidationException([{ message: 'MigrationDeployService is unavailable' }]);
     }
     const payload = parse(deployMigrationsSchema, body ?? {});
-    return this.migrationDeploy.deployMigrations(payload);
+    try {
+      return await this.migrationDeploy.deployMigrations(payload);
+    } finally {
+      this.db.clearCache();
+    }
   }
 
   /** Chạy kiểm tra hậu kiểm sau migration (Schema, Data, Health). */

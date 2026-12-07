@@ -128,6 +128,7 @@ export const WORKER_FEATURE_MODULE_REGISTRY: Readonly<Record<string, Type<unknow
   outbox: OutboxModule,
   idempotency: IdempotencyModule,
   payments: PaymentsModule,
+  'provider-registry': ProviderRegistryModule,
   reconciliation: ReconciliationModule,
   'backup-ops': BackupOpsModule,
   'database-ops': DatabaseDeployModule,
@@ -154,7 +155,9 @@ export function resolveSelectiveModuleConfig(options?: {
   readonly manifestPath?: string | null | undefined;
 }): ResolvedSelectiveModules {
   if (options?.enabledModules && options.enabledModules.length > 0) {
-    const names = [...new Set(options.enabledModules.map((m) => m.trim().toLowerCase()).filter(Boolean))];
+    const names = [
+      ...new Set(options.enabledModules.map((m) => m.trim().toLowerCase()).filter(Boolean)),
+    ];
     return {
       active: true,
       source: 'env-override',
@@ -230,8 +233,7 @@ export function selectRuntimeFeatureModules(
   readonly modules: Type<unknown>[];
   readonly loadedNames: string[];
 } {
-  const registry =
-    runtime === 'api' ? API_FEATURE_MODULE_REGISTRY : WORKER_FEATURE_MODULE_REGISTRY;
+  const registry = runtime === 'api' ? API_FEATURE_MODULE_REGISTRY : WORKER_FEATURE_MODULE_REGISTRY;
 
   if (!enabledModuleNames || enabledModuleNames.length === 0) {
     return {

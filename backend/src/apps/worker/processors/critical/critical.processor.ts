@@ -27,6 +27,8 @@ export interface CriticalQueueRecipient {
 export interface CriticalQueueJobPayload {
   readonly channel?: string;
   readonly destination?: string;
+  readonly recipientAddress?: string;
+  readonly userId?: number | null;
   readonly code?: string;
   readonly templateCode?: string;
   readonly recipients?: readonly CriticalQueueRecipient[];
@@ -155,13 +157,22 @@ export class CriticalProcessor extends BaseQueueProcessor {
     return { deliveredCount, providerMessageId };
   }
 
-  /** Chuẩn hóa danh sách người nhận từ `recipients` hoặc `destination` đơn lẻ */
+  /** Chuẩn hóa danh sách người nhận từ `recipients`, `destination` hoặc `recipientAddress` đơn lẻ */
   private resolveRecipients(payload: CriticalQueueJobPayload): readonly CriticalQueueRecipient[] {
     if (Array.isArray(payload.recipients) && payload.recipients.length > 0) {
-      return payload.recipients;
+      return payload.recipients.filter(
+        (rec) =>
+          typeof rec?.recipientAddress === 'string' && rec.recipientAddress.trim().length > 0,
+      );
     }
-    if (payload.destination) {
-      return [{ recipientAddress: payload.destination }];
+    const singleAddress = payload.destination?.trim() || payload.recipientAddress?.trim();
+    if (singleAddress) {
+      return [
+        {
+          recipientAddress: singleAddress,
+          ...(payload.userId !== undefined ? { userId: payload.userId } : {}),
+        },
+      ];
     }
     return [];
   }

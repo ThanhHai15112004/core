@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { CoreConfigService } from '@packages/config/index.js';
 import {
   BadRequestAppException,
   SettingRegistryService,
@@ -34,14 +35,17 @@ import {
   DEFAULT_USER_STORAGE_QUOTA_MB,
 } from '../enum/files.enum.js';
 import {
+  type ClamAvScanOptions,
   assertMagicBytesMatch,
   assertMimeTypeCompatibleWithExtension,
   decodeUploadBuffer,
   scanBufferForMalware,
+  scanBufferForMalwareAsync,
 } from '../helpers/file-security-scanner.helper.js';
 import {
   extractImageDimensionsFromBuffer,
   processAndOptimizeImageBuffer,
+  processAndOptimizeImageBufferAsync,
 } from '../helpers/image-processor.helper.js';
 import type {
   InitChunkedUploadRequest,
@@ -74,8 +78,41 @@ export class FileValidationService {
     @Optional()
     @Inject(SettingRegistryService)
     settingRegistry?: SettingRegistryService | null,
+    @Optional()
+    private readonly config?: CoreConfigService | null,
   ) {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
+  }
+
+  /** Đọc cấu hình ClamAV daemon từ Setting động hoặc CoreConfigService */
+  public getClamAvScanOptions(organizationUnitId?: number | null): ClamAvScanOptions {
+    const envClam = this.config?.integrations.clamav;
+    const ctx = organizationUnitId ? { organizationUnitId } : undefined;
+    const enabled = this.settingRegistry.getBoolean(
+      'file.security.clamav_enabled',
+      ctx,
+      envClam?.enabled ?? false,
+    );
+    const host = this.settingRegistry
+      .getString('file.security.clamav_host', ctx, envClam?.host ?? '')
+      .trim();
+    const port = this.settingRegistry.getNumber(
+      'file.security.clamav_port',
+      ctx,
+      envClam?.port ?? 3310,
+    );
+    const failClosed = this.settingRegistry.getBoolean(
+      'file.security.clamav_fail_closed',
+      ctx,
+      envClam?.failClosed ?? false,
+    );
+    return {
+      enabled: Boolean(enabled && host),
+      host,
+      port: port > 0 ? port : 3310,
+      timeoutMs: envClam?.timeoutMs ?? 10_000,
+      failClosed,
+    };
   }
 
   /** Đọc cấu hình giới hạn dung lượng tối đa chung (MB) theo đơn vị */
@@ -514,6 +551,125 @@ export class FileValidationService {
   }
 
   /**
+   * Phiên bản bất đồng bộ đầy đủ của `validateUploadInput`:
+   * - Quét mã độc toàn buffer + ClamAV `zINSTREAM` (khi bật).
+   * - Tối ưu ảnh & tạo Thumbnail thật qua `sharp` (JPEG/PNG/WebP/GIF/AVIF) có fallback thuần Node.
+   */
+  public async validateUploadInputAsync(
+    input: UploadSingleFileRequest,
+    organizationUnitId?: number | null,
+  ): Promise<ValidatedUploadPayload> {
+    const originalName = path.basename(input.fileName.trim());
+    const extRaw = path.extname(originalName).replace(/^\./, '').toLowerCase();
+    if (!extRaw) {
+      throw new BadRequestAppException('files.error.extensionNotAllowed', [], { ext: 'none' });
+    }
+
+    const allowedExtensions = this.getAllowedExtensions(organizationUnitId);
+    const categoryAllowedMap = this.getCategoryAllowedExtensions(organizationUnitId);
+    const allCategoryExts = Object.values(categoryAllowedMap).flat();
+    if (!allowedExtensions.includes(extRaw) && !allCategoryExts.includes(extRaw)) {
+      throw new BadRequestAppException('files.error.extensionNotAllowed', [], { ext: extRaw });
+    }
+
+    const rawBuffer = decodeUploadBuffer(input);
+    if (rawBuffer.length === 0) {
+      throw new BadRequestAppException('files.error.emptyUpload');
+    }
+
+    const detectedMime = mimeOf(originalName);
+    const providedMime = input.mimeType?.trim().toLowerCase();
+    if (providedMime && providedMime !== 'application/octet-stream') {
+      assertMimeTypeCompatibleWithExtension(providedMime, extRaw, detectedMime);
+    }
+
+    const mimeType =
+      detectedMime && detectedMime !== 'application/octet-stream'
+        ? detectedMime
+        : providedMime || 'application/octet-stream';
+
+    const category = this.resolveCategory(extRaw, mimeType, organizationUnitId);
+    const categoryName = getFileCategoryName(category);
+
+    if (input.expectedCategory !== undefined && input.expectedCategory !== category) {
+      const expectedCategoryName = getFileCategoryName(input.expectedCategory);
+      throw new BadRequestAppException('files.error.categoryExtensionNotAllowed', [], {
+        ext: extRaw,
+        category: expectedCategoryName,
+      });
+    }
+
+    const allowedForCat = categoryAllowedMap[categoryName];
+    if (
+      Array.isArray(allowedForCat) &&
+      allowedForCat.length > 0 &&
+      !allowedForCat.includes(extRaw) &&
+      !allowedExtensions.includes(extRaw)
+    ) {
+      throw new BadRequestAppException('files.error.categoryExtensionNotAllowed', [], {
+        ext: extRaw,
+        category: categoryName,
+      });
+    }
+
+    if (this.shouldVerifyMagicBytes(organizationUnitId)) {
+      assertMagicBytesMatch(rawBuffer, extRaw);
+    }
+
+    const malwareScan = await this.scanForMalwareAsync(rawBuffer, extRaw, organizationUnitId);
+    if (!malwareScan.clean && !input.quarantineOnThreat && !input.stageForScan) {
+      throw new BadRequestAppException('files.error.malwareDetected', [], {
+        threatName: malwareScan.threatName ?? 'SUSPICIOUS_PAYLOAD',
+      });
+    }
+
+    const shouldOptimize =
+      category === FILE_CATEGORY.IMAGE &&
+      malwareScan.clean &&
+      (input.optimizeImage ?? this.isOptimizeImageEnabled(organizationUnitId));
+    const shouldThumb =
+      category === FILE_CATEGORY.IMAGE &&
+      malwareScan.clean &&
+      (input.generateThumbnail ?? this.isThumbnailEnabled(organizationUnitId));
+
+    const imageProcessed =
+      category === FILE_CATEGORY.IMAGE && malwareScan.clean
+        ? await this.processAndOptimizeImageAsync(rawBuffer, extRaw, mimeType, {
+            optimize: shouldOptimize,
+            generateThumbnail: shouldThumb,
+            maxWidth: input.maxWidth ?? this.getImageMaxWidth(organizationUnitId),
+            maxHeight: input.maxHeight ?? this.getImageMaxHeight(organizationUnitId),
+            quality: input.quality ?? this.getImageQuality(organizationUnitId),
+            thumbnailMaxDim: this.getThumbnailMaxDim(organizationUnitId),
+          })
+        : null;
+
+    const finalBuffer = imageProcessed ? imageProcessed.buffer : rawBuffer;
+    this.assertSizeWithinLimits(
+      finalBuffer.length,
+      categoryName,
+      input.moduleName,
+      organizationUnitId,
+    );
+
+    const displayName = input.displayName?.trim() || originalName;
+    return {
+      originalName,
+      displayName,
+      extension: extRaw,
+      mimeType,
+      category,
+      buffer: finalBuffer,
+      sizeBytes: finalBuffer.length,
+      originalSizeBytes: rawBuffer.length,
+      optimizedSavedBytes: imageProcessed ? imageProcessed.savedBytes : 0,
+      imageDimensions: imageProcessed ? imageProcessed.dimensions : null,
+      thumbnail: imageProcessed ? imageProcessed.thumbnail : null,
+      malwareScan,
+    };
+  }
+
+  /**
    * Kiểm tra thông tin khởi tạo phiên tải lên theo mảnh (Chunked Upload Init):
    * Kiểm tra tên tệp, phần mở rộng, MIME type và hạn mức tổng dung lượng trước khi nhận các mảnh dữ liệu.
    */
@@ -636,6 +792,18 @@ export class FileValidationService {
     return scanBufferForMalware(buf, ext);
   }
 
+  /** Quét mã độc bất đồng bộ (Heuristic toàn buffer + ClamAV `zINSTREAM` nếu bật — Mục 6.3.3) */
+  public async scanForMalwareAsync(
+    buf: Buffer,
+    ext: string,
+    organizationUnitId?: number | null,
+  ): Promise<MalwareScanResult> {
+    if (!this.isMalwareScanEnabled(organizationUnitId)) {
+      return { clean: true, threatName: null, scannedAt: new Date().toISOString() };
+    }
+    return scanBufferForMalwareAsync(buf, ext, this.getClamAvScanOptions(organizationUnitId));
+  }
+
   /** Xử lý ảnh: Đọc kích thước, Resize & tối ưu dung lượng, và tạo ảnh Thumbnail (Mục 6.3.5 & 6.3.6) */
   public processAndOptimizeImage(
     buf: Buffer,
@@ -644,6 +812,16 @@ export class FileValidationService {
     options: ImageProcessingOptions,
   ): ImageProcessingResult {
     return processAndOptimizeImageBuffer(buf, ext, mimeType, options);
+  }
+
+  /** Xử lý ảnh bất đồng bộ qua `sharp` (resize/nén thật JPEG/PNG/WebP/GIF + tạo thumbnail điểm ảnh thật) */
+  public async processAndOptimizeImageAsync(
+    buf: Buffer,
+    ext: string,
+    mimeType: string,
+    options: ImageProcessingOptions,
+  ): Promise<ImageProcessingResult> {
+    return processAndOptimizeImageBufferAsync(buf, ext, mimeType, options);
   }
 
   /** Đọc kích thước chiều rộng & chiều cao (px) từ header nhị phân của ảnh */

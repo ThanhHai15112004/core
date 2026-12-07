@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { TransactionManager } from '@packages/database/index.js';
 import {
   DomainEventBusService,
+  InMemoryTtlCache,
   SequenceRegistryService,
   SettingRegistryService,
   defaultDomainEventBus,
@@ -59,12 +60,17 @@ import type {
 } from '../types/incidents-ops.types.js';
 import { IncidentGovernanceService } from './incident-governance.service.js';
 
+const INCIDENTS_OVERVIEW_CACHE_TTL_MS = 10_000;
+
 @Injectable()
 export class IncidentLifecycleService {
   private readonly logger = new Logger(IncidentLifecycleService.name);
   private readonly settingRegistry: SettingRegistryService;
   private readonly sequenceRegistry: SequenceRegistryService;
   private readonly eventBus: DomainEventBusService;
+  private readonly overviewCache = new InMemoryTtlCache<IncidentsOverviewView>({
+    defaultTtlMs: INCIDENTS_OVERVIEW_CACHE_TTL_MS,
+  });
 
   constructor(
     private readonly incidentRepo: IncidentRepository,
@@ -85,7 +91,15 @@ export class IncidentLifecycleService {
     this.eventBus = eventBus ?? defaultDomainEventBus;
   }
 
-  public async getOverview(): Promise<IncidentsOverviewView> {
+  public clearOverviewCache(): void {
+    this.overviewCache.clear();
+  }
+
+  public getOverview(): Promise<IncidentsOverviewView> {
+    return this.overviewCache.getOrLoad('overview', () => this.computeOverview());
+  }
+
+  private async computeOverview(): Promise<IncidentsOverviewView> {
     const config = resolveIncidentsRuntimeConfig(this.settingRegistry);
     const [stats, siem24h] = await Promise.all([
       this.incidentRepo.getStatsSnapshot(),
@@ -183,6 +197,7 @@ export class IncidentLifecycleService {
         this.incidentRepo.saveEntity(existing),
       );
       const view = IncidentsOpsResponseMapper.toIncidentView(saved);
+      this.clearOverviewCache();
       await this.publishIncidentEvent(INCIDENTS_OPS_EVENTS.INCIDENT_REPEATED, view);
       return { incident: view, deduplicated: true };
     }
@@ -227,6 +242,7 @@ export class IncidentLifecycleService {
     );
 
     const view = IncidentsOpsResponseMapper.toIncidentView(saved);
+    this.clearOverviewCache();
     await this.notifyIncidentOwner(view, routing.backupOwnerUserId);
     await this.publishIncidentEvent(INCIDENTS_OPS_EVENTS.INCIDENT_CREATED, view);
     return { incident: view, deduplicated: false };
@@ -260,6 +276,7 @@ export class IncidentLifecycleService {
 
     const saved = await this.txManager.runInTransaction(() => this.incidentRepo.saveEntity(entity));
     const view = IncidentsOpsResponseMapper.toIncidentView(saved);
+    this.clearOverviewCache();
     await this.publishIncidentEvent(INCIDENTS_OPS_EVENTS.INCIDENT_ACKNOWLEDGED, view);
     return view;
   }
@@ -290,6 +307,7 @@ export class IncidentLifecycleService {
 
     const saved = await this.txManager.runInTransaction(() => this.incidentRepo.saveEntity(entity));
     const view = IncidentsOpsResponseMapper.toIncidentView(saved);
+    this.clearOverviewCache();
     await this.publishIncidentEvent(INCIDENTS_OPS_EVENTS.INCIDENT_MITIGATED, view);
     return view;
   }
@@ -340,6 +358,7 @@ export class IncidentLifecycleService {
 
     const saved = await this.txManager.runInTransaction(() => this.incidentRepo.saveEntity(entity));
     const view = IncidentsOpsResponseMapper.toIncidentView(saved);
+    this.clearOverviewCache();
     await this.publishIncidentEvent(INCIDENTS_OPS_EVENTS.INCIDENT_RESOLVED, view);
     return view;
   }
@@ -364,6 +383,7 @@ export class IncidentLifecycleService {
     });
 
     const saved = await this.txManager.runInTransaction(() => this.incidentRepo.saveEntity(entity));
+    this.clearOverviewCache();
     return IncidentsOpsResponseMapper.toIncidentView(saved);
   }
 
@@ -384,6 +404,7 @@ export class IncidentLifecycleService {
     });
 
     const saved = await this.txManager.runInTransaction(() => this.incidentRepo.saveEntity(entity));
+    this.clearOverviewCache();
     return IncidentsOpsResponseMapper.toIncidentView(saved);
   }
 
@@ -436,6 +457,7 @@ export class IncidentLifecycleService {
       }),
     );
 
+    this.clearOverviewCache();
     return IncidentsOpsResponseMapper.toPostmortemView(saved);
   }
 
@@ -452,6 +474,7 @@ export class IncidentLifecycleService {
     pm.authorId = pm.authorId ?? actorUserId ?? null;
 
     const saved = await this.txManager.runInTransaction(() => this.postmortemRepo.saveEntity(pm));
+    this.clearOverviewCache();
     const view = IncidentsOpsResponseMapper.toPostmortemView(saved);
 
     try {

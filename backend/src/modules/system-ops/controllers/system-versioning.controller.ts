@@ -65,7 +65,9 @@ const submitPilotFeedbackSchema = z.object({
   projectCode: z.string().trim().min(1).max(80),
   moduleName: z.string().trim().max(80).nullable().optional(),
   severity: z.enum(['blocker', 'major', 'minor', 'enhancement']).default('minor'),
-  category: z.enum(['bug', 'rbac', 'integration', 'performance', 'ux', 'ops', 'docs']).default('ux'),
+  category: z
+    .enum(['bug', 'rbac', 'integration', 'performance', 'ux', 'ops', 'docs'])
+    .default('ux'),
   reporter: z.string().trim().min(1).max(120),
   title: z.string().trim().min(3).max(200),
   description: z.string().trim().max(4000).nullable().optional(),
@@ -119,9 +121,14 @@ export class SystemVersioningController {
   /** Thực thi nâng cấp Core hoặc Module (yêu cầu xác nhận `confirm: "UPGRADE"`) */
   @Post(R.UPGRADE)
   @HttpCode(HttpStatus.OK)
-  public applyUpgrade(@Body() body?: unknown) {
+  public async applyUpgrade(@Body() body?: unknown) {
     const payload = parseOrThrowValidation(applyUpgradeSchema, body ?? {});
-    return this.upgradeService.applyUpgrade(payload);
+    try {
+      return await this.upgradeService.applyUpgrade(payload);
+    } finally {
+      this.catalogService.clearCache();
+      this.releaseReadinessService.clearCache();
+    }
   }
 
   /** Danh sách API / tính năng sắp bị loại bỏ (Deprecation) kèm thời gian chuyển đổi */
@@ -157,9 +164,13 @@ export class SystemVersioningController {
   /** Ghi nhận hoặc cập nhật báo cáo phiên bản từ một dự án */
   @Post(R.PROJECTS_REPORT)
   @HttpCode(HttpStatus.OK)
-  public reportProject(@Body() body?: unknown) {
+  public async reportProject(@Body() body?: unknown) {
     const payload = parseOrThrowValidation(reportProjectSchema, body ?? {});
-    return this.fleetService.reportProject(payload);
+    try {
+      return await this.fleetService.reportProject(payload);
+    } finally {
+      this.releaseReadinessService.clearCache();
+    }
   }
 
   /** Đánh giá cổng sẵn sàng phát hành Core V1 Stable và phạm vi module Stable/Optional/Excluded */
@@ -178,15 +189,23 @@ export class SystemVersioningController {
   /** Ghi nhận phản hồi mới từ người dùng dự án Pilot */
   @Post(R.PILOT_FEEDBACK)
   @HttpCode(HttpStatus.CREATED)
-  public submitPilotFeedback(@Body() body?: unknown) {
+  public async submitPilotFeedback(@Body() body?: unknown) {
     const payload = parseOrThrowValidation(submitPilotFeedbackSchema, body ?? {});
-    return this.pilotFeedbackService.submitFeedback(payload);
+    try {
+      return await this.pilotFeedbackService.submitFeedback(payload);
+    } finally {
+      this.releaseReadinessService.clearCache();
+    }
   }
 
   /** Cập nhật trạng thái xử lý một phản hồi Pilot */
   @Patch(R.PILOT_FEEDBACK_BY_ID)
-  public updatePilotFeedback(@Param('id') id: string, @Body() body?: unknown) {
+  public async updatePilotFeedback(@Param('id') id: string, @Body() body?: unknown) {
     const payload = parseOrThrowValidation(updatePilotFeedbackSchema, body ?? {});
-    return this.pilotFeedbackService.updateStatus(id, payload);
+    try {
+      return await this.pilotFeedbackService.updateStatus(id, payload);
+    } finally {
+      this.releaseReadinessService.clearCache();
+    }
   }
 }

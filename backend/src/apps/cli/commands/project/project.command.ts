@@ -75,8 +75,7 @@ export class ProjectCommand implements ICliCommandProvider {
         domain: 'Project & Release V1',
         description:
           'Đánh giá cổng phát hành Unified Backend Core V1 Stable và lọc module đạt Stable vs bị loại',
-        usage:
-          'npm run cli -- release:check [--strict] [--catalog=<path>] [--out=<path>] [--json]',
+        usage: 'npm run cli -- release:check [--strict] [--catalog=<path>] [--out=<path>] [--json]',
         execute: (args) => this.checkReleaseReadiness(args),
       },
     ];
@@ -91,10 +90,13 @@ export class ProjectCommand implements ICliCommandProvider {
 
     console.log('\n--- CORE CLI PROJECT PRESETS ---');
     for (const p of presets) {
-      const countLabel = p.name === 'full' ? 'ALL core modules' : `${p.modules.length} core modules`;
+      const countLabel =
+        p.name === 'full' ? 'ALL core modules' : `${p.modules.length} core modules`;
       console.log(`  [${p.name}] ${p.displayName} (${countLabel})`);
       console.log(`    ${p.description}`);
-      console.log(`    Sample module (internal-requests): ${p.includeSampleModule ? 'YES' : 'NO'}\n`);
+      console.log(
+        `    Sample module (internal-requests): ${p.includeSampleModule ? 'YES' : 'NO'}\n`,
+      );
     }
   }
 
@@ -134,7 +136,9 @@ export class ProjectCommand implements ICliCommandProvider {
       return;
     }
 
-    console.log(`\n✓ Project "${result.projectCode}" initialized successfully (preset=${result.preset})!`);
+    console.log(
+      `\n✓ Project "${result.projectCode}" initialized successfully (preset=${result.preset})!`,
+    );
     console.log(`  Directory: ${result.targetDirectory}`);
     console.log(`  Manifest:  ${result.manifestPath}`);
     console.log(`  Modules (${result.enabledModules.length}): ${result.enabledModules.join(', ')}`);
@@ -175,7 +179,9 @@ export class ProjectCommand implements ICliCommandProvider {
     }
 
     console.log('\n--- CORE RUNTIME STARTUP & MEMORY BENCHMARK ---');
-    console.log(`Node: ${report.nodeVersion} | Platform: ${report.platform} | Runs/profile: ${report.iterationsPerProfile}\n`);
+    console.log(
+      `Node: ${report.nodeVersion} | Platform: ${report.platform} | Runs/profile: ${report.iterationsPerProfile}\n`,
+    );
     for (const p of report.profiles) {
       console.log(
         `  [${p.profile.padEnd(12)}] featureMods=${String(p.loadedFeatureModules).padEnd(3)} nestMods=${String(p.nestContainerModules).padEnd(4)} ctrls=${String(p.controllerCount).padEnd(4)} boot=${p.avgBootstrapMs}ms (cold=${p.avgColdStartMs}ms) rss=${p.avgRssMb}MB heap=${p.avgHeapUsedMb}MB`,
@@ -279,7 +285,9 @@ export class ProjectCommand implements ICliCommandProvider {
       console.log(JSON.stringify(report, null, 2));
     } else {
       console.log('\n======================================================');
-      console.log(`   UNIFIED BACKEND CORE V${report.targetCoreVersion} RELEASE READINESS (${report.releaseChannel.toUpperCase()})`);
+      console.log(
+        `   UNIFIED BACKEND CORE V${report.targetCoreVersion} RELEASE READINESS (${report.releaseChannel.toUpperCase()})`,
+      );
       console.log('======================================================\n');
       console.log(
         `Status: ${report.readyForStable ? 'READY FOR STABLE RELEASE' : 'BLOCKED'} | Gates: ${report.summary.gatesPassed}/${report.summary.gatesTotal}`,

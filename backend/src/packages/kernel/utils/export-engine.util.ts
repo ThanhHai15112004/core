@@ -124,6 +124,131 @@ export function buildMinimalTabularPdfBuffer(
   return Buffer.from(pdf, 'utf8');
 }
 
+export interface TextDocumentPdfOptions {
+  readonly title: string;
+  readonly body: string;
+  readonly subtitle?: string | null | undefined;
+  readonly footerText?: string | null | undefined;
+  readonly pageWidth?: number | undefined;
+  readonly pageHeight?: number | undefined;
+}
+
+function wrapPdfParagraph(text: string, maxCharsPerLine: number): string[] {
+  const result: string[] = [];
+  for (const rawLine of text.replace(/\r\n/g, '\n').split('\n')) {
+    const trimmed = rawLine.trimEnd();
+    if (trimmed.length <= maxCharsPerLine) {
+      result.push(trimmed);
+      continue;
+    }
+    let remaining = trimmed;
+    while (remaining.length > maxCharsPerLine) {
+      let splitAt = remaining.lastIndexOf(' ', maxCharsPerLine);
+      if (splitAt <= 0) splitAt = maxCharsPerLine;
+      result.push(remaining.slice(0, splitAt).trimEnd());
+      remaining = remaining.slice(splitAt).trimStart();
+    }
+    if (remaining.length > 0) {
+      result.push(remaining);
+    }
+  }
+  return result;
+}
+
+/**
+ * Tạo tài liệu PDF 1.4 chuẩn nhiều trang từ văn bản (có `/Font`, `/Contents` stream và bảng `xref` khớp byte thật).
+ * Dùng chung cho Template Document Generator (Mục 9.6.3) và xuất văn bản không cần thư viện ngoài.
+ */
+export function buildTextDocumentPdfBuffer(options: TextDocumentPdfOptions): Buffer {
+  const pageWidth = options.pageWidth ?? 595; // A4 portrait width (pt)
+  const pageHeight = options.pageHeight ?? 842; // A4 portrait height (pt)
+  const marginX = 48;
+  const startY = pageHeight - 56;
+  const lineHeight = 14;
+  const maxCharsPerLine = 86;
+  const linesPerPage = Math.max(10, Math.floor((startY - 64) / lineHeight));
+
+  const bodyLines = wrapPdfParagraph(options.body || '', maxCharsPerLine);
+  const allLines: Array<{ text: string; bold?: boolean; size?: number }> = [
+    { text: options.title || 'Document', bold: true, size: 14 },
+  ];
+  if (options.subtitle?.trim()) {
+    allLines.push({ text: options.subtitle.trim(), size: 10 });
+  }
+  allLines.push({ text: '-'.repeat(78), size: 9 });
+  for (const line of bodyLines) {
+    allLines.push({ text: line, size: 10 });
+  }
+  if (options.footerText?.trim()) {
+    allLines.push({ text: '', size: 10 });
+    allLines.push({ text: '-'.repeat(78), size: 9 });
+    allLines.push({ text: options.footerText.trim(), size: 8 });
+  }
+
+  const pages: Array<typeof allLines> = [];
+  for (let i = 0; i < allLines.length; i += linesPerPage) {
+    pages.push(allLines.slice(i, i + linesPerPage));
+  }
+  if (pages.length === 0) {
+    pages.push([{ text: options.title || 'Document', bold: true, size: 14 }]);
+  }
+
+  // Object numbering: 1=Catalog, 2=Pages, 3=Font Regular, 4=Font Bold, then per page: (PageObj, ContentObj)
+  const pageObjIds: number[] = [];
+  const pageAndContentObjs: string[] = [];
+  let nextObjId = 5;
+
+  for (let pIdx = 0; pIdx < pages.length; pIdx++) {
+    const pageLines = pages[pIdx]!;
+    const pageObjId = nextObjId++;
+    const contentObjId = nextObjId++;
+    pageObjIds.push(pageObjId);
+
+    const ops: string[] = ['BT', `${marginX} ${startY} Td`, `${lineHeight} TL`];
+    for (const item of pageLines) {
+      const fontKey = item.bold ? '/F2' : '/F1';
+      const fontSize = item.size ?? 10;
+      ops.push(`${fontKey} ${fontSize} Tf`, `(${normalizePdfTextLine(item.text)}) Tj`, 'T*');
+    }
+    ops.push('ET');
+    const contentStream = ops.join('\n');
+    const contentBytes = Buffer.byteLength(contentStream, 'utf8');
+
+    pageAndContentObjs.push(
+      `${pageObjId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentObjId} 0 R >>\nendobj\n`,
+    );
+    pageAndContentObjs.push(
+      `${contentObjId} 0 obj\n<< /Length ${contentBytes} >>\nstream\n${contentStream}\nendstream\nendobj\n`,
+    );
+  }
+
+  const kidsRef = pageObjIds.map((id) => `${id} 0 R`).join(' ');
+  const objects: string[] = [
+    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+    `2 0 obj\n<< /Type /Pages /Kids [${kidsRef}] /Count ${pageObjIds.length} >>\nendobj\n`,
+    '3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+    '4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n',
+    ...pageAndContentObjs,
+  ];
+
+  let pdf = '%PDF-1.4\n';
+  const offsets: number[] = [0];
+  for (const obj of objects) {
+    offsets.push(Buffer.byteLength(pdf, 'utf8'));
+    pdf += obj;
+  }
+
+  const xrefOffset = Buffer.byteLength(pdf, 'utf8');
+  pdf += `xref\n0 ${objects.length + 1}\n`;
+  pdf += '0000000000 65535 f \n';
+  for (let i = 1; i <= objects.length; i++) {
+    pdf += `${String(offsets[i] ?? 0).padStart(10, '0')} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+
+  return Buffer.from(pdf, 'utf8');
+}
+
 /**
  * Adapter xuất PDF nhẹ tích hợp sẵn (Mục 8.3.3 — Hỗ trợ xuất PDF qua adapter).
  * Dự án có thể thay thế bằng adapter riêng (PDFKit, Puppeteer, Gotenberg...) qua `ExportRegistryService.registerPdfAdapter(...)`.

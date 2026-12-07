@@ -15,12 +15,7 @@ import {
   type SearchSyncHistoryRecord,
   type ZeroResultKeywordStat,
 } from '@packages/kernel/index.js';
-import {
-  BaseMessagePublisherProvider,
-  JOB_PRIORITIES,
-  QUEUES,
-  type MessageEnvelope,
-} from '@packages/messaging/index.js';
+import { BaseMessagePublisherProvider, JOB_PRIORITIES, QUEUES } from '@packages/messaging/index.js';
 import {
   DATA_SCOPE,
   DataScopeService,
@@ -135,6 +130,7 @@ export class UserSearchService {
         readonly entityType?: string | undefined;
         readonly entityCode?: string | undefined;
         readonly documentIds?: readonly (number | string)[] | undefined;
+        readonly async?: boolean | undefined;
         readonly actorId?: number | undefined;
         readonly actor?: unknown;
         readonly historyId?: number | undefined;
@@ -150,17 +146,19 @@ export class UserSearchService {
               }
             : undefined);
 
+        const runAsync = input.async === true;
+
         if (input.operation === 'search_rebuild') {
           return this.rebuildSearchIndex(
             {
               ...(input.module ? { module: input.module } : {}),
               ...(input.entityType ? { entityType: input.entityType } : {}),
               ...(input.entityCode ? { entityCode: input.entityCode } : {}),
-              async: false,
+              async: runAsync,
             },
             effectiveActor,
             {
-              skipQueuePublish: true,
+              skipQueuePublish: !runAsync,
               ...(input.historyId !== undefined ? { existingHistoryId: input.historyId } : {}),
               jobId: input.jobId,
               executionMode: 'QUEUE',
@@ -175,11 +173,11 @@ export class UserSearchService {
         return this.syncUsersToSearchIndex(
           {
             ...(numericUserIds && numericUserIds.length > 0 ? { userIds: numericUserIds } : {}),
-            async: false,
+            async: runAsync,
           },
           effectiveActor,
           {
-            skipQueuePublish: true,
+            skipQueuePublish: !runAsync,
             ...(input.historyId !== undefined ? { existingHistoryId: input.historyId } : {}),
             jobId: input.jobId,
             executionMode: 'QUEUE',
@@ -376,24 +374,33 @@ export class UserSearchService {
     });
 
     if (this.messagePublisher) {
-      const envelope: MessageEnvelope & { readonly priority?: number } = {
-        id: jobId,
-        topic: 'users.search_sync',
-        timestamp: new Date().toISOString(),
-        priority: JOB_PRIORITIES.NORMAL,
-        payload: {
-          operation: 'search_sync',
-          executeInWorker: true,
+      const publishedEnvelope = await this.messagePublisher.publish(
+        'users.search_sync',
+        {
+          operation: 'search_sync' as const,
+          executeInWorker: true as const,
           historyId: history.id,
-          actorId: actor?.id,
-          actor,
-          userIds: request.userIds ? [...request.userIds] : undefined,
+          ...(actor?.id !== undefined ? { actorId: actor.id } : {}),
+          ...(actor ? { actor } : {}),
+          ...(request.userIds
+            ? { userIds: [...request.userIds], documentIds: [...request.userIds] }
+            : {}),
         },
-      };
-      const publisherCompat = this.messagePublisher as unknown as {
-        publish: (queueOrTopic: string, envelopeOrPayload: unknown) => Promise<unknown>;
-      };
-      await publisherCompat.publish(QUEUES.SYSTEM_HEAVY, envelope);
+        QUEUES.SYSTEM_HEAVY,
+        {
+          priority: JOB_PRIORITIES.NORMAL,
+          index: {
+            operation: 'search_sync',
+            historyId: history.id,
+            ...(actor?.id !== undefined ? { actorId: actor.id } : {}),
+          },
+        },
+      );
+      if (publishedEnvelope?.id && publishedEnvelope.id !== jobId) {
+        return this.searchRegistry.updateSyncHistory(history.id, {
+          jobId: publishedEnvelope.id,
+        });
+      }
     }
 
     return history;
@@ -435,26 +442,34 @@ export class UserSearchService {
         actorId: actor?.id ?? null,
       });
 
-      const envelope: MessageEnvelope & { readonly priority?: number } = {
-        id: jobId,
-        topic: 'users.search_rebuild',
-        timestamp: new Date().toISOString(),
-        priority: JOB_PRIORITIES.NORMAL,
-        payload: {
-          operation: 'search_rebuild',
-          executeInWorker: true,
+      const publishedEnvelope = await this.messagePublisher!.publish(
+        'users.search_rebuild',
+        {
+          operation: 'search_rebuild' as const,
+          executeInWorker: true as const,
           historyId: queuedHistory.id,
-          actorId: actor?.id,
-          actor,
+          ...(actor?.id !== undefined ? { actorId: actor.id } : {}),
+          ...(actor ? { actor } : {}),
           module: targetModule,
-          entityType: targetEntityType,
-          entityCode: targetEntityCode,
+          ...(targetEntityType ? { entityType: targetEntityType } : {}),
+          ...(targetEntityCode ? { entityCode: targetEntityCode } : {}),
         },
-      };
-      const publisherCompat = this.messagePublisher as unknown as {
-        publish: (queueOrTopic: string, envelopeOrPayload: unknown) => Promise<unknown>;
-      };
-      await publisherCompat.publish(QUEUES.SYSTEM_HEAVY, envelope);
+        QUEUES.SYSTEM_HEAVY,
+        {
+          priority: JOB_PRIORITIES.NORMAL,
+          index: {
+            operation: 'search_rebuild',
+            module: targetModule,
+            historyId: queuedHistory.id,
+            ...(actor?.id !== undefined ? { actorId: actor.id } : {}),
+          },
+        },
+      );
+      if (publishedEnvelope?.id && publishedEnvelope.id !== jobId) {
+        return this.searchRegistry.updateSyncHistory(queuedHistory.id, {
+          jobId: publishedEnvelope.id,
+        });
+      }
       return queuedHistory;
     }
 
@@ -489,7 +504,7 @@ export class UserSearchService {
   ): Promise<SearchQueryResult> {
     this.ensureModuleSearchEntitiesRegistered();
 
-    const indexedCount = this.searchRegistry.getIndexedDocumentCount({
+    const indexedCount = await this.searchRegistry.getEffectiveIndexedDocumentCount({
       module: query.module ?? 'users',
     });
     if (indexedCount === 0 && options?.autoSeedFromDatabase !== false) {

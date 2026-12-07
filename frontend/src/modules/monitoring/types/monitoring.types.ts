@@ -119,53 +119,9 @@ export type {
   TrafficTimeseriesDto,
 } from './traffic.types';
 
-export type PerfChartMetric = 'dbLatency' | 'queueDepth' | 'gc' | 'eventLoop';
+export type { PerformanceOverviewDto } from './performance.types';
 
-export interface PerformanceOverviewDto {
-  status: { level: 'normal' | 'degraded' | 'critical' | 'unknown'; reasons: string[] };
-  kpis: {
-    apiP95Ms: { value: number | null; changePercent: number | null };
-    throughputPerSec: { value: number | null; changePercent: number | null };
-    cpuPercent: { value: number | null; changePercent: number | null };
-    memoryMb: { value: number | null; changePercent: number | null; percent: number | null; limitMb: number | null };
-    errorRatePercent: { value: number | null; changePercent: number | null };
-    bottlenecks: { count: number; components: string[] };
-  };
-  bottlenecks: Array<{
-    id: string;
-    component: string;
-    severity: 'warning' | 'critical';
-    title: string;
-    message: string;
-    value: number;
-    threshold: number;
-    unit: string;
-    target: string;
-  }>;
-  budgets: Array<{
-    key: 'apiP95Ms' | 'apiP99Ms' | 'errorRatePercent' | 'cpuPercent' | 'memoryPercent';
-    target: number;
-    current: number | null;
-    unit: string;
-    met: boolean | null;
-  }>;
-  capacity: Array<{
-    key: 'cpu' | 'memory' | 'dbPool' | 'workerConcurrency';
-    used: number | null;
-    limit: number | null;
-    percent: number | null;
-    unit: string;
-    runtime: string | null;
-  }>;
-  throughput: {
-    httpPerSec: number | null;
-    dbQueriesPerSec: number | null;
-    cacheOpsPerSec: number | null;
-    jobsPerMin: number | null;
-    messagesPerMin: number | null;
-    queueWaiting: number | null;
-  };
-}
+export type PerfChartMetric = 'dbLatency' | 'queueDepth' | 'gc' | 'eventLoop';
 
 export interface PerfTimeseriesDto {
   resolutionSec: number | null;

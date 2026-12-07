@@ -64,8 +64,13 @@ const SEVERITY_RANK: Record<PilotFeedbackSeverity, number> = {
 export class PilotFeedbackService {
   private readonly fallbackMemoryStore: PilotFeedbackItemDto[] = [];
   private memorySeq = 0;
+  private mutationVersion = 0;
 
   constructor(private readonly repository: CorePilotFeedbackRepository) {}
+
+  public getVersion(): number {
+    return this.mutationVersion;
+  }
 
   public async submitFeedback(input: SubmitPilotFeedbackInput): Promise<PilotFeedbackItemDto> {
     const feedbackCode = `PFB-${randomUUID().slice(0, 8).toUpperCase()}`;
@@ -89,6 +94,7 @@ export class PilotFeedbackService {
     });
 
     if (saved) {
+      this.mutationVersion += 1;
       return this.toDto(saved);
     }
 
@@ -109,6 +115,7 @@ export class PilotFeedbackService {
       createdAt: now.toISOString(),
     };
     this.fallbackMemoryStore.unshift(dto);
+    this.mutationVersion += 1;
     return dto;
   }
 
@@ -130,6 +137,7 @@ export class PilotFeedbackService {
         existing.resolvedAt = now;
       }
       const saved = await this.repository.saveSafe(existing);
+      this.mutationVersion += 1;
       return this.toDto(saved ?? existing);
     }
 
@@ -149,6 +157,7 @@ export class PilotFeedbackService {
         resolvedAt: isResolved ? now.toISOString() : current.resolvedAt,
       };
       this.fallbackMemoryStore[memIndex] = updated;
+      this.mutationVersion += 1;
       return updated;
     }
 

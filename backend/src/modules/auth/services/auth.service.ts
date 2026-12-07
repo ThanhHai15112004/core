@@ -719,8 +719,14 @@ export class AuthService implements IAuthPublicService {
     input: AdminResetMfaInput | AdminResetMfaRequest,
     actorId?: number,
   ): Promise<AdminResetMfaResult & AdminResetMfaResponse> {
-    if (input.stepUpToken && actorId) {
-      const ok = await this.verifyStepUpToken(actorId, input.stepUpToken, 'users.resetMfa');
+    if (actorId) {
+      const stepUpToken = input.stepUpToken?.trim() ?? '';
+      if (!stepUpToken) {
+        throw new ForbiddenAppException('auth.stepUpAuthenticationRequired', [
+          { action: 'users.resetMfa' },
+        ]);
+      }
+      const ok = await this.verifyStepUpToken(actorId, stepUpToken, 'users.resetMfa');
       if (!ok) {
         throw new ForbiddenAppException('auth.invalidOrExpiredStepUpToken');
       }
@@ -732,6 +738,7 @@ export class AuthService implements IAuthPublicService {
         reason: input.reason,
         verificationReference: input.verificationReference,
         revokeSessions: input.revokeSessions,
+        ...(input.stepUpToken ? { stepUpToken: input.stepUpToken } : {}),
       },
       actorId,
       (uid, reason) => this.sessionService.revokeAllUserSessions(uid, reason),

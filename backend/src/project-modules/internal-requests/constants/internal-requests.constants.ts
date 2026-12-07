@@ -82,7 +82,8 @@ export function normalizeCategoryCode(raw?: string | null): InternalRequestCateg
   if ((INTERNAL_REQUEST_CATEGORIES as readonly string[]).includes(upper)) {
     return upper as InternalRequestCategoryCode;
   }
-  if (upper.includes('MUA') || upper === 'PROCUREMENT') return INTERNAL_REQUEST_CATEGORY.PROCUREMENT;
+  if (upper.includes('MUA') || upper === 'PROCUREMENT')
+    return INTERNAL_REQUEST_CATEGORY.PROCUREMENT;
   if (upper.includes('HR') || upper.includes('NHAN SU') || upper.includes('NHÂN SỰ')) {
     return INTERNAL_REQUEST_CATEGORY.HR_ADMIN;
   }

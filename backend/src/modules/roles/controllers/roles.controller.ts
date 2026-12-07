@@ -1,4 +1,15 @@
-import { Controller, Delete, Get, HttpCode, HttpStatus, Patch, Post, Put } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Post,
+  Put,
+  Req,
+} from '@nestjs/common';
+import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { HTTP_STATUS_CODE } from '@packages/kernel/index.js';
 import {
@@ -127,14 +138,28 @@ export class RolesController {
   @Put(ROLES_ROUTES.USER_ROLES)
   @RequireAnyPermission('roles.manage', 'users.assign_roles', 'users.update')
   @ApiDoc({
-    summary: 'Gán danh sách vai trò cho người dùng (Mục 4.1)',
+    summary: 'Gán danh sách vai trò cho người dùng (Mục 4.1 — bắt buộc xác thực Step-Up)',
   })
   public async assignUserRoles(
     @ValidatedParams(positiveIntParamSchema, 'userId') userId: number,
     @ValidatedBody(assignUserRolesSchema) body: AssignUserRolesRequest,
     @CurrentUser() actor?: UserIdentity,
+    @Req() req?: FastifyRequest,
   ) {
-    return this.rolesService.assignUserRoles(userId, body, actor?.id, actor);
+    const rawHeader = req?.headers?.['x-step-up-token'];
+    const headerToken = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
+    const trimmedHeader = typeof headerToken === 'string' ? headerToken.trim() : '';
+    const effectiveStepUpToken = body.stepUpToken?.trim() || trimmedHeader || undefined;
+    return this.rolesService.assignUserRoles(
+      userId,
+      {
+        ...body,
+        ...(effectiveStepUpToken ? { stepUpToken: effectiveStepUpToken } : {}),
+        requireStepUp: true,
+      },
+      actor?.id,
+      actor,
+    );
   }
 
   /** Xem danh sách người dùng đang sử dụng vai trò (Mục 4.1 — kiểm tra trước khi thay đổi hoặc xóa) */

@@ -1,6 +1,8 @@
 import { env } from './env.js';
 
 export type DrTopologyMode = 'BACKUP_RESTORE' | 'PILOT_LIGHT' | 'WARM_STANDBY' | 'HOT_STANDBY';
+export type DrDnsProviderMode = 'none' | 'cloudflare' | 'webhook';
+export type DrDnsRecordType = 'A' | 'AAAA' | 'CNAME';
 
 const ALLOWED_TOPOLOGY_MODES: readonly DrTopologyMode[] = [
   'BACKUP_RESTORE',
@@ -8,6 +10,22 @@ const ALLOWED_TOPOLOGY_MODES: readonly DrTopologyMode[] = [
   'WARM_STANDBY',
   'HOT_STANDBY',
 ];
+
+function resolveDnsProviderMode(raw: string): DrDnsProviderMode {
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === 'cloudflare' || normalized === 'webhook') {
+    return normalized;
+  }
+  return 'none';
+}
+
+function resolveDnsRecordType(raw: string): DrDnsRecordType {
+  const normalized = raw.trim().toUpperCase();
+  if (normalized === 'A' || normalized === 'AAAA' || normalized === 'CNAME') {
+    return normalized;
+  }
+  return 'CNAME';
+}
 
 const DEFAULT_RECONCILE_TABLES = ['users', 'roles', 'permissions', 'files', 'backup_records'];
 
@@ -81,6 +99,26 @@ export const drConfig = () => {
     liveSwitchEnabled: booleanOr('DR_LIVE_SWITCH_ENABLED', false),
     switchWebhookUrl: (env('DR_SWITCH_WEBHOOK_URL', false) || '').trim(),
     switchWebhookSecret: env('DR_SWITCH_WEBHOOK_SECRET', false) || '',
+    switchWebhookTimeoutMs: Math.min(
+      60_000,
+      Math.max(500, numberOr('DR_SWITCH_WEBHOOK_TIMEOUT_MS', 10_000)),
+    ),
+    requireTargetHealthBeforeSwitch: booleanOr('DR_REQUIRE_TARGET_HEALTH_BEFORE_SWITCH', false),
+    dns: {
+      provider: resolveDnsProviderMode(env('DR_DNS_PROVIDER', false) || 'none'),
+      apiBaseUrl: (env('DR_DNS_API_BASE_URL', false) || 'https://api.cloudflare.com/client/v4')
+        .trim()
+        .replace(/\/+$/, ''),
+      apiTokenSecret: env('DR_DNS_API_TOKEN', false) || '',
+      zoneId: (env('DR_DNS_ZONE_ID', false) || '').trim(),
+      recordId: (env('DR_DNS_RECORD_ID', false) || '').trim(),
+      recordName: (env('DR_DNS_RECORD_NAME', false) || '').trim(),
+      recordType: resolveDnsRecordType(env('DR_DNS_RECORD_TYPE', false) || 'CNAME'),
+      ttl: Math.min(86_400, Math.max(30, numberOr('DR_DNS_TTL', 60))),
+      proxied: booleanOr('DR_DNS_PROXIED', false),
+      primaryTarget: (env('DR_DNS_PRIMARY_TARGET', false) || '').trim(),
+      drTarget: (env('DR_DNS_DR_TARGET', false) || '').trim(),
+    },
     reconcileTables: listOr('DR_RECONCILE_TABLES', DEFAULT_RECONCILE_TABLES),
   };
 };

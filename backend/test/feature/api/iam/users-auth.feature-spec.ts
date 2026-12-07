@@ -1364,7 +1364,20 @@ describe('Feature E2E: IAM — Auth (3.2), Security Settings, Users + UserProfil
     expect(permsRes.body.data[0]?.id).toBe(1);
     expect(permsRes.body.data[0]?.status).toBe(1);
 
-    // Verify GET & PUT /api/v1/credentials/security-settings (System Console -> Security)
+    // Verify GET & PUT /api/v1/credentials/security-settings bắt buộc đăng nhập & quyền (không còn @Public)
+    const unauthGetSecRes = await context.injectJson({
+      method: 'GET',
+      url: '/api/v1/credentials/security-settings',
+    });
+    expect(unauthGetSecRes.status).toBe(HTTP_STATUS_CODE.UNAUTHORIZED);
+
+    const unauthPutSecRes = await context.injectJson({
+      method: 'PUT',
+      url: '/api/v1/credentials/security-settings',
+      payload: { passwordMinLength: 4 },
+    });
+    expect(unauthPutSecRes.status).toBe(HTTP_STATUS_CODE.UNAUTHORIZED);
+
     const getSecRes = await context.injectJson<{
       passwordHashAlgorithm: string;
       dbEncryptionAlgorithm: string;
@@ -1372,6 +1385,7 @@ describe('Feature E2E: IAM — Auth (3.2), Security Settings, Users + UserProfil
     }>({
       method: 'GET',
       url: '/api/v1/credentials/security-settings',
+      headers: { authorization: `Bearer ${adminAccessToken}` },
     });
     expect(getSecRes.status).toBe(HTTP_STATUS_CODE.OK);
     expect(getSecRes.body.data.passwordHashAlgorithm).toBe('SCRYPT');
@@ -1384,6 +1398,7 @@ describe('Feature E2E: IAM — Auth (3.2), Security Settings, Users + UserProfil
     }>({
       method: 'PUT',
       url: '/api/v1/credentials/security-settings',
+      headers: { authorization: `Bearer ${adminAccessToken}` },
       payload: {
         passwordHashAlgorithm: 'PBKDF2_SHA512',
         dbEncryptionAlgorithm: 'CHACHA20_POLY1305',
@@ -1669,7 +1684,15 @@ describe('Feature E2E: IAM — Auth (3.2), Security Settings, Users + UserProfil
     expect(authSendOtpRes.status).toBe(HTTP_STATUS_CODE.OK);
     expect(authSendOtpRes.body.data.sent).toBe(true);
 
-    // Verify Email OTP toggle off via { enabled: false }
+    // Verify Email OTP toggle off via { enabled: false } requires re-authentication (reject without proof, accept with currentPassword)
+    const blockedDisableEmailOtpRes = await context.injectJson({
+      method: 'POST',
+      url: '/api/v1/mfa/email-otp/enable',
+      headers: authHeaders,
+      payload: { enabled: false },
+    });
+    expect(blockedDisableEmailOtpRes.status).toBe(HTTP_STATUS_CODE.FORBIDDEN);
+
     const disableEmailOtpRes = await context.injectJson<{
       mfaEnabled: boolean;
       totpEnabled: boolean;
@@ -1678,7 +1701,7 @@ describe('Feature E2E: IAM — Auth (3.2), Security Settings, Users + UserProfil
       method: 'POST',
       url: '/api/v1/mfa/email-otp/enable',
       headers: authHeaders,
-      payload: { enabled: false },
+      payload: { enabled: false, currentPassword: '!P@ssw0rd#' },
     });
     expect(disableEmailOtpRes.status).toBe(HTTP_STATUS_CODE.OK);
     expect(disableEmailOtpRes.body.data.emailOtpEnabled).toBe(false);
@@ -1746,6 +1769,7 @@ describe('Feature E2E: IAM — Auth (3.2), Security Settings, Users + UserProfil
     await context.injectJson({
       method: 'PUT',
       url: '/api/v1/credentials/security-settings',
+      headers: { authorization: `Bearer ${adminAccessToken}` },
       payload: {
         allowEmailRegistration: false,
         allowPhoneRegistration: true,
@@ -1896,6 +1920,7 @@ describe('Feature E2E: IAM — Auth (3.2), Security Settings, Users + UserProfil
     await context.injectJson({
       method: 'PUT',
       url: '/api/v1/credentials/security-settings',
+      headers: { authorization: `Bearer ${adminAccessToken}` },
       payload: { allowEmailRegistration: true, otpMaxSendCount: 5, otpMaxAttempts: 5 },
     });
 
@@ -1947,6 +1972,7 @@ describe('Feature E2E: IAM — Auth (3.2), Security Settings, Users + UserProfil
     }>({
       method: 'PUT',
       url: '/api/v1/credentials/security-settings',
+      headers: adminHeaders,
       payload: {
         passwordMinLength: 10,
         requireUppercase: true,
@@ -2106,6 +2132,7 @@ describe('Feature E2E: IAM — Auth (3.2), Security Settings, Users + UserProfil
     await context.injectJson({
       method: 'PUT',
       url: '/api/v1/credentials/security-settings',
+      headers: adminHeaders,
       payload: { passwordHashAlgorithm: 'PBKDF2_SHA256', passwordMinLength: 8 },
     });
 
@@ -2542,11 +2569,36 @@ describe('Feature E2E: IAM — Auth (3.2), Security Settings, Users + UserProfil
     });
     expect(deleteInUseRes.status).toBe(HTTP_STATUS_CODE.CONFLICT);
 
-    // Gỡ vai trò clonedRole khỏi người dùng qua endpoint sở hữu bởi module roles -> xóa thành công
-    const reassignRes = await context.injectJson({
+    // Gỡ vai trò clonedRole khỏi người dùng qua endpoint sở hữu bởi module roles -> bắt buộc Step-Up Token
+    const reassignWithoutStepUpRes = await context.injectJson({
       method: 'PUT',
       url: `/api/v1/roles/users/${createdUserId}`,
       headers: adminHeaders,
+      payload: {
+        roleIds: [studentRoleId],
+        requireStepUp: false,
+      },
+    });
+    expect(reassignWithoutStepUpRes.status).toBe(HTTP_STATUS_CODE.FORBIDDEN);
+
+    const stepUpForRoleAssign = await context.injectJson<{ stepUpToken: string }>({
+      method: 'POST',
+      url: '/api/v1/auth/step-up/verify',
+      headers: adminHeaders,
+      payload: {
+        password: '!P@ssw0rd#',
+        action: 'users.assignRoles',
+      },
+    });
+    expect(stepUpForRoleAssign.status).toBe(HTTP_STATUS_CODE.OK);
+
+    const reassignRes = await context.injectJson({
+      method: 'PUT',
+      url: `/api/v1/roles/users/${createdUserId}`,
+      headers: {
+        ...adminHeaders,
+        'x-step-up-token': stepUpForRoleAssign.body.data.stepUpToken,
+      },
       payload: {
         roleIds: [studentRoleId],
       },

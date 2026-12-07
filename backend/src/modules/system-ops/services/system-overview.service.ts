@@ -714,9 +714,7 @@ export class SystemOverviewService {
       id: `incident-${p.key}`,
       severity: p.severity === 'error' ? 'critical' : 'warning',
       title:
-        p.kind === 'service'
-          ? this.i18n.t('overview.incident.title', { name: p.name })
-          : p.name,
+        p.kind === 'service' ? this.i18n.t('overview.incident.title', { name: p.name }) : p.name,
       description: p.description,
       ...(p.since ? { startedAt: p.since.toISOString() } : {}),
       targetSection: p.section,

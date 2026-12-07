@@ -13,7 +13,7 @@ import { monitoringApi } from '../services/monitoring.api';
 export const SidebarVitals: React.FC = React.memo(() => {
   const { t } = useLocale();
   const { overview, runtimes, isOffline } = useMonitoring();
-  const pingQuery = useLiveQuery(MONITORING_KEYS.healthPing, monitoringApi.pingHealth);
+  const pingQuery = useLiveQuery(MONITORING_KEYS.healthPing, monitoringApi.pingLiveness);
   const latencyMs = pingQuery.data?.latencyMs ?? null;
 
   const cpuPercent = runtimes?.summary.totalCpuPercent ?? null;

@@ -186,10 +186,26 @@ describe('Feature: Disaster Recovery Ops API (/ops/dr)', () => {
           url: '/ops/dr/profile',
           headers: opsHeaders,
         }),
-        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/dr/sync/runs', headers: opsHeaders }),
-        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/dr/switches', headers: opsHeaders }),
-        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/dr/reconciliations', headers: opsHeaders }),
-        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/dr/drills', headers: opsHeaders }),
+        context.injectJson<unknown[]>({
+          method: 'GET',
+          url: '/ops/dr/sync/runs',
+          headers: opsHeaders,
+        }),
+        context.injectJson<unknown[]>({
+          method: 'GET',
+          url: '/ops/dr/switches',
+          headers: opsHeaders,
+        }),
+        context.injectJson<unknown[]>({
+          method: 'GET',
+          url: '/ops/dr/reconciliations',
+          headers: opsHeaders,
+        }),
+        context.injectJson<unknown[]>({
+          method: 'GET',
+          url: '/ops/dr/drills',
+          headers: opsHeaders,
+        }),
         context.injectJson<{
           sections: Array<{ id: string }>;
           antiSplitBrainRules: string[];

@@ -32,7 +32,7 @@ export interface IExportsPublicService {
     patch: Readonly<Record<string, unknown>>,
   ): Promise<ExportHistoryRecord>;
   deleteHistory(historyId: number): Promise<{ readonly deleted: true; readonly id: number }>;
-  getJobProgress(jobIdOrHistoryId: string | number): ExportProgressSnapshot;
+  getJobProgress(jobIdOrHistoryId: string | number): Promise<ExportProgressSnapshot>;
   downloadTemporaryExport(
     token: string,
     now?: Date,

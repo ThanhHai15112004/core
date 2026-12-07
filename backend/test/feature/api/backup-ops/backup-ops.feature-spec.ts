@@ -30,9 +30,21 @@ describe('Feature: Backup & Restore Ops API (/ops/backups)', () => {
           encryptionEnabled: boolean;
           storageVersioning: { driver: string; supported: boolean; status: string };
         }>({ method: 'GET', url: '/ops/backups/overview', headers: opsHeaders }),
-        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/backups/policies', headers: opsHeaders }),
-        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/backups/records', headers: opsHeaders }),
-        context.injectJson<unknown[]>({ method: 'GET', url: '/ops/backups/restores', headers: opsHeaders }),
+        context.injectJson<unknown[]>({
+          method: 'GET',
+          url: '/ops/backups/policies',
+          headers: opsHeaders,
+        }),
+        context.injectJson<unknown[]>({
+          method: 'GET',
+          url: '/ops/backups/records',
+          headers: opsHeaders,
+        }),
+        context.injectJson<unknown[]>({
+          method: 'GET',
+          url: '/ops/backups/restores',
+          headers: opsHeaders,
+        }),
         context.injectJson<{ driver: string; status: string }>({
           method: 'GET',
           url: '/ops/backups/storage/versioning',

@@ -13,7 +13,7 @@ import {
   type IPdfExportAdapter,
   type SearchDocumentRecord,
 } from '@packages/kernel/index.js';
-import type { BaseMessagePublisherProvider } from '@packages/messaging/index.js';
+import { QUEUES, type BaseMessagePublisherProvider } from '@packages/messaging/index.js';
 import {
   USER_GENDER,
   USER_STATUS,
@@ -2118,11 +2118,27 @@ describe('Users Module — Helpers & UsersService Unit Suite', () => {
   describe('UserSearchService & SearchRegistryService — Section 8.5 Global Search Engine', () => {
     function createSearchTestHarness() {
       const searchRegistry = new SearchRegistryService();
-      const publishedMessages: Array<{ queue: string; envelope: Record<string, unknown> }> = [];
+      const publishedMessages: Array<{
+        topic: string;
+        payload: Record<string, unknown>;
+        queue: string;
+        options?: Record<string, unknown> | undefined;
+      }> = [];
 
       const messagePublisher = {
-        publish: async (queue: string, envelope: Record<string, unknown>) => {
-          publishedMessages.push({ queue, envelope });
+        publish: async (
+          topic: string,
+          payload: Record<string, unknown>,
+          queue: string,
+          options?: Record<string, unknown>,
+        ) => {
+          publishedMessages.push({ topic, payload, queue, options });
+          return {
+            id: `env_${publishedMessages.length}`,
+            topic,
+            payload,
+            timestamp: new Date().toISOString(),
+          };
         },
       } as unknown as BaseMessagePublisherProvider;
 
@@ -2309,7 +2325,13 @@ describe('Users Module — Helpers & UsersService Unit Suite', () => {
       expect(queuedSync.status).toBe('QUEUED');
       expect(queuedSync.executionMode).toBe('QUEUE');
       expect(publishedMessages).toHaveLength(1);
-      expect(publishedMessages[0]?.envelope['topic']).toBe('users.search_sync');
+      expect(publishedMessages[0]?.topic).toBe('users.search_sync');
+      expect(publishedMessages[0]?.queue).toBe(QUEUES.SYSTEM_HEAVY);
+      expect(publishedMessages[0]?.payload).toMatchObject({
+        operation: 'search_sync',
+        executeInWorker: true,
+        userIds: [1, 2],
+      });
 
       // 8.5.5: Rebuild entire index by module / entityType (`rebuildSearchIndex`)
       const rebuildHistory = await searchService.rebuildSearchIndex(

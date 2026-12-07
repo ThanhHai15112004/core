@@ -106,7 +106,10 @@ export async function uploadSingleFile(
     await assertCanAccessFolder(ctx, folder, actor);
   }
 
-  const validated = ctx.validationService.validateUploadInput(input, orgId);
+  const validated =
+    typeof ctx.validationService.validateUploadInputAsync === 'function'
+      ? await ctx.validationService.validateUploadInputAsync(input, orgId)
+      : ctx.validationService.validateUploadInput(input, orgId);
   await assertStorageQuotaWithinLimit(ctx, validated.sizeBytes, orgId, actor?.id ?? null);
   const checksumSha256 = computeSha256Hex(validated.buffer);
 
@@ -134,20 +137,6 @@ export async function uploadSingleFile(
     }
   }
 
-  const storagePrefix = ctx.validationService.getStorageKeyPrefix();
-  const storageKey = buildImmutableStorageKey(storagePrefix, validated.extension);
-  await ctx.storage.upload(storageKey, validated.buffer, validated.mimeType);
-
-  let thumbnailStorageKey: string | null = null;
-  if (validated.thumbnail) {
-    thumbnailStorageKey = buildThumbnailStorageKey(storagePrefix, validated.thumbnail.extension);
-    await ctx.storage.upload(
-      thumbnailStorageKey,
-      validated.thumbnail.buffer,
-      validated.thumbnail.mimeType,
-    );
-  }
-
   const shouldStage =
     Boolean(input.stageForScan) || ctx.validationService.shouldStageBeforePublish(orgId);
   const initialStatus = !validated.malwareScan.clean
@@ -155,6 +144,29 @@ export async function uploadSingleFile(
     : shouldStage
       ? FILE_STATUS.PENDING_SCAN
       : FILE_STATUS.ACTIVE;
+
+  const baseStoragePrefix = ctx.validationService.getStorageKeyPrefix();
+  const isolatedStoragePrefix =
+    initialStatus === FILE_STATUS.QUARANTINED
+      ? `${baseStoragePrefix}/quarantine`
+      : initialStatus === FILE_STATUS.PENDING_SCAN
+        ? `${baseStoragePrefix}/staging`
+        : baseStoragePrefix;
+  const storageKey = buildImmutableStorageKey(isolatedStoragePrefix, validated.extension);
+  await ctx.storage.upload(storageKey, validated.buffer, validated.mimeType);
+
+  let thumbnailStorageKey: string | null = null;
+  if (validated.thumbnail && initialStatus !== FILE_STATUS.QUARANTINED) {
+    thumbnailStorageKey = buildThumbnailStorageKey(
+      isolatedStoragePrefix,
+      validated.thumbnail.extension,
+    );
+    await ctx.storage.upload(
+      thumbnailStorageKey,
+      validated.thumbnail.buffer,
+      validated.thumbnail.mimeType,
+    );
+  }
 
   const scanStatus = !validated.malwareScan.clean
     ? 'INFECTED'
@@ -444,8 +456,22 @@ export async function completeChunkedFileUpload(
   }
 
   const orgId = session.organizationUnitId;
-  const storagePrefix = ctx.validationService.getStorageKeyPrefix();
-  const storageKey = buildImmutableStorageKey(storagePrefix, session.extension);
+  const shouldStage =
+    Boolean(session.stageForScan) || ctx.validationService.shouldStageBeforePublish(orgId);
+  const initialStatus = !session.malwareScan.clean
+    ? FILE_STATUS.QUARANTINED
+    : shouldStage
+      ? FILE_STATUS.PENDING_SCAN
+      : FILE_STATUS.ACTIVE;
+
+  const baseStoragePrefix = ctx.validationService.getStorageKeyPrefix();
+  const isolatedStoragePrefix =
+    initialStatus === FILE_STATUS.QUARANTINED
+      ? `${baseStoragePrefix}/quarantine`
+      : initialStatus === FILE_STATUS.PENDING_SCAN
+        ? `${baseStoragePrefix}/staging`
+        : baseStoragePrefix;
+  const storageKey = buildImmutableStorageKey(isolatedStoragePrefix, session.extension);
   const finalized = await ctx.chunkSessionManager.finalizeToStorageKey(
     session,
     storageKey,
@@ -478,14 +504,6 @@ export async function completeChunkedFileUpload(
       return ctx.getById(existingDuplicate.id, actor);
     }
   }
-
-  const shouldStage =
-    Boolean(session.stageForScan) || ctx.validationService.shouldStageBeforePublish(orgId);
-  const initialStatus = !session.malwareScan.clean
-    ? FILE_STATUS.QUARANTINED
-    : shouldStage
-      ? FILE_STATUS.PENDING_SCAN
-      : FILE_STATUS.ACTIVE;
 
   const scanStatus = !session.malwareScan.clean
     ? 'INFECTED'

@@ -1,7 +1,9 @@
 import { createContext, useContext } from 'react';
 import type { Tone } from '@core/theme';
 import type { MonitoringPageId } from '../constants/navigation';
-import type { RuntimesOverviewDto, SystemOverviewDto } from '../types/monitoring.types';
+import { PERFORMANCE_KEYS } from '../services/performance.api';
+import { TRAFFIC_KEYS } from '../services/traffic.api';
+import type { OverviewChartMetric, RuntimesOverviewDto, SystemOverviewDto } from '../types/monitoring.types';
 
 export const MONITORING_KEYS = {
   overview: ['monitoring', 'overview'] as const,
@@ -10,12 +12,12 @@ export const MONITORING_KEYS = {
   runtimeMetrics: (range: string) => ['monitoring', 'runtime-metrics', range] as const,
   healthPing: ['monitoring', 'health-ping'] as const,
   trafficSummary: (range: string, includeInternal: boolean) =>
-    ['monitoring', 'traffic-summary', range, includeInternal] as const,
-  trafficSeries: (range: string, metric: string, includeInternal: boolean) =>
-    ['monitoring', 'traffic-series', range, metric, includeInternal] as const,
+    TRAFFIC_KEYS.summary(range, includeInternal),
+  trafficSeries: (range: string, metric: OverviewChartMetric, includeInternal: boolean) =>
+    TRAFFIC_KEYS.timeseries(range, metric, includeInternal),
   slowEndpoints: (range: string, includeInternal: boolean) =>
-    ['monitoring', 'slow-endpoints', range, includeInternal] as const,
-  perfOverview: (range: string) => ['monitoring', 'perf-overview', range] as const,
+    TRAFFIC_KEYS.endpoints(range, 'p95', includeInternal),
+  perfOverview: (range: string) => PERFORMANCE_KEYS.overview(range),
   perfSeries: (range: string, metric: string) => ['monitoring', 'perf-series', range, metric] as const,
 };
 

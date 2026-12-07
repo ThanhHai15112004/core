@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { CoreConfigService } from '@packages/config/index.js';
+import { HTTP_CLIENT_TOKEN, type HttpClientContract } from '@packages/http-client/index.js';
+import type {
+  ProviderHealthProbeInput,
+  ProviderHealthProbeResult,
+} from '@packages/kernel/index.js';
 import {
   NOTIFICATION_CHANNEL,
   NOTIFICATION_ERROR_TYPE,
@@ -8,6 +14,22 @@ import {
   type NotificationErrorTypeCode,
   type NotificationSuppressionReasonCode,
 } from '../enum/notification-delivery.enum.js';
+import {
+  probeHttpEndpoint,
+  probeSmtpServer,
+  sendEmailViaHttpApi,
+  sendPushViaHttpApi,
+  sendSmsViaHttpApi,
+  sendSmtpEmail,
+} from '../helpers/notification-transport.helper.js';
+
+export interface PushSubscriptionTarget {
+  readonly endpoint?: string | null | undefined;
+  readonly p256dhKey?: string | null | undefined;
+  readonly authKey?: string | null | undefined;
+  readonly platform?: number | string | null | undefined;
+  readonly deviceName?: string | null | undefined;
+}
 
 export interface ChannelProviderSendRequest {
   readonly channel: NotificationChannelCode;
@@ -19,6 +41,7 @@ export interface ChannelProviderSendRequest {
   readonly fromAddress?: string | null | undefined;
   readonly fromName?: string | null | undefined;
   readonly senderId?: string | null | undefined;
+  readonly pushSubscription?: PushSubscriptionTarget | null | undefined;
   readonly idempotencyKey: string;
   readonly metadata?: Record<string, unknown> | null | undefined;
 }
@@ -38,6 +61,57 @@ export interface ChannelProviderSendResult {
 export interface INotificationChannelProviderAdapter {
   readonly channel: NotificationChannelCode;
   send(request: ChannelProviderSendRequest): Promise<ChannelProviderSendResult>;
+  checkHealth?(input: ProviderHealthProbeInput): Promise<ProviderHealthProbeResult>;
+}
+
+function readProviderConfig(metadata?: Record<string, unknown> | null): Record<string, unknown> {
+  const candidate = metadata?.providerConfig;
+  return candidate && typeof candidate === 'object' && !Array.isArray(candidate)
+    ? (candidate as Record<string, unknown>)
+    : {};
+}
+
+function readStringOpt(obj: Record<string, unknown>, ...keys: string[]): string {
+  for (const key of keys) {
+    const val = obj[key];
+    if (typeof val === 'string' && val.trim().length > 0) {
+      return val.trim();
+    }
+  }
+  return '';
+}
+
+function readNumberOpt(obj: Record<string, unknown>, fallback: number, ...keys: string[]): number {
+  for (const key of keys) {
+    const val = obj[key];
+    if (typeof val === 'number' && Number.isFinite(val)) return val;
+    if (typeof val === 'string' && val.trim() !== '') {
+      const parsed = Number(val);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+  }
+  return fallback;
+}
+
+function readBooleanOpt(
+  obj: Record<string, unknown>,
+  fallback: boolean,
+  ...keys: string[]
+): boolean {
+  for (const key of keys) {
+    const val = obj[key];
+    if (typeof val === 'boolean') return val;
+    if (typeof val === 'string') {
+      const lower = val.trim().toLowerCase();
+      if (lower === 'true' || lower === '1') return true;
+      if (lower === 'false' || lower === '0') return false;
+    }
+  }
+  return fallback;
+}
+
+function isConsoleMode(providerCode: string): boolean {
+  return providerCode.trim().toUpperCase() === 'CONSOLE';
 }
 
 function inspectSimulatedOrProviderFailure(
@@ -134,27 +208,166 @@ export class EmailChannelProviderAdapter implements INotificationChannelProvider
   public readonly channel = NOTIFICATION_CHANNEL.EMAIL;
   private readonly logger = new Logger(EmailChannelProviderAdapter.name);
 
+  constructor(
+    @Optional() private readonly config?: CoreConfigService | null,
+    @Optional()
+    @Inject(HTTP_CLIENT_TOKEN)
+    private readonly httpClient?: HttpClientContract | null,
+  ) {}
+
   public async send(request: ChannelProviderSendRequest): Promise<ChannelProviderSendResult> {
     const failure = inspectSimulatedOrProviderFailure(request);
     if (failure) {
       return failure;
     }
 
-    const providerMessageId = `email-${request.providerCode.toLowerCase()}-${randomUUID()}`;
+    const pCfg = readProviderConfig(request.metadata);
+    const emailCfg = this.config?.integrations.email;
+    const providerCode = request.providerCode || emailCfg?.provider || 'CONSOLE';
+
+    if (!isConsoleMode(providerCode)) {
+      const apiUrl = readStringOpt(pCfg, 'apiUrl', 'endpoint') || (emailCfg?.apiUrl ?? '');
+      const smtpHost = readStringOpt(pCfg, 'smtpHost', 'host') || (emailCfg?.smtpHost ?? '');
+      const fromAddress =
+        request.fromAddress ||
+        readStringOpt(pCfg, 'fromAddress') ||
+        emailCfg?.fromAddress ||
+        'no-reply@core.local';
+      const fromName =
+        request.fromName ||
+        readStringOpt(pCfg, 'fromName') ||
+        emailCfg?.fromName ||
+        'Core Platform';
+      const timeoutMs = readNumberOpt(pCfg, emailCfg?.timeoutMs ?? 10_000, 'timeoutMs');
+
+      if (apiUrl) {
+        const outcome = await sendEmailViaHttpApi({
+          providerCode,
+          apiUrl,
+          apiKey: readStringOpt(pCfg, 'apiKey', 'apiKeySecret') || (emailCfg?.apiKeySecret ?? ''),
+          fromAddress,
+          fromName,
+          toAddress: request.destination,
+          subject: request.subject ?? '(No Subject)',
+          textBody: request.body,
+          htmlBody: request.htmlBody ?? null,
+          idempotencyKey: request.idempotencyKey,
+          timeoutMs,
+          httpClient: this.httpClient,
+        });
+        return { ...outcome, providerCode };
+      }
+
+      if (smtpHost) {
+        const smtpPort = readNumberOpt(pCfg, emailCfg?.smtpPort ?? 587, 'smtpPort', 'port');
+        const smtpUser = readStringOpt(pCfg, 'smtpUser', 'user') || (emailCfg?.smtpUser ?? '');
+        const smtpPass =
+          readStringOpt(pCfg, 'smtpPassword', 'smtpPass', 'password') ||
+          (emailCfg?.smtpPassword ?? '');
+        const outcome = await sendSmtpEmail({
+          host: smtpHost,
+          port: smtpPort,
+          secure: readBooleanOpt(
+            pCfg,
+            emailCfg?.smtpSecure ?? smtpPort === 465,
+            'smtpSecure',
+            'secure',
+          ),
+          requireTls: readBooleanOpt(
+            pCfg,
+            emailCfg?.smtpRequireTls ?? false,
+            'smtpRequireTls',
+            'requireTls',
+          ),
+          rejectUnauthorized: readBooleanOpt(
+            pCfg,
+            emailCfg?.smtpTlsRejectUnauthorized ?? true,
+            'smtpTlsRejectUnauthorized',
+            'rejectUnauthorized',
+          ),
+          ...(smtpUser ? { user: smtpUser, password: smtpPass } : {}),
+          fromAddress,
+          fromName,
+          toAddress: request.destination,
+          subject: request.subject ?? '(No Subject)',
+          textBody: request.body,
+          htmlBody: request.htmlBody ?? null,
+          timeoutMs,
+        });
+        return { ...outcome, providerCode };
+      }
+    }
+
+    const providerMessageId = `email-${providerCode.toLowerCase()}-${randomUUID()}`;
     this.logger.debug(
-      `[EmailAdapter:${request.providerCode}] Sent email to ${request.destination} (msgId=${providerMessageId})`,
+      `[EmailAdapter:${providerCode}] Sent email (console fallback) to ${request.destination} (msgId=${providerMessageId})`,
     );
 
     const autoDeliver = request.metadata?.simulateQueuedSentOnly !== true;
     return {
       success: true,
       status: autoDeliver ? 'DELIVERED' : 'SENT',
-      providerCode: request.providerCode,
+      providerCode,
       providerMessageId,
       errorType: NOTIFICATION_ERROR_TYPE.NONE,
       errorCode: null,
       errorMessage: null,
       shouldSuppressDestination: false,
+    };
+  }
+
+  public async checkHealth(input: ProviderHealthProbeInput): Promise<ProviderHealthProbeResult> {
+    const emailCfg = this.config?.integrations.email;
+    const pCfg = input.config ?? {};
+    const smtpHost = readStringOpt(pCfg, 'smtpHost', 'host') || (emailCfg?.smtpHost ?? '');
+    const apiUrl = readStringOpt(pCfg, 'apiUrl', 'endpoint') || (emailCfg?.apiUrl ?? '');
+
+    if (apiUrl && !isConsoleMode(input.providerCode)) {
+      const probe = await probeHttpEndpoint(apiUrl, input.timeoutMs, this.httpClient);
+      return {
+        status: probe.ok ? 'HEALTHY' : 'DOWN',
+        latencyMs: probe.latencyMs,
+        httpStatus: probe.status ?? null,
+        errorCode: probe.ok ? null : (probe.errorCode ?? 'EMAIL_HTTP_UNREACHABLE'),
+        errorMessage: probe.ok ? null : (probe.errorMessage ?? 'Email HTTP gateway unreachable'),
+        details: { channel: this.channel, transport: 'http', apiUrl },
+      };
+    }
+
+    if (smtpHost && !isConsoleMode(input.providerCode)) {
+      const smtpPort = readNumberOpt(pCfg, emailCfg?.smtpPort ?? 587, 'smtpPort', 'port');
+      const probe = await probeSmtpServer({
+        host: smtpHost,
+        port: smtpPort,
+        secure: readBooleanOpt(
+          pCfg,
+          emailCfg?.smtpSecure ?? smtpPort === 465,
+          'smtpSecure',
+          'secure',
+        ),
+        rejectUnauthorized: readBooleanOpt(
+          pCfg,
+          emailCfg?.smtpTlsRejectUnauthorized ?? true,
+          'smtpTlsRejectUnauthorized',
+          'rejectUnauthorized',
+        ),
+        timeoutMs: input.timeoutMs,
+      });
+      return {
+        status: probe.ok ? 'HEALTHY' : 'DOWN',
+        latencyMs: probe.latencyMs,
+        errorCode: probe.ok ? null : (probe.errorCode ?? 'SMTP_UNREACHABLE'),
+        errorMessage: probe.ok ? null : (probe.errorMessage ?? 'SMTP server unreachable'),
+        details: { channel: this.channel, transport: 'smtp', host: smtpHost, port: smtpPort },
+      };
+    }
+
+    return {
+      status: 'HEALTHY',
+      latencyMs: 0,
+      errorCode: null,
+      errorMessage: null,
+      details: { channel: this.channel, transport: 'console' },
     };
   }
 }
@@ -164,27 +377,86 @@ export class SmsChannelProviderAdapter implements INotificationChannelProviderAd
   public readonly channel = NOTIFICATION_CHANNEL.SMS;
   private readonly logger = new Logger(SmsChannelProviderAdapter.name);
 
+  constructor(
+    @Optional() private readonly config?: CoreConfigService | null,
+    @Optional()
+    @Inject(HTTP_CLIENT_TOKEN)
+    private readonly httpClient?: HttpClientContract | null,
+  ) {}
+
   public async send(request: ChannelProviderSendRequest): Promise<ChannelProviderSendResult> {
     const failure = inspectSimulatedOrProviderFailure(request);
     if (failure) {
       return failure;
     }
 
-    const providerMessageId = `sms-${request.providerCode.toLowerCase()}-${randomUUID()}`;
+    const pCfg = readProviderConfig(request.metadata);
+    const smsCfg = this.config?.integrations.sms;
+    const providerCode = request.providerCode || smsCfg?.provider || 'CONSOLE';
+
+    if (!isConsoleMode(providerCode)) {
+      const apiUrl = readStringOpt(pCfg, 'apiUrl', 'endpoint') || (smsCfg?.apiUrl ?? '');
+      const accountSid = readStringOpt(pCfg, 'accountSid') || (smsCfg?.accountSid ?? '');
+      if (apiUrl || accountSid) {
+        const outcome = await sendSmsViaHttpApi({
+          providerCode,
+          apiUrl,
+          accountSid,
+          apiKey: readStringOpt(pCfg, 'apiKey', 'apiKeySecret') || (smsCfg?.apiKeySecret ?? ''),
+          apiSecret: readStringOpt(pCfg, 'apiSecret', 'authToken') || (smsCfg?.apiSecret ?? ''),
+          senderId:
+            request.senderId || readStringOpt(pCfg, 'senderId') || smsCfg?.senderId || 'CORE',
+          toPhone: request.destination,
+          body: request.body,
+          idempotencyKey: request.idempotencyKey,
+          timeoutMs: readNumberOpt(pCfg, smsCfg?.timeoutMs ?? 10_000, 'timeoutMs'),
+          httpClient: this.httpClient,
+        });
+        return { ...outcome, providerCode };
+      }
+    }
+
+    const providerMessageId = `sms-${providerCode.toLowerCase()}-${randomUUID()}`;
     this.logger.debug(
-      `[SmsAdapter:${request.providerCode}] Sent SMS (sender=${request.senderId ?? 'CORE'}) to ${request.destination} (msgId=${providerMessageId})`,
+      `[SmsAdapter:${providerCode}] Sent SMS (console fallback, sender=${request.senderId ?? 'CORE'}) to ${request.destination} (msgId=${providerMessageId})`,
     );
 
     const autoDeliver = request.metadata?.simulateQueuedSentOnly !== true;
     return {
       success: true,
       status: autoDeliver ? 'DELIVERED' : 'SENT',
-      providerCode: request.providerCode,
+      providerCode,
       providerMessageId,
       errorType: NOTIFICATION_ERROR_TYPE.NONE,
       errorCode: null,
       errorMessage: null,
       shouldSuppressDestination: false,
+    };
+  }
+
+  public async checkHealth(input: ProviderHealthProbeInput): Promise<ProviderHealthProbeResult> {
+    const smsCfg = this.config?.integrations.sms;
+    const pCfg = input.config ?? {};
+    const apiUrl = readStringOpt(pCfg, 'apiUrl', 'endpoint') || (smsCfg?.apiUrl ?? '');
+
+    if (apiUrl && !isConsoleMode(input.providerCode)) {
+      const probe = await probeHttpEndpoint(apiUrl, input.timeoutMs, this.httpClient);
+      return {
+        status: probe.ok ? 'HEALTHY' : 'DOWN',
+        latencyMs: probe.latencyMs,
+        httpStatus: probe.status ?? null,
+        errorCode: probe.ok ? null : (probe.errorCode ?? 'SMS_HTTP_UNREACHABLE'),
+        errorMessage: probe.ok ? null : (probe.errorMessage ?? 'SMS HTTP gateway unreachable'),
+        details: { channel: this.channel, transport: 'http', apiUrl },
+      };
+    }
+
+    return {
+      status: 'HEALTHY',
+      latencyMs: 0,
+      errorCode: null,
+      errorMessage: null,
+      details: { channel: this.channel, transport: 'console' },
     };
   }
 }
@@ -194,27 +466,119 @@ export class PushChannelProviderAdapter implements INotificationChannelProviderA
   public readonly channel = NOTIFICATION_CHANNEL.PUSH;
   private readonly logger = new Logger(PushChannelProviderAdapter.name);
 
+  constructor(
+    @Optional() private readonly config?: CoreConfigService | null,
+    @Optional()
+    @Inject(HTTP_CLIENT_TOKEN)
+    private readonly httpClient?: HttpClientContract | null,
+  ) {}
+
   public async send(request: ChannelProviderSendRequest): Promise<ChannelProviderSendResult> {
     const failure = inspectSimulatedOrProviderFailure(request);
     if (failure) {
       return failure;
     }
 
-    const providerMessageId = `push-${request.providerCode.toLowerCase()}-${randomUUID()}`;
+    const pCfg = readProviderConfig(request.metadata);
+    const pushCfg = this.config?.integrations.push;
+    const providerCode = request.providerCode || pushCfg?.provider || 'CONSOLE';
+
+    if (!isConsoleMode(providerCode)) {
+      const webPushEndpoint =
+        request.pushSubscription?.endpoint || readStringOpt(pCfg, 'webPushEndpoint') || null;
+      const fcmProjectId = readStringOpt(pCfg, 'fcmProjectId') || (pushCfg?.fcmProjectId ?? '');
+      const fcmEndpoint = readStringOpt(pCfg, 'fcmEndpoint') || (pushCfg?.fcmEndpoint ?? '');
+      const fcmAccessToken =
+        readStringOpt(pCfg, 'fcmAccessToken') || (pushCfg?.fcmAccessToken ?? '');
+      const webhookUrl = readStringOpt(pCfg, 'webhookUrl', 'apiUrl') || (pushCfg?.webhookUrl ?? '');
+
+      if (
+        webPushEndpoint ||
+        (fcmEndpoint && fcmAccessToken) ||
+        (fcmProjectId && fcmAccessToken) ||
+        webhookUrl
+      ) {
+        const stringData: Record<string, string> = {
+          idempotencyKey: request.idempotencyKey,
+        };
+        if (request.metadata) {
+          for (const [key, val] of Object.entries(request.metadata)) {
+            if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') {
+              stringData[key] = String(val);
+            }
+          }
+        }
+        const outcome = await sendPushViaHttpApi({
+          providerCode,
+          deviceToken: request.destination,
+          title: request.subject ?? 'Notification',
+          body: request.body,
+          data: stringData,
+          fcmProjectId,
+          fcmEndpoint,
+          fcmAccessToken,
+          webPushEndpoint,
+          webPushP256dhKey: request.pushSubscription?.p256dhKey ?? null,
+          webPushAuthKey: request.pushSubscription?.authKey ?? null,
+          vapidPublicKey: readStringOpt(pCfg, 'vapidPublicKey') || (pushCfg?.vapidPublicKey ?? ''),
+          vapidPrivateKey:
+            readStringOpt(pCfg, 'vapidPrivateKey', 'vapidPrivateKeySecret') ||
+            (pushCfg?.vapidPrivateKeySecret ?? ''),
+          vapidSubject: readStringOpt(pCfg, 'vapidSubject') || (pushCfg?.vapidSubject ?? ''),
+          webhookUrl,
+          apiKey: readStringOpt(pCfg, 'apiKey', 'apiKeySecret') || (pushCfg?.apiKeySecret ?? ''),
+          timeoutMs: readNumberOpt(pCfg, pushCfg?.timeoutMs ?? 10_000, 'timeoutMs'),
+          httpClient: this.httpClient,
+        });
+        return { ...outcome, providerCode };
+      }
+    }
+
+    const providerMessageId = `push-${providerCode.toLowerCase()}-${randomUUID()}`;
     this.logger.debug(
-      `[PushAdapter:${request.providerCode}] Sent Push to ${request.destination} (msgId=${providerMessageId})`,
+      `[PushAdapter:${providerCode}] Sent Push (console fallback) to ${request.destination} (msgId=${providerMessageId})`,
     );
 
     const autoDeliver = request.metadata?.simulateQueuedSentOnly !== true;
     return {
       success: true,
       status: autoDeliver ? 'DELIVERED' : 'SENT',
-      providerCode: request.providerCode,
+      providerCode,
       providerMessageId,
       errorType: NOTIFICATION_ERROR_TYPE.NONE,
       errorCode: null,
       errorMessage: null,
       shouldSuppressDestination: false,
+    };
+  }
+
+  public async checkHealth(input: ProviderHealthProbeInput): Promise<ProviderHealthProbeResult> {
+    const pushCfg = this.config?.integrations.push;
+    const pCfg = input.config ?? {};
+    const endpoint =
+      readStringOpt(pCfg, 'fcmEndpoint', 'webhookUrl', 'apiUrl') ||
+      pushCfg?.fcmEndpoint ||
+      pushCfg?.webhookUrl ||
+      '';
+
+    if (endpoint && !isConsoleMode(input.providerCode)) {
+      const probe = await probeHttpEndpoint(endpoint, input.timeoutMs, this.httpClient);
+      return {
+        status: probe.ok ? 'HEALTHY' : 'DOWN',
+        latencyMs: probe.latencyMs,
+        httpStatus: probe.status ?? null,
+        errorCode: probe.ok ? null : (probe.errorCode ?? 'PUSH_HTTP_UNREACHABLE'),
+        errorMessage: probe.ok ? null : (probe.errorMessage ?? 'Push gateway unreachable'),
+        details: { channel: this.channel, transport: 'http', endpoint },
+      };
+    }
+
+    return {
+      status: 'HEALTHY',
+      latencyMs: 0,
+      errorCode: null,
+      errorMessage: null,
+      details: { channel: this.channel, transport: 'console' },
     };
   }
 }

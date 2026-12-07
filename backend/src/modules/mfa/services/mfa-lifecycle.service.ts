@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { CoreConfigService } from '@packages/config/index.js';
 import {
   BadRequestAppException,
   ForbiddenAppException,
@@ -464,8 +465,21 @@ export class MfaLifecycleService {
     revokeSessionsCallback?: (userId: number, reason: string) => Promise<number>,
     securityEventDelegate?: MfaSecurityEventDelegate,
   ): Promise<AdminResetMfaResult & AdminResetMfaResponse> {
-    if (input.stepUpToken && actorId && this.tokenService) {
-      const ok = await this.verifyStepUpToken(actorId, input.stepUpToken, 'users.resetMfa');
+    const effectiveTokenService = this.resolveTokenService();
+    if (actorId) {
+      const stepUpToken = input.stepUpToken?.trim() ?? '';
+      if (!stepUpToken) {
+        throw new ForbiddenAppException('auth.stepUpAuthenticationRequired', [
+          { action: 'users.resetMfa' },
+        ]);
+      }
+      const ok = effectiveTokenService
+        ? await effectiveTokenService.verifyStepUpActionToken(
+            actorId,
+            stepUpToken,
+            'users.resetMfa',
+          )
+        : false;
       if (!ok) {
         throw new ForbiddenAppException('auth.invalidOrExpiredStepUpToken');
       }
@@ -547,23 +561,50 @@ export class MfaLifecycleService {
     verifyMfaCodeFn: (userId: number, code: string) => Promise<boolean>,
     securityEventDelegate?: MfaSecurityEventDelegate,
   ): Promise<MfaStatusResponse> {
-    if (dto.stepUpToken && this.tokenService) {
-      const tokenOk = await this.verifyStepUpToken(userId, dto.stepUpToken, 'mfa.disable');
+    const stepUpToken = dto.stepUpToken?.trim();
+    const currentPassword = dto.currentPassword;
+    const mfaCode = dto.code?.trim();
+    let reauthenticated = false;
+
+    const effectiveTokenService = this.resolveTokenService();
+    if (stepUpToken) {
+      const tokenOk = effectiveTokenService
+        ? await effectiveTokenService.verifyStepUpActionToken(userId, stepUpToken, 'mfa.disable')
+        : false;
       if (!tokenOk) {
         throw new ForbiddenAppException('auth.invalidOrExpiredStepUpToken');
       }
-    } else if (dto.currentPassword) {
+      reauthenticated = true;
+    } else if (currentPassword) {
       const credentials = await resolveUserCredentialsById(this.usersPublicService, userId);
       if (!credentials) {
         throw new UnauthorizedAppException('auth.userNotFound');
       }
-      const pwdOk = await this.passwordHasher.verify(dto.currentPassword, credentials.passwordHash);
+      const pwdOk = await this.passwordHasher.verify(currentPassword, credentials.passwordHash);
       if (!pwdOk) {
         throw new UnauthorizedAppException('auth.invalidCurrentPassword');
       }
+      reauthenticated = true;
     }
 
     const config = await this.findConfigByUserId(userId);
+    if (mfaCode) {
+      if (!config) {
+        throw new BadRequestAppException('auth.invalidMfaCode');
+      }
+      const ok = await verifyMfaCodeFn(userId, mfaCode);
+      if (!ok) {
+        throw new BadRequestAppException('auth.invalidMfaCode');
+      }
+      reauthenticated = true;
+    }
+
+    if (!reauthenticated) {
+      throw new ForbiddenAppException('auth.stepUpAuthenticationRequired', [
+        { action: 'mfa.disable', acceptedMethods: ['stepUpToken', 'currentPassword', 'code'] },
+      ]);
+    }
+
     if (!config) {
       await this.usersPublicService.setMfaEnabled(userId, false);
       await securityEventDelegate?.({
@@ -574,13 +615,6 @@ export class MfaLifecycleService {
         metadata: { method: dto.method ?? 'ALL', mfaEnabledAfter: false },
       });
       return this.getStatus(userId);
-    }
-
-    if (dto.code) {
-      const ok = await verifyMfaCodeFn(userId, dto.code);
-      if (!ok) {
-        throw new BadRequestAppException('auth.invalidMfaCode');
-      }
     }
 
     const envelope = parseExtendedMfaEnvelope(config.recoveryCodesHashJson);
@@ -647,15 +681,19 @@ export class MfaLifecycleService {
     return { recoveryCodes: plainCodes };
   }
 
+  private resolveTokenService(): TokenService {
+    return this.tokenService ?? new TokenService(new CoreConfigService());
+  }
+
   public async verifyStepUpToken(
     userId: number,
     stepUpToken: string,
     expectedAction?: string,
   ): Promise<boolean> {
-    if (!this.tokenService || !stepUpToken || !stepUpToken.trim()) {
+    if (!stepUpToken || !stepUpToken.trim()) {
       return false;
     }
-    const payload = await this.tokenService.verifyStepUpToken(stepUpToken.trim());
+    const payload = await this.resolveTokenService().verifyStepUpToken(stepUpToken.trim());
     if (!payload || !payload.sub) {
       return false;
     }

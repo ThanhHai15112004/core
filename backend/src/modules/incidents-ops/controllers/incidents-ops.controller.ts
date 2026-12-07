@@ -140,9 +140,13 @@ export class IncidentsOpsController {
 
   @Post(R.SIEM_TEST)
   @HttpCode(HttpStatus.OK)
-  public testSiemConnection(@Body() body: unknown) {
+  public async testSiemConnection(@Body() body: unknown) {
     const input = parseOrThrow(TestSiemConnectionSchema, body ?? {}, 'body');
-    return this.siem.testConnection(input);
+    try {
+      return await this.siem.testConnection(input);
+    } finally {
+      this.lifecycle.clearOverviewCache();
+    }
   }
 
   @Get(R.INCIDENTS_ROOT)

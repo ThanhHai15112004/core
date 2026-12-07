@@ -86,11 +86,14 @@ export const rolesApi = {
       headers: resolveAuthHeaders(),
     }),
 
-  assignUserRoles: (userId: number, roleIds: readonly number[]) =>
+  assignUserRoles: (userId: number, roleIds: readonly number[], stepUpToken?: string) =>
     fetchApi(API_ROUTES.ROLES.ASSIGN_USER_ROLES(userId), {
       method: 'PUT',
-      headers: resolveAuthHeaders(),
-      body: JSON.stringify({ roleIds }),
+      headers: {
+        ...resolveAuthHeaders(),
+        ...(stepUpToken ? { 'X-Step-Up-Token': stepUpToken } : {}),
+      },
+      body: JSON.stringify({ roleIds, ...(stepUpToken ? { stepUpToken } : {}) }),
     }),
 
   listPermissionsCatalog: () =>

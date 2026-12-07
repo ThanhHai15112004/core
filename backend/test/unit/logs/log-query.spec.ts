@@ -204,19 +204,17 @@ describe('log query', () => {
       key: (...parts: string[]) => parts.join(':'),
       client: {
         hvals: jest.fn<() => Promise<string[]>>().mockResolvedValue([]),
-        hgetall: jest
-          .fn<() => Promise<Record<string, string>>>()
-          .mockResolvedValue({
-            api: JSON.stringify({
-              runtime: 'api',
-              level: 'DEBUG',
-              previous: 'INFO',
-              until: null,
-              modules: [],
-              setAt: 1700000000000,
-              actor: 'admin',
-            }),
+        hgetall: jest.fn<() => Promise<Record<string, string>>>().mockResolvedValue({
+          api: JSON.stringify({
+            runtime: 'api',
+            level: 'DEBUG',
+            previous: 'INFO',
+            until: null,
+            modules: [],
+            setAt: 1700000000000,
+            actor: 'admin',
           }),
+        }),
       },
     } as unknown as RedisService;
     const stream = { isAvailable: () => true, recent, recentAfter } as unknown as LogStreamReader;
@@ -234,11 +232,9 @@ describe('log query', () => {
     expect(freshSnap.entries[0]?.id).toBe('1700000003000-0');
 
     const auditAll = jest.fn();
-    const ops = new LogsOpsService(
-      {} as unknown as CoreConfigService,
-      store,
-      { all: auditAll } as unknown as LogAuditService,
-    );
+    const ops = new LogsOpsService({} as unknown as CoreConfigService, store, {
+      all: auditAll,
+    } as unknown as LogAuditService);
     const signal = await ops.getSidebarSignal('15m', Date.parse('2026-09-30T14:05:00.000Z'));
     expect(auditAll).not.toHaveBeenCalled();
     expect(signal).toEqual({

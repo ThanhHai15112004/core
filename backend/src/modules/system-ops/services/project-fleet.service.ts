@@ -74,10 +74,16 @@ const ADVISORY_WEIGHT: Record<SecurityAdvisoryEntry['severity'], number> = {
 
 @Injectable()
 export class ProjectFleetService {
+  private mutationVersion = 0;
+
   constructor(
     private readonly catalogService: VersionCatalogService,
     private readonly projectRepo: CoreProjectVersionRepository,
   ) {}
+
+  public getVersion(): number {
+    return this.mutationVersion;
+  }
 
   public evaluateProjectRisk(
     input: {
@@ -184,6 +190,8 @@ export class ProjectFleetService {
       notes: input.notes ?? null,
       lastReportedAt: now,
     });
+
+    this.mutationVersion += 1;
 
     if (saved) {
       return this.toDto(saved, catalog.latestCoreVersion, false);

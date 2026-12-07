@@ -19,6 +19,7 @@ import { httpClientConfig, type HttpClientConfig } from './http-client.config.js
 import { gatewayConfig, type GatewayConfig } from './gateway.config.js';
 import { backupConfig, type BackupConfig } from './backup.config.js';
 import { drConfig, type DrConfig } from './dr.config.js';
+import { integrationsConfig, type IntegrationsConfig } from './integrations.config.js';
 
 /**
  * Kiểm tra fail-fast cấu hình Stateless khi chạy `production`:
@@ -45,6 +46,38 @@ export function assertProductionStatelessConfig(
   }
 }
 
+/**
+ * Kiểm tra fail-fast khóa mã hóa DB (`FIELD_ENCRYPTION_KEY`) khi chạy `production`:
+ * Bắt buộc tách biệt hoàn toàn khỏi `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` và đủ độ dài tối thiểu 32 ký tự.
+ */
+export function assertProductionFieldEncryptionConfig(
+  app: Pick<AppConfig, 'env'>,
+  auth: Pick<AuthConfig, 'secretDriver' | 'jwt' | 'encryption'>,
+): void {
+  if (app.env !== 'production') {
+    return;
+  }
+  const masterKey = auth.encryption.masterKey.trim();
+  if (!masterKey) {
+    if (auth.secretDriver !== 'file') {
+      throw new Error(
+        '[ConfigError] FIELD_ENCRYPTION_KEY is required in production and must be configured separately from JWT_ACCESS_SECRET.',
+      );
+    }
+    return;
+  }
+  if (masterKey.length < 32) {
+    throw new Error(
+      '[ConfigError] FIELD_ENCRYPTION_KEY must be at least 32 characters long in production.',
+    );
+  }
+  if (masterKey === auth.jwt.accessSecret || masterKey === auth.jwt.refreshSecret) {
+    throw new Error(
+      '[ConfigError] FIELD_ENCRYPTION_KEY must not reuse JWT_ACCESS_SECRET or JWT_REFRESH_SECRET.',
+    );
+  }
+}
+
 @Injectable()
 export class CoreConfigService {
   public readonly app: AppConfig;
@@ -66,6 +99,7 @@ export class CoreConfigService {
   public readonly gateway: GatewayConfig;
   public readonly backup: BackupConfig;
   public readonly dr: DrConfig;
+  public readonly integrations: IntegrationsConfig;
 
   constructor() {
     this.app = appConfig();
@@ -75,6 +109,7 @@ export class CoreConfigService {
     this.cache = cacheConfig();
     this.storage = storageConfig();
     assertProductionStatelessConfig(this.app, this.storage, this.cache);
+    assertProductionFieldEncryptionConfig(this.app, this.auth);
     this.messaging = messagingConfig();
     this.queue = queueConfig();
     this.scheduler = schedulerConfig();
@@ -89,6 +124,7 @@ export class CoreConfigService {
     this.gateway = gatewayConfig();
     this.backup = backupConfig();
     this.dr = drConfig();
+    this.integrations = integrationsConfig();
   }
 
   public get isProduction(): boolean {
@@ -128,6 +164,7 @@ export class CoreConfigService {
       gateway: this.gateway,
       backup: this.backup,
       dr: this.dr,
+      integrations: this.integrations,
     };
     const parts = path.split('.');
     let current: unknown = root;

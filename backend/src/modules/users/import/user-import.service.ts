@@ -594,7 +594,9 @@ export class UserImportService {
               actorId,
             );
             if (roleIds.length > 0) {
-              await this.usersService.assignRoles(targetUserId, { roleIds }, actorId);
+              await this.usersService.assignRoles(targetUserId, { roleIds }, actorId, undefined, {
+                bypassStepUpForInternalSystem: true,
+              });
             }
             if (organizationUnits.length > 0) {
               await this.usersService.assignOrganizations(

@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { basename, dirname, join, resolve } from 'node:path';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import {
+  InMemoryTtlCache,
   safeJsonParse,
   scanModuleManifests,
   type ModuleManifest,
@@ -106,11 +107,25 @@ const UNASSIGNED_OWNERSHIP: ResolvedOwnershipInfo = {
   source: 'unassigned',
 };
 
+const OWNERSHIP_CACHE_TTL_MS = 60_000;
+
 @Injectable()
 export class ModuleOwnershipService {
   private readonly logger = new Logger(ModuleOwnershipService.name);
+  private readonly registryCache = new InMemoryTtlCache<{
+    registry: ModuleOwnershipRegistry;
+    registryPath: string | null;
+  }>({ defaultTtlMs: OWNERSHIP_CACHE_TTL_MS });
+  private readonly auditCache = new InMemoryTtlCache<OwnershipAuditReport>({
+    defaultTtlMs: OWNERSHIP_CACHE_TTL_MS,
+  });
 
   constructor(@Optional() private readonly defaultBackendRoot?: string) {}
+
+  public clearCache(): void {
+    this.registryCache.clear();
+    this.auditCache.clear();
+  }
 
   public resolveBackendRoot(explicitRoot?: string | undefined): string {
     if (explicitRoot) return resolve(explicitRoot);
@@ -128,6 +143,16 @@ export class ModuleOwnershipService {
   }
 
   public loadRegistry(backendRoot?: string | undefined): {
+    registry: ModuleOwnershipRegistry;
+    registryPath: string | null;
+  } {
+    if (!backendRoot && !this.defaultBackendRoot) {
+      return this.registryCache.getOrLoadSync('default', () => this.readRegistryUncached());
+    }
+    return this.readRegistryUncached(backendRoot);
+  }
+
+  private readRegistryUncached(backendRoot?: string | undefined): {
     registry: ModuleOwnershipRegistry;
     registryPath: string | null;
   } {
@@ -208,12 +233,19 @@ export class ModuleOwnershipService {
 
   public generateCodeownersContent(backendRoot?: string | undefined): string {
     const resolvedBackend = this.resolveBackendRoot(backendRoot);
-    const { registry } = this.loadRegistry(resolvedBackend);
+    const { registry } = this.loadRegistry(backendRoot);
     const manifests = new Map<string, ModuleManifest>();
     for (const m of scanModuleManifests<ModuleManifest>(resolvedBackend)) {
       manifests.set(m.moduleName, m.raw);
     }
+    return this.buildCodeownersContent(resolvedBackend, registry, manifests);
+  }
 
+  private buildCodeownersContent(
+    resolvedBackend: string,
+    registry: ModuleOwnershipRegistry,
+    manifests: ReadonlyMap<string, ModuleManifest>,
+  ): string {
     const lines: string[] = [
       '# =============================================================================',
       '# Core Framework — CODEOWNERS (Auto-synced from backend/module-ownership.json)',
@@ -280,15 +312,25 @@ export class ModuleOwnershipService {
     const content = this.generateCodeownersContent(backendRoot);
     mkdirSync(dirname(codeownersPath), { recursive: true });
     writeFileSync(codeownersPath, content, 'utf8');
+    this.clearCache();
     return { codeownersPath };
   }
 
   public auditOwnership(backendRoot?: string | undefined): OwnershipAuditReport {
+    if (!backendRoot && !this.defaultBackendRoot) {
+      return this.auditCache.getOrLoadSync('default', () => this.computeAuditOwnership());
+    }
+    return this.computeAuditOwnership(backendRoot);
+  }
+
+  private computeAuditOwnership(backendRoot?: string | undefined): OwnershipAuditReport {
     const resolvedBackend = this.resolveBackendRoot(backendRoot);
     const repoRoot = this.resolveRepoRoot(resolvedBackend);
-    const { registry, registryPath } = this.loadRegistry(resolvedBackend);
+    const { registry, registryPath } = this.loadRegistry(backendRoot);
+    const rawManifests = new Map<string, ModuleManifest>();
     const manifests = new Map<string, { type: 'core' | 'project'; manifest: ModuleManifest }>();
     for (const entry of scanModuleManifests<ModuleManifest>(resolvedBackend)) {
+      rawManifests.set(entry.moduleName, entry.raw);
       manifests.set(entry.moduleName, {
         type: entry.raw.type === 'project' ? 'project' : 'core',
         manifest: entry.raw,
@@ -370,7 +412,11 @@ export class ModuleOwnershipService {
     }
 
     const codeownersPath = join(repoRoot, '.github', 'CODEOWNERS');
-    const expectedCodeowners = this.generateCodeownersContent(resolvedBackend).replace(/\r\n/g, '\n');
+    const expectedCodeowners = this.buildCodeownersContent(
+      resolvedBackend,
+      registry,
+      rawManifests,
+    ).replace(/\r\n/g, '\n');
     const actualCodeowners = existsSync(codeownersPath)
       ? readFileSync(codeownersPath, 'utf8').replace(/\r\n/g, '\n')
       : null;

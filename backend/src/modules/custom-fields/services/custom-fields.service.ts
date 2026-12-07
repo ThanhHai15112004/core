@@ -67,10 +67,75 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     this.registry = registry ?? defaultCustomFieldRegistry;
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
     this.encryptionService = encryptionService ?? defaultFieldEncryptionService;
+    this.registerRegistryDatabaseHooks();
   }
 
   public async onModuleInit(): Promise<void> {
+    this.registerRegistryDatabaseHooks();
     await this.syncFromDatabaseToRegistry();
+  }
+
+  private registerRegistryDatabaseHooks(): void {
+    if (!this.valueRepo) return;
+
+    const persistHook = async (records: readonly CustomFieldValueRecord[]): Promise<void> => {
+      await this.persistRecordValuesToDb(records);
+    };
+    const sqlFilterDelegate = async (
+      entityCode: string,
+      conditions: Parameters<CustomFieldValueRepository['filterRecordIdsByIndexedConditions']>[1],
+    ): Promise<string[] | null> => {
+      if (
+        !this.valueRepo ||
+        typeof this.valueRepo.filterRecordIdsByIndexedConditions !== 'function'
+      ) {
+        return null;
+      }
+      return this.valueRepo.filterRecordIdsByIndexedConditions(entityCode, conditions);
+    };
+
+    this.registry.registerValuesPersistenceHook(persistHook);
+    this.registry.registerSqlFilterDelegate(sqlFilterDelegate);
+    if (this.registry !== defaultCustomFieldRegistry) {
+      defaultCustomFieldRegistry.registerValuesPersistenceHook(persistHook);
+      defaultCustomFieldRegistry.registerSqlFilterDelegate(sqlFilterDelegate);
+    }
+  }
+
+  private async persistRecordValuesToDb(records: readonly CustomFieldValueRecord[]): Promise<void> {
+    if (!this.valueRepo || records.length === 0) return;
+    for (const item of records) {
+      const def =
+        this.registry.getFieldDefinition(item.entityCode, item.fieldKey) ??
+        defaultCustomFieldRegistry.getFieldDefinition(item.entityCode, item.fieldKey);
+      const payload = mapValueRecordToEntityPayload(
+        item,
+        def?.isIndexed ?? false,
+        this.encryptionService,
+      );
+      await this.valueRepo.upsertValue(payload);
+    }
+  }
+
+  private async hydrateRecordValuesFromDbIfNeeded(
+    entityCode: string,
+    recordIds: readonly (string | number)[],
+  ): Promise<void> {
+    if (!this.valueRepo || typeof this.valueRepo.isDbAvailable !== 'function') return;
+    if (!this.valueRepo.isDbAvailable() || recordIds.length === 0) return;
+    const normalizedIds = recordIds.map((id) => String(id).trim()).filter(Boolean);
+    if (normalizedIds.length === 0) return;
+
+    const entities =
+      normalizedIds.length === 1
+        ? await this.valueRepo.findByEntityAndRecord(entityCode, normalizedIds[0]!).catch(() => [])
+        : typeof this.valueRepo.findByEntityAndRecords === 'function'
+          ? await this.valueRepo.findByEntityAndRecords(entityCode, normalizedIds).catch(() => [])
+          : [];
+    for (const entity of entities) {
+      const valueRecord = mapValueEntityToRecord(entity, this.encryptionService);
+      this.registry.hydrateFieldValue(valueRecord);
+    }
   }
 
   public async syncFromDatabaseToRegistry(): Promise<void> {
@@ -289,19 +354,10 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
       values: params.values,
       mode: params.mode ?? 'update',
       actor: params.actor,
+      skipPersistenceHook: true,
     });
 
-    if (this.valueRepo) {
-      for (const item of saved) {
-        const def = this.registry.getFieldDefinition(item.entityCode, item.fieldKey);
-        const payload = mapValueRecordToEntityPayload(
-          item,
-          def?.isIndexed ?? false,
-          this.encryptionService,
-        );
-        await this.valueRepo.upsertValue(payload);
-      }
-    }
+    await this.persistRecordValuesToDb(saved);
 
     return saved;
   }
@@ -315,6 +371,7 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
       actor?: CustomFieldActorContext;
     },
   ): Promise<Record<string, unknown>> {
+    await this.hydrateRecordValuesFromDbIfNeeded(entityCode, [recordId]);
     return this.registry.resolveRecordCustomFieldsForApi({
       entityCode,
       recordId,
@@ -331,6 +388,7 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
       actor?: CustomFieldActorContext;
     },
   ): Promise<Map<string, Record<string, unknown>>> {
+    await this.hydrateRecordValuesFromDbIfNeeded(entityCode, recordIds);
     return this.registry.resolveBatchRecordsCustomFieldsForApi({
       entityCode,
       recordIds,
@@ -344,6 +402,7 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     recordId: string | number,
     actor?: CustomFieldActorContext,
   ): Promise<CustomFieldRecordValuesResponse> {
+    await this.hydrateRecordValuesFromDbIfNeeded(entityCode, [recordId]);
     const values = this.registry.resolveRecordCustomFieldsForApi({
       entityCode,
       recordId,
@@ -357,13 +416,13 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     };
   }
 
-  /** 9.8.7: Lọc danh sách recordId theo trường tùy chỉnh (Chỉ cho phép trường có isIndexed = true) */
+  /** 9.8.7: Lọc danh sách recordId theo trường tùy chỉnh (Chỉ cho phép trường có isIndexed = true; ưu tiên SQL indexed query trên DB) */
   public async filterRecordIdsByCustomFields(params: {
     entityCode: string;
     filters: readonly CustomFieldFilterCondition[];
-    actor?: CustomFieldActorContext;
+    actor?: CustomFieldActorContext | undefined;
   }): Promise<string[]> {
-    return this.registry.filterRecordIdsByCustomFields(params);
+    return this.registry.filterRecordIdsByCustomFieldsAsync(params);
   }
 
   public async filterRecordsEndpoint(
@@ -375,7 +434,7 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     totalMatched: number;
     appliedFilters: readonly CustomFieldFilterCondition[];
   }> {
-    const matchedRecordIds = this.registry.filterRecordIdsByCustomFields({
+    const matchedRecordIds = await this.filterRecordIdsByCustomFields({
       entityCode: payload.entityCode,
       filters: payload.filters,
       actor,

@@ -1,4 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { CoreConfigService } from '@packages/config/index.js';
+import { HTTP_CLIENT_TOKEN, type HttpClientContract } from '@packages/http-client/index.js';
 import {
   BadRequestAppException,
   NotFoundAppException,
@@ -121,10 +123,15 @@ export class CalendarService implements ICalendarPublicService {
     private readonly sequenceRegistry: SequenceRegistryService | null = null,
     @Optional()
     collaborationService?: CalendarCollaborationService | null,
+    @Optional()
+    private readonly config?: CoreConfigService | null,
+    @Optional()
+    @Inject(HTTP_CLIENT_TOKEN)
+    private readonly httpClient?: HttpClientContract | null,
   ) {
     this.effectiveDataScopeService = this.dataScopeService ?? createDefaultDataScopeService();
     this.effectiveSequenceRegistry = this.sequenceRegistry ?? defaultSequenceRegistry;
-    this.adapterRegistry = new CalendarProviderAdapterRegistry();
+    this.adapterRegistry = new CalendarProviderAdapterRegistry(this.config, this.httpClient);
     this.collaborationService =
       collaborationService ??
       new CalendarCollaborationService(

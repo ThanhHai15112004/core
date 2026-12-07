@@ -382,7 +382,7 @@ export class ProviderRegistryService implements IProviderRegistryPort {
     };
   }
 
-  public resolveHealthProbe(
+  public resolveSpecificHealthProbe(
     providerType: ProviderTypeName,
     providerCode: string,
     driverCode: string,
@@ -390,6 +390,17 @@ export class ProviderRegistryService implements IProviderRegistryPort {
     return (
       this.healthProbes.get(this.probeKey(providerType, providerCode)) ??
       this.healthProbes.get(this.probeKey(providerType, driverCode)) ??
+      null
+    );
+  }
+
+  public resolveHealthProbe(
+    providerType: ProviderTypeName,
+    providerCode: string,
+    driverCode: string,
+  ): ProviderHealthProbeFn | null {
+    return (
+      this.resolveSpecificHealthProbe(providerType, providerCode, driverCode) ??
       this.healthProbes.get(this.probeKey(providerType, '*')) ??
       null
     );

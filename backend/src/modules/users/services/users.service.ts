@@ -459,7 +459,7 @@ export class UsersService implements IUsersPublicService {
     if (query.customFieldFilters) {
       const cfFilters = parseCustomFieldFiltersParam(query.customFieldFilters);
       if (cfFilters.length > 0) {
-        const matchedIds = defaultCustomFieldRegistry.filterRecordIdsByCustomFields({
+        const matchedIds = await defaultCustomFieldRegistry.filterRecordIdsByCustomFieldsAsync({
           entityCode: 'users.user',
           filters: cfFilters,
           actor: actor
@@ -766,12 +766,14 @@ export class UsersService implements IUsersPublicService {
     dto: AssignUserRolesRequest,
     actorId?: number,
     actor?: UserIdentity,
+    options?: { readonly bypassStepUpForInternalSystem?: boolean },
   ): Promise<UserResponse> {
     const updated = await executeAssignUserRolesFlow({
       id,
       dto,
       actorId,
       actor,
+      bypassStepUpForInternalSystem: options?.bypassStepUpForInternalSystem,
       userRepository: this.userRepository,
       rolesPublicService: this.rolesPublicService,
       verifySensitiveActionStepUp: (aid, tok, req, act) =>

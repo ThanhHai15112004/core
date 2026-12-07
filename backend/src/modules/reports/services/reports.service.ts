@@ -1,4 +1,4 @@
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleInit, Optional } from '@nestjs/common';
 import {
   ExportRegistryService,
   NotFoundAppException,
@@ -17,6 +17,10 @@ import {
   type ReportScheduleRecord,
 } from '@packages/kernel/index.js';
 import type { UserIdentity } from '@packages/security/index.js';
+import {
+  EXPORTS_PUBLIC_SERVICE,
+  type IExportsPublicService,
+} from '@modules/exports/contracts/index.js';
 import type { IReportsPublicService } from '../contracts/index.js';
 import type { ReportHistoryEntity } from '../entities/report-history.entity.js';
 import type { ReportScheduleEntity } from '../entities/report-schedule.entity.js';
@@ -33,7 +37,7 @@ import type {
 import type { ReportExecutionResponse } from '../responses/reports.response.js';
 
 @Injectable()
-export class ReportsService implements IReportsPublicService {
+export class ReportsService implements IReportsPublicService, OnModuleInit {
   private readonly logger = new Logger(ReportsService.name);
   private readonly reportRegistry: ReportRegistryService;
   private readonly exportRegistry: ExportRegistryService;
@@ -43,10 +47,31 @@ export class ReportsService implements IReportsPublicService {
     @Optional() private readonly historyRepository?: ReportHistoryRepository,
     @Optional() reportRegistry?: ReportRegistryService,
     @Optional() exportRegistry?: ExportRegistryService,
+    @Optional()
+    @Inject(EXPORTS_PUBLIC_SERVICE)
+    private readonly exportsService?: IExportsPublicService,
   ) {
     this.reportRegistry = reportRegistry ?? defaultReportRegistry;
     this.exportRegistry = exportRegistry ?? defaultExportRegistry;
     this.ensureInjectedReportAdaptersRegistered();
+  }
+
+  public async onModuleInit(): Promise<void> {
+    await this.hydrateSchedulesFromDb();
+  }
+
+  /** Nạp đồng bộ các lịch gửi báo cáo định kỳ từ bảng `report_schedules` vào `ReportRegistryService` (cho Worker & khởi động lại) */
+  public async hydrateSchedulesFromDb(filter?: {
+    readonly module?: string | undefined;
+  }): Promise<number> {
+    if (!this.scheduleRepository) return 0;
+    const entities = await this.scheduleRepository
+      .listFiltered(filter?.module ? { module: filter.module } : undefined)
+      .catch(() => []);
+    for (const entity of entities) {
+      this.reportRegistry.upsertHydratedSchedule(this.mapScheduleEntityToRecord(entity));
+    }
+    return entities.length;
   }
 
   private ensureInjectedReportAdaptersRegistered(): void {
@@ -158,7 +183,15 @@ export class ReportsService implements IReportsPublicService {
       isActive: dto.isActive ?? true,
     });
 
-    await this.persistScheduleToDb(record);
+    const persistedEntity = await this.persistScheduleRecordToDb(record);
+    if (persistedEntity && Number(persistedEntity.id) !== record.id) {
+      return (
+        this.reportRegistry.rebindScheduleId(record.id, Number(persistedEntity.id)) ?? {
+          ...record,
+          id: Number(persistedEntity.id),
+        }
+      );
+    }
     return record;
   }
 
@@ -299,8 +332,11 @@ export class ReportsService implements IReportsPublicService {
     return { deleted: true, id: scheduleId };
   }
 
-  /** 8.4.5 & 8.4.6 — Kích hoạt thực thi các lịch báo cáo đã đến hạn kèm gửi Email / thông báo chứa file tạm */
-  public async triggerDueReportSchedules(now: Date = new Date()): Promise<{
+  /** 8.4.5 & 8.4.6 — Kích hoạt thực thi các lịch báo cáo đã đến hạn (nạp từ DB `report_schedules` để chạy liên tiến trình) */
+  public async triggerDueReportSchedules(
+    now: Date = new Date(),
+    options?: { readonly module?: string | undefined },
+  ): Promise<{
     readonly triggeredCount: number;
     readonly results: ReadonlyArray<{
       readonly scheduleId: number;
@@ -312,14 +348,19 @@ export class ReportsService implements IReportsPublicService {
       readonly notifiedChannels: readonly ReportDeliveryChannel[];
     }>;
   }> {
-    const res = await this.reportRegistry.triggerDueSchedules(now);
+    this.ensureInjectedReportAdaptersRegistered();
+    await this.hydrateSchedulesFromDb(options);
+
+    const res = await this.reportRegistry.triggerDueSchedules(now, options);
 
     for (const item of res.results) {
       const sched = this.reportRegistry.listSchedules().find((s) => s.id === item.scheduleId);
       if (sched) {
         await this.persistScheduleToDb(sched);
       }
-      const hist = this.reportRegistry.getHistoryById(item.historyId);
+      const hist =
+        this.reportRegistry.getHistoryById(item.historyId) ??
+        defaultReportRegistry.getHistoryById(item.historyId);
       if (hist) {
         await this.persistHistoryToDb(hist);
       }
@@ -400,11 +441,11 @@ export class ReportsService implements IReportsPublicService {
     return { deleted: true, id: historyId };
   }
 
-  /** 8.4.6 — Tải xuống file báo cáo tạm thời qua token (tự động chặn khi file đã hết hạn) */
-  public downloadTemporaryReport(
+  /** 8.4.6 — Tải xuống file báo cáo tạm thời qua token (hỗ trợ đa tiến trình qua DB fallback & tự động chặn khi hết hạn) */
+  public async downloadTemporaryReport(
     token: string,
     now: Date = new Date(),
-  ): {
+  ): Promise<{
     readonly token: string;
     readonly downloadUrl: string;
     readonly fileName: string;
@@ -417,19 +458,63 @@ export class ReportsService implements IReportsPublicService {
     readonly csvContent?: string;
     readonly xlsxBase64?: string;
     readonly pdfBase64?: string;
-  } {
+  }> {
     this.reportRegistry.purgeExpiredReportArtifacts(now);
-    return this.exportRegistry.formatTemporaryArtifactDownload(token, {
-      now,
-      expiredErrorKey: 'reports.reportFileExpired',
-    });
+    if (this.exportRegistry.getTemporaryArtifactByToken(token, now)) {
+      return this.exportRegistry.formatTemporaryArtifactDownload(token, {
+        now,
+        expiredErrorKey: 'reports.reportFileExpired',
+      });
+    }
+    if (
+      this.exportRegistry !== defaultExportRegistry &&
+      defaultExportRegistry.getTemporaryArtifactByToken(token, now)
+    ) {
+      return defaultExportRegistry.formatTemporaryArtifactDownload(token, {
+        now,
+        expiredErrorKey: 'reports.reportFileExpired',
+      });
+    }
+
+    if (this.exportsService) {
+      try {
+        return await this.exportsService.downloadTemporaryExport(token, now);
+      } catch {
+        throw new NotFoundAppException('reports.reportFileExpired', { token });
+      }
+    }
+
+    throw new NotFoundAppException('reports.reportFileExpired', { token });
+  }
+
+  /** 8.4.6 — Dọn dẹp toàn bộ file báo cáo tạm đã hết hạn ở cả RAM và Database (`report_histories` & `export_histories`) */
+  public async purgeExpiredReports(now: Date = new Date()): Promise<{
+    readonly purgedCount: number;
+    readonly purgedTokens: readonly string[];
+    readonly purgedHistoryIds: readonly number[];
+  }> {
+    const memPurged = this.reportRegistry.purgeExpiredReportArtifacts(now);
+    const dbPurgedCount = this.historyRepository
+      ? await this.historyRepository.markExpiredByNow(now).catch(() => 0)
+      : 0;
+    return {
+      purgedCount: Math.max(memPurged.purgedCount, dbPurgedCount),
+      purgedTokens: [],
+      purgedHistoryIds: memPurged.purgedHistoryIds,
+    };
   }
 
   public async persistScheduleToDb(record: ReportScheduleRecord): Promise<void> {
-    if (!this.scheduleRepository) return;
+    await this.persistScheduleRecordToDb(record);
+  }
+
+  private async persistScheduleRecordToDb(
+    record: ReportScheduleRecord,
+  ): Promise<ReportScheduleEntity | null> {
+    if (!this.scheduleRepository) return null;
     try {
       const existing = await this.scheduleRepository.findById(record.id);
-      await this.scheduleRepository.saveEntity({
+      return await this.scheduleRepository.saveEntity({
         ...(existing ? { id: existing.id } : {}),
         reportCode: record.reportCode,
         module: record.module,
@@ -454,48 +539,88 @@ export class ReportsService implements IReportsPublicService {
       });
     } catch {
       // Fallback an toàn cho môi trường test không bật DB
+      return null;
     }
   }
 
   public async persistHistoryToDb(record: ReportExecutionHistoryRecord): Promise<void> {
-    if (!this.historyRepository) return;
-    try {
-      const existing = record.downloadToken
-        ? await this.historyRepository.findByToken(record.downloadToken)
-        : await this.historyRepository.findById(record.id);
+    if (this.historyRepository) {
+      try {
+        const existing =
+          (record.downloadToken
+            ? await this.historyRepository.findByToken(record.downloadToken)
+            : null) ??
+          (record.jobId && typeof this.historyRepository.findByJobId === 'function'
+            ? await this.historyRepository.findByJobId(record.jobId)
+            : null) ??
+          (await this.historyRepository.findById(record.id));
 
-      await this.historyRepository.saveEntity({
-        ...(existing ? { id: existing.id } : {}),
-        reportCode: record.reportCode,
-        module: record.module,
-        reportName: record.reportName,
-        actorId: record.actorId,
-        jobId: record.jobId,
-        scheduleId: record.scheduleId,
-        parametersJson: JSON.stringify(record.parameters),
-        executionMode: record.executionMode,
-        dataSourceUsed: record.dataSourceUsed,
-        cacheHit: record.cacheHit,
-        cacheKey: record.cacheKey,
-        status: record.status,
-        format: record.format,
-        fileName: record.fileName,
-        totalRecords: record.totalRecords,
-        summaryJson: JSON.stringify(record.summary ?? {}),
-        downloadToken: record.downloadToken,
-        downloadUrl: record.downloadUrl,
-        expiresAt: record.expiresAt ? new Date(record.expiresAt) : null,
-        isExpired: record.isExpired,
-        notifiedChannelsJson: JSON.stringify(record.notifiedChannels ?? []),
-        recipientEmailsJson: JSON.stringify(record.recipientEmails ?? []),
-        recipientUserIdsJson: JSON.stringify(record.recipientUserIds ?? []),
-        errorMessage: record.errorMessage,
-        startedAt: new Date(record.startedAt),
-        completedAt: record.completedAt ? new Date(record.completedAt) : null,
-        durationMs: record.durationMs,
-      });
-    } catch {
-      // Fallback an toàn cho môi trường test không bật DB
+        await this.historyRepository.saveEntity({
+          ...(existing ? { id: existing.id } : {}),
+          reportCode: record.reportCode,
+          module: record.module,
+          reportName: record.reportName,
+          actorId: record.actorId,
+          jobId: record.jobId,
+          scheduleId: record.scheduleId,
+          parametersJson: JSON.stringify(record.parameters),
+          executionMode: record.executionMode,
+          dataSourceUsed: record.dataSourceUsed,
+          cacheHit: record.cacheHit,
+          cacheKey: record.cacheKey,
+          status: record.status,
+          format: record.format,
+          fileName: record.fileName,
+          totalRecords: record.totalRecords,
+          summaryJson: JSON.stringify(record.summary ?? {}),
+          downloadToken: record.downloadToken,
+          downloadUrl: record.downloadUrl,
+          expiresAt: record.expiresAt ? new Date(record.expiresAt) : null,
+          isExpired: record.isExpired,
+          notifiedChannelsJson: JSON.stringify(record.notifiedChannels ?? []),
+          recipientEmailsJson: JSON.stringify(record.recipientEmails ?? []),
+          recipientUserIdsJson: JSON.stringify(record.recipientUserIds ?? []),
+          errorMessage: record.errorMessage,
+          startedAt: new Date(record.startedAt),
+          completedAt: record.completedAt ? new Date(record.completedAt) : null,
+          durationMs: record.durationMs,
+        });
+      } catch {
+        // Fallback an toàn cho môi trường test không bật DB
+      }
+    }
+
+    // Lưu đồng bộ nội dung file tạm báo cáo vào `export_histories` để tải xuống liên tiến trình (API <-> Worker)
+    if (record.downloadToken && this.exportsService) {
+      const artifact =
+        this.exportRegistry.getTemporaryArtifactByToken(record.downloadToken) ??
+        defaultExportRegistry.getTemporaryArtifactByToken(record.downloadToken);
+      if (artifact) {
+        await this.exportsService
+          .persistHistoryRecordToDb({
+            id: 0,
+            jobId: record.jobId ? `report:${record.jobId}` : null,
+            profileCode: `report:${record.reportCode}`,
+            module: record.module,
+            fileName: record.fileName ?? artifact.fileName,
+            format: record.format ?? artifact.format,
+            actorId: record.actorId,
+            status: record.isExpired ? 'EXPIRED' : 'COMPLETED',
+            filters: record.parameters as unknown as Readonly<Record<string, unknown>>,
+            totalExported: record.totalRecords,
+            processedRows: record.totalRecords,
+            maxRowsApplied: Math.max(1, record.totalRecords),
+            downloadToken: record.downloadToken,
+            downloadUrl: record.downloadUrl ?? artifact.downloadUrl,
+            expiresAt: record.expiresAt ?? artifact.expiresAt,
+            isExpired: record.isExpired,
+            notifiedAt: record.completedAt,
+            errorMessage: record.errorMessage,
+            createdAt: record.startedAt,
+            completedAt: record.completedAt,
+          })
+          .catch(() => undefined);
+      }
     }
   }
 

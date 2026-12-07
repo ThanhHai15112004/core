@@ -4,10 +4,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { Injectable } from '@nestjs/common';
 import { ManifestService } from './manifest.service.js';
-import {
-  PROJECT_PRESETS,
-  type ProjectPresetName,
-} from './project-scaffolder.service.js';
+import { PROJECT_PRESETS, type ProjectPresetName } from './project-scaffolder.service.js';
 
 const execFileAsync = promisify(execFile);
 

@@ -16,22 +16,30 @@ export const ReleasesPage: React.FC = () => {
   const { t } = useLocale();
   const [tab, setTab] = useState<ReleasesTab>('packages');
 
-  const packagesQuery = useLiveQuery(SYSTEM_OPS_KEYS.packages, systemOpsApi.getPackages);
-  const modulesQuery = useLiveQuery(SYSTEM_OPS_KEYS.modules, systemOpsApi.getModules, { tier: 'slow' });
-  const updatesQuery = useLiveQuery(SYSTEM_OPS_KEYS.updates, systemOpsApi.getUpdates, { tier: 'slow' });
-  const readinessQuery = useLiveQuery(SYSTEM_OPS_KEYS.readiness, systemOpsApi.getReleaseReadiness, { tier: 'slow' });
+  const packagesQuery = useLiveQuery(SYSTEM_OPS_KEYS.packages, systemOpsApi.getPackages, {
+    tier: 'slow',
+  });
+  const modulesQuery = useLiveQuery(SYSTEM_OPS_KEYS.modules, systemOpsApi.getModules, {
+    tier: 'static',
+  });
+  const updatesQuery = useLiveQuery(SYSTEM_OPS_KEYS.updates, systemOpsApi.getUpdates, {
+    tier: 'static',
+  });
+  const readinessQuery = useLiveQuery(SYSTEM_OPS_KEYS.readiness, systemOpsApi.getReleaseReadiness, {
+    tier: 'static',
+  });
 
   // Chỉ tải các dữ liệu phụ khi người vận hành mở đúng tab tương ứng
   const ownershipQuery = useLiveQuery(SYSTEM_OPS_KEYS.ownership, systemOpsApi.getOwnership, {
-    tier: 'slow',
+    tier: 'static',
     enabled: tab === 'packages',
   });
   const matrixQuery = useLiveQuery(SYSTEM_OPS_KEYS.matrix, systemOpsApi.getMatrix, {
-    tier: 'slow',
+    tier: 'static',
     enabled: tab === 'upgrades',
   });
   const deprecationsQuery = useLiveQuery(SYSTEM_OPS_KEYS.deprecations, systemOpsApi.getDeprecations, {
-    tier: 'slow',
+    tier: 'static',
     enabled: tab === 'upgrades',
   });
   const historyQuery = useLiveQuery(SYSTEM_OPS_KEYS.history, () => systemOpsApi.getHistory(25), {

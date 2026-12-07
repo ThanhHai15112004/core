@@ -83,5 +83,10 @@ export interface ISearchPublicService {
     historyId: number,
   ): Promise<{ readonly deleted: true; readonly id: number }>;
   persistSearchDocumentsToDb(docs: readonly SearchDocumentInput[]): Promise<void>;
+  clearSearchDocumentsInDb?(filter?: {
+    readonly module?: string | undefined;
+    readonly entityType?: string | undefined;
+    readonly entityCode?: string | undefined;
+  }): Promise<number>;
   persistSyncHistoryToDb(record: SearchSyncHistoryRecord): Promise<void>;
 }

@@ -42,7 +42,10 @@ export interface IReportsPublicService {
   deleteReportSchedule(
     scheduleId: number,
   ): Promise<{ readonly deleted: true; readonly id: number }>;
-  triggerDueReportSchedules(now?: Date): Promise<{
+  triggerDueReportSchedules(
+    now?: Date,
+    options?: { readonly module?: string | undefined },
+  ): Promise<{
     readonly triggeredCount: number;
     readonly results: ReadonlyArray<{
       readonly scheduleId: number;
@@ -67,7 +70,7 @@ export interface IReportsPublicService {
   downloadTemporaryReport(
     token: string,
     now?: Date,
-  ): {
+  ): Promise<{
     readonly token: string;
     readonly downloadUrl: string;
     readonly fileName: string;
@@ -80,7 +83,12 @@ export interface IReportsPublicService {
     readonly csvContent?: string;
     readonly xlsxBase64?: string;
     readonly pdfBase64?: string;
-  };
+  }>;
+  purgeExpiredReports?(now?: Date): Promise<{
+    readonly purgedCount: number;
+    readonly purgedTokens: readonly string[];
+    readonly purgedHistoryIds: readonly number[];
+  }>;
   persistScheduleToDb(record: ReportScheduleRecord): Promise<void>;
   persistHistoryToDb(record: ReportExecutionHistoryRecord): Promise<void>;
 }

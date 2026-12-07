@@ -446,16 +446,18 @@ export function resolveClientIp(
 
 /**
  * Tạo tùy chọn `trustProxy` tương thích với `FastifyAdapter` từ `TrustedProxyPolicy`.
- * Hỗ trợ `off` (false), `hops` (number), `loopback`/`private`/`cidr` (hàm kiểm tra CIDR chuẩn).
+ * Hỗ trợ `off` (false), `hops` (hàm kiểm tra số hop an toàn cho Fastify 5.12+),
+ * và `loopback`/`private`/`cidr` (hàm kiểm tra CIDR chuẩn).
  */
 export function buildFastifyTrustProxyOption(
   policy: TrustedProxyPolicy,
-): boolean | number | ((address: string, hop: number) => boolean) {
+): boolean | ((address: string, hop: number) => boolean) {
   if (policy.trustMode === 'off') {
     return false;
   }
   if (policy.trustMode === 'hops') {
-    return Math.max(0, policy.maxHops);
+    const maxHops = Math.max(0, policy.maxHops);
+    return (_address: string, hop: number): boolean => hop <= maxHops;
   }
   const maxHops = Math.max(1, policy.maxHops);
   return (address: string, hop: number): boolean => {

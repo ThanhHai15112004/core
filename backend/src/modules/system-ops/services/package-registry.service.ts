@@ -1,6 +1,7 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { DiscoveryService } from '@nestjs/core';
 import {
+  InMemoryTtlCache,
   type ManageablePackage,
   type PackageStatusReport,
   type PackageActionDescriptor,
@@ -29,15 +30,24 @@ export interface PackageSummaryDto {
   actions: PackageActionDescriptor[];
 }
 
+const PACKAGE_SUMMARY_CACHE_TTL_MS = 5_000;
+
 @Injectable()
 export class PackageRegistryService implements OnModuleInit {
   private readonly packages = new Map<string, ManageablePackage>();
+  private readonly summaryCache = new InMemoryTtlCache<PackageSummaryDto[]>({
+    defaultTtlMs: PACKAGE_SUMMARY_CACHE_TTL_MS,
+  });
 
   constructor(
     private readonly discovery: DiscoveryService,
     private readonly i18n: CoreI18nService,
     private readonly events: OpsEventService,
   ) {}
+
+  public clearCache(): void {
+    this.summaryCache.clear();
+  }
 
   /** Tự đăng ký mọi adapter `*-manageable.adapter.ts` của các package đã import vào runtime. */
   public onModuleInit(): void {
@@ -49,11 +59,13 @@ export class PackageRegistryService implements OnModuleInit {
   /** Đăng ký một thành phần hoặc package mới vào registry */
   public register(pkg: ManageablePackage): void {
     this.packages.set(pkg.packageId, pkg);
+    this.clearCache();
   }
 
   /** Hủy đăng ký một thành phần khỏi registry theo mã định danh */
   public unregister(packageId: string): void {
     this.packages.delete(packageId);
+    this.clearCache();
   }
 
   /** Tìm kiếm một manageable package theo mã định danh */
@@ -63,7 +75,9 @@ export class PackageRegistryService implements OnModuleInit {
 
   /** Lấy danh sách tóm tắt trạng thái và các hành động của tất cả packages */
   public async getAllSummaries(): Promise<PackageSummaryDto[]> {
-    return Promise.all([...this.packages.values()].map((pkg) => this.toSummary(pkg)));
+    return this.summaryCache.getOrLoad('all', () =>
+      Promise.all([...this.packages.values()].map((pkg) => this.toSummary(pkg))),
+    );
   }
 
   /** Thực thi hành động vận hành tương ứng trên package */
@@ -81,14 +95,18 @@ export class PackageRegistryService implements OnModuleInit {
       return { success: false, message: this.i18n.t('ops.package.noActions', { packageId }) };
     }
 
-    const result = await pkg.executeAction(actionId, params);
-    this.events.record(
-      result.success ? 'success' : 'warn',
-      pkg.displayName,
-      result.success ? 'ops.event.actionSucceeded' : 'ops.event.actionFailed',
-      { actionId, message: result.message },
-    );
-    return result;
+    try {
+      const result = await pkg.executeAction(actionId, params);
+      this.events.record(
+        result.success ? 'success' : 'warn',
+        pkg.displayName,
+        result.success ? 'ops.event.actionSucceeded' : 'ops.event.actionFailed',
+        { actionId, message: result.message },
+      );
+      return result;
+    } finally {
+      this.clearCache();
+    }
   }
 
   /** Package lỗi khi lấy status vẫn được trả về với trạng thái ERROR thay vì bị ẩn đi. */

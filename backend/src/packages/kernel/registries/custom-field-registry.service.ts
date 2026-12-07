@@ -6,6 +6,7 @@ import {
   type CustomFieldDataType,
   type CustomFieldDefinitionRecord,
   type CustomFieldFilterCondition,
+  type CustomFieldFilterOperator,
   type CustomFieldHistoryActionType,
   type CustomFieldHistoryRecord,
   type CustomFieldManifestItem,
@@ -133,6 +134,22 @@ function normalizeOptions(
   );
 }
 
+export interface ResolvedIndexedCustomFieldCondition {
+  readonly fieldKey: string;
+  readonly dataType: CustomFieldDataType;
+  readonly operator: CustomFieldFilterOperator;
+  readonly value: unknown;
+}
+
+export type CustomFieldValuesPersistenceHook = (
+  records: readonly CustomFieldValueRecord[],
+) => Promise<void> | void;
+
+export type CustomFieldSqlFilterDelegate = (
+  entityCode: string,
+  conditions: readonly ResolvedIndexedCustomFieldCondition[],
+) => Promise<string[] | null>;
+
 @Injectable()
 export class CustomFieldRegistryService {
   private readonly extensibleEntities = new Map<string, RegisteredExtensibleEntity>();
@@ -140,11 +157,23 @@ export class CustomFieldRegistryService {
   private readonly definitionsById = new Map<number, CustomFieldDefinitionRecord>();
   private readonly valuesByKey = new Map<string, CustomFieldValueRecord>();
   private readonly histories: CustomFieldHistoryRecord[] = [];
+  private valuesPersistenceHook: CustomFieldValuesPersistenceHook | null = null;
+  private sqlFilterDelegate: CustomFieldSqlFilterDelegate | null = null;
 
   private nextFieldId = 1;
   private nextValueId = 1;
   private nextHistoryId = 1;
   private manifestSynced = false;
+
+  /** Đăng ký hook đồng bộ giá trị trường tùy chỉnh xuống Database (`custom_field_values`) */
+  public registerValuesPersistenceHook(hook: CustomFieldValuesPersistenceHook | null): void {
+    this.valuesPersistenceHook = hook;
+  }
+
+  /** Đăng ký delegate lọc trực tiếp bằng SQL trên các cột index của bảng `custom_field_values` (9.8.7) */
+  public registerSqlFilterDelegate(delegate: CustomFieldSqlFilterDelegate | null): void {
+    this.sqlFilterDelegate = delegate;
+  }
 
   /**
    * 9.8.1 & 9.8.2 — Đồng bộ tự động danh sách `extensibleEntities` và `customFields` từ `module.manifest.json`.
@@ -1020,6 +1049,7 @@ export class CustomFieldRegistryService {
     readonly mode?: 'create' | 'update' | undefined;
     readonly actor?: CustomFieldActorContext | undefined;
     readonly validateOnly?: boolean | undefined;
+    readonly skipPersistenceHook?: boolean | undefined;
   }): CustomFieldValueRecord[] {
     const entity = this.ensureExtensibleEntityAllowed(params.entityCode);
     const cleanRecordId = String(params.recordId).trim();
@@ -1117,7 +1147,37 @@ export class CustomFieldRegistryService {
       }
     }
 
+    if (
+      !params.validateOnly &&
+      !params.skipPersistenceHook &&
+      savedRecords.length > 0 &&
+      this.valuesPersistenceHook
+    ) {
+      void Promise.resolve(this.valuesPersistenceHook(savedRecords)).catch(() => undefined);
+    }
+
     return savedRecords;
+  }
+
+  /**
+   * 9.8.6 — Lưu giá trị trường tùy chỉnh vào Registry và chờ hoàn tất ghi bền vững xuống bảng `custom_field_values`.
+   */
+  public async setRecordCustomFieldsAndPersist(params: {
+    readonly entityCode: string;
+    readonly recordId: string | number;
+    readonly values: Readonly<Record<string, unknown>>;
+    readonly mode?: 'create' | 'update' | undefined;
+    readonly actor?: CustomFieldActorContext | undefined;
+    readonly validateOnly?: boolean | undefined;
+  }): Promise<CustomFieldValueRecord[]> {
+    const saved = this.setRecordCustomFields({
+      ...params,
+      skipPersistenceHook: true,
+    });
+    if (!params.validateOnly && saved.length > 0 && this.valuesPersistenceHook) {
+      await this.valuesPersistenceHook(saved);
+    }
+    return saved;
   }
 
   /**
@@ -1181,18 +1241,18 @@ export class CustomFieldRegistryService {
   }
 
   /**
-   * 9.8.7 — Lọc danh sách `recordId` theo điều kiện trường tùy chỉnh.
-   * BẮT BUỘC kiểm tra `isIndexed === true` trên từng trường được lọc; nếu trường chưa đánh index thì ném lỗi ngay!
+   * 9.8.7 — Kiểm tra điều kiện lọc: bắt buộc trường đang active, có `isIndexed === true` và actor có quyền xem.
    */
-  public filterRecordIdsByCustomFields(params: {
+  public validateIndexedFilterConditions(params: {
     readonly entityCode: string;
     readonly filters: readonly CustomFieldFilterCondition[];
     readonly actor?: CustomFieldActorContext | undefined;
-  }): string[] {
+  }): {
+    readonly entityCode: string;
+    readonly resolvedConditions: readonly ResolvedIndexedCustomFieldCondition[];
+  } {
     const entity = this.ensureExtensibleEntityAllowed(params.entityCode);
-    if (params.filters.length === 0) return [];
-
-    let matchedRecordIds: Set<string> | null = null;
+    const resolvedConditions: ResolvedIndexedCustomFieldCondition[] = [];
 
     for (const cond of params.filters) {
       const def = this.getFieldDefinition(entity.code, cond.fieldKey);
@@ -1220,13 +1280,67 @@ export class CustomFieldRegistryService {
         ]);
       }
 
-      const op = cond.operator ?? 'eq';
+      resolvedConditions.push({
+        fieldKey: def.fieldKey,
+        dataType: def.dataType,
+        operator: cond.operator ?? 'eq',
+        value: cond.value,
+      });
+    }
+
+    return {
+      entityCode: entity.code,
+      resolvedConditions,
+    };
+  }
+
+  /**
+   * 9.8.7 — Lọc danh sách `recordId` bất đồng bộ: ưu tiên truy vấn SQL có index trên `custom_field_values`,
+   * fallback sang bộ nhớ cục bộ nếu DB chưa khởi tạo (ví dụ trong unit test in-memory).
+   */
+  public async filterRecordIdsByCustomFieldsAsync(params: {
+    readonly entityCode: string;
+    readonly filters: readonly CustomFieldFilterCondition[];
+    readonly actor?: CustomFieldActorContext | undefined;
+  }): Promise<string[]> {
+    const validated = this.validateIndexedFilterConditions(params);
+    if (validated.resolvedConditions.length === 0) return [];
+
+    if (this.sqlFilterDelegate) {
+      const sqlMatched = await this.sqlFilterDelegate(
+        validated.entityCode,
+        validated.resolvedConditions,
+      ).catch(() => null);
+      if (sqlMatched !== null) {
+        return sqlMatched;
+      }
+    }
+
+    return this.filterRecordIdsByCustomFields(params);
+  }
+
+  /**
+   * 9.8.7 — Lọc danh sách `recordId` theo điều kiện trường tùy chỉnh.
+   * BẮT BUỘC kiểm tra `isIndexed === true` trên từng trường được lọc; nếu trường chưa đánh index thì ném lỗi ngay!
+   */
+  public filterRecordIdsByCustomFields(params: {
+    readonly entityCode: string;
+    readonly filters: readonly CustomFieldFilterCondition[];
+    readonly actor?: CustomFieldActorContext | undefined;
+  }): string[] {
+    const validated = this.validateIndexedFilterConditions(params);
+    if (validated.resolvedConditions.length === 0) return [];
+
+    let matchedRecordIds: Set<string> | null = null;
+
+    for (const cond of validated.resolvedConditions) {
+      const def = this.getFieldDefinition(validated.entityCode, cond.fieldKey)!;
       const currentMatched = new Set<string>();
 
       for (const valRecord of this.valuesByKey.values()) {
-        if (valRecord.entityCode !== entity.code) continue;
+        if (valRecord.entityCode !== validated.entityCode) continue;
         if (valRecord.fieldKey.toLowerCase() !== def.fieldKey.toLowerCase()) continue;
-        if (this.matchesCondition(def, valRecord, op, cond.value)) {
+        if (this.matchesCondition(def, valRecord, cond.operator, cond.value)) {
           currentMatched.add(valRecord.recordId);
         }
       }

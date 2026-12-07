@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { CoreV1ModuleTrack } from '@packages/kernel/index.js';
+import { InMemoryTtlCache, type CoreV1ModuleTrack } from '@packages/kernel/index.js';
 import { ModuleOwnershipService } from './module-ownership.service.js';
 import { PilotFeedbackService } from './pilot-feedback.service.js';
 import { ProjectFleetService } from './project-fleet.service.js';
@@ -54,8 +54,15 @@ export interface CoreV1ReleaseReadinessReport {
   readonly projectModules: readonly CoreV1ModuleEvaluation[];
 }
 
+const READINESS_CACHE_TTL_MS = 60_000;
+
 @Injectable()
 export class ReleaseReadinessService {
+  private readonly readinessCache = new InMemoryTtlCache<CoreV1ReleaseReadinessReport>({
+    defaultTtlMs: READINESS_CACHE_TTL_MS,
+    maxEntries: 8,
+  });
+
   constructor(
     private readonly catalogService: VersionCatalogService,
     private readonly ownershipService: ModuleOwnershipService,
@@ -63,12 +70,31 @@ export class ReleaseReadinessService {
     private readonly pilotFeedbackService: PilotFeedbackService,
   ) {}
 
+  public clearCache(): void {
+    this.readinessCache.clear();
+  }
+
   /**
    * Đánh giá toàn diện độ sẵn sàng phát hành Unified Backend Core V1 Stable:
    * - Kiểm tra ownership 100%, tài liệu cốt lõi, CODEOWNERS, ma trận tương thích, module mẫu và pilot blockers.
    * - Phân tách minh bạch module đạt `stable`, nhóm `optional-enterprise` và các module bị loại khỏi bản Stable.
    */
   public async evaluateCoreV1Readiness(
+    options: {
+      readonly catalogPath?: string | undefined;
+      readonly backendRoot?: string | undefined;
+    } = {},
+  ): Promise<CoreV1ReleaseReadinessReport> {
+    if (!options.catalogPath && !options.backendRoot) {
+      const fleetVer = this.fleetService.getVersion?.() ?? 0;
+      const feedbackVer = this.pilotFeedbackService.getVersion?.() ?? 0;
+      const key = `default:${fleetVer}:${feedbackVer}`;
+      return this.readinessCache.getOrLoad(key, () => this.computeCoreV1Readiness(options));
+    }
+    return this.computeCoreV1Readiness(options);
+  }
+
+  private async computeCoreV1Readiness(
     options: {
       readonly catalogPath?: string | undefined;
       readonly backendRoot?: string | undefined;
@@ -123,10 +149,14 @@ export class ReleaseReadinessService {
 
       const exclusionReasons: string[] = [];
       if (mod.type === 'project') {
-        exclusionReasons.push('Module nghiệp vụ đặc thù của dự án (project-modules/*), không thuộc Core Stable.');
+        exclusionReasons.push(
+          'Module nghiệp vụ đặc thù của dự án (project-modules/*), không thuộc Core Stable.',
+        );
       } else {
         if (policy?.track === 'excluded') {
-          exclusionReasons.push(policy.rationale ?? 'Bị loại khỏi phạm vi Core V1 Stable theo chính sách phát hành.');
+          exclusionReasons.push(
+            policy.rationale ?? 'Bị loại khỏi phạm vi Core V1 Stable theo chính sách phát hành.',
+          );
         }
         if (ownerTier === 'experimental') {
           exclusionReasons.push('Module đang ở tier experimental, chưa đạt tiêu chuẩn Stable.');
@@ -135,7 +165,9 @@ export class ReleaseReadinessService {
           exclusionReasons.push('Chưa được chỉ định team chịu trách nhiệm (ownership).');
         }
         if (!compatibleWithCoreV1) {
-          exclusionReasons.push('Không tương thích với phiên bản Core V1 trong Compatibility Matrix.');
+          exclusionReasons.push(
+            'Không tương thích với phiên bản Core V1 trong Compatibility Matrix.',
+          );
         }
         if (openBlockerCount > 0) {
           exclusionReasons.push(`Còn ${openBlockerCount} phản hồi Pilot mức blocker chưa xử lý.`);
@@ -180,8 +212,7 @@ export class ReleaseReadinessService {
         id: 'ownership_coverage',
         name: '100% Ownership Coverage (Apps, Packages, Modules)',
         blocking: true,
-        passed:
-          ownership.unassignedItems.length === 0 && ownership.unknownTeamRefs.length === 0,
+        passed: ownership.unassignedItems.length === 0 && ownership.unknownTeamRefs.length === 0,
         detail:
           ownership.unassignedItems.length === 0 && ownership.unknownTeamRefs.length === 0
             ? `Đạt 100% ownership (${ownership.apps.length} apps, ${ownership.packages.length} packages, ${ownership.modules.length} modules).`

@@ -227,21 +227,40 @@ function runOwaspZapIfRequested(targetUrl, openApiPath, outDirAbs) {
   if (!commandExists('docker')) {
     throw new Error('Cần Docker để chạy OWASP ZAP container (`--zap`).');
   }
-  const hasSpec = openApiPath && fs.existsSync(openApiPath);
+  const hasSpec = Boolean(openApiPath && fs.existsSync(openApiPath));
   const zapReportName = 'zap-dast-report.json';
-  const zapArgs = [
-    'run',
-    '--rm',
-    '-v',
-    `${outDirAbs}:/zap/wrk:rw`,
-    'ghcr.io/zaproxy/zaproxy:stable',
-    hasSpec ? 'zap-api-scan.py' : 'zap-baseline.py',
-    '-t',
-    hasSpec ? `${targetUrl}/api/v1/health` : targetUrl,
-    '-J',
-    zapReportName,
-    '-I',
-  ];
+  const zapArgs = ['run', '--rm', '-v', `${outDirAbs}:/zap/wrk:rw`];
+
+  if (hasSpec) {
+    const specAbs = path.resolve(openApiPath);
+    const specDir = path.dirname(specAbs);
+    const specFile = path.basename(specAbs);
+    zapArgs.push(
+      '-v',
+      `${specDir}:/zap/spec:ro`,
+      'ghcr.io/zaproxy/zaproxy:stable',
+      'zap-api-scan.py',
+      '-t',
+      `/zap/spec/${specFile}`,
+      '-f',
+      'openapi',
+      '-O',
+      targetUrl,
+      '-J',
+      zapReportName,
+      '-I',
+    );
+  } else {
+    zapArgs.push(
+      'ghcr.io/zaproxy/zaproxy:stable',
+      'zap-baseline.py',
+      '-t',
+      targetUrl,
+      '-J',
+      zapReportName,
+      '-I',
+    );
+  }
 
   const res = spawnSync('docker', zapArgs, { cwd: REPO_ROOT, stdio: 'inherit' });
   return { exitCode: res.status ?? 1, reportFile: path.join(outDirAbs, zapReportName) };

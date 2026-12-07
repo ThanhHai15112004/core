@@ -117,7 +117,10 @@ export class SecuritySettingsService {
     }
     let persisted = await this.settingRepo.findGlobal();
     if (!persisted) {
-      persisted = await this.settingRepo.saveGlobal({ scopeKey: 'GLOBAL' });
+      persisted = await this.settingRepo.saveGlobal({
+        scopeKey: 'GLOBAL',
+        allowedMfaMethodsJson: JSON.stringify([...VALID_MFA_METHODS]),
+      });
     }
     const settings = this.toResponse(persisted);
     this.syncCryptoProviders(settings);

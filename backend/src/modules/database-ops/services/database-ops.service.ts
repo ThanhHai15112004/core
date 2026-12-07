@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable, Optional } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
-import { CoreI18nService } from '@packages/i18n/index.js';
+import { CoreI18nService, LocaleContext } from '@packages/i18n/index.js';
+import { InMemoryTtlCache } from '@packages/kernel/index.js';
 import {
   DatabaseConnectionService,
   DatabaseMonitoringService,
@@ -77,6 +78,8 @@ export const DB_METRICS: DbMetric[] = ['queries', 'latency', 'connections', 'err
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
+const DB_OVERVIEW_CACHE_TTL_MS = 4_000;
+const DB_TABLES_STORAGE_CACHE_TTL_MS = 15_000;
 const LIVE_QUERY_LIMIT = 8;
 const LARGEST_TABLES = 5;
 const OVERVIEW_EVENTS = 8;
@@ -105,6 +108,17 @@ const startOfDay = (t: number) => {
  */
 @Injectable()
 export class DatabaseOpsService {
+  private readonly overviewCache = new InMemoryTtlCache<DbOverviewDto>({
+    defaultTtlMs: DB_OVERVIEW_CACHE_TTL_MS,
+    maxEntries: 16,
+  });
+  private readonly tablesCache = new InMemoryTtlCache<DbTablesDto>({
+    defaultTtlMs: DB_TABLES_STORAGE_CACHE_TTL_MS,
+  });
+  private readonly storageCache = new InMemoryTtlCache<DbStorageDto>({
+    defaultTtlMs: DB_TABLES_STORAGE_CACHE_TTL_MS,
+  });
+
   constructor(
     private readonly connection: DatabaseConnectionService,
     private readonly monitoring: DatabaseMonitoringService,
@@ -116,13 +130,24 @@ export class DatabaseOpsService {
     @Optional() private readonly routing?: DatabaseRoutingService,
   ) {}
 
+  public clearCache(): void {
+    this.overviewCache.clear();
+    this.tablesCache.clear();
+    this.storageCache.clear();
+  }
+
   private get db() {
     return this.config.database;
   }
 
   // ─── Overview ─────────────────────────────────────────────────────────────
 
-  public async getOverview(range: DbRange): Promise<DbOverviewDto> {
+  public getOverview(range: DbRange): Promise<DbOverviewDto> {
+    const localeKey = LocaleContext.get() ?? 'default';
+    return this.overviewCache.getOrLoad(`${localeKey}:${range}`, () => this.computeOverview(range));
+  }
+
+  private async computeOverview(range: DbRange): Promise<DbOverviewDto> {
     const now = Date.now();
     const today = startOfDay(now);
     const status = this.connection.getStatus();
@@ -566,7 +591,11 @@ export class DatabaseOpsService {
 
   // ─── Tables & storage ─────────────────────────────────────────────────────
 
-  public async getTables(): Promise<DbTablesDto> {
+  public getTables(): Promise<DbTablesDto> {
+    return this.tablesCache.getOrLoad('tables', () => this.computeTables());
+  }
+
+  private async computeTables(): Promise<DbTablesDto> {
     const now = Date.now();
     const [tables, storage, io] = await Promise.all([
       this.section('tables', (ctx) => this.monitoring.provider.tables(ctx)),
@@ -612,7 +641,11 @@ export class DatabaseOpsService {
   }
 
   /** Lấy dữ liệu tổng hợp về dung lượng lưu trữ cơ sở dữ liệu */
-  public async getStorage(): Promise<DbStorageDto> {
+  public getStorage(): Promise<DbStorageDto> {
+    return this.storageCache.getOrLoad('storage', () => this.computeStorage());
+  }
+
+  private async computeStorage(): Promise<DbStorageDto> {
     const now = Date.now();
     const [storage, snapshots] = await Promise.all([
       this.section('storage', (ctx) => this.monitoring.provider.storage(ctx)),
@@ -660,6 +693,8 @@ export class DatabaseOpsService {
       return await this.operations.runMigrations();
     } catch (err) {
       throw this.operationError(err);
+    } finally {
+      this.clearCache();
     }
   }
 
@@ -766,13 +801,18 @@ export class DatabaseOpsService {
       reportedBy: input.reportedBy ?? null,
     };
     await this.store.saveBackupReport(record);
+    this.clearCache();
     return this.getBackupStatus();
   }
 
   // ─── Actions ──────────────────────────────────────────────────────────────
 
-  public testConnection() {
-    return this.operations.testConnection();
+  public async testConnection() {
+    try {
+      return await this.operations.testConnection();
+    } finally {
+      this.clearCache();
+    }
   }
 
   /** Thực hiện hành động vận hành trên một phiên kết nối cơ sở dữ liệu */
@@ -782,6 +822,8 @@ export class DatabaseOpsService {
       return { ok: true };
     } catch (err) {
       throw this.operationError(err);
+    } finally {
+      this.clearCache();
     }
   }
 

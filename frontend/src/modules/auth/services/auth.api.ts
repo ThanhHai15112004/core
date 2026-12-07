@@ -196,11 +196,19 @@ export const authApi = {
 
   disableMfa: (
     accessToken: string,
-    payload: { method?: 'TOTP' | 'EMAIL_OTP' | 'SMS_OTP' | 'ALL'; code?: string },
+    payload: {
+      method?: 'TOTP' | 'EMAIL_OTP' | 'SMS_OTP' | 'ALL';
+      code?: string;
+      currentPassword?: string;
+      stepUpToken?: string;
+    },
   ) =>
     fetchApi<MfaStatusData>(API_ROUTES.AUTH.MFA_DISABLE, {
       method: 'POST',
-      headers: authHeaders(accessToken),
+      headers: {
+        ...authHeaders(accessToken),
+        ...(payload.stepUpToken ? { 'X-Step-Up-Token': payload.stepUpToken } : {}),
+      },
       body: JSON.stringify(payload),
     }),
 
@@ -238,6 +246,7 @@ export const authApi = {
       reason: string;
       verificationReference?: string;
       revokeAllSessions?: boolean;
+      stepUpToken?: string;
     },
   ) =>
     fetchApi<{
@@ -248,7 +257,10 @@ export const authApi = {
       resetAt: string;
     }>(API_ROUTES.AUTH.MFA_ADMIN_RESET, {
       method: 'POST',
-      headers: authHeaders(accessToken),
+      headers: {
+        ...authHeaders(accessToken),
+        ...(payload.stepUpToken ? { 'X-Step-Up-Token': payload.stepUpToken } : {}),
+      },
       body: JSON.stringify(payload),
     }),
 

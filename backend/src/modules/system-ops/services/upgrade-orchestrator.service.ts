@@ -105,6 +105,7 @@ export class UpgradeOrchestratorService {
 
   public clearCache(): void {
     this.cachedUpdates = null;
+    this.catalogService.clearCache?.();
   }
 
   public async checkUpdates(
@@ -523,6 +524,7 @@ export class UpgradeOrchestratorService {
     }
 
     this.cachedUpdates = null;
+    this.catalogService.clearCache?.();
 
     this.logger.log(
       `Upgraded ${preview.targetType}:${preview.targetName} from ${preview.currentVersion} to ${preview.targetVersion} (${upgradeCode})`,

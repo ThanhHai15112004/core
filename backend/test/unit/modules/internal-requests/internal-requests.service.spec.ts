@@ -39,7 +39,11 @@ describe('InternalRequestsService (Sample Domain Module — CRUD, RBAC Scope, Fi
     id: 1,
     email: 'admin@core.local',
     roles: ['super_admin'],
-    permissions: ['internal-requests.read', 'internal-requests.create', 'internal-requests.approve'],
+    permissions: [
+      'internal-requests.read',
+      'internal-requests.create',
+      'internal-requests.approve',
+    ],
     organizationUnitIds: [10],
   };
 
@@ -103,7 +107,10 @@ describe('InternalRequestsService (Sample Domain Module — CRUD, RBAC Scope, Fi
           acc[item.statusCode] = (acc[item.statusCode] ?? 0) + 1;
           return acc;
         }, {}),
-        totalEstimatedAmount: store.reduce((sum, item) => sum + Number(item.estimatedAmount ?? 0), 0),
+        totalEstimatedAmount: store.reduce(
+          (sum, item) => sum + Number(item.estimatedAmount ?? 0),
+          0,
+        ),
       })),
     } as unknown as InternalRequestRepository;
 

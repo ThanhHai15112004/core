@@ -5,8 +5,13 @@ import {
   ForbiddenAppException,
   HTTP_ERROR_CODE,
   NotFoundAppException,
+  buildCsvContent,
+  buildMinimalTabularPdfBuffer,
+  buildXlsxBuffer,
   defaultDataGovernanceHookRegistry,
   defaultExportRegistry,
+  parseCsvToMatrix,
+  parseXlsxToMatrix,
   resolveExportContentType,
   resolveExportFormat,
   safeJsonParseObject,
@@ -16,6 +21,8 @@ import {
   type ExportProgressSnapshot,
   type IPdfExportAdapter,
 } from '@packages/kernel/index.js';
+import { QUEUES } from '@packages/messaging/index.js';
+import { JobProgressTrackerService } from '@packages/queue/index.js';
 import { PlatformSecurityService, type UserIdentity } from '@packages/security/index.js';
 import type { IExportsPublicService } from '../contracts/index.js';
 import type { ExportHistoryEntity } from '../entities/export-history.entity.js';
@@ -38,6 +45,7 @@ export class ExportsService implements IExportsPublicService {
     @Optional() exportRegistry?: ExportRegistryService,
     @Optional() private readonly platformSecurityService?: PlatformSecurityService,
     @Optional() governanceHooks?: DataGovernanceHookRegistry,
+    @Optional() private readonly progressTracker?: JobProgressTrackerService,
   ) {
     this.exportRegistry = exportRegistry ?? defaultExportRegistry;
     this.governanceHooks = governanceHooks ?? defaultDataGovernanceHookRegistry;
@@ -84,15 +92,52 @@ export class ExportsService implements IExportsPublicService {
 
     const sensitiveEvaluator = this.governanceHooks.getSensitiveFieldEvaluator();
     let effectiveCsvContent = jobResult.csvContent ?? '';
-    if (effectiveCsvContent && sensitiveEvaluator?.sanitizeCsvExport) {
-      const sanitized = await sensitiveEvaluator.sanitizeCsvExport({
-        moduleName: executor.module,
-        profileCode: cleanProfile,
-        csvContent: effectiveCsvContent,
-        actor,
-      });
-      if (sanitized.csvContent !== undefined) {
-        effectiveCsvContent = sanitized.csvContent;
+    let effectiveXlsxBase64 = jobResult.xlsxBase64 ?? '';
+    let effectivePdfBase64 = jobResult.pdfBase64;
+    let wasSanitized = false;
+
+    if (sensitiveEvaluator?.sanitizeCsvExport) {
+      let sourceCsvForMasking = effectiveCsvContent;
+      if (!sourceCsvForMasking && effectiveXlsxBase64) {
+        try {
+          const matrix = parseXlsxToMatrix(Buffer.from(effectiveXlsxBase64, 'base64'));
+          if (matrix.length > 0) {
+            sourceCsvForMasking = buildCsvContent(matrix[0]!, matrix.slice(1));
+          }
+        } catch {
+          sourceCsvForMasking = '';
+        }
+      }
+
+      if (sourceCsvForMasking) {
+        const sanitized = await sensitiveEvaluator.sanitizeCsvExport({
+          moduleName: executor.module,
+          profileCode: cleanProfile,
+          csvContent: sourceCsvForMasking,
+          actor,
+        });
+        if (sanitized.csvContent !== undefined && sanitized.csvContent !== sourceCsvForMasking) {
+          wasSanitized = true;
+          if (effectiveCsvContent) {
+            effectiveCsvContent = sanitized.csvContent;
+          }
+          // Tái tạo bản XLSX & PDF từ dữ liệu đã che trường nhạy cảm (14.5.2) để không lọt PII ở mọi định dạng
+          const sanitizedMatrix = parseCsvToMatrix(sanitized.csvContent);
+          if (sanitizedMatrix.length > 0) {
+            const headers = sanitizedMatrix[0]!;
+            const dataRows = sanitizedMatrix.slice(1);
+            if (effectiveXlsxBase64) {
+              effectiveXlsxBase64 = buildXlsxBuffer(headers, dataRows, {
+                sheetName: cleanProfile.slice(0, 31) || 'Export',
+              }).toString('base64');
+            }
+            if (effectivePdfBase64 !== undefined) {
+              effectivePdfBase64 = buildMinimalTabularPdfBuffer(headers, dataRows, {
+                title: cleanProfile,
+              }).toString('base64');
+            }
+          }
+        }
       }
     }
 
@@ -115,8 +160,8 @@ export class ExportsService implements IExportsPublicService {
           ? { appliedLimitPolicy: jobResult.appliedLimitPolicy }
           : {}),
         csvContent: effectiveCsvContent,
-        xlsxBase64: jobResult.xlsxBase64 ?? '',
-        ...(jobResult.pdfBase64 !== undefined ? { pdfBase64: jobResult.pdfBase64 } : {}),
+        xlsxBase64: effectiveXlsxBase64,
+        ...(effectivePdfBase64 !== undefined ? { pdfBase64: effectivePdfBase64 } : {}),
         historyId: jobResult.historyId,
         jobId: jobResult.jobId ?? memRecord?.jobId ?? null,
         status: jobResult.status ?? memRecord?.status ?? 'COMPLETED',
@@ -125,6 +170,15 @@ export class ExportsService implements IExportsPublicService {
         expiresAt: jobResult.expiresAt ?? memRecord?.expiresAt ?? null,
         notifiedAt: jobResult.notifiedAt ?? memRecord?.notifiedAt ?? null,
       };
+      if (wasSanitized && response.downloadToken) {
+        const sanitizedBuf =
+          resolvedFormat === 'xlsx'
+            ? Buffer.from(effectiveXlsxBase64, 'base64')
+            : resolvedFormat === 'pdf'
+              ? Buffer.from(effectivePdfBase64 ?? '', 'base64')
+              : Buffer.from(effectiveCsvContent, 'utf8');
+        this.exportRegistry.updateStoredArtifactBuffer?.(response.downloadToken, sanitizedBuf);
+      }
       if (memRecord) {
         await this.persistHistoryRecordToDb(memRecord, response);
       }
@@ -145,9 +199,9 @@ export class ExportsService implements IExportsPublicService {
     });
     const artifactBuffer =
       resolvedFormat === 'xlsx'
-        ? Buffer.from(jobResult.xlsxBase64 ?? '', 'base64')
+        ? Buffer.from(effectiveXlsxBase64, 'base64')
         : resolvedFormat === 'pdf'
-          ? Buffer.from(jobResult.pdfBase64 ?? '', 'base64')
+          ? Buffer.from(effectivePdfBase64 ?? '', 'base64')
           : Buffer.from(effectiveCsvContent, 'utf8');
     const artifact = this.exportRegistry.storeTemporaryArtifact({
       profileCode: executor.profileCode,
@@ -169,8 +223,8 @@ export class ExportsService implements IExportsPublicService {
       format: resolvedFormat,
       totalExported: jobResult.totalExported,
       csvContent: effectiveCsvContent,
-      xlsxBase64: jobResult.xlsxBase64 ?? '',
-      ...(jobResult.pdfBase64 !== undefined ? { pdfBase64: jobResult.pdfBase64 } : {}),
+      xlsxBase64: effectiveXlsxBase64,
+      ...(effectivePdfBase64 !== undefined ? { pdfBase64: effectivePdfBase64 } : {}),
       historyId: started.id,
       jobId: started.jobId,
       status: 'COMPLETED',
@@ -239,13 +293,127 @@ export class ExportsService implements IExportsPublicService {
     ]);
   }
 
-  /** 8.3.4 — Xem tiến độ thực thi Export theo `jobId` hoặc `historyId` */
-  public getJobProgress(jobIdOrHistoryId: string | number): ExportProgressSnapshot {
-    const progress = this.exportRegistry.getProgress(jobIdOrHistoryId);
-    if (!progress) {
-      throw new NotFoundAppException('exports.exportJobNotFound', { id: jobIdOrHistoryId });
+  /** 8.3.4 — Xem tiến độ thực thi Export theo `jobId` hoặc `historyId` (tự động đồng bộ từ RAM, Redis & DB liên tiến trình) */
+  public async getJobProgress(jobIdOrHistoryId: string | number): Promise<ExportProgressSnapshot> {
+    const key = String(jobIdOrHistoryId).trim();
+    const memProgress = this.exportRegistry.getProgress(jobIdOrHistoryId);
+    const isMemTerminal =
+      memProgress !== null &&
+      (memProgress.status === 'COMPLETED' ||
+        memProgress.status === 'FAILED' ||
+        memProgress.status === 'EXPIRED' ||
+        memProgress.status === 'CANCELLED');
+
+    let dbRecord: ExportHistoryRecord | null = null;
+    if ((!memProgress || !isMemTerminal) && this.historyRepository) {
+      const asNum = Number(key);
+      const entity =
+        (await this.historyRepository.findByJobId(key).catch(() => null)) ??
+        (Number.isInteger(asNum) && asNum > 0
+          ? await this.historyRepository.findById(asNum).catch(() => null)
+          : null);
+      if (entity) {
+        dbRecord = this.mapEntityToRecord(entity);
+      }
     }
-    return progress;
+
+    const effectiveJobId = dbRecord?.jobId ?? memProgress?.jobId ?? key;
+    const redisSnap =
+      !isMemTerminal && this.progressTracker && effectiveJobId
+        ? await this.progressTracker
+            .getProgressSnapshot(QUEUES.SYSTEM_HEAVY, effectiveJobId)
+            .catch(() => null)
+        : null;
+
+    if (dbRecord) {
+      const dbIsTerminal =
+        dbRecord.status === 'COMPLETED' ||
+        dbRecord.status === 'FAILED' ||
+        dbRecord.status === 'EXPIRED' ||
+        dbRecord.status === 'CANCELLED';
+      if (
+        !memProgress ||
+        dbIsTerminal ||
+        dbRecord.processedRows > memProgress.processedRows ||
+        (dbRecord.status === 'PROCESSING' && memProgress.status === 'QUEUED')
+      ) {
+        const redisProcessed = redisSnap?.processed ?? 0;
+        const useRedis =
+          !dbIsTerminal && redisSnap !== null && redisProcessed > dbRecord.processedRows;
+        const totalRows = useRedis
+          ? Math.max(dbRecord.totalExported, redisSnap.total ?? 0)
+          : dbRecord.totalExported;
+        const processedRows = useRedis ? redisProcessed : dbRecord.processedRows;
+        const percent = dbIsTerminal
+          ? 100
+          : totalRows > 0
+            ? Math.min(100, Math.max(0, Math.round((processedRows / totalRows) * 100)))
+            : (redisSnap?.percent ?? 0);
+
+        return {
+          jobId: dbRecord.jobId ?? key,
+          historyId: dbRecord.id,
+          profileCode: dbRecord.profileCode,
+          format: dbRecord.format,
+          status: useRedis ? 'PROCESSING' : dbRecord.status,
+          totalRows,
+          processedRows,
+          remainingRows: Math.max(0, totalRows - processedRows),
+          percent,
+          downloadToken: dbRecord.downloadToken,
+          downloadUrl: dbRecord.downloadUrl,
+          expiresAt: dbRecord.expiresAt,
+          notifiedAt: dbRecord.notifiedAt,
+          startedAt: dbRecord.createdAt,
+          finishedAt: dbRecord.completedAt,
+        };
+      }
+    }
+
+    if (memProgress) {
+      if (!isMemTerminal && redisSnap && (redisSnap.processed ?? 0) > memProgress.processedRows) {
+        const totalRows = Math.max(memProgress.totalRows, redisSnap.total ?? 0);
+        const processedRows = redisSnap.processed ?? memProgress.processedRows;
+        return {
+          ...memProgress,
+          status: processedRows >= totalRows && totalRows > 0 ? 'COMPLETED' : 'PROCESSING',
+          totalRows,
+          processedRows,
+          remainingRows: Math.max(0, totalRows - processedRows),
+          percent:
+            redisSnap.percent ??
+            (totalRows > 0 ? Math.min(100, Math.round((processedRows / totalRows) * 100)) : 0),
+        };
+      }
+      return memProgress;
+    }
+
+    if (redisSnap) {
+      const totalRows = Math.max(0, redisSnap.total ?? 0);
+      const processedRows = Math.max(0, redisSnap.processed ?? 0);
+      const percent =
+        redisSnap.percent ??
+        (totalRows > 0 ? Math.min(100, Math.round((processedRows / totalRows) * 100)) : 0);
+      return {
+        jobId: key,
+        historyId: 0,
+        profileCode: 'unknown',
+        format: 'csv',
+        status: percent >= 100 ? 'COMPLETED' : 'PROCESSING',
+        totalRows,
+        processedRows,
+        remainingRows: Math.max(0, totalRows - processedRows),
+        percent,
+        downloadToken: null,
+        downloadUrl: null,
+        expiresAt: null,
+        notifiedAt: null,
+        startedAt: new Date(redisSnap.updatedAt).toISOString(),
+        finishedAt: percent >= 100 ? new Date(redisSnap.updatedAt).toISOString() : null,
+      };
+    }
+
+    throw new NotFoundAppException('exports.exportJobNotFound', { id: jobIdOrHistoryId });
   }
 
   /** 8.3.7 — Tra cứu danh sách lịch sử Export (từ bảng `export_histories` kết hợp Registry) */
@@ -441,24 +609,29 @@ export class ExportsService implements IExportsPublicService {
     readonly purgedHistoryIds: readonly number[];
   }> {
     const memPurged = this.exportRegistry.purgeExpiredArtifacts(now);
-    if (this.historyRepository) {
-      await this.historyRepository.markExpiredByNow(now).catch(() => 0);
-    }
-    return memPurged;
+    const dbPurgedCount = this.historyRepository
+      ? await this.historyRepository.markExpiredByNow(now).catch(() => 0)
+      : 0;
+    return {
+      purgedCount: Math.max(memPurged.purgedCount, dbPurgedCount),
+      purgedTokens: memPurged.purgedTokens,
+      purgedHistoryIds: memPurged.purgedHistoryIds,
+    };
   }
 
-  /** Lưu đồng bộ bản ghi lịch sử Export xuống bảng `export_histories` */
+  /** Lưu đồng bộ bản ghi lịch sử Export xuống bảng `export_histories` (tự động lưu kèm nội dung file tạm từ Registry khi Worker chạy nền) */
   public async persistHistoryRecordToDb(
     record: ExportHistoryRecord,
     payload?: ExecuteExportResponse,
   ): Promise<void> {
     if (!this.historyRepository) return;
     try {
-      const existing = record.downloadToken
-        ? await this.historyRepository.findByToken(record.downloadToken)
-        : record.jobId
-          ? await this.historyRepository.findByJobId(record.jobId)
-          : await this.historyRepository.findById(record.id);
+      const existing =
+        (record.downloadToken
+          ? await this.historyRepository.findByToken(record.downloadToken)
+          : null) ??
+        (record.jobId ? await this.historyRepository.findByJobId(record.jobId) : null) ??
+        (await this.historyRepository.findById(record.id));
 
       let payloadBase64: string | null = null;
       if (payload) {
@@ -470,6 +643,25 @@ export class ExportsService implements IExportsPublicService {
           payloadBase64 = payload.pdfBase64;
         }
       }
+
+      const memArtifact = record.downloadToken
+        ? (this.exportRegistry.getTemporaryArtifactByToken(record.downloadToken) ??
+          defaultExportRegistry.getTemporaryArtifactByToken(record.downloadToken))
+        : null;
+
+      if (!payloadBase64 && memArtifact?.buffer) {
+        payloadBase64 = memArtifact.buffer.toString('base64');
+      }
+
+      if (!payloadBase64 && !record.isExpired && existing?.filePayloadBase64) {
+        payloadBase64 = existing.filePayloadBase64;
+      }
+
+      const resolvedContentType =
+        payload?.contentType ??
+        memArtifact?.contentType ??
+        existing?.contentType ??
+        resolveExportContentType(record.format);
 
       await this.historyRepository.saveEntity({
         ...(existing ? { id: existing.id } : {}),
@@ -486,9 +678,11 @@ export class ExportsService implements IExportsPublicService {
         maxRowsApplied: record.maxRowsApplied,
         downloadToken: record.downloadToken,
         downloadUrl: record.downloadUrl,
-        contentType: payload?.contentType ?? null,
-        fileSizeBytes: payloadBase64 ? Buffer.from(payloadBase64, 'base64').byteLength : 0,
-        filePayloadBase64: payloadBase64,
+        contentType: resolvedContentType,
+        fileSizeBytes: payloadBase64
+          ? Buffer.from(payloadBase64, 'base64').byteLength
+          : (existing?.fileSizeBytes ?? 0),
+        filePayloadBase64: record.isExpired ? null : payloadBase64,
         expiresAt: record.expiresAt ? new Date(record.expiresAt) : null,
         isExpired: record.isExpired,
         notifiedAt: record.notifiedAt ? new Date(record.notifiedAt) : null,

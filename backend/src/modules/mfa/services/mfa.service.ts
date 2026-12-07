@@ -309,6 +309,8 @@ export class MfaService implements IMfaPublicService {
       const status = await this.disableMfa(userId, {
         method: 'EMAIL_OTP',
         ...(dto.code ? { code: dto.code } : {}),
+        ...(dto.currentPassword ? { currentPassword: dto.currentPassword } : {}),
+        ...(dto.stepUpToken ? { stepUpToken: dto.stepUpToken } : {}),
       });
       return {
         mfaEnabled: status.mfaEnabled,
@@ -371,6 +373,8 @@ export class MfaService implements IMfaPublicService {
       const status = await this.disableMfa(userId, {
         method: 'SMS_OTP',
         ...(dto.code ? { code: dto.code } : {}),
+        ...(dto.currentPassword ? { currentPassword: dto.currentPassword } : {}),
+        ...(dto.stepUpToken ? { stepUpToken: dto.stepUpToken } : {}),
       });
       return {
         mfaEnabled: status.mfaEnabled,

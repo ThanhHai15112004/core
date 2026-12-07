@@ -135,6 +135,7 @@ export async function executeAssignUserRolesFlow(params: {
   dto: AssignUserRolesRequest;
   actorId?: number | undefined;
   actor?: UserIdentity | undefined;
+  bypassStepUpForInternalSystem?: boolean | undefined;
   userRepository: UserRepository;
   rolesPublicService: IRolesPublicService;
   verifySensitiveActionStepUp: (
@@ -154,6 +155,7 @@ export async function executeAssignUserRolesFlow(params: {
     dto,
     actorId,
     actor,
+    bypassStepUpForInternalSystem,
     userRepository,
     rolesPublicService,
     verifySensitiveActionStepUp,
@@ -164,10 +166,13 @@ export async function executeAssignUserRolesFlow(params: {
     platformSecurityService,
   } = params;
 
+  // Bắt buộc xác thực lại Step-Up từ phía máy chủ khi gán vai trò (không tin dto.requireStepUp=false từ client).
+  // Chỉ miễn trừ cho tác vụ nội bộ hệ thống đáng tin cậy (VD: bulk import trong Worker).
+  const enforceStepUp = bypassStepUpForInternalSystem !== true;
   await verifySensitiveActionStepUp(
-    actorId,
+    actorId ?? actor?.id,
     dto.stepUpToken,
-    dto.requireStepUp,
+    enforceStepUp,
     'users.assignRoles',
   );
   const user = await userRepository.findByIdWithArchived(id, false);

@@ -2,7 +2,12 @@ import { Controller, Get, HttpCode, HttpStatus, Post, Put, Req } from '@nestjs/c
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { ApiDoc, ApiGroup, Public, ValidatedBody, ValidatedQuery } from '@packages/http/index.js';
-import { CurrentUser, RequirePermissions, type UserIdentity } from '@packages/security/index.js';
+import {
+  CurrentUser,
+  RequireAnyPermission,
+  RequirePermissions,
+  type UserIdentity,
+} from '@packages/security/index.js';
 import {
   type AdminResetPasswordRequest,
   type ChangePasswordRequest,
@@ -124,8 +129,8 @@ export class CredentialsController {
   }
 
   /** Xem cấu hình Bảo mật & Mã hóa hệ thống (System Console -> Security) */
-  @Public()
   @Get(CREDENTIALS_ROUTES.SECURITY_SETTINGS)
+  @RequireAnyPermission('auth.settings.read', 'settings.read')
   @ApiDoc({
     summary:
       'Xem cấu hình thuật toán băm mật khẩu, thuật toán mã hóa DB và chính sách MFA/khóa tài khoản',
@@ -136,9 +141,9 @@ export class CredentialsController {
   }
 
   /** Cập nhật cấu hình Bảo mật & Mã hóa hệ thống (System Console -> Security) */
-  @Public()
   @Put(CREDENTIALS_ROUTES.SECURITY_SETTINGS)
   @HttpCode(HttpStatus.OK)
+  @RequireAnyPermission('auth.settings.write', 'settings.manage')
   @ApiDoc({
     summary:
       'Cập nhật thuật toán băm mật khẩu, thuật toán mã hóa DB và chính sách MFA/khóa tài khoản',

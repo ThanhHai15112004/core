@@ -34,7 +34,7 @@ export const SecurityConfigPage: React.FC = () => {
   const [secretsFilter, setSecretsFilter] = useState<SecretsFilterMode>('all');
 
   const secretsQuery = useLiveQuery(SYSTEM_OPS_KEYS.secrets, systemOpsApi.getSecrets, {
-    tier: 'slow',
+    tier: 'static',
   });
   const packagesQuery = useLiveQuery(SYSTEM_OPS_KEYS.packages, systemOpsApi.getPackages, {
     tier: 'slow',
@@ -42,17 +42,17 @@ export const SecurityConfigPage: React.FC = () => {
   const dynamicGroupsQuery = useLiveQuery(
     SYSTEM_OPS_KEYS.dynamicSettingGroups,
     systemOpsApi.getDynamicSettingGroups,
-    { tier: 'slow' },
+    { tier: 'static' },
   );
 
   // Chỉ tải danh sách nặng khi operator mở đúng tab tương ứng
   const dynamicSettingsQuery = useLiveQuery(
     SYSTEM_OPS_KEYS.dynamicSettings,
     systemOpsApi.getDynamicSettings,
-    { tier: 'slow', enabled: tab === 'dynamic' },
+    { tier: 'static', enabled: tab === 'dynamic' },
   );
   const configQuery = useLiveQuery(SYSTEM_OPS_KEYS.configuration, systemOpsApi.getConfiguration, {
-    tier: 'slow',
+    tier: 'static',
     enabled: tab === 'config',
   });
 

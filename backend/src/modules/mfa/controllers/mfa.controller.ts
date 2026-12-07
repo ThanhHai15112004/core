@@ -142,8 +142,15 @@ export class MfaController {
   public async enableEmailOtp(
     @CurrentUser() user: UserIdentity,
     @ValidatedBody(enableEmailOtpMfaSchema) body: EnableEmailOtpMfaRequest,
+    @Req() req?: FastifyRequest,
   ): Promise<MfaEnableResultResponse> {
-    return this.mfaService.enableEmailOtp(user.id, body);
+    const headerStepUp = this.extractStepUpTokenHeader(req);
+    return this.mfaService.enableEmailOtp(user.id, {
+      ...body,
+      ...(body.stepUpToken || headerStepUp
+        ? { stepUpToken: body.stepUpToken ?? headerStepUp }
+        : {}),
+    });
   }
 
   /** Kích hoạt xác thực 2 lớp qua SMS OTP (Mục 3.5.2) */
@@ -156,8 +163,15 @@ export class MfaController {
   public async enableSmsOtp(
     @CurrentUser() user: UserIdentity,
     @ValidatedBody(enableSmsOtpMfaSchema) body: EnableSmsOtpMfaRequest,
+    @Req() req?: FastifyRequest,
   ): Promise<MfaEnableResultResponse> {
-    return this.mfaService.enableSmsOtp(user.id, body);
+    const headerStepUp = this.extractStepUpTokenHeader(req);
+    return this.mfaService.enableSmsOtp(user.id, {
+      ...body,
+      ...(body.stepUpToken || headerStepUp
+        ? { stepUpToken: body.stepUpToken ?? headerStepUp }
+        : {}),
+    });
   }
 
   /** Xem danh sách thiết bị tin cậy (Trusted Devices — Mục 3.5.5) */
@@ -209,8 +223,15 @@ export class MfaController {
   public async disableMfa(
     @CurrentUser() user: UserIdentity,
     @ValidatedBody(disableMfaSchema) body: DisableMfaRequest,
+    @Req() req?: FastifyRequest,
   ): Promise<MfaStatusResponse> {
-    return this.mfaService.disableMfa(user.id, body);
+    const headerStepUp = this.extractStepUpTokenHeader(req);
+    return this.mfaService.disableMfa(user.id, {
+      ...body,
+      ...(body.stepUpToken || headerStepUp
+        ? { stepUpToken: body.stepUpToken ?? headerStepUp }
+        : {}),
+    });
   }
 
   /** Tạo mới bộ 8 mã khôi phục dự phòng (Recovery Codes — Mục 3.5.4) */
@@ -238,7 +259,25 @@ export class MfaController {
   public async adminResetMfa(
     @CurrentUser() user: UserIdentity,
     @ValidatedBody(adminResetMfaRequestSchema) body: AdminResetMfaRequest,
+    @Req() req?: FastifyRequest,
   ): Promise<AdminResetMfaResponse> {
-    return this.mfaService.adminResetUserMfa(body.userId, body, user.id);
+    const headerStepUp = this.extractStepUpTokenHeader(req);
+    return this.mfaService.adminResetUserMfa(
+      body.userId,
+      {
+        ...body,
+        ...(body.stepUpToken || headerStepUp
+          ? { stepUpToken: body.stepUpToken ?? headerStepUp }
+          : {}),
+      },
+      user.id,
+    );
+  }
+
+  private extractStepUpTokenHeader(req?: FastifyRequest): string | undefined {
+    const raw = req?.headers?.['x-step-up-token'];
+    const token = Array.isArray(raw) ? raw[0] : raw;
+    const trimmed = typeof token === 'string' ? token.trim() : '';
+    return trimmed.length > 0 ? trimmed : undefined;
   }
 }

@@ -632,25 +632,23 @@ export class ProviderHealthTelemetryService implements OnModuleInit, OnModuleDes
     runtimeConfig: ProviderRegistryRuntimeConfig,
   ): Promise<ProviderHealthProbeResult> {
     const config = safeJsonParseObject<Record<string, unknown>>(entry.configJson, {});
-    const probe = this.kernelRegistry.resolveHealthProbe(
-      entry.providerType,
-      entry.providerCode,
-      entry.driverCode,
-    );
+    const probeInput = {
+      providerId: Number(entry.id),
+      providerCode: entry.providerCode,
+      providerType: entry.providerType,
+      driverCode: entry.driverCode,
+      domainRefCode: entry.domainRefCode,
+      secretRef: entry.secretRef,
+      config,
+      timeoutMs: runtimeConfig.healthCheckTimeoutMs,
+    };
 
-    if (probe) {
+    const runCustomProbe = async (
+      probe: (input: typeof probeInput) => Promise<ProviderHealthProbeResult>,
+    ): Promise<ProviderHealthProbeResult> => {
       const started = performance.now();
       try {
-        return await probe({
-          providerId: Number(entry.id),
-          providerCode: entry.providerCode,
-          providerType: entry.providerType,
-          driverCode: entry.driverCode,
-          domainRefCode: entry.domainRefCode,
-          secretRef: entry.secretRef,
-          config,
-          timeoutMs: runtimeConfig.healthCheckTimeoutMs,
-        });
+        return await probe(probeInput);
       } catch (err) {
         return {
           status: 'DOWN',
@@ -659,10 +657,31 @@ export class ProviderHealthTelemetryService implements OnModuleInit, OnModuleDes
           errorMessage: err instanceof Error ? err.message : String(err),
         };
       }
+    };
+
+    // 1. Ưu tiên probe đăng ký riêng theo đúng providerCode hoặc driverCode
+    const specificProbe = this.kernelRegistry.resolveSpecificHealthProbe(
+      entry.providerType,
+      entry.providerCode,
+      entry.driverCode,
+    );
+    if (specificProbe) {
+      return runCustomProbe(specificProbe);
     }
 
+    // 2. Nếu cấu hình provider có healthCheckUrl thật, ưu tiên gọi HTTP probe thay vì để wildcard '*' che mất
     if (typeof config.healthCheckUrl === 'string' && config.healthCheckUrl.trim()) {
       return this.executeHttpHealthProbe(entry, config.healthCheckUrl.trim(), runtimeConfig);
+    }
+
+    // 3. Wildcard probe theo providerType (VD: adapter Email/SMS tự check SMTP/API)
+    const wildcardProbe = this.kernelRegistry.resolveHealthProbe(
+      entry.providerType,
+      entry.providerCode,
+      entry.driverCode,
+    );
+    if (wildcardProbe) {
+      return runCustomProbe(wildcardProbe);
     }
 
     return this.executeBuiltInReadinessProbe(entry);

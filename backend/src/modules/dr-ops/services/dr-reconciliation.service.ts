@@ -17,6 +17,12 @@ import {
 } from '../enum/dr-ops.enum.js';
 import { diffDataSnapshots, type SnapshotRecord } from '../helpers/dr-checklist.helper.js';
 import {
+  hasDrDbCredentials,
+  hasSecondaryDrS3Bucket,
+  listDrS3Objects,
+  snapshotStandbyDbTables,
+} from '../helpers/dr-infra-connector.helper.js';
+import {
   DrReconciliationReportRepository,
   type ListDrReconciliationsFilter,
 } from '../repositories/dr-reconciliation-report.repository.js';
@@ -76,19 +82,27 @@ export class DrReconciliationService {
     tablesChecked: number;
     duplicateCount: number;
     findings: DrDiscrepancyItem[];
+    primaryTableSnapshots: SnapshotRecord[];
   }> {
     if (!this.dataSource?.isInitialized) {
-      return { tablesChecked: 0, duplicateCount: 0, findings: [] };
+      return { tablesChecked: 0, duplicateCount: 0, findings: [], primaryTableSnapshots: [] };
     }
 
     const findings: DrDiscrepancyItem[] = [];
+    const primaryTableSnapshots: SnapshotRecord[] = [];
     let tablesChecked = 0;
     let duplicateCount = 0;
 
     for (const rawTable of this.config.dr.reconcileTables) {
       if (!VALID_TABLE_NAME.test(rawTable)) continue;
       try {
-        await this.dataSource.query(`SELECT COUNT(*) AS cnt FROM ${rawTable}`);
+        const countRows = (await this.dataSource.query(
+          `SELECT COUNT(*) AS cnt FROM ${rawTable}`,
+        )) as Array<{ cnt?: string | number }>;
+        primaryTableSnapshots.push({
+          key: rawTable,
+          checksumOrSize: Number(countRows[0]?.cnt ?? 0),
+        });
         tablesChecked++;
 
         const uniqueCol = UNIQUE_KEY_CANDIDATES[rawTable];
@@ -115,11 +129,28 @@ export class DrReconciliationService {
       }
     }
 
-    return { tablesChecked, duplicateCount, findings };
+    return { tablesChecked, duplicateCount, findings, primaryTableSnapshots };
   }
 
   /** Đối soát dữ liệu Database & Object Storage sau chuyển hệ thống (phát hiện thiếu, trùng, sai lệch). */
   public async runReconciliation(input?: {
+    scope?: DrSyncScope | undefined;
+    switchExecutionId?: number | null | undefined;
+    primaryDbSnapshots?: readonly SnapshotRecord[] | undefined;
+    drDbSnapshots?: readonly SnapshotRecord[] | undefined;
+    primaryStorageSnapshots?: readonly SnapshotRecord[] | undefined;
+    drStorageSnapshots?: readonly SnapshotRecord[] | undefined;
+    actorUserId?: number | null | undefined;
+    actorName?: string | null | undefined;
+  }): Promise<DrReconciliationReportView> {
+    try {
+      return await this.executeReconciliation(input);
+    } finally {
+      this.profileService.invalidateOverviewCache?.();
+    }
+  }
+
+  private async executeReconciliation(input?: {
     scope?: DrSyncScope | undefined;
     switchExecutionId?: number | null | undefined;
     primaryDbSnapshots?: readonly SnapshotRecord[] | undefined;
@@ -152,17 +183,38 @@ export class DrReconciliationService {
       dbDuplicateCount += dbInspect.duplicateCount;
       findings.push(...dbInspect.findings);
 
-      if (input?.primaryDbSnapshots || input?.drDbSnapshots) {
+      let primaryDbSnaps: readonly SnapshotRecord[] | undefined = input?.primaryDbSnapshots;
+      let drDbSnaps: readonly SnapshotRecord[] | undefined = input?.drDbSnapshots;
+
+      if (
+        !primaryDbSnaps &&
+        !drDbSnaps &&
+        dbInspect.primaryTableSnapshots.length > 0 &&
+        hasDrDbCredentials(this.config.dr.db)
+      ) {
+        const standbySnaps = await snapshotStandbyDbTables(
+          this.config.database.connection,
+          this.config.dr.db,
+          this.config.database.port,
+          this.config.dr.reconcileTables,
+        );
+        if (standbySnaps) {
+          primaryDbSnaps = dbInspect.primaryTableSnapshots;
+          drDbSnaps = standbySnaps;
+        }
+      }
+
+      if (primaryDbSnaps || drDbSnaps) {
         const dbDiff = diffDataSnapshots({
           area: 'DATABASE',
           target: 'database_snapshots',
-          primaryRecords: input.primaryDbSnapshots ?? [],
-          drRecords: input.drDbSnapshots ?? [],
+          primaryRecords: primaryDbSnaps ?? [],
+          drRecords: drDbSnaps ?? [],
         });
         dbTablesChecked = Math.max(
           dbTablesChecked,
-          input.primaryDbSnapshots?.length ?? 0,
-          input.drDbSnapshots?.length ?? 0,
+          primaryDbSnaps?.length ?? 0,
+          drDbSnaps?.length ?? 0,
         );
         dbMissingCount += dbDiff.missingCount;
         dbDuplicateCount += dbDiff.duplicateCount;
@@ -198,7 +250,9 @@ export class DrReconciliationService {
           }
         }
 
-        if (this.config.dr.storage.driver === 'local' && drStorage.length === 0) {
+        if (hasSecondaryDrS3Bucket(this.config.dr.storage)) {
+          drStorage = await listDrS3Objects(this.config.dr.storage, 2000).catch(() => []);
+        } else if (this.config.dr.storage.driver === 'local' && drStorage.length === 0) {
           drStorage = await this.scanLocalDrStorage(this.config.dr.storage.localPath);
         }
       }

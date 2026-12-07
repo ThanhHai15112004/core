@@ -189,7 +189,7 @@ export class OrganizationsService implements IOrganizationsPublicService {
     if (query.customFieldFilters) {
       const cfFilters = parseCustomFieldFiltersParam(query.customFieldFilters);
       if (cfFilters.length > 0) {
-        const matchedIds = defaultCustomFieldRegistry.filterRecordIdsByCustomFields({
+        const matchedIds = await defaultCustomFieldRegistry.filterRecordIdsByCustomFieldsAsync({
           entityCode: 'organizations.organization_unit',
           filters: cfFilters,
           actor: cfActor,

@@ -1,12 +1,18 @@
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleInit, Optional } from '@nestjs/common';
+import { CoreConfigService } from '@packages/config/index.js';
+import { HTTP_CLIENT_TOKEN, type HttpClientContract } from '@packages/http-client/index.js';
 import {
   NotFoundAppException,
   SearchRegistryService,
   defaultSearchRegistry,
+  normalizeSearchText,
+  safeJsonParseObject,
+  safeJsonParseStringArray,
   type ExternalSearchEngineClientContract,
   type RegisteredSearchableEntity,
   type SearchActorScopeContext,
   type SearchDocumentInput,
+  type SearchDocumentRecord,
   type SearchIndexLagReport,
   type SearchQueryResult,
   type SearchSyncHistoryRecord,
@@ -14,6 +20,8 @@ import {
 } from '@packages/kernel/index.js';
 import type { UserIdentity } from '@packages/security/index.js';
 import type { ISearchPublicService } from '../contracts/index.js';
+import { HttpExternalSearchEngineClient } from '../adapters/http-external-search.client.js';
+import type { SearchDocumentEntity } from '../entities/search-document.entity.js';
 import type { SearchSyncHistoryEntity } from '../entities/search-sync-history.entity.js';
 import type { SearchZeroResultKeywordEntity } from '../entities/search-zero-result-keyword.entity.js';
 import { SearchDocumentRepository } from '../repositories/search-document.repository.js';
@@ -30,7 +38,7 @@ import type {
 } from '../requests/search.requests.js';
 
 @Injectable()
-export class SearchService implements ISearchPublicService {
+export class SearchService implements ISearchPublicService, OnModuleInit {
   private readonly logger = new Logger(SearchService.name);
   private readonly searchRegistry: SearchRegistryService;
 
@@ -39,9 +47,79 @@ export class SearchService implements ISearchPublicService {
     @Optional() private readonly syncHistoryRepository?: SearchSyncHistoryRepository,
     @Optional() private readonly zeroResultRepository?: SearchZeroResultKeywordRepository,
     @Optional() searchRegistry?: SearchRegistryService,
+    @Optional() private readonly config?: CoreConfigService,
+    @Optional()
+    @Inject(HTTP_CLIENT_TOKEN)
+    private readonly httpClient?: HttpClientContract | null,
   ) {
     this.searchRegistry = searchRegistry ?? defaultSearchRegistry;
     this.ensureInjectedSearchAdaptersRegistered();
+    this.registerDatabaseSearchDelegates();
+    this.autoConfigureExternalSearchClient();
+  }
+
+  public onModuleInit(): void {
+    this.registerDatabaseSearchDelegates();
+    this.autoConfigureExternalSearchClient();
+  }
+
+  private autoConfigureExternalSearchClient(): void {
+    const searchCfg = this.config?.integrations.search;
+    if (!searchCfg || searchCfg.driver === 'DATABASE' || !searchCfg.url) {
+      return;
+    }
+    const client = new HttpExternalSearchEngineClient({
+      engine: searchCfg.driver,
+      baseUrl: searchCfg.url,
+      indexPrefix: searchCfg.indexPrefix,
+      username: searchCfg.username,
+      password: searchCfg.password,
+      apiKey: searchCfg.apiKeySecret,
+      timeoutMs: searchCfg.timeoutMs,
+      httpClient: this.httpClient,
+    });
+    this.searchRegistry.registerExternalSearchClient(client);
+    this.logger.log(
+      `[SearchService] Registered ${searchCfg.driver} HTTP search client (${searchCfg.url}, prefix=${searchCfg.indexPrefix})`,
+    );
+  }
+
+  private registerDatabaseSearchDelegates(): void {
+    if (!this.documentRepository) return;
+
+    const delegates = {
+      queryDocuments: async (
+        query: Parameters<SearchDocumentRepository['searchDocuments']>[0],
+      ): Promise<readonly SearchDocumentRecord[] | null> => {
+        if (
+          !this.documentRepository ||
+          typeof this.documentRepository.searchDocuments !== 'function'
+        ) {
+          return null;
+        }
+        const entities = await this.documentRepository.searchDocuments(query);
+        if (entities === null) return null;
+        return entities.map((entity) => this.mapDocumentEntityToRecord(entity));
+      },
+      countDocuments: async (filter?: {
+        readonly module?: string | undefined;
+        readonly entityType?: string | undefined;
+        readonly entityCode?: string | undefined;
+      }): Promise<number | null> => {
+        if (
+          !this.documentRepository ||
+          typeof this.documentRepository.countByFilter !== 'function'
+        ) {
+          return null;
+        }
+        return this.documentRepository.countByFilter(filter);
+      },
+    };
+
+    this.searchRegistry.registerDatabaseSearchDelegates(delegates);
+    if (this.searchRegistry !== defaultSearchRegistry) {
+      defaultSearchRegistry.registerDatabaseSearchDelegates(delegates);
+    }
   }
 
   private ensureInjectedSearchAdaptersRegistered(): void {
@@ -199,6 +277,7 @@ export class SearchService implements ISearchPublicService {
       const history = await executor.executeSearchJob({
         operation: 'search_sync',
         ...(body?.userIds ? { documentIds: body.userIds } : {}),
+        ...(body?.async !== undefined ? { async: body.async } : {}),
         ...(actor?.id !== undefined ? { actorId: actor.id } : {}),
         actor,
         jobId: `sync_${Date.now()}`,
@@ -244,6 +323,7 @@ export class SearchService implements ISearchPublicService {
         ...(body?.module ? { module: body.module } : {}),
         ...(body?.entityType ? { entityType: body.entityType } : {}),
         ...(body?.entityCode ? { entityCode: body.entityCode } : {}),
+        ...(body?.async !== undefined ? { async: body.async } : {}),
         ...(actor?.id !== undefined ? { actorId: actor.id } : {}),
         actor,
         jobId: `rebuild_${Date.now()}`,
@@ -251,15 +331,11 @@ export class SearchService implements ISearchPublicService {
       await this.persistSyncHistoryToDb(history);
 
       if (body?.async !== true) {
-        if (this.documentRepository) {
-          await this.documentRepository
-            .deleteByFilter({
-              ...(body?.module ? { module: body.module } : {}),
-              ...(body?.entityType ? { entityType: body.entityType } : {}),
-              ...(body?.entityCode ? { entityCode: body.entityCode } : {}),
-            })
-            .catch(() => 0);
-        }
+        await this.clearSearchDocumentsInDb({
+          ...(body?.module ? { module: body.module } : {}),
+          ...(body?.entityType ? { entityType: body.entityType } : {}),
+          ...(body?.entityCode ? { entityCode: body.entityCode } : {}),
+        });
         if (typeof executor.loadDocuments === 'function') {
           const docs = await executor.loadDocuments();
           await this.persistSearchDocumentsToDb(docs);
@@ -431,6 +507,21 @@ export class SearchService implements ISearchPublicService {
       for (const doc of docs) {
         const documentKey = `${doc.entityCode.trim().toLowerCase()}:${String(doc.id).trim()}`;
         const existing = await this.documentRepository.findByDocumentKey(documentKey);
+        const rawSearchable = [
+          doc.title,
+          doc.subtitle ?? '',
+          ...(doc.keywords ?? []),
+          doc.searchableText ?? '',
+        ]
+          .map((part) => String(part ?? '').trim())
+          .filter((part) => part.length > 0)
+          .join(' ');
+        const normalizedSearchable = normalizeSearchText(rawSearchable);
+        const combinedSearchable =
+          normalizedSearchable && normalizedSearchable !== rawSearchable.toLowerCase()
+            ? `${rawSearchable} ${normalizedSearchable}`
+            : rawSearchable || doc.title;
+
         await this.documentRepository.saveEntity({
           ...(existing ? { id: existing.id } : {}),
           documentKey,
@@ -441,7 +532,7 @@ export class SearchService implements ISearchPublicService {
           title: doc.title,
           subtitle: doc.subtitle ?? null,
           keywordsJson: JSON.stringify(doc.keywords ?? []),
-          searchableText: doc.searchableText ?? doc.title,
+          searchableText: combinedSearchable,
           ownerId: typeof doc.ownerId === 'number' ? doc.ownerId : null,
           organizationUnitId:
             typeof doc.organizationUnitId === 'number' ? doc.organizationUnitId : null,
@@ -456,10 +547,22 @@ export class SearchService implements ISearchPublicService {
     }
   }
 
+  public async clearSearchDocumentsInDb(filter?: {
+    readonly module?: string | undefined;
+    readonly entityType?: string | undefined;
+    readonly entityCode?: string | undefined;
+  }): Promise<number> {
+    if (!this.documentRepository) return 0;
+    return this.documentRepository.deleteByFilter(filter).catch(() => 0);
+  }
+
   public async persistSyncHistoryToDb(record: SearchSyncHistoryRecord): Promise<void> {
     if (!this.syncHistoryRepository) return;
     try {
-      const existing = await this.syncHistoryRepository.findById(record.id);
+      const existing =
+        (record.jobId && typeof this.syncHistoryRepository.findByJobId === 'function'
+          ? await this.syncHistoryRepository.findByJobId(record.jobId)
+          : null) ?? (await this.syncHistoryRepository.findById(record.id));
       const startedMs = new Date(record.startedAt).getTime();
       const completedMs = record.completedAt ? new Date(record.completedAt).getTime() : null;
       await this.syncHistoryRepository.saveEntity({
@@ -510,6 +613,48 @@ export class SearchService implements ISearchPublicService {
     } catch {
       // Fallback an toàn cho môi trường test không bật DB
     }
+  }
+
+  private mapDocumentEntityToRecord(entity: SearchDocumentEntity): SearchDocumentRecord {
+    const keywords = safeJsonParseStringArray(entity.keywordsJson ?? '[]');
+    const metadata = safeJsonParseObject<Record<string, unknown>>(entity.metadataJson ?? '{}');
+    const parsedNumId = Number(entity.entityId);
+    const id: number | string =
+      /^\d+$/.test(entity.entityId.trim()) && Number.isSafeInteger(parsedNumId)
+        ? parsedNumId
+        : entity.entityId;
+    const rawStatus = entity.status;
+    const parsedNumStatus = rawStatus !== null ? Number(rawStatus) : Number.NaN;
+    const status: number | string | null =
+      rawStatus === null
+        ? null
+        : /^\d+$/.test(rawStatus.trim()) && Number.isFinite(parsedNumStatus)
+          ? parsedNumStatus
+          : rawStatus;
+
+    return {
+      documentKey: entity.documentKey,
+      id,
+      entityCode: entity.entityCode,
+      module: entity.module,
+      entityType: entity.entityType,
+      title: entity.title,
+      subtitle: entity.subtitle,
+      keywords,
+      searchableText: entity.searchableText,
+      ownerId: entity.ownerId,
+      organizationUnitId: entity.organizationUnitId,
+      status,
+      metadata,
+      sourceUpdatedAt:
+        entity.sourceUpdatedAt instanceof Date
+          ? entity.sourceUpdatedAt.toISOString()
+          : String(entity.sourceUpdatedAt),
+      indexedAt:
+        entity.indexedAt instanceof Date
+          ? entity.indexedAt.toISOString()
+          : String(entity.indexedAt),
+    };
   }
 
   private mapSyncHistoryEntityToRecord(entity: SearchSyncHistoryEntity): SearchSyncHistoryRecord {

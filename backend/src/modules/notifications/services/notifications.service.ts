@@ -613,10 +613,32 @@ export class NotificationsService implements INotificationsPublicService, INotif
       }
     }
 
-    if (this.channelsService && typeof this.channelsService.enqueueChannelJob === 'function') {
+    const externalDispatchResult = this.channelsService
+      ? await this.channelsService.dispatchExternalChannelDeliveries({
+          notification: savedNotification,
+          savedRecipients,
+          recipientUserIds,
+          templateCode,
+          templateVariables,
+          locale,
+          callerIdempotencyKey: input.idempotencyKey ?? null,
+          metadata: input.metadata ?? null,
+          runtimeConfig,
+        })
+      : undefined;
+
+    if (
+      !externalDispatchResult &&
+      recipientUserIds.length > 0 &&
+      this.channelsService &&
+      typeof this.channelsService.enqueueChannelJob === 'function'
+    ) {
       const isCritical =
         priority === NOTIFICATION_PRIORITY.URGENT || category === NOTIFICATION_CATEGORY.SECURITY;
       for (const channelName of requestedChannelNames) {
+        if (channelName === 'IN_APP') {
+          continue;
+        }
         await this.channelsService
           .enqueueChannelJob({
             channel: channelName,
@@ -640,20 +662,6 @@ export class NotificationsService implements INotificationsPublicService, INotif
           });
       }
     }
-
-    const externalDispatchResult = this.channelsService
-      ? await this.channelsService.dispatchExternalChannelDeliveries({
-          notification: savedNotification,
-          savedRecipients,
-          recipientUserIds,
-          templateCode,
-          templateVariables,
-          locale,
-          callerIdempotencyKey: input.idempotencyKey ?? null,
-          metadata: input.metadata ?? null,
-          runtimeConfig,
-        })
-      : undefined;
 
     await this.recordAudit(
       actor,

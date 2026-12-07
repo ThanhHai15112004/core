@@ -206,4 +206,17 @@ describe('PackageRegistryService Unit Tests', () => {
     expect(cacheSummary?.statusReport.status).toBe(PackageStatus.ERROR);
     expect(cacheSummary?.statusReport.summary).toBe('Redis down');
   });
+
+  it('caches getAllSummaries(), deduplicates concurrent calls, and invalidates on executeAction', async () => {
+    const [a, b] = await Promise.all([service.getAllSummaries(), service.getAllSummaries()]);
+    expect(a).toEqual(b);
+    expect(mockCacheAdapter.getStatus).toHaveBeenCalledTimes(1);
+
+    await service.getAllSummaries();
+    expect(mockCacheAdapter.getStatus).toHaveBeenCalledTimes(1);
+
+    await service.executeAction(CorePackageId.CACHE, CacheAction.FLUSH_ALL);
+    await service.getAllSummaries();
+    expect(mockCacheAdapter.getStatus).toHaveBeenCalledTimes(2);
+  });
 });

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Activity, Bell, Languages, LogOut, Moon, RefreshCw, Settings, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocale } from '@core/i18n/index';
@@ -24,7 +25,10 @@ import {
   getMonitoringPageDef,
   getMonitoringPagePath,
 } from '../constants/navigation';
-import { preloadMonitoringPage } from '../constants/page-loaders';
+import {
+  cancelMonitoringPagePrefetch,
+  scheduleMonitoringPagePrefetch,
+} from '../constants/page-prefetch';
 import { useMonitoringAuth } from '../context/monitoring-auth-context';
 import { useMonitoring } from '../context/monitoring-context';
 import { monitoringApi } from '../services/monitoring.api';
@@ -40,7 +44,8 @@ function getInitials(name: string): string {
 export const MonitoringShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { t, toggleLocale } = useLocale();
   const { toggleTheme } = useTheme();
-  const { refreshNow } = useLive();
+  const queryClient = useQueryClient();
+  const { range, refreshNow } = useLive();
   const { user, logout } = useMonitoringAuth();
   const {
     activePage,
@@ -56,6 +61,8 @@ export const MonitoringShell: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     document.title = `${t(`mon.nav.page.${activePage}`)} · ${t('mon.brand.title')}`;
   }, [activePage, t]);
+
+  useEffect(() => () => cancelMonitoringPagePrefetch(), []);
 
   const { mutate: runProbe, isPending: isProbing } = useAppMutation({
     mutationFn: monitoringApi.pingHealth,
@@ -88,7 +95,9 @@ export const MonitoringShell: React.FC<{ children: React.ReactNode }> = ({ child
             label: t(`mon.nav.page.${p.id}`),
             icon: p.icon,
             to: getMonitoringPagePath(p.id),
-            onPrefetch: () => preloadMonitoringPage(p.id),
+            onPrefetch: () =>
+              scheduleMonitoringPagePrefetch(queryClient, p.id, { range, includeInternal }),
+            onPrefetchCancel: cancelMonitoringPagePrefetch,
             keywords: p.keywords,
             tone: badge?.tone,
             badgeText: badge?.text,
@@ -97,7 +106,7 @@ export const MonitoringShell: React.FC<{ children: React.ReactNode }> = ({ child
           };
         }),
       })),
-    [t, badges],
+    [t, badges, queryClient, range, includeInternal],
   );
 
   const commands: CommandSection[] = useMemo(

@@ -9,6 +9,7 @@ import {
 import {
   BACKUP_DOMAIN_EVENTS,
   DomainEventBusService,
+  InMemoryTtlCache,
   defaultDomainEventBus,
   type PaginatedResult,
 } from '@packages/kernel/index.js';
@@ -59,12 +60,16 @@ import { StorageBackupService } from './storage-backup.service.js';
 
 const LOCK_TTL_SEC = 600;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const BACKUP_OVERVIEW_CACHE_TTL_MS = 20_000;
 
 @Injectable()
 export class BackupOrchestratorService implements IBackupOpsPublicService {
   private readonly logger = new Logger(BackupOrchestratorService.name);
   private readonly eventBus: DomainEventBusService;
   private readonly activeLocalLocks = new Set<string>();
+  private readonly overviewCache = new InMemoryTtlCache<BackupOverviewView>({
+    defaultTtlMs: BACKUP_OVERVIEW_CACHE_TTL_MS,
+  });
 
   constructor(
     private readonly config: CoreConfigService,
@@ -82,7 +87,15 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     this.eventBus = eventBus ?? defaultDomainEventBus;
   }
 
-  public async getOverview(): Promise<BackupOverviewView> {
+  public clearOverviewCache(): void {
+    this.overviewCache.clear();
+  }
+
+  public getOverview(): Promise<BackupOverviewView> {
+    return this.overviewCache.getOrLoad('overview', () => this.computeOverview());
+  }
+
+  private async computeOverview(): Promise<BackupOverviewView> {
     const [policies, stats, latestDb, latestStorage, versioning] = await Promise.all([
       this.policyRepo.listAll(),
       this.recordRepo.getStatsSnapshot(),
@@ -179,6 +192,7 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
       })
       .catch(() => undefined);
 
+    this.clearOverviewCache();
     return BackupOpsResponseMapper.toPolicyView(entity);
   }
 
@@ -225,6 +239,7 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
       })
       .catch(() => undefined);
 
+    this.clearOverviewCache();
     return BackupOpsResponseMapper.toPolicyView(saved);
   }
 
@@ -502,6 +517,7 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
       throw err;
     } finally {
       await this.releaseRunLock(targetType.toLowerCase(), lockToken);
+      this.clearOverviewCache();
     }
   }
 
@@ -633,6 +649,7 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     }
 
     if (purgedBackupCodes.length > 0) {
+      this.clearOverviewCache();
       await this.eventBus
         .publish({
           type: BACKUP_DOMAIN_EVENTS.PRUNED,
@@ -672,23 +689,27 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     userId?: number | null;
     name?: string | null;
   }): Promise<StorageVersioningStatusView> {
-    const res = await this.storageBackup.enableBucketVersioning();
-    await this.auditLog
-      ?.record({
-        module: 'backup-ops',
-        feature: 'storage_versioning',
-        action: BACKUP_AUDIT_ACTIONS.STORAGE_VERSIONING_ENABLED,
-        resourceType: 'STORAGE_BUCKET',
-        resourceId: res.bucket ?? res.driver,
-        actorUserId: actor?.userId ?? null,
-        actorIdentifier: actor?.name ?? null,
-        afterData: res,
-      })
-      .catch(() => undefined);
-    return res;
+    try {
+      const res = await this.storageBackup.enableBucketVersioning();
+      await this.auditLog
+        ?.record({
+          module: 'backup-ops',
+          feature: 'storage_versioning',
+          action: BACKUP_AUDIT_ACTIONS.STORAGE_VERSIONING_ENABLED,
+          resourceType: 'STORAGE_BUCKET',
+          resourceId: res.bucket ?? res.driver,
+          actorUserId: actor?.userId ?? null,
+          actorIdentifier: actor?.name ?? null,
+          afterData: res,
+        })
+        .catch(() => undefined);
+      return res;
+    } finally {
+      this.clearOverviewCache();
+    }
   }
 
-  public verifyBackupRecord(
+  public async verifyBackupRecord(
     recordId: number,
     options?: {
       actorUserId?: number | null | undefined;
@@ -696,17 +717,29 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
       reason?: string | undefined;
     },
   ) {
-    return this.drillService.verifyBackupRecord(recordId, options);
+    try {
+      return await this.drillService.verifyBackupRecord(recordId, options);
+    } finally {
+      this.clearOverviewCache();
+    }
   }
 
-  public runScheduledVerifyDrill() {
-    return this.drillService.runScheduledVerifyDrill();
+  public async runScheduledVerifyDrill() {
+    try {
+      return await this.drillService.runScheduledVerifyDrill();
+    } finally {
+      this.clearOverviewCache();
+    }
   }
 
-  public executeOrRecordRestore(
+  public async executeOrRecordRestore(
     input: Parameters<BackupRestoreDrillService['executeOrRecordRestore']>[0],
   ) {
-    return this.drillService.executeOrRecordRestore(input);
+    try {
+      return await this.drillService.executeOrRecordRestore(input);
+    } finally {
+      this.clearOverviewCache();
+    }
   }
 
   public getRunbook(): BackupRunbookView {

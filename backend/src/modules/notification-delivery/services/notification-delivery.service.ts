@@ -28,7 +28,10 @@ import {
   USERS_PUBLIC_SERVICE,
   type UserNotificationContactView,
 } from '@modules/users/contracts/index.js';
-import { NotificationChannelAdapterRegistry } from '../adapters/notification-channel.adapters.js';
+import {
+  NotificationChannelAdapterRegistry,
+  type PushSubscriptionTarget,
+} from '../adapters/notification-channel.adapters.js';
 import {
   type INotificationDeliveryPublicService,
   NOTIFICATION_CATEGORY,
@@ -43,6 +46,7 @@ import {
   type NotificationChannelCode,
 } from '../contracts/index.js';
 import type { NotificationDeliveryEntity } from '../entities/notification-delivery.entity.js';
+import type { NotificationPushSubscriptionEntity } from '../entities/notification-push-subscription.entity.js';
 import { resolveNotificationRuntimeConfig } from '../helpers/notification-delivery-config.helper.js';
 import {
   buildDeliveryIdempotencyKey,
@@ -88,6 +92,7 @@ interface PendingChannelDeliveryTask {
   readonly templateCode: string | null;
   readonly templateVariables: Record<string, unknown>;
   readonly locale: string;
+  readonly pushSubscription?: PushSubscriptionTarget | null | undefined;
   readonly callerIdempotencyKey?: string | null | undefined;
   readonly metadata?: Record<string, unknown> | null | undefined;
 }
@@ -128,17 +133,40 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
   }
 
   private registerChannelHealthProbes(): void {
-    const createProbe = (channel: NotificationChannelCode) => async () => {
-      const started = performance.now();
-      const adapter = this.adapterRegistry.getAdapter(channel);
-      return {
-        status: adapter ? ('HEALTHY' as const) : ('DOWN' as const),
-        latencyMs: Math.round(performance.now() - started),
-        errorCode: adapter ? null : 'ADAPTER_NOT_FOUND',
-        errorMessage: adapter ? null : `No notification adapter registered for channel ${channel}`,
-        details: { channel },
+    const createProbe =
+      (channel: NotificationChannelCode) =>
+      async (input: {
+        providerId: number;
+        providerCode: string;
+        providerType: ProviderTypeName;
+        driverCode: string;
+        domainRefCode: string | null;
+        secretRef: string | null;
+        config: Record<string, unknown>;
+        timeoutMs: number;
+      }) => {
+        const started = performance.now();
+        const adapter = this.adapterRegistry.getAdapter(channel);
+        if (!adapter) {
+          return {
+            status: 'DOWN' as const,
+            latencyMs: Math.round(performance.now() - started),
+            errorCode: 'ADAPTER_NOT_FOUND',
+            errorMessage: `No notification adapter registered for channel ${channel}`,
+            details: { channel },
+          };
+        }
+        if (adapter.checkHealth) {
+          return adapter.checkHealth(input);
+        }
+        return {
+          status: 'HEALTHY' as const,
+          latencyMs: Math.round(performance.now() - started),
+          errorCode: null,
+          errorMessage: null,
+          details: { channel },
+        };
       };
-    };
     this.providerRegistry.registerHealthProbe(
       PROVIDER_TYPE.EMAIL,
       '*',
@@ -295,11 +323,11 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     const pushSubs = hasPush
       ? await this.channelsRepo.findActivePushSubscriptionsByUserIds(recipientUserIds)
       : [];
-    const pushSubsByUserId = new Map<number, string[]>();
+    const pushSubsByUserId = new Map<number, NotificationPushSubscriptionEntity[]>();
     for (const sub of pushSubs) {
       const uid = Number(sub.userId);
       const list = pushSubsByUserId.get(uid) ?? [];
-      list.push(sub.deviceToken);
+      list.push(sub);
       pushSubsByUserId.set(uid, list);
     }
 
@@ -371,9 +399,24 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
         const overrideToken =
           destinationOverrides.PUSH ??
           (typeof metadata?.pushTokenOverride === 'string' ? metadata.pushTokenOverride : null);
-        const userTokens = overrideToken ? [overrideToken] : (pushSubsByUserId.get(uid) ?? []);
+        const userSubs = pushSubsByUserId.get(uid) ?? [];
 
-        if (userTokens.length === 0) {
+        if (overrideToken) {
+          tasks.push({
+            notification,
+            recipientEntry: rec,
+            recipientUserId: uid,
+            channel: ch,
+            destination: overrideToken,
+            contact,
+            templateCode: templateCode ?? null,
+            templateVariables: mergedVars,
+            locale: userLocale,
+            pushSubscription: null,
+            callerIdempotencyKey,
+            metadata,
+          });
+        } else if (userSubs.length === 0) {
           tasks.push({
             notification,
             recipientEntry: rec,
@@ -384,21 +427,29 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
             templateCode: templateCode ?? null,
             templateVariables: mergedVars,
             locale: userLocale,
+            pushSubscription: null,
             callerIdempotencyKey,
             metadata,
           });
         } else {
-          for (const token of userTokens) {
+          for (const sub of userSubs) {
             tasks.push({
               notification,
               recipientEntry: rec,
               recipientUserId: uid,
               channel: ch,
-              destination: token,
+              destination: sub.deviceToken,
               contact,
               templateCode: templateCode ?? null,
               templateVariables: mergedVars,
               locale: userLocale,
+              pushSubscription: {
+                endpoint: sub.endpoint ?? null,
+                p256dhKey: sub.p256dhKey ?? null,
+                authKey: sub.authKey ?? null,
+                platform: sub.platform ?? null,
+                deviceName: sub.deviceName ?? null,
+              },
               callerIdempotencyKey,
               metadata,
             });
@@ -440,14 +491,34 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     let totalSmsSegments = 0;
     let totalEstimatedCost = 0;
 
+    const maxPerSec = Math.max(0, Math.floor(runtimeConfig.dispatchRateLimitPerSec ?? 0));
+    let rateWindowStartMs = Date.now();
+    let sentInCurrentWindow = 0;
+
     for (const batch of batches) {
       for (const task of batch.items) {
+        if (maxPerSec > 0 && sentInCurrentWindow >= maxPerSec) {
+          const elapsedMs = Date.now() - rateWindowStartMs;
+          if (elapsedMs < 1000) {
+            await new Promise<void>((resolve) => setTimeout(resolve, 1000 - elapsedMs));
+          }
+          rateWindowStartMs = Date.now();
+          sentInCurrentWindow = 0;
+        }
+
         const result = await this.executeSingleDeliveryTask({
           task,
           batchKey: batch.batchKey,
           suppressedSet: suppressedByChannel.get(task.channel) ?? new Set(),
           runtimeConfig,
         });
+
+        if (
+          !result.deduplicated &&
+          result.entity.status !== NOTIFICATION_DELIVERY_STATUS.SUPPRESSED
+        ) {
+          sentInCurrentWindow++;
+        }
 
         if (result.deduplicated) {
           deduplicatedCount++;
@@ -771,6 +842,7 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     const updatedEntity = await this.attemptProviderSend({
       delivery: queuedEntity,
       renderedHtml,
+      pushSubscription: task.pushSubscription ?? null,
       metadata: task.metadata,
       runtimeConfig,
       suppressedSet,
@@ -782,16 +854,46 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
   private async attemptProviderSend(params: {
     delivery: NotificationDeliveryEntity;
     renderedHtml?: string | null | undefined;
+    pushSubscription?: PushSubscriptionTarget | null | undefined;
     metadata?: Record<string, unknown> | null | undefined;
     runtimeConfig: ResolvedNotificationRuntimeConfig;
     suppressedSet?: Set<string> | undefined;
   }): Promise<NotificationDeliveryEntity> {
     const { delivery, renderedHtml, metadata, runtimeConfig, suppressedSet } = params;
+    let pushSubscription = params.pushSubscription ?? null;
     const channel = parseNotificationChannel(delivery.channel);
-    const adapter = this.adapterRegistry.getAdapter(channel);
+    const registryType = this.mapChannelToProviderType(channel);
     const now = new Date();
     const periodKeys = resolveCurrentQuotaPeriodKeys(now);
 
+    if (
+      registryType &&
+      this.providerRegistry.hasProvidersOfType(registryType) &&
+      this.providerRegistry.isProviderPaused(registryType, delivery.providerCode)
+    ) {
+      const route = this.providerRegistry.resolveProvider({
+        providerType: registryType,
+        organizationUnitId: delivery.organizationUnitId ?? null,
+      });
+      if (
+        route.resolved &&
+        route.provider?.providerCode &&
+        !this.providerRegistry.isProviderPaused(registryType, route.provider.providerCode)
+      ) {
+        delivery.providerCode = route.provider.providerCode;
+      } else {
+        delivery.status = NOTIFICATION_DELIVERY_STATUS.QUEUED;
+        delivery.errorType = NOTIFICATION_ERROR_TYPE.TRANSIENT;
+        delivery.errorCode = 'PROVIDER_PAUSED';
+        delivery.errorMessage = `Provider '${delivery.providerCode}' is currently paused`;
+        delivery.nextRetryAt = new Date(
+          now.getTime() + Math.max(30, runtimeConfig.retryBaseDelaySec) * 1000,
+        );
+        return this.channelsRepo.saveEntity(delivery);
+      }
+    }
+
+    const adapter = this.adapterRegistry.getAdapter(channel);
     delivery.attemptCount = Number(delivery.attemptCount ?? 0) + 1;
 
     if (!adapter) {
@@ -804,6 +906,43 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
       return this.channelsRepo.saveEntity(delivery);
     }
 
+    if (
+      channel === NOTIFICATION_CHANNEL.PUSH &&
+      !pushSubscription &&
+      this.channelsRepo.findActivePushSubscriptionsByUserIds
+    ) {
+      const activeSubs = await this.channelsRepo.findActivePushSubscriptionsByUserIds([
+        Number(delivery.recipientUserId),
+      ]);
+      const matched = activeSubs.find((s) => s.deviceToken === delivery.destination);
+      if (matched) {
+        pushSubscription = {
+          endpoint: matched.endpoint ?? null,
+          p256dhKey: matched.p256dhKey ?? null,
+          authKey: matched.authKey ?? null,
+          platform: matched.platform ?? null,
+          deviceName: matched.deviceName ?? null,
+        };
+      }
+    }
+
+    const providerSnapshot =
+      registryType && this.providerRegistry.hasProvidersOfType(registryType)
+        ? this.providerRegistry.findByDomainRefOrCode(registryType, delivery.providerCode)
+        : null;
+    const effectiveMetadata: Record<string, unknown> | null =
+      providerSnapshot && Object.keys(providerSnapshot.config ?? {}).length > 0
+        ? {
+            ...(metadata ?? {}),
+            providerConfig: {
+              ...providerSnapshot.config,
+              ...(metadata?.providerConfig && typeof metadata.providerConfig === 'object'
+                ? (metadata.providerConfig as Record<string, unknown>)
+                : {}),
+            },
+          }
+        : (metadata ?? null);
+
     const sendStarted = performance.now();
     const sendResult = await adapter.send({
       channel,
@@ -815,11 +954,11 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
       fromAddress: runtimeConfig.emailFromAddress,
       fromName: runtimeConfig.emailFromName,
       senderId: runtimeConfig.smsSenderId,
+      pushSubscription,
       idempotencyKey: delivery.idempotencyKey,
-      metadata: metadata ?? null,
+      metadata: effectiveMetadata,
     });
     const sendLatencyMs = performance.now() - sendStarted;
-    const registryType = this.mapChannelToProviderType(channel);
     if (registryType && this.providerRegistry.hasProvidersOfType(registryType)) {
       void this.providerRegistry.recordInvocation({
         providerType: registryType,
@@ -1011,6 +1150,28 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
         Number(delivery.status) === NOTIFICATION_DELIVERY_STATUS.DELIVERED
       ) {
         continue;
+      }
+
+      const channel = parseNotificationChannel(delivery.channel);
+      const registryType = this.mapChannelToProviderType(channel);
+      if (
+        registryType &&
+        this.providerRegistry.hasProvidersOfType(registryType) &&
+        this.providerRegistry.isProviderPaused(registryType, delivery.providerCode)
+      ) {
+        const route = this.providerRegistry.resolveProvider({
+          providerType: registryType,
+          organizationUnitId: delivery.organizationUnitId ?? null,
+        });
+        if (
+          route.resolved &&
+          route.provider?.providerCode &&
+          !this.providerRegistry.isProviderPaused(registryType, route.provider.providerCode)
+        ) {
+          delivery.providerCode = route.provider.providerCode;
+        } else {
+          continue;
+        }
       }
 
       retriedCount++;

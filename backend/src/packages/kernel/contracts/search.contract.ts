@@ -281,6 +281,7 @@ export interface SearchQueueWorkerExecutionInput {
   readonly entityType?: string | undefined;
   readonly entityCode?: string | undefined;
   readonly documentIds?: readonly (number | string)[] | undefined;
+  readonly async?: boolean | undefined;
   readonly actorId?: number | undefined;
   readonly actor?: unknown;
   readonly historyId?: number | undefined;

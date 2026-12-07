@@ -1282,10 +1282,26 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
     expect(updatedUser.fullName).toBe('Nguyễn Văn Bảo');
     expect(updatedUser.phone).toBe('0988888888');
 
-    // 4. Gán vai trò cho người dùng (3.1.5)
-    const roleAssigned = await h.usersService.assignRoles(createdUser.id, {
-      roleIds: [adminRole.id, managerRole.id],
-    });
+    // 4. Gán vai trò cho người dùng (3.1.5 — bắt buộc stepUpToken, từ chối nếu thiếu hoặc client gửi requireStepUp=false)
+    await expect(
+      h.usersService.assignRoles(
+        createdUser.id,
+        { roleIds: [adminRole.id, managerRole.id], requireStepUp: false },
+        createdUser.id,
+      ),
+    ).rejects.toThrow();
+    const roleStepUp = await h.tokenService.signStepUpToken(
+      { sub: createdUser.id, action: 'users.assignRoles', method: 'PASSWORD' },
+      300,
+    );
+    const roleAssigned = await h.usersService.assignRoles(
+      createdUser.id,
+      {
+        roleIds: [adminRole.id, managerRole.id],
+        stepUpToken: roleStepUp,
+      },
+      createdUser.id,
+    );
     expect(roleAssigned.roles.map((r) => r.code).sort()).toEqual(['admin', 'manager']);
 
     // 5. Gán người dùng vào NHIỀU đơn vị/chi nhánh (3.1.6)
@@ -2132,7 +2148,14 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
     expect(loginAfterRevokeTrust.mfaRequired).toBe(true);
 
     // 4. Yêu cầu xác thực lại khi thao tác nhạy cảm (Step-Up Authentication — 3.5.7)
-    // Khi yêu cầu requireStepUp = true mà không có stepUpToken -> bị từ chối
+    // Khi không có stepUpToken (kể cả client truyền requireStepUp: false) -> bắt buộc bị từ chối
+    await expect(
+      h.usersService.assignRoles(
+        normalUser.id,
+        { roleIds: [adminRole.id], requireStepUp: false },
+        adminUser.id,
+      ),
+    ).rejects.toThrow();
     await expect(
       h.usersService.assignRoles(
         normalUser.id,
@@ -2140,6 +2163,10 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
         adminUser.id,
       ),
     ).rejects.toThrow();
+
+    // Tắt MFA mà không truyền stepUpToken / currentPassword / code -> bắt buộc bị từ chối
+    await expect(h.authService.disableMfa(adminUser.id, { method: 'ALL' })).rejects.toThrow();
+    await expect(h.mfaService.enableEmailOtp(adminUser.id, { enabled: false })).rejects.toThrow();
 
     // Thực hiện xác thực lại bằng mật khẩu hiện tại để nhận stepUpToken
     const stepUpRes = await h.authService.verifyStepUp(
@@ -2175,13 +2202,34 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
     );
     expect(promotedUser.roles[0]?.code).toBe('super_admin');
 
-    // 5. Reset MFA có kiểm soát từ trang quản trị (3.5.8 — Có lý do xác minh / phê duyệt & thu hồi phiên)
+    // 5. Reset MFA có kiểm soát từ trang quản trị (3.5.8 — Bắt buộc Step-Up Token + lý do xác minh & thu hồi phiên)
+    await expect(
+      h.authService.adminResetUserMfa(
+        adminUser.id,
+        {
+          reason: 'Người dùng mất điện thoại, đã xác minh danh tính qua video call với IT Helpdesk',
+          verificationReference: 'TICKET-IAM-2026-089',
+          revokeSessions: true,
+        },
+        adminUser.id,
+      ),
+    ).rejects.toThrow();
+
+    const resetMfaStepUp = await h.authService.verifyStepUp(
+      adminUser.id,
+      {
+        password: 'Admin#Secure123',
+        action: 'users.resetMfa',
+      },
+      verifiedWithTrust.sessionId,
+    );
     const resetMfaResult = await h.authService.adminResetUserMfa(
       adminUser.id,
       {
         reason: 'Người dùng mất điện thoại, đã xác minh danh tính qua video call với IT Helpdesk',
         verificationReference: 'TICKET-IAM-2026-089',
         revokeSessions: true,
+        stepUpToken: resetMfaStepUp.stepUpToken,
       },
       adminUser.id,
     );
@@ -2506,9 +2554,18 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
       roleIds: [managerRole.id],
       organizationUnits: [],
     });
-    const assignedMulti = await h.usersService.assignRoles(user1.id, {
-      roleIds: [managerRole.id, studentRole.id, clonedRole.id],
-    });
+    const multiRoleStepUp = await h.tokenService.signStepUpToken(
+      { sub: user1.id, action: 'users.assignRoles', method: 'PASSWORD' },
+      300,
+    );
+    const assignedMulti = await h.usersService.assignRoles(
+      user1.id,
+      {
+        roleIds: [managerRole.id, studentRole.id, clonedRole.id],
+        stepUpToken: multiRoleStepUp,
+      },
+      user1.id,
+    );
     expect(assignedMulti.roles.map((r) => r.code).sort()).toEqual([
       'assistant_manager',
       'manager',
@@ -2529,9 +2586,14 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
     await expect(h.rolesService.remove(clonedRole.id)).rejects.toThrow();
 
     // Sau khi gỡ người dùng khỏi vai trò clonedRole -> xóa mềm thành công
-    await h.usersService.assignRoles(user1.id, {
-      roleIds: [managerRole.id, studentRole.id],
-    });
+    await h.usersService.assignRoles(
+      user1.id,
+      {
+        roleIds: [managerRole.id, studentRole.id],
+        stepUpToken: multiRoleStepUp,
+      },
+      user1.id,
+    );
     const assignedAfterUnlink = await h.rolesService.listAssignedUsers(clonedRole.id);
     expect(assignedAfterUnlink).toHaveLength(0);
 

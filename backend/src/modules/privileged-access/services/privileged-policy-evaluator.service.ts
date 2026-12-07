@@ -44,10 +44,17 @@ export class PrivilegedPolicyEvaluatorService implements IPrivilegedAccessReques
       return { allowed: true };
     }
 
-    // Các endpoint DevOps Monitoring (/ops/*) tạm thời dùng @RequireRoles('super_admin', 'SUPER_ADMIN')
-    // ở tầng AuthGuard; bỏ qua PAM Step-Up MFA và tránh bão cảnh báo theo nhịp polling telemetry.
+    // Các endpoint DevOps Monitoring (/ops/*) dùng @RequireRoles('super_admin', 'SUPER_ADMIN'):
+    // Chỉ miễn trừ PAM cho request GET/HEAD/OPTIONS polling chỉ đọc của tài khoản thường để tránh bão cảnh báo;
+    // mọi thao tác ghi/thay đổi trạng thái (POST/PUT/PATCH/DELETE) và mọi thao tác của tài khoản Break-glass
+    // trên /ops/* BẮT BUỘC đi qua PAM Step-Up MFA và cảnh báo quyền đặc biệt.
+    const method = (context.method ?? 'GET').toUpperCase();
     const cleanPath = (context.url ?? '').split('?')[0] ?? '';
-    if (/(?:^|\/)ops(?:\/|$)/.test(cleanPath)) {
+    const isReadOnlyOpsPolling =
+      /(?:^|\/)ops(?:\/|$)/.test(cleanPath) &&
+      (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') &&
+      !context.user.isBreakGlass;
+    if (isReadOnlyOpsPolling) {
       return { allowed: true };
     }
 
@@ -64,20 +71,30 @@ export class PrivilegedPolicyEvaluatorService implements IPrivilegedAccessReques
     const roleTargetMap = new Map(
       enabledTargets
         .filter((t) => t.targetType === PRIVILEGED_TARGET_TYPE.ROLE)
-        .map((t) => [t.targetCode, t]),
+        .map((t) => [t.targetCode.toLowerCase(), t]),
     );
 
     const matchedPermTargets = context.requiredPermissions
       .map((code) => permTargetMap.get(code))
       .filter((t): t is NonNullable<typeof t> => Boolean(t));
 
-    const matchedRoleTargets = context.requiredRoles
-      .map((code) => roleTargetMap.get(code))
-      .filter((t): t is NonNullable<typeof t> => Boolean(t));
+    const matchedRoleTargetsMap = new Map<string, (typeof enabledTargets)[number]>();
+    for (const code of context.requiredRoles) {
+      const target = roleTargetMap.get(code.toLowerCase());
+      if (target) {
+        matchedRoleTargetsMap.set(`${target.targetType}:${target.targetCode}`, target);
+      }
+    }
+    const matchedRoleTargets = [...matchedRoleTargetsMap.values()];
 
-    const userPrivilegedRoles = context.user.roles
-      .map((r) => roleTargetMap.get(r))
-      .filter((t): t is NonNullable<typeof t> => Boolean(t));
+    const userPrivilegedRolesMap = new Map<string, (typeof enabledTargets)[number]>();
+    for (const roleCode of context.user.roles) {
+      const target = roleTargetMap.get(roleCode.toLowerCase());
+      if (target) {
+        userPrivilegedRolesMap.set(`${target.targetType}:${target.targetCode}`, target);
+      }
+    }
+    const userPrivilegedRoles = [...userPrivilegedRolesMap.values()];
 
     const stepUpTargets = [...matchedPermTargets, ...matchedRoleTargets].filter(
       (t) => t.requireMfaStepUp,

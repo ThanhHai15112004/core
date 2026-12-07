@@ -90,11 +90,14 @@ export const usersApi = {
       body: JSON.stringify(payload),
     }),
 
-  assignRoles: (id: number, roleIds: readonly number[]) =>
+  assignRoles: (id: number, roleIds: readonly number[], stepUpToken?: string) =>
     fetchApi<UserItem>(API_ROUTES.USERS.ASSIGN_ROLES(id), {
       method: 'PUT',
-      headers: resolveAuthHeaders(),
-      body: JSON.stringify({ roleIds }),
+      headers: {
+        ...resolveAuthHeaders(),
+        ...(stepUpToken ? { 'X-Step-Up-Token': stepUpToken } : {}),
+      },
+      body: JSON.stringify({ roleIds, ...(stepUpToken ? { stepUpToken } : {}) }),
     }),
 
   assignOrganizations: (

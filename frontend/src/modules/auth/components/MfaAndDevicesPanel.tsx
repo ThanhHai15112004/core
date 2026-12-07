@@ -121,8 +121,22 @@ export const MfaAndDevicesPanel: React.FC<MfaAndDevicesPanelProps> = ({
 
   const handleDisableMfa = async (method: 'TOTP' | 'EMAIL_OTP' | 'SMS_OTP' | 'ALL') => {
     if (!accessToken) return;
+    const proof = issuedStepUpToken
+      ? { stepUpToken: issuedStepUpToken }
+      : stepUpPassword.trim()
+        ? { currentPassword: stepUpPassword }
+        : stepUpCode.trim()
+          ? { code: stepUpCode.trim() }
+          : null;
+    if (!proof) {
+      notify(
+        'err',
+        'Vui lòng xác thực Step-Up hoặc nhập mật khẩu hiện tại / mã MFA trước khi tắt MFA.',
+      );
+      return;
+    }
     try {
-      await authApi.disableMfa(accessToken, { method });
+      await authApi.disableMfa(accessToken, { method, ...proof });
       notify('ok', `Đã tắt phương thức MFA: ${method}`);
       await onRefresh();
     } catch (err) {
@@ -170,6 +184,7 @@ export const MfaAndDevicesPanel: React.FC<MfaAndDevicesPanelProps> = ({
         reason: adminResetReason,
         verificationReference: adminResetRef,
         revokeAllSessions: true,
+        ...(issuedStepUpToken ? { stepUpToken: issuedStepUpToken } : {}),
       });
       notify(
         'ok',

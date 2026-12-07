@@ -160,7 +160,8 @@ export class ProjectScaffolderService {
     }
 
     const backendRoot = this.manifestService.getBackendRoot();
-    const repoRoot = path.basename(backendRoot) === 'backend' ? path.dirname(backendRoot) : backendRoot;
+    const repoRoot =
+      path.basename(backendRoot) === 'backend' ? path.dirname(backendRoot) : backendRoot;
     const targetDirectory = options.outDir
       ? path.isAbsolute(options.outDir)
         ? options.outDir
@@ -211,11 +212,19 @@ export class ProjectScaffolderService {
       }
     }
 
-    const environment = options.environment?.trim() || (presetName === 'pilot' ? 'staging' : 'development');
+    const environment =
+      options.environment?.trim() || (presetName === 'pilot' ? 'staging' : 'development');
     const relativeSchema = path
       .relative(
         targetDirectory,
-        path.join(backendRoot, 'src', 'packages', 'kernel', 'schemas', 'project.manifest.schema.json'),
+        path.join(
+          backendRoot,
+          'src',
+          'packages',
+          'kernel',
+          'schemas',
+          'project.manifest.schema.json',
+        ),
       )
       .replace(/\\/g, '/');
 

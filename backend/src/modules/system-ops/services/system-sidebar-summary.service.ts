@@ -1,5 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { PackageStatus } from '@packages/kernel/index.js';
+import { InMemoryTtlCache, PackageStatus } from '@packages/kernel/index.js';
 import { SecretRegistryService } from '@packages/security/index.js';
 import { BackupOrchestratorService } from '@modules/backup-ops/index.js';
 import { DrOrchestratorService } from '@modules/dr-ops/index.js';
@@ -17,6 +17,7 @@ import { PackageRegistryService } from './package-registry.service.js';
 import { UpgradeOrchestratorService } from './upgrade-orchestrator.service.js';
 
 const SIDEBAR_SUMMARY_CACHE_TTL_MS = 15_000;
+const SIDEBAR_SUMMARY_STALE_TTL_MS = 60_000;
 const SOURCE_CALL_TIMEOUT_MS = 3_000;
 const TRAFFIC_DEFAULT_QUERY = { range: '15m', includeInternal: false } as const;
 
@@ -27,12 +28,14 @@ export interface SidebarSummaryOptions {
 
 /**
  * Tổng hợp tín hiệu cảnh báo cho toàn bộ nhóm Sidebar Monitoring trong 1 endpoint duy nhất.
- * Cô lập lỗi + timeout trên từng nguồn và giữ cache ngắn 15 giây kèm in-flight deduplication.
+ * Cô lập lỗi + timeout trên từng nguồn và giữ cache ngắn 15 giây kèm SWR 60s + in-flight deduplication.
  */
 @Injectable()
 export class SystemSidebarSummaryService {
-  private cached: { value: SidebarSummaryResponseDto; expiresAt: number } | null = null;
-  private inflight: Promise<SidebarSummaryResponseDto> | null = null;
+  private readonly summaryCache = new InMemoryTtlCache<SidebarSummaryResponseDto>({
+    defaultTtlMs: SIDEBAR_SUMMARY_CACHE_TTL_MS,
+    defaultStaleTtlMs: SIDEBAR_SUMMARY_STALE_TTL_MS,
+  });
 
   constructor(
     @Optional() private readonly packageRegistry?: PackageRegistryService,
@@ -52,39 +55,14 @@ export class SystemSidebarSummaryService {
   ) {}
 
   public clearCache(): void {
-    this.cached = null;
+    this.summaryCache.clear();
   }
 
   public async getSummary(options: SidebarSummaryOptions = {}): Promise<SidebarSummaryResponseDto> {
-    const now = Date.now();
-    if (!options.bypassCache && this.cached && this.cached.expiresAt > now) {
-      return this.cached.value;
-    }
-
-    if (!options.bypassCache && this.inflight) {
-      return this.inflight;
-    }
-
     const timeoutMs = options.timeoutMs ?? SOURCE_CALL_TIMEOUT_MS;
-    const task = this.collectSummary(timeoutMs).then((summary) => {
-      this.cached = {
-        value: summary,
-        expiresAt: Date.now() + SIDEBAR_SUMMARY_CACHE_TTL_MS,
-      };
-      return summary;
+    return this.summaryCache.getOrLoad('summary', () => this.collectSummary(timeoutMs), {
+      bypassCache: options.bypassCache,
     });
-
-    if (!options.bypassCache) {
-      this.inflight = task;
-    }
-
-    try {
-      return await task;
-    } finally {
-      if (this.inflight === task) {
-        this.inflight = null;
-      }
-    }
   }
 
   private async safeCall<T>(
@@ -143,7 +121,9 @@ export class SystemSidebarSummaryService {
         timeoutMs,
       ),
       this.safeCall(
-        this.trafficService ? () => this.trafficService!.getSummary(TRAFFIC_DEFAULT_QUERY) : undefined,
+        this.trafficService
+          ? () => this.trafficService!.getSummary(TRAFFIC_DEFAULT_QUERY)
+          : undefined,
         timeoutMs,
       ),
       this.safeCall(
@@ -208,10 +188,7 @@ export class SystemSidebarSummaryService {
         this.schedulerOps ? () => this.schedulerOps!.getMissedExecutions() : undefined,
         timeoutMs,
       ),
-      this.safeCall(
-        this.jobsOps ? () => this.jobsOps!.getOverview('15m') : undefined,
-        timeoutMs,
-      ),
+      this.safeCall(this.jobsOps ? () => this.jobsOps!.getOverview('15m') : undefined, timeoutMs),
       this.safeCall(
         this.logsOps
           ? async (): Promise<NonNullable<SidebarSummaryResponseDto['logs']>> => {
@@ -270,8 +247,7 @@ export class SystemSidebarSummaryService {
       incidents: incidentsOverview
         ? {
             openTotal: incidentsOverview.openTotal,
-            openP1P2:
-              incidentsOverview.openBySeverity.P1 + incidentsOverview.openBySeverity.P2,
+            openP1P2: incidentsOverview.openBySeverity.P1 + incidentsOverview.openBySeverity.P2,
             slaBreachedCount: incidentsOverview.slaBreachedCount,
           }
         : null,

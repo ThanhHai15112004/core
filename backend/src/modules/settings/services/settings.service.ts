@@ -370,7 +370,8 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
       id: registered.id ?? this.groupSeq,
       code: registered.code,
       module: registered.module,
-      name: resolveLocalizedSettingText(registered.name, registered.labels, locale) ?? registered.name,
+      name:
+        resolveLocalizedSettingText(registered.name, registered.labels, locale) ?? registered.name,
       description: resolveLocalizedSettingText(
         registered.description,
         registered.descriptions,

@@ -22,6 +22,27 @@ export class ReportHistoryRepository extends BaseTypeOrmRepository<ReportHistory
     return this.repository.findOne({ where: { downloadToken: token.trim() } });
   }
 
+  public async findByJobId(jobId: string): Promise<ReportHistoryEntity | null> {
+    if (!this.dataSource?.isInitialized || !jobId.trim()) return null;
+    return this.repository.findOne({ where: { jobId: jobId.trim() } });
+  }
+
+  public async markExpiredByNow(now: Date = new Date()): Promise<number> {
+    if (!this.dataSource?.isInitialized) return 0;
+    const res = await this.repository
+      .createQueryBuilder()
+      .update(ReportHistoryEntity)
+      .set({
+        isExpired: true,
+        status: 'EXPIRED',
+        downloadUrl: null,
+      })
+      .where('is_expired = :isExpired', { isExpired: false })
+      .andWhere('expires_at IS NOT NULL AND expires_at <= :now', { now })
+      .execute();
+    return res.affected ?? 0;
+  }
+
   public async createRecord(
     payload: Partial<ReportHistoryEntity>,
   ): Promise<ReportHistoryEntity | null> {

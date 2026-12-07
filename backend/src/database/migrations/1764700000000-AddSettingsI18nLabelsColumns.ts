@@ -49,9 +49,7 @@ export class AddSettingsI18nLabelsColumns1764700000000 implements MigrationInter
         'ALTER TABLE system_settings DROP COLUMN IF EXISTS descriptions_json',
       );
       await queryRunner.query('ALTER TABLE system_settings DROP COLUMN IF EXISTS labels_json');
-      await queryRunner.query(
-        'ALTER TABLE setting_groups DROP COLUMN IF EXISTS descriptions_json',
-      );
+      await queryRunner.query('ALTER TABLE setting_groups DROP COLUMN IF EXISTS descriptions_json');
       await queryRunner.query('ALTER TABLE setting_groups DROP COLUMN IF EXISTS labels_json');
       return;
     }

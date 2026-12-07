@@ -1,4 +1,4 @@
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect, jest } from '@jest/globals';
 import {
   HealthCheckService,
   HealthIndicatorService,
@@ -110,5 +110,61 @@ describe('HealthService', () => {
     const result = await (await serviceWith('disabled', true)).check();
     expect(result.status).toBe('ok');
     expect(result.checks['database']).toMatchObject({ status: 'up', state: 'disabled' });
+  });
+
+  it('gộp concurrent probes cho check(), readiness() và getDetailedHealth() nhưng không cache sau khi xong', async () => {
+    let pingCount = 0;
+    const dbPing = jest.fn(async () => {
+      pingCount += 1;
+      await new Promise((r) => setTimeout(r, 15));
+      return { ok: true, latencyMs: 1.5, error: null };
+    });
+    const redisPing = jest.fn(async () => {
+      await new Promise((r) => setTimeout(r, 15));
+      return 'PONG';
+    });
+    const storageCheck = jest.fn(async () => {
+      await new Promise((r) => setTimeout(r, 15));
+      return {
+        state: 'connected' as const,
+        since: new Date().toISOString(),
+        lastSuccessAt: new Date().toISOString(),
+        lastPingMs: 0.9,
+        lastError: null,
+      };
+    });
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [TerminusModule],
+      providers: [
+        HealthService,
+        {
+          provide: DatabaseConnectionService,
+          useValue: { getStatus: () => ({ state: 'connected' }), ping: dbPing },
+        },
+        {
+          provide: RedisService,
+          useValue: { client: { ping: redisPing } },
+        },
+        {
+          provide: StorageConnectionService,
+          useValue: { check: storageCheck },
+        },
+      ],
+    }).compile();
+
+    const healthService = moduleRef.get(HealthService);
+    await Promise.all([
+      healthService.check(),
+      healthService.readiness(),
+      healthService.getDetailedHealth(),
+    ]);
+
+    expect(pingCount).toBe(1);
+    expect(redisPing).toHaveBeenCalledTimes(1);
+    expect(storageCheck).toHaveBeenCalledTimes(1);
+
+    await healthService.check();
+    expect(pingCount).toBe(2);
   });
 });

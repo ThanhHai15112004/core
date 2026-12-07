@@ -17,6 +17,8 @@ export interface NavItem {
   to?: string;
   /** Làm nóng chunk trang trước khi click (hover / focus). */
   onPrefetch?: () => void;
+  /** Hủy lịch prefetch dữ liệu khi con trỏ rời khỏi item trước khi kích hoạt. */
+  onPrefetchCancel?: () => void;
   /** Từ khóa hỗ trợ lọc nhanh trong menu. */
   keywords?: readonly string[];
   /** Chấm trạng thái (chỉ hiện khi warn / crit). */
@@ -151,7 +153,9 @@ export function Sidebar({
         aria-current={active ? 'page' : undefined}
         onClick={() => onNavigate?.()}
         onMouseEnter={item.onPrefetch}
+        onMouseLeave={item.onPrefetchCancel}
         onFocus={item.onPrefetch}
+        onBlur={item.onPrefetchCancel}
         className={itemClassName}
       >
         {itemContent}
@@ -165,7 +169,9 @@ export function Sidebar({
           onNavigate?.();
         }}
         onMouseEnter={item.onPrefetch}
+        onMouseLeave={item.onPrefetchCancel}
         onFocus={item.onPrefetch}
+        onBlur={item.onPrefetchCancel}
         className={itemClassName}
       >
         {itemContent}

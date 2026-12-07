@@ -408,6 +408,18 @@ export class ExportRegistryService {
     return artifact;
   }
 
+  /** Cập nhật lại buffer của file Export tạm thời sau khi áp dụng che dữ liệu nhạy cảm (14.5.2) */
+  public updateStoredArtifactBuffer(token: string, buffer: Buffer): boolean {
+    const existing = this.artifactsByToken.get(token);
+    if (!existing) return false;
+    this.artifactsByToken.set(token, {
+      ...existing,
+      buffer,
+      sizeBytes: buffer.byteLength,
+    });
+    return true;
+  }
+
   /**
    * 8.3.8 — Truy xuất file Export tạm thời theo `token`.
    * Nếu file đã quá hạn (`expiresAt <= now`), tự động thu hồi/xóa ngay khỏi bộ nhớ và trả về `null`.

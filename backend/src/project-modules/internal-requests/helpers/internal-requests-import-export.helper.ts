@@ -56,7 +56,10 @@ export const INTERNAL_REQUEST_IMPORT_COLUMNS: readonly ImportColumnDefinition[] 
     aliases: ['description', 'mo ta', 'noi dung', 'detail'],
     required: false,
     width: 44,
-    sampleValues: ['MacBook/ThinkPad 16GB RAM cho khối kỹ thuật', 'Truy cập kiểm thử pilot 30 ngày'],
+    sampleValues: [
+      'MacBook/ThinkPad 16GB RAM cho khối kỹ thuật',
+      'Truy cập kiểm thử pilot 30 ngày',
+    ],
   },
   {
     field: 'categoryCode',
@@ -100,9 +103,27 @@ export const INTERNAL_REQUEST_EXPORT_COLUMNS: readonly DeclarativeExportColumn<I
     { field: 'stt', header: 'STT', width: 8, isCenter: true, value: (_item, idx) => idx + 1 },
     { field: 'code', header: 'Mã yêu cầu', width: 20, isText: true, value: (r) => r.code },
     { field: 'title', header: 'Tiêu đề', width: 38, value: (r) => r.title },
-    { field: 'categoryCode', header: 'Phân loại', width: 18, isCenter: true, value: (r) => r.categoryCode },
-    { field: 'priorityCode', header: 'Mức ưu tiên', width: 14, isCenter: true, value: (r) => r.priorityCode },
-    { field: 'statusCode', header: 'Trạng thái', width: 18, isCenter: true, value: (r) => r.statusCode },
+    {
+      field: 'categoryCode',
+      header: 'Phân loại',
+      width: 18,
+      isCenter: true,
+      value: (r) => r.categoryCode,
+    },
+    {
+      field: 'priorityCode',
+      header: 'Mức ưu tiên',
+      width: 14,
+      isCenter: true,
+      value: (r) => r.priorityCode,
+    },
+    {
+      field: 'statusCode',
+      header: 'Trạng thái',
+      width: 18,
+      isCenter: true,
+      value: (r) => r.statusCode,
+    },
     {
       field: 'estimatedAmount',
       header: 'Chi phí dự kiến',
@@ -139,7 +160,8 @@ export function buildInternalRequestsImportTemplate(
     format,
     sheetName: 'InternalRequestsTemplate',
     title: 'MẪU NHẬP HÀNG LOẠT YÊU CẦU NỘI BỘ (CORE V1 SAMPLE)',
-    subtitle: 'Hỗ trợ ánh xạ cột tự động, kiểm tra lỗi từng ô và xử lý trùng mã (SKIP/UPDATE/REJECT)',
+    subtitle:
+      'Hỗ trợ ánh xạ cột tự động, kiểm tra lỗi từng ô và xử lý trùng mã (SKIP/UPDATE/REJECT)',
     columns: INTERNAL_REQUEST_IMPORT_COLUMNS,
   });
 }
@@ -181,7 +203,9 @@ export function extractNormalizedImportRows(input: {
 }): {
   readonly mapping: ReturnType<typeof resolveImportColumnMapping>;
   readonly extractedRows: ReturnType<typeof extractMappedRowsFromMatrix>;
-  readonly validated: ReturnType<typeof validateImportRowsAndCells<BulkImportInternalRequestRowInput>>;
+  readonly validated: ReturnType<
+    typeof validateImportRowsAndCells<BulkImportInternalRequestRowInput>
+  >;
 } {
   let matrix: string[][];
   if (input.xlsxBase64?.trim() || input.csvContent?.trim()) {

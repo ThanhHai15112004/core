@@ -1,5 +1,8 @@
 import type {
+  ImportCellIssue,
+  ImportDuplicateStrategy,
   ImportHistoryRecord,
+  ImportJobStatus,
   ImportPreviewResult,
   ImportProfileHandler,
   ImportProgressSnapshot,
@@ -38,6 +41,24 @@ export interface IImportsPublicService {
     patch: Readonly<Record<string, unknown>>,
   ): Promise<ImportHistoryRecord>;
   deleteHistory(historyId: number): Promise<{ readonly deleted: true; readonly id: number }>;
-  getJobProgress(jobIdOrHistoryId: string | number): ImportProgressSnapshot;
+  getJobProgress(jobIdOrHistoryId: string | number): Promise<ImportProgressSnapshot>;
   persistHistoryRecordToDb(record: ImportHistoryRecord): Promise<void>;
+  syncWorkerProgressToDb?(input: {
+    readonly historyId?: number | undefined;
+    readonly jobId?: string | null | undefined;
+    readonly profileCode: string;
+    readonly module: string;
+    readonly fileName: string;
+    readonly format: 'csv' | 'xlsx' | 'json';
+    readonly duplicateStrategy: ImportDuplicateStrategy;
+    readonly actorId?: number | null | undefined;
+    readonly status: ImportJobStatus;
+    readonly totalRows: number;
+    readonly processedRows: number;
+    readonly createdCount: number;
+    readonly updatedCount: number;
+    readonly skippedCount: number;
+    readonly failedCount: number;
+    readonly errors?: readonly ImportCellIssue[] | undefined;
+  }): Promise<void>;
 }

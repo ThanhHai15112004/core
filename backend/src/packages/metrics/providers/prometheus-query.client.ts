@@ -211,7 +211,11 @@ export class PrometheusQueryClient {
     if (!url) return { configured: false, up: false, url: null, error: null };
 
     const now = Date.now();
-    if (this.statusCache && this.statusCache.expiresAt > now && this.statusCache.value.url === url) {
+    if (
+      this.statusCache &&
+      this.statusCache.expiresAt > now &&
+      this.statusCache.value.url === url
+    ) {
       return this.statusCache.value;
     }
     if (this.statusInflight) {

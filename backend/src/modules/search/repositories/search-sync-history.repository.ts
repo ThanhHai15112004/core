@@ -17,6 +17,11 @@ export class SearchSyncHistoryRepository extends BaseTypeOrmRepository<SearchSyn
     return this.repository.findOne({ where: { id } });
   }
 
+  public async findByJobId(jobId: string): Promise<SearchSyncHistoryEntity | null> {
+    if (!this.dataSource?.isInitialized || !jobId.trim()) return null;
+    return this.repository.findOne({ where: { jobId: jobId.trim() } });
+  }
+
   public async createRecord(
     payload: Partial<SearchSyncHistoryEntity>,
   ): Promise<SearchSyncHistoryEntity | null> {

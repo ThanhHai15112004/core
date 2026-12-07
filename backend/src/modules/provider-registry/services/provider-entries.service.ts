@@ -1,5 +1,5 @@
-import { Injectable, Optional, type OnModuleInit } from '@nestjs/common';
-import { BaseCacheProvider } from '@packages/cache/index.js';
+import { Injectable, Optional, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { BaseCacheProvider, CacheInvalidationService } from '@packages/cache/index.js';
 import { createPaginatedResult } from '@packages/http/index.js';
 import {
   BadRequestAppException,
@@ -46,12 +46,14 @@ import type { ProviderRegistryEntryView } from '../types/provider-registry.types
 import { ProviderHistoryService } from './provider-history.service.js';
 
 const CACHE_KEY_SNAPSHOT_VERSION = 'provider_registry:snapshot_version';
+const PROVIDER_INVALIDATION_TOPIC = 'provider-registry';
 
 @Injectable()
-export class ProviderEntriesService implements OnModuleInit {
+export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
   private readonly kernelRegistry: KernelProviderRegistryService;
   private readonly settingRegistry: SettingRegistryService;
   private readonly encryptionService: FieldEncryptionService;
+  private unsubscribeInvalidation: (() => void) | null = null;
 
   constructor(
     private readonly entryRepo: ProviderRegistryEntryRepository,
@@ -62,6 +64,7 @@ export class ProviderEntriesService implements OnModuleInit {
     @Optional() encryptionService?: FieldEncryptionService,
     @Optional() private readonly cacheProvider?: BaseCacheProvider,
     @Optional() private readonly messagePublisher?: BaseMessagePublisherProvider,
+    @Optional() private readonly cacheInvalidation?: CacheInvalidationService,
   ) {
     this.kernelRegistry = kernelRegistry ?? defaultProviderRegistry;
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
@@ -69,14 +72,33 @@ export class ProviderEntriesService implements OnModuleInit {
     this.kernelRegistry.setPolicyProvider(() =>
       resolveProviderRegistryConfig(this.settingRegistry),
     );
+    this.subscribeToCrossInstanceSync();
   }
 
   public async onModuleInit(): Promise<void> {
+    this.subscribeToCrossInstanceSync();
     try {
       await this.syncKernelSnapshot();
     } catch {
       // Allow graceful startup before migration runs
     }
+  }
+
+  public onModuleDestroy(): void {
+    if (this.unsubscribeInvalidation) {
+      this.unsubscribeInvalidation();
+      this.unsubscribeInvalidation = null;
+    }
+  }
+
+  private subscribeToCrossInstanceSync(): void {
+    if (this.unsubscribeInvalidation || !this.cacheInvalidation) return;
+    this.unsubscribeInvalidation = this.cacheInvalidation.subscribe(
+      PROVIDER_INVALIDATION_TOPIC,
+      async () => {
+        await this.syncKernelSnapshot().catch(() => undefined);
+      },
+    );
   }
 
   public async syncKernelSnapshot(): Promise<void> {
@@ -517,6 +539,9 @@ export class ProviderEntriesService implements OnModuleInit {
   public async afterEntryMutated(): Promise<void> {
     await this.syncKernelSnapshot();
     await this.cacheProvider?.delete(CACHE_KEY_SNAPSHOT_VERSION).catch(() => undefined);
+    await this.cacheInvalidation
+      ?.publish(PROVIDER_INVALIDATION_TOPIC, { action: 'snapshot_sync' })
+      .catch(() => false);
   }
 
   private async validateAndNormalizeConfig(

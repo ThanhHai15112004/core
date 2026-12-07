@@ -83,7 +83,12 @@ describe('Feature: Autoscaling Metrics & Runtimes API (Phase 13.2)', () => {
   };
 
   const post = async (url: string, payload: object) => {
-    const res = await context.app.inject({ method: 'POST', url, headers: { ...en, ...opsHeaders }, payload });
+    const res = await context.app.inject({
+      method: 'POST',
+      url,
+      headers: { ...en, ...opsHeaders },
+      payload,
+    });
     return { status: res.statusCode, body: JSON.parse(res.payload) as Envelope };
   };
 

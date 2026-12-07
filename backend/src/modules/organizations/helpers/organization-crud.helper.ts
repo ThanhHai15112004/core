@@ -152,7 +152,7 @@ export async function executeCreateOrganizationUnit(params: {
   });
 
   if (dto.customFields && Object.keys(dto.customFields).length > 0) {
-    defaultCustomFieldRegistry.setRecordCustomFields({
+    await defaultCustomFieldRegistry.setRecordCustomFieldsAndPersist({
       entityCode: 'organizations.organization_unit',
       recordId: Number(saved.id),
       values: dto.customFields,
@@ -280,7 +280,7 @@ export async function executeUpdateOrganizationUnit(params: {
     : { bypassPermissionCheck: true };
 
   if (dto.customFields && Object.keys(dto.customFields).length > 0) {
-    defaultCustomFieldRegistry.setRecordCustomFields({
+    await defaultCustomFieldRegistry.setRecordCustomFieldsAndPersist({
       entityCode: 'organizations.organization_unit',
       recordId: id,
       values: dto.customFields,

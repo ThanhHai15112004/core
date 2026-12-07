@@ -1,6 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
-import { DR_DOMAIN_EVENTS } from '@packages/kernel/index.js';
+import { DR_DOMAIN_EVENTS, InMemoryTtlCache } from '@packages/kernel/index.js';
 import { AuditLogService } from '@packages/security/index.js';
 import {
   DR_AUDIT_ACTIONS,
@@ -29,9 +29,14 @@ import type { DrProfileEntity } from '../entities/dr-profile.entity.js';
 import { DrAlertService } from './dr-alert.service.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const DR_OVERVIEW_CACHE_TTL_MS = 20_000;
 
 @Injectable()
 export class DrProfileService {
+  private readonly overviewCache = new InMemoryTtlCache<DrOverviewView>({
+    defaultTtlMs: DR_OVERVIEW_CACHE_TTL_MS,
+  });
+
   constructor(
     private readonly config: CoreConfigService,
     private readonly profileRepo: DrProfileRepository,
@@ -42,6 +47,10 @@ export class DrProfileService {
     private readonly alertService: DrAlertService,
     @Optional() private readonly auditLog?: AuditLogService,
   ) {}
+
+  public invalidateOverviewCache(): void {
+    this.overviewCache.clear();
+  }
 
   /** Lấy hoặc khởi tạo hồ sơ DR mặc định (`DEFAULT`) từ `CoreConfigService.dr`. */
   public async getOrCreateDefaultProfile(): Promise<DrProfileEntity> {
@@ -160,10 +169,15 @@ export class DrProfileService {
         .catch(() => undefined);
     }
 
+    this.invalidateOverviewCache();
     return after;
   }
 
-  public async getOverview(): Promise<DrOverviewView> {
+  public getOverview(): Promise<DrOverviewView> {
+    return this.overviewCache.getOrLoad('overview', () => this.computeOverview());
+  }
+
+  private async computeOverview(): Promise<DrOverviewView> {
     const [profileEntity, latestSync, latestReconcile, latestDrill, activeSwitch] =
       await Promise.all([
         this.getOrCreateDefaultProfile(),

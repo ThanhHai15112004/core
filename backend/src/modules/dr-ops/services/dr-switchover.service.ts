@@ -1,8 +1,13 @@
-import { createHmac, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
 import { HTTP_CLIENT_TOKEN, type HttpClientContract } from '@packages/http-client/index.js';
-import { DR_DOMAIN_EVENTS, safeJsonParse, type PaginatedResult } from '@packages/kernel/index.js';
+import {
+  DR_DOMAIN_EVENTS,
+  safeJsonParse,
+  safeJsonParseObject,
+  type PaginatedResult,
+} from '@packages/kernel/index.js';
 import { AuditLogService } from '@packages/security/index.js';
 import {
   DR_AUDIT_ACTIONS,
@@ -29,6 +34,12 @@ import {
   evaluateRtoCompliance,
   validateChecklistReadyForCompletion,
 } from '../helpers/dr-checklist.helper.js';
+import {
+  type DrLiveCutoverEvidence,
+  dispatchSignedSwitchWebhook,
+  executeDnsCutover,
+  probeSwitchTargetHealth,
+} from '../helpers/dr-switchover-router.helper.js';
 import { DrProfileRepository } from '../repositories/dr-profile.repository.js';
 import {
   DrSwitchExecutionRepository,
@@ -53,44 +64,99 @@ export class DrSwitchoverService {
     private readonly httpClient?: HttpClientContract,
   ) {}
 
-  private async dispatchSwitchWebhook(payload: Record<string, unknown>): Promise<void> {
-    const url = this.config.dr.switchWebhookUrl;
-    if (!url) return;
-    let parsed: URL;
-    try {
-      parsed = new URL(url);
-    } catch {
-      throw new DrSwitchGuardException('Invalid DR_SWITCH_WEBHOOK_URL');
-    }
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-      throw new DrSwitchGuardException('Unsupported protocol in DR_SWITCH_WEBHOOK_URL');
-    }
-    if (!this.httpClient) {
+  private async executeLiveCutover(params: {
+    switchCode: string;
+    direction: DrSwitchDirection;
+    fromSite: string;
+    toSite: string;
+    targetEndpoint: string | null | undefined;
+    skipTargetHealthProbe?: boolean | undefined;
+  }): Promise<DrLiveCutoverEvidence> {
+    const timeoutMs = this.config.dr.switchWebhookTimeoutMs ?? 10_000;
+
+    // 1. Kiểm tra sức khỏe site đích trước khi cắt lưu lượng LIVE (khi bật guard hoặc endpoint cấu hình sẵn)
+    const shouldCheckHealth =
+      !params.skipTargetHealthProbe &&
+      (this.config.dr.requireTargetHealthBeforeSwitch ||
+        Boolean(
+          params.targetEndpoint &&
+          (this.config.dr.switchWebhookUrl || this.config.dr.dns.provider !== 'none'),
+        ));
+    const targetHealthProbe = shouldCheckHealth
+      ? await probeSwitchTargetHealth(
+          this.httpClient,
+          params.targetEndpoint,
+          Math.min(timeoutMs, 5_000),
+        )
+      : {
+          checked: false,
+          targetUrl: params.targetEndpoint ?? null,
+          reachable: false,
+          status: null,
+          latencyMs: 0,
+          error: null,
+        };
+
+    if (
+      this.config.dr.requireTargetHealthBeforeSwitch &&
+      !params.skipTargetHealthProbe &&
+      !targetHealthProbe.reachable
+    ) {
       throw new DrSwitchGuardException(
-        'HttpClientModule is unavailable to dispatch DR_SWITCH_WEBHOOK_URL',
+        `Target site health probe failed before LIVE ${params.direction}: ${targetHealthProbe.error ?? 'endpoint unreachable or not configured'}`,
       );
     }
 
-    const body = JSON.stringify(payload);
-    const headers: Record<string, string> = { 'content-type': 'application/json' };
-    if (this.config.dr.switchWebhookSecret) {
-      const sig = createHmac('sha256', this.config.dr.switchWebhookSecret)
-        .update(body)
-        .digest('hex');
-      headers['x-dr-signature'] = `sha256=${sig}`;
-    }
+    // 2. Gửi webhook điều phối chuyển mạch có chữ ký HMAC-SHA256 + timestamp chống replay
+    const webhookDelivery = await dispatchSignedSwitchWebhook(
+      this.httpClient,
+      {
+        url: this.config.dr.switchWebhookUrl,
+        secret: this.config.dr.switchWebhookSecret,
+        timeoutMs,
+        switchCode: params.switchCode,
+      },
+      {
+        switchCode: params.switchCode,
+        direction: params.direction,
+        fromSite: params.fromSite,
+        toSite: params.toSite,
+        triggeredAt: new Date().toISOString(),
+      },
+    );
 
-    const res = await this.httpClient.requestRaw('POST', parsed.toString(), payload, {
-      service: 'dr-switch-webhook',
-      headers,
-      timeoutMs: 10_000,
-    });
-    if (res.status < 200 || res.status >= 300) {
-      throw new DrSwitchGuardException(`DR switch webhook returned HTTP ${res.status}`);
-    }
+    // 3. Chuyển đổi bản ghi DNS thật (Cloudflare DNS API v4 hoặc DNS/GSLB webhook)
+    const dnsCutover = await executeDnsCutover(
+      this.httpClient,
+      this.config.dr.dns,
+      params.direction,
+      params.switchCode,
+      timeoutMs,
+    );
+
+    return {
+      targetHealthProbe,
+      webhookDelivery,
+      dnsCutover,
+    };
   }
 
   public async initiateSwitch(input: {
+    direction: DrSwitchDirection;
+    mode: DrSwitchMode;
+    reason: string;
+    confirm?: string | undefined;
+    actorUserId?: number | null | undefined;
+    actorName: string;
+  }): Promise<DrSwitchExecutionView> {
+    try {
+      return await this.executeInitiateSwitch(input);
+    } finally {
+      this.profileService.invalidateOverviewCache?.();
+    }
+  }
+
+  private async executeInitiateSwitch(input: {
     direction: DrSwitchDirection;
     mode: DrSwitchMode;
     reason: string;
@@ -230,6 +296,23 @@ export class DrSwitchoverService {
       actorName: string;
     },
   ): Promise<DrSwitchExecutionView> {
+    try {
+      return await this.executeUpdateChecklistStep(switchId, stepKey, input);
+    } finally {
+      this.profileService.invalidateOverviewCache?.();
+    }
+  }
+
+  private async executeUpdateChecklistStep(
+    switchId: number,
+    stepKey: string,
+    input: {
+      status: DrChecklistStepStatus;
+      note?: string | null | undefined;
+      actorUserId?: number | null | undefined;
+      actorName: string;
+    },
+  ): Promise<DrSwitchExecutionView> {
     const entity = await this.switchRepo.findByIdSafe(switchId);
     if (!entity) {
       throw new DrSwitchNotFoundException(switchId);
@@ -297,6 +380,22 @@ export class DrSwitchoverService {
       actorName: string;
     },
   ): Promise<DrSwitchExecutionView> {
+    try {
+      return await this.executeCompleteSwitch(switchId, input);
+    } finally {
+      this.profileService.invalidateOverviewCache?.();
+    }
+  }
+
+  private async executeCompleteSwitch(
+    switchId: number,
+    input: {
+      confirm?: string | undefined;
+      reconciliationReportId?: number | null | undefined;
+      actorUserId?: number | null | undefined;
+      actorName: string;
+    },
+  ): Promise<DrSwitchExecutionView> {
     const entity = await this.switchRepo.findByIdSafe(switchId);
     if (!entity) {
       throw new DrSwitchNotFoundException(switchId);
@@ -316,6 +415,8 @@ export class DrSwitchoverService {
     }
 
     const expectedConfirm = entity.direction;
+    const profile = await this.profileService.getOrCreateDefaultProfile();
+    let liveCutoverEvidence: DrLiveCutoverEvidence | null = null;
     if (entity.mode === DR_SWITCH_MODE.LIVE) {
       if (!this.config.dr.liveSwitchEnabled) {
         throw new DrSwitchGuardException(
@@ -328,12 +429,16 @@ export class DrSwitchoverService {
         );
       }
 
-      await this.dispatchSwitchWebhook({
+      const targetEndpoint =
+        entity.direction === DR_SWITCH_DIRECTION.FAILOVER
+          ? profile.drEndpoint || this.config.dr.drSite.endpoint || null
+          : profile.primaryEndpoint || this.config.dr.primarySite.endpoint || null;
+      liveCutoverEvidence = await this.executeLiveCutover({
         switchCode: entity.switchCode,
         direction: entity.direction,
         fromSite: entity.fromSite,
         toSite: entity.toSite,
-        triggeredAt: new Date().toISOString(),
+        targetEndpoint,
       });
     }
 
@@ -352,10 +457,16 @@ export class DrSwitchoverService {
     if (input.reconciliationReportId !== undefined) {
       entity.reconciliationReportId = input.reconciliationReportId;
     }
+    if (liveCutoverEvidence) {
+      const existingMeta = safeJsonParseObject<Record<string, unknown>>(entity.metadataJson, {});
+      entity.metadataJson = JSON.stringify({
+        ...existingMeta,
+        liveCutoverEvidence,
+      });
+    }
 
     const saved = await this.switchRepo.saveEntity(entity);
 
-    const profile = await this.profileService.getOrCreateDefaultProfile();
     if (entity.mode === DR_SWITCH_MODE.LIVE && this.profileRepo.isDatabaseReady()) {
       profile.activeSite = entity.toSite;
       profile.operationalState =
@@ -407,6 +518,17 @@ export class DrSwitchoverService {
   }
 
   public async abortSwitch(
+    switchId: number,
+    input: { reason: string; actorUserId?: number | null | undefined; actorName: string },
+  ): Promise<DrSwitchExecutionView> {
+    try {
+      return await this.executeAbortSwitch(switchId, input);
+    } finally {
+      this.profileService.invalidateOverviewCache?.();
+    }
+  }
+
+  private async executeAbortSwitch(
     switchId: number,
     input: { reason: string; actorUserId?: number | null | undefined; actorName: string },
   ): Promise<DrSwitchExecutionView> {

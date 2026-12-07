@@ -23,6 +23,14 @@ import {
   type DrSyncTrigger,
 } from '../enum/dr-ops.enum.js';
 import { evaluateRpoCompliance } from '../helpers/dr-checklist.helper.js';
+import {
+  createDrS3Client,
+  hasDrDbCredentials,
+  hasSecondaryDrS3Bucket,
+  headDrS3Object,
+  measureStandbyDbReplicationLag,
+  putDrS3Object,
+} from '../helpers/dr-infra-connector.helper.js';
 import { DrProfileRepository } from '../repositories/dr-profile.repository.js';
 import {
   DrSyncRunRepository,
@@ -153,7 +161,49 @@ export class DrSyncService {
       };
     }
 
-    // S3 cross-prefix sync khi dùng S3 driver mà chưa tách worker đồng bộ CRR ngoài
+    // S3 replication thật sang bucket/region DR thứ cấp khi DR_STORAGE_S3_BUCKET được cấu hình
+    if (hasSecondaryDrS3Bucket(drStorage)) {
+      const drS3Client = createDrS3Client(drStorage);
+      const bucket = drStorage.s3Bucket.trim();
+      try {
+        for (const obj of scanned.objects) {
+          if (
+            obj.key.startsWith(`${backupPrefix}/`) ||
+            obj.key.startsWith(`${drPrefix}/`) ||
+            obj.key.startsWith('.healthcheck/')
+          ) {
+            continue;
+          }
+          const relKey = obj.key.replace(/^\/+/, '');
+          const targetKey = drPrefix ? `${drPrefix}/${relKey}` : relKey;
+          try {
+            const existing = await headDrS3Object(drS3Client, bucket, targetKey);
+            if (existing.exists && existing.contentLength === obj.size) {
+              skippedCount++;
+              continue;
+            }
+            const buf = await this.storage.download(obj.key);
+            await putDrS3Object(drS3Client, bucket, targetKey, buf);
+            syncedCount++;
+            syncedBytes += buf.length;
+          } catch {
+            failedCount++;
+          }
+        }
+      } finally {
+        drS3Client.destroy();
+      }
+
+      return {
+        syncedCount,
+        skippedCount,
+        failedCount,
+        syncedBytes,
+        note: `Secondary DR S3 bucket "${bucket}" (${drStorage.s3Region || 'default'}) synced`,
+      };
+    }
+
+    // S3 cross-prefix sync khi dùng S3 driver mà chưa cấu hình bucket DR riêng
     for (const obj of scanned.objects) {
       if (
         obj.key.startsWith(`${backupPrefix}/`) ||
@@ -194,6 +244,19 @@ export class DrSyncService {
     actorUserId?: number | null | undefined;
     actorName?: string | null | undefined;
   }): Promise<DrSyncRunView> {
+    try {
+      return await this.executeRunSync(input);
+    } finally {
+      this.profileService.invalidateOverviewCache?.();
+    }
+  }
+
+  private async executeRunSync(input?: {
+    scope?: DrSyncScope | undefined;
+    triggerSource?: DrSyncTrigger | undefined;
+    actorUserId?: number | null | undefined;
+    actorName?: string | null | undefined;
+  }): Promise<DrSyncRunView> {
     const profile = await this.profileService.getOrCreateDefaultProfile();
     const scope = input?.scope ?? DR_SYNC_SCOPE.FULL;
     const triggerSource = input?.triggerSource ?? DR_SYNC_TRIGGER.MANUAL;
@@ -215,13 +278,24 @@ export class DrSyncService {
         dbSourceNote = 'Measured from DatabaseRoutingService replica lag';
       } else if (drDb.host) {
         const port = drDb.port || this.config.database.port;
-        const reachable = await this.probeTcpEndpoint(drDb.host, port);
-        if (reachable) {
-          dbLagSeconds = 0;
-          dbCheckpoint = `tcp-ok:${drDb.host}:${port}`;
-          dbSourceNote = `Standby DB ${drDb.host}:${port} reachable`;
+        if (hasDrDbCredentials(drDb)) {
+          const lagProbe = await measureStandbyDbReplicationLag(
+            this.config.database.connection,
+            drDb,
+            port,
+          );
+          dbLagSeconds = lagProbe.lagSeconds;
+          dbCheckpoint = lagProbe.checkpoint;
+          dbSourceNote = lagProbe.note;
         } else {
-          dbSourceNote = `Standby DB ${drDb.host}:${port} unreachable`;
+          const reachable = await this.probeTcpEndpoint(drDb.host, port);
+          if (reachable) {
+            dbLagSeconds = null;
+            dbCheckpoint = `tcp-ok:${drDb.host}:${port}`;
+            dbSourceNote = `Standby DB ${drDb.host}:${port} TCP reachable (configure DR_DB_USERNAME & DR_DB_DATABASE for SQL replication lag)`;
+          } else {
+            dbSourceNote = `Standby DB ${drDb.host}:${port} unreachable`;
+          }
         }
       } else {
         const backupOps = this.resolveBackupOps();

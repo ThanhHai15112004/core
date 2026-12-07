@@ -1,5 +1,6 @@
 import { MONITORING_API_PATHS } from '../constants/monitoring.constants';
 import { monitoringFetchApi } from './monitoring-http';
+import type { LivenessCheckResult } from '../types/health.types';
 import type {
   CreateIncidentInput,
   HealthProbeDto,
@@ -57,6 +58,15 @@ export const monitoringApi = {
     const result = await monitoringFetchApi<HealthProbeDto>(MONITORING_API_PATHS.HEALTH, {
       public: true,
     });
+    return { result, latencyMs: Math.round(performance.now() - start) };
+  },
+
+  pingLiveness: async (): Promise<{ result: LivenessCheckResult; latencyMs: number }> => {
+    const start = performance.now();
+    const result = await monitoringFetchApi<LivenessCheckResult>(
+      MONITORING_API_PATHS.HEALTH_ENDPOINTS.LIVE,
+      { public: true },
+    );
     return { result, latencyMs: Math.round(performance.now() - start) };
   },
 

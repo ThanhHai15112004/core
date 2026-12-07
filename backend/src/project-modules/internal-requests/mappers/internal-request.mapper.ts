@@ -5,9 +5,10 @@ import type { InternalRequestEntity } from '../entities/internal-request.entity.
 import type { InternalRequestResponse } from '../responses/internal-requests.response.js';
 
 @Injectable()
-export class InternalRequestMapper
-  implements EntityMapperContract<InternalRequestEntity, InternalRequestResponse>
-{
+export class InternalRequestMapper implements EntityMapperContract<
+  InternalRequestEntity,
+  InternalRequestResponse
+> {
   public toResponse(entity: InternalRequestEntity): InternalRequestResponse {
     const rawIds =
       (entity.attachmentFileIdsJson

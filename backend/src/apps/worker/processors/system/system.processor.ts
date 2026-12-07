@@ -73,6 +73,14 @@ import {
   COMPLIANCE_PUBLIC_SERVICE,
   type ICompliancePublicService,
 } from '@modules/compliance/contracts/index.js';
+import {
+  EXPORTS_PUBLIC_SERVICE,
+  type IExportsPublicService,
+} from '@modules/exports/contracts/index.js';
+import {
+  REPORTS_PUBLIC_SERVICE,
+  type IReportsPublicService,
+} from '@modules/reports/contracts/index.js';
 import { BaseQueueProcessor } from '../base-queue.processor.js';
 
 export interface SystemMaintenanceTickPayload {
@@ -134,6 +142,12 @@ export class SystemProcessor extends BaseQueueProcessor {
     @Optional()
     @Inject(COMPLIANCE_PUBLIC_SERVICE)
     private readonly complianceService?: ICompliancePublicService,
+    @Optional()
+    @Inject(EXPORTS_PUBLIC_SERVICE)
+    private readonly exportsService?: IExportsPublicService,
+    @Optional()
+    @Inject(REPORTS_PUBLIC_SERVICE)
+    private readonly reportsService?: IReportsPublicService,
   ) {
     super(config, metrics, progressTracker);
   }
@@ -366,6 +380,7 @@ export class SystemProcessor extends BaseQueueProcessor {
     const nowDate = Number.isNaN(effectiveNow.getTime()) ? new Date() : effectiveNow;
 
     let purgedTrashCount = 0;
+    let cleanedUnusedFilesCount = 0;
     let retriedDeliveriesCount = 0;
 
     if (this.filesService) {
@@ -373,6 +388,13 @@ export class SystemProcessor extends BaseQueueProcessor {
         skipQueuePublish: true,
       });
       purgedTrashCount = trashRes.purgedCount;
+
+      if (typeof this.filesService.cleanupUnusedFiles === 'function') {
+        const unusedRes = await this.filesService
+          .cleanupUnusedFiles({ action: 'trash' })
+          .catch(() => null);
+        cleanedUnusedFilesCount = unusedRes?.cleanedCount ?? 0;
+      }
     }
 
     if (this.notificationChannelsService) {
@@ -383,8 +405,13 @@ export class SystemProcessor extends BaseQueueProcessor {
     const activeExportRegistry = this.exportRegistry ?? defaultExportRegistry;
     const activeReportRegistry = this.reportRegistry ?? defaultReportRegistry;
 
-    const purgedExports = activeExportRegistry.purgeExpiredArtifacts(nowDate);
-    const purgedReports = activeReportRegistry.purgeExpiredReportArtifacts(nowDate);
+    const purgedExports = this.exportsService
+      ? await this.exportsService.purgeExpiredExports(nowDate)
+      : activeExportRegistry.purgeExpiredArtifacts(nowDate);
+    const purgedReports =
+      this.reportsService && typeof this.reportsService.purgeExpiredReports === 'function'
+        ? await this.reportsService.purgeExpiredReports(nowDate)
+        : activeReportRegistry.purgeExpiredReportArtifacts(nowDate);
 
     let triggeredReportSchedulesCount = 0;
     let triggeredReportSchedules: readonly TriggeredReportScheduleItemResult[] = [];
@@ -403,10 +430,15 @@ export class SystemProcessor extends BaseQueueProcessor {
       calendarRemindersDispatchedCount = calRes.dispatchedCount;
     }
 
-    const dueScheduleResult = await activeReportRegistry.triggerDueSchedules(
-      nowDate,
-      payload.module ? { module: payload.module } : undefined,
-    );
+    const dueScheduleResult = this.reportsService
+      ? await this.reportsService.triggerDueReportSchedules(
+          nowDate,
+          payload.module ? { module: payload.module } : undefined,
+        )
+      : await activeReportRegistry.triggerDueSchedules(
+          nowDate,
+          payload.module ? { module: payload.module } : undefined,
+        );
     triggeredReportSchedulesCount = dueScheduleResult.triggeredCount;
     triggeredReportSchedules = dueScheduleResult.results;
 
@@ -415,6 +447,7 @@ export class SystemProcessor extends BaseQueueProcessor {
       topic: envelope.topic,
       id: envelope.id,
       purgedTrashCount,
+      cleanedUnusedFilesCount,
       retriedDeliveriesCount,
       purgedExportArtifactsCount: purgedExports.purgedCount,
       purgedReportArtifactsCount: purgedReports.purgedCount,

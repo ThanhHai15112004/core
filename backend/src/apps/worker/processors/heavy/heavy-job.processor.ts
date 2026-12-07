@@ -11,6 +11,7 @@ import {
   defaultImportRegistry,
   defaultReportRegistry,
   defaultSearchRegistry,
+  resolveExportFormat,
   type ExportQueueWorkerExecutor,
   type ImportCellIssue,
   type ImportDuplicateStrategy,
@@ -548,9 +549,17 @@ export class HeavyJobProcessor extends BaseQueueProcessor {
           failedCount,
         },
       );
+      const isFinished = processed >= effectiveTotal;
+      const nextStatus = isFinished
+        ? failedCount > 0 && importedCount + updatedCount === 0
+          ? 'FAILED'
+          : failedCount > 0
+            ? 'PARTIAL'
+            : 'COMPLETED'
+        : 'PROCESSING';
       if (historyRef) {
         const updatedRecord = activeImportRegistry.updateImportHistory(historyRef, {
-          status: processed >= effectiveTotal ? 'COMPLETED' : 'PROCESSING',
+          status: nextStatus,
           totalRows: resolvedRows.length,
           processedRows: Math.min(resolvedRows.length, processed),
           createdCount: importedCount,
@@ -559,8 +568,35 @@ export class HeavyJobProcessor extends BaseQueueProcessor {
           failedCount,
           errors: accumulatedErrors,
         });
-        if (updatedRecord && processed >= effectiveTotal && this.importsService) {
+        if (updatedRecord && this.importsService) {
           await this.importsService.persistHistoryRecordToDb(updatedRecord);
+        } else if (
+          !updatedRecord &&
+          this.importsService &&
+          typeof this.importsService.syncWorkerProgressToDb === 'function'
+        ) {
+          const detectedFormat = payload.xlsxBase64 ? 'xlsx' : payload.csvContent ? 'csv' : 'json';
+          const effectiveProfile = payload.profileCode ?? importExecutor?.profileCode ?? 'users';
+          const effectiveModule = payload.module ?? importExecutor?.module ?? 'users';
+          await this.importsService.syncWorkerProgressToDb({
+            ...(payload.historyId !== undefined ? { historyId: payload.historyId } : {}),
+            jobId: String(job.id ?? '') || null,
+            profileCode: effectiveProfile,
+            module: effectiveModule,
+            fileName: payload.fileName ?? `${effectiveProfile}_import.${detectedFormat}`,
+            format: detectedFormat,
+            duplicateStrategy:
+              payload.duplicateStrategy ?? (payload.skipDuplicates === false ? 'REJECT' : 'SKIP'),
+            actorId: payload.actorId ?? null,
+            status: nextStatus,
+            totalRows: resolvedRows.length,
+            processedRows: Math.min(resolvedRows.length, processed),
+            createdCount: importedCount,
+            updatedCount,
+            skippedCount,
+            failedCount,
+            errors: accumulatedErrors,
+          });
         }
       }
     }
@@ -613,12 +649,40 @@ export class HeavyJobProcessor extends BaseQueueProcessor {
       },
     );
 
-    if (exportResult.historyId && this.exportsService) {
+    if (this.exportsService) {
       const activeExportRegistry = this.exportRegistry ?? defaultExportRegistry;
-      const memRecord = activeExportRegistry.getHistoryById(exportResult.historyId);
-      if (memRecord) {
-        await this.exportsService.persistHistoryRecordToDb(memRecord);
-      }
+      const numericHistoryId =
+        typeof exportResult.historyId === 'number' ? exportResult.historyId : null;
+      const memRecord =
+        numericHistoryId !== null
+          ? (activeExportRegistry.getHistoryById(numericHistoryId) ??
+            defaultExportRegistry.getHistoryById(numericHistoryId))
+          : null;
+      const nowIso = new Date().toISOString();
+      const resolvedFormat = resolveExportFormat(exportResult.format, 'csv');
+      const recordToPersist = memRecord ?? {
+        id: numericHistoryId ?? 0,
+        jobId: exportResult.jobId ?? effectiveJobId,
+        profileCode: payload.profileCode ?? exportExecutor?.profileCode ?? 'users',
+        module: payload.module ?? exportExecutor?.module ?? 'users',
+        fileName: exportResult.fileName ?? `${payload.profileCode ?? 'export'}.${resolvedFormat}`,
+        format: resolvedFormat,
+        actorId: payload.actorId ?? null,
+        status: exportResult.status ?? 'COMPLETED',
+        filters: (payload.filters ?? payload.query ?? {}) as Readonly<Record<string, unknown>>,
+        totalExported: exportResult.totalExported,
+        processedRows: exportResult.totalExported,
+        maxRowsApplied: exportResult.maxRowsAllowed ?? Math.max(1, exportResult.totalExported),
+        downloadToken: exportResult.downloadToken ?? null,
+        downloadUrl: exportResult.downloadUrl ?? null,
+        expiresAt: exportResult.expiresAt ?? null,
+        isExpired: false,
+        notifiedAt: exportResult.notifiedAt ?? null,
+        errorMessage: null,
+        createdAt: nowIso,
+        completedAt: nowIso,
+      };
+      await this.exportsService.persistHistoryRecordToDb(recordToPersist);
     }
 
     return {
@@ -671,9 +735,13 @@ export class HeavyJobProcessor extends BaseQueueProcessor {
       },
     );
 
-    if (reportResult.historyId && this.reportsService) {
+    if (this.reportsService) {
       const activeReportRegistry = this.reportRegistry ?? defaultReportRegistry;
-      const memHistory = activeReportRegistry.getHistoryById(reportResult.historyId);
+      const memHistory =
+        reportResult.historyId !== undefined
+          ? (activeReportRegistry.getHistoryById(reportResult.historyId) ??
+            defaultReportRegistry.getHistoryById(reportResult.historyId))
+          : null;
       if (memHistory) {
         await this.reportsService.persistHistoryToDb(memHistory);
       }
@@ -738,6 +806,17 @@ export class HeavyJobProcessor extends BaseQueueProcessor {
     );
 
     if (this.searchService) {
+      if (isRebuild && typeof this.searchService.clearSearchDocumentsInDb === 'function') {
+        await this.searchService.clearSearchDocumentsInDb({
+          ...(payload.module ? { module: payload.module } : {}),
+          ...(payload.entityType ? { entityType: payload.entityType } : {}),
+          ...(payload.entityCode ? { entityCode: payload.entityCode } : {}),
+        });
+      }
+      if (typeof searchExecutor?.loadDocuments === 'function') {
+        const docs = await searchExecutor.loadDocuments(isRebuild ? undefined : documentIds);
+        await this.searchService.persistSearchDocumentsToDb(docs);
+      }
       await this.searchService.persistSyncHistoryToDb(historyResult);
     }
 
@@ -780,8 +859,13 @@ export class HeavyJobProcessor extends BaseQueueProcessor {
     const cleanupResult = await this.filesService!.purgeExpiredTrash(undefined, {
       skipQueuePublish: true,
     });
-    const expiredExports = defaultExportRegistry.purgeExpiredArtifacts();
-    const expiredReports = defaultReportRegistry.purgeExpiredReportArtifacts();
+    const expiredExports = this.exportsService
+      ? await this.exportsService.purgeExpiredExports()
+      : (this.exportRegistry ?? defaultExportRegistry).purgeExpiredArtifacts();
+    const expiredReports =
+      this.reportsService && typeof this.reportsService.purgeExpiredReports === 'function'
+        ? await this.reportsService.purgeExpiredReports()
+        : (this.reportRegistry ?? defaultReportRegistry).purgeExpiredReportArtifacts();
     await this.reportProcessingStep(
       job,
       total,

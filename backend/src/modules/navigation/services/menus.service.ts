@@ -1,5 +1,11 @@
-import { Inject, Injectable, type OnModuleInit, Optional } from '@nestjs/common';
-import { BaseCacheProvider } from '@packages/cache/index.js';
+import {
+  Inject,
+  Injectable,
+  type OnModuleDestroy,
+  type OnModuleInit,
+  Optional,
+} from '@nestjs/common';
+import { BaseCacheProvider, CacheInvalidationService } from '@packages/cache/index.js';
 import {
   type BuildAuthorizedMenuTreeOptions,
   ConflictAppException,
@@ -39,6 +45,7 @@ import {
   resolveParentMenuFromRegistry,
   serializeMenuState,
   syncManifestMenusToDatabaseAndRegistry,
+  syncMenuEntityToRegistry,
 } from '../helpers/menus.helper.js';
 import { MenuRepository } from '../repositories/menu.repository.js';
 import type {
@@ -49,11 +56,15 @@ import type {
   UpdateMenuRequest,
 } from '../requests/navigation.requests.js';
 
+const MENU_INVALIDATION_TOPIC = 'navigation.menus';
+
 @Injectable()
-export class MenusService implements INavigationPublicService, OnModuleInit {
+export class MenusService implements INavigationPublicService, OnModuleInit, OnModuleDestroy {
   private readonly registry: MenuRegistryService;
   private readonly trackedL2CacheKeys = new Set<string>();
   private dbHydrated = false;
+  private isHandlingRemoteInvalidation = false;
+  private unsubscribeInvalidation: (() => void) | null = null;
 
   constructor(
     @Optional()
@@ -68,19 +79,50 @@ export class MenusService implements INavigationPublicService, OnModuleInit {
     @Optional()
     @Inject(BaseCacheProvider)
     private readonly cacheProvider?: BaseCacheProvider | null,
+    @Optional()
+    @Inject(CacheInvalidationService)
+    private readonly cacheInvalidation?: CacheInvalidationService | null,
   ) {
     this.registry = menuRegistry ?? defaultMenuRegistry;
     this.registry.onMenuChanged(() => {
-      void this.clearL2CacheSafe();
+      if (!this.isHandlingRemoteInvalidation) {
+        void this.clearL2CacheSafe();
+      }
     });
+    this.subscribeToCrossInstanceInvalidation();
   }
 
   public async onModuleInit(): Promise<void> {
+    this.subscribeToCrossInstanceInvalidation();
     try {
       await this.syncManifests();
     } catch {
       // Allow graceful startup before migration/seeding
     }
+  }
+
+  public onModuleDestroy(): void {
+    if (this.unsubscribeInvalidation) {
+      this.unsubscribeInvalidation();
+      this.unsubscribeInvalidation = null;
+    }
+  }
+
+  private subscribeToCrossInstanceInvalidation(): void {
+    if (this.unsubscribeInvalidation || !this.cacheInvalidation) return;
+    this.unsubscribeInvalidation = this.cacheInvalidation.subscribe(
+      MENU_INVALIDATION_TOPIC,
+      async () => {
+        try {
+          this.isHandlingRemoteInvalidation = true;
+          this.registry.invalidateCache({ action: 'INVALIDATE' });
+          this.trackedL2CacheKeys.clear();
+          this.dbHydrated = false;
+        } finally {
+          this.isHandlingRemoteInvalidation = false;
+        }
+      },
+    );
   }
 
   public setInstalledModules(modules: readonly string[]): void {
@@ -153,11 +195,35 @@ export class MenusService implements INavigationPublicService, OnModuleInit {
       roles,
     };
 
+    // 1. Ưu tiên L1 Cache cục bộ (không tốn network round-trip)
+    const l1Hit = this.registry.getCachedMenuTree(effectiveOptions);
+    if (l1Hit) {
+      return l1Hit;
+    }
+
+    // 2. Nếu L1 miss, đọc từ Redis L2 Cache (dùng chung giữa nhiều API instances)
+    const { l2Suffix } = this.registry.buildMenuTreeCacheKey(effectiveOptions);
+    const l2Key = `${MENU_TREE_CACHE_PREFIX}${l2Suffix}`;
+    if (this.cacheProvider) {
+      try {
+        const l2Hit = await this.cacheProvider.get<MenuTreeEvaluationResult>(l2Key);
+        if (l2Hit && Array.isArray(l2Hit.items)) {
+          this.registry.seedMenuTreeCache(effectiveOptions, l2Hit.items);
+          return {
+            ...l2Hit,
+            fromCache: true,
+          };
+        }
+      } catch {
+        // Ignore L2 cache read error and rebuild safely
+      }
+    }
+
+    // 3. L1 & L2 miss -> dựng cây menu mới và lưu xuống L2 Cache
     const result = this.registry.buildAuthorizedMenuTree(effectiveOptions);
 
     if (this.cacheProvider && !result.fromCache) {
       try {
-        const l2Key = `${MENU_TREE_CACHE_PREFIX}v${result.cacheVersion}:${result.position}:${Array.from(mergedPermissions).sort().join(',')}`;
         this.trackedL2CacheKeys.add(l2Key);
         await this.cacheProvider.set(l2Key, result, MENU_TREE_CACHE_TTL_SEC);
       } catch {
@@ -517,22 +583,66 @@ export class MenusService implements INavigationPublicService, OnModuleInit {
   }
 
   private async ensureHydrated(): Promise<void> {
-    if (!this.dbHydrated && this.registry.listMenus().length === 0) {
+    if (this.dbHydrated) return;
+
+    if (this.menuRepository && this.registry.listMenus().length > 0) {
+      try {
+        const dbMenus = await this.menuRepository.findFiltered();
+        if (dbMenus.length > 0) {
+          const activeCodes = new Set<string>();
+          for (const dbMenu of dbMenus) {
+            const normCode = dbMenu.code.trim().toUpperCase();
+            activeCodes.add(normCode);
+            const existingModule = this.registry.getMenuByCode(normCode)?.module ?? 'navigation';
+            syncMenuEntityToRegistry(dbMenu, this.registry, existingModule);
+          }
+          for (const current of this.registry.listMenus()) {
+            if (!activeCodes.has(current.code.trim().toUpperCase())) {
+              this.registry.removeMenu(current.code);
+            }
+          }
+          this.registry.recomputeHierarchyLevels();
+          this.registry.invalidateCache({ action: 'SYNC', silent: true });
+          this.dbHydrated = true;
+          return;
+        }
+      } catch {
+        // Fallback to manifest sync if DB is unavailable
+      }
+    }
+
+    if (this.registry.listMenus().length === 0) {
       await this.syncManifests();
+      this.dbHydrated = true;
+    } else {
       this.dbHydrated = true;
     }
   }
 
   private async clearL2CacheSafe(): Promise<void> {
-    if (!this.cacheProvider) return;
-    const keys = Array.from(this.trackedL2CacheKeys);
-    this.trackedL2CacheKeys.clear();
-    for (const key of keys) {
-      try {
-        await this.cacheProvider.delete(key);
-      } catch {
-        // Ignore L2 cache error
+    if (this.cacheProvider) {
+      const keys = Array.from(this.trackedL2CacheKeys);
+      this.trackedL2CacheKeys.clear();
+      if (typeof this.cacheProvider.deleteByPrefix === 'function') {
+        try {
+          await this.cacheProvider.deleteByPrefix(MENU_TREE_CACHE_PREFIX);
+        } catch {
+          // Fallback to tracked key deletion below
+        }
       }
+      for (const key of keys) {
+        try {
+          await this.cacheProvider.delete(key);
+        } catch {
+          // Ignore L2 cache error
+        }
+      }
+    }
+
+    if (this.cacheInvalidation && !this.isHandlingRemoteInvalidation) {
+      await this.cacheInvalidation
+        .publish(MENU_INVALIDATION_TOPIC, { action: 'invalidate' })
+        .catch(() => false);
     }
   }
 

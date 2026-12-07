@@ -56,8 +56,15 @@ export function formatMaskedOrDeserializedSettingValue(params: {
 export function buildSystemSettingSummary(
   params: BuildSystemSettingSummaryParams,
 ): SystemSettingSummary {
-  const { def, context, locale, fallbackId = 1, registry, encryptionService, decryptIfNeeded } =
-    params;
+  const {
+    def,
+    context,
+    locale,
+    fallbackId = 1,
+    registry,
+    encryptionService,
+    decryptIfNeeded,
+  } = params;
 
   const resolved = registry.resolve(def.key, context, {
     maskSensitive: true,

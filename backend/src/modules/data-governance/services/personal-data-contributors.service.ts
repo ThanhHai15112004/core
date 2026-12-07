@@ -16,6 +16,7 @@ import {
   EXPORTS_PUBLIC_SERVICE,
   type IExportsPublicService,
 } from '@modules/exports/contracts/index.js';
+import { FILES_PUBLIC_SERVICE, type IFilesPublicService } from '@modules/files/contracts/index.js';
 import {
   SESSIONS_PUBLIC_SERVICE,
   type ISessionsPublicService,
@@ -45,6 +46,9 @@ export class PersonalDataContributorsService {
     @Inject(EXPORTS_PUBLIC_SERVICE)
     private readonly exportsService?: IExportsPublicService,
     @Optional() hookRegistry?: DataGovernanceHookRegistry,
+    @Optional()
+    @Inject(FILES_PUBLIC_SERVICE)
+    private readonly filesService?: IFilesPublicService,
   ) {
     this.hookRegistry = hookRegistry ?? defaultDataGovernanceHookRegistry;
   }
@@ -329,6 +333,99 @@ export class PersonalDataContributorsService {
               : input.retentionAction,
           };
         },
+      });
+    }
+
+    if (this.filesService) {
+      const filesSvc = this.filesService;
+      this.hookRegistry.registerRetentionExecutor({
+        dataTypeCode: 'files.records',
+        moduleName: 'files',
+        executeRetention: async (
+          input: RetentionPolicyExecutionInput,
+        ): Promise<RetentionPolicyExecutionResult> => {
+          const olderThanDays = Math.max(
+            1,
+            Math.round((Date.now() - input.cutoffDate.getTime()) / 86_400_000),
+          );
+          if (input.dryRun) {
+            return {
+              dataTypeCode: 'files.records',
+              scannedCount: 0,
+              affectedCount: 0,
+              skippedLegalHoldCount: 0,
+              actionApplied: `DRY_RUN_${input.retentionAction}`,
+            };
+          }
+          const trashRes = await filesSvc
+            .purgeExpiredTrash(undefined, { skipQueuePublish: true })
+            .catch(() => ({ purgedCount: 0, purgedIds: [] as number[] }));
+          const unusedAction = input.retentionAction === 'PURGE' ? 'purge' : 'trash';
+          const unusedRes = await filesSvc
+            .cleanupUnusedFiles({ olderThanDays, action: unusedAction })
+            .catch(() => ({
+              retentionDays: olderThanDays,
+              action: unusedAction,
+              cleanedCount: 0,
+              cleanedIds: [] as number[],
+            }));
+          const affectedCount = trashRes.purgedCount + unusedRes.cleanedCount;
+          return {
+            dataTypeCode: 'files.records',
+            scannedCount: affectedCount,
+            affectedCount,
+            skippedLegalHoldCount: 0,
+            actionApplied: input.retentionAction,
+          };
+        },
+      });
+    }
+
+    if (this.auditService) {
+      const auditSvc = this.auditService;
+      this.hookRegistry.registerRetentionExecutor({
+        dataTypeCode: 'audit.logs',
+        moduleName: 'audit',
+        executeRetention: async (
+          input: RetentionPolicyExecutionInput,
+        ): Promise<RetentionPolicyExecutionResult> => {
+          const page = await auditSvc
+            .listAuditLogs({
+              page: 1,
+              limit: 100,
+            } as Parameters<IAuditPublicService['listAuditLogs']>[0])
+            .catch(() => ({ data: [], meta: { total: 0 } }));
+          const aged = page.data.filter(
+            (item) => new Date(item.createdAt).getTime() <= input.cutoffDate.getTime(),
+          );
+          return {
+            dataTypeCode: 'audit.logs',
+            scannedCount: aged.length,
+            affectedCount: 0,
+            skippedLegalHoldCount: aged.length,
+            actionApplied: input.dryRun
+              ? 'DRY_RUN_RETAINED_IMMUTABLE_AUDIT'
+              : 'RETAINED_IMMUTABLE_AUDIT',
+          };
+        },
+      });
+    }
+
+    if (this.sessionsService) {
+      this.hookRegistry.registerRetentionExecutor({
+        dataTypeCode: 'auth.sessions',
+        moduleName: 'sessions',
+        executeRetention: async (
+          input: RetentionPolicyExecutionInput,
+        ): Promise<RetentionPolicyExecutionResult> => ({
+          dataTypeCode: 'auth.sessions',
+          scannedCount: 0,
+          affectedCount: 0,
+          skippedLegalHoldCount: 0,
+          actionApplied: input.dryRun
+            ? `DRY_RUN_${input.retentionAction}`
+            : 'SESSION_TTL_POLICY_ENFORCED',
+        }),
       });
     }
   }

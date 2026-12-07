@@ -47,6 +47,8 @@ export const enableEmailOtpMfaSchema = z.object({
     .trim()
     .regex(/^\d{6}$/, 'Email OTP code must be 6 digits')
     .optional(),
+  currentPassword: z.string().min(1).max(255).optional(),
+  stepUpToken: z.string().trim().min(10).optional(),
 });
 
 export type EnableEmailOtpMfaRequest = z.infer<typeof enableEmailOtpMfaSchema>;
@@ -58,6 +60,8 @@ export const enableSmsOtpMfaSchema = z.object({
     .trim()
     .regex(/^\d{6}$/, 'SMS OTP code must be 6 digits')
     .optional(),
+  currentPassword: z.string().min(1).max(255).optional(),
+  stepUpToken: z.string().trim().min(10).optional(),
 });
 
 export type EnableSmsOtpMfaRequest = z.infer<typeof enableSmsOtpMfaSchema>;

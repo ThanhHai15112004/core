@@ -65,4 +65,5 @@ export * from './utils/format.util.js';
 export * from './utils/resilience.util.js';
 export * from './utils/trusted-proxy.util.js';
 export * from './utils/semver.util.js';
+export * from './utils/ttl-cache.util.js';
 export * from './kernel.module.js';

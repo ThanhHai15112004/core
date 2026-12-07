@@ -3,6 +3,7 @@ import { getHeapStatistics } from 'node:v8';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   ALL_PROVIDER_TYPES,
+  InMemoryTtlCache,
   PROVIDER_HEALTH_STATUS,
   PROVIDER_STATUS,
   ProviderRegistryService as KernelProviderRegistryService,
@@ -72,6 +73,7 @@ export interface ProvidersProbeResult {
 @Injectable()
 export class HealthProbesService {
   private migrationCache: { expiresAtMs: number; summary: MigrationHealthSummary } | null = null;
+  private readonly inflightProbes = new InMemoryTtlCache<unknown>({ defaultTtlMs: 0 });
   private readonly kernelProviders: KernelProviderRegistryService;
 
   constructor(
@@ -180,6 +182,12 @@ export class HealthProbesService {
 
   /** Kiểm tra Database với timeout cấu hình rõ ràng (`cfg.dbTimeoutMs`). */
   public async checkDatabase(cfg: HealthRuntimeConfig): Promise<HealthIndicatorDetail> {
+    return this.inflightProbes.coalesce(`db:${cfg.dbTimeoutMs}`, () =>
+      this.runDatabaseProbe(cfg),
+    ) as Promise<HealthIndicatorDetail>;
+  }
+
+  private async runDatabaseProbe(cfg: HealthRuntimeConfig): Promise<HealthIndicatorDetail> {
     if (!this.database) {
       return {
         status: HEALTH_INDICATOR_STATUS.UP,
@@ -236,9 +244,12 @@ export class HealthProbesService {
 
   /** Kiểm tra Redis và Queue, phân biệt rõ lỗi nghiêm trọng (`down`) và suy giảm (`degraded`). */
   public async checkRedisAndQueue(cfg: HealthRuntimeConfig): Promise<RedisAndQueueProbeResult> {
-    const redis = await this.checkRedis(cfg);
-    const queue = await this.checkQueue(cfg, redis.status);
-    return { redis, queue };
+    const key = `redisQueue:${cfg.redisTimeoutMs}:${cfg.redisDegradedLatencyMs}:${cfg.queueBacklogWarnThreshold}:${cfg.queueFailedWarnThreshold}:${cfg.queueRequireActiveWorkers}`;
+    return this.inflightProbes.coalesce(key, async () => {
+      const redis = await this.checkRedis(cfg);
+      const queue = await this.checkQueue(cfg, redis.status);
+      return { redis, queue };
+    }) as Promise<RedisAndQueueProbeResult>;
   }
 
   private async checkRedis(cfg: HealthRuntimeConfig): Promise<HealthIndicatorDetail> {
@@ -404,6 +415,13 @@ export class HealthProbesService {
 
   /** Kiểm tra Storage (ping nhanh hoặc write/read/delete probe thật theo setting). */
   public async checkStorage(cfg: HealthRuntimeConfig): Promise<StorageProbeResult> {
+    return this.inflightProbes.coalesce(
+      `storage:${cfg.storageTimeoutMs}:${cfg.storageWriteProbeEnabled}`,
+      () => this.runStorageProbe(cfg),
+    ) as Promise<StorageProbeResult>;
+  }
+
+  private async runStorageProbe(cfg: HealthRuntimeConfig): Promise<StorageProbeResult> {
     if (!this.storageConnection) {
       return {
         indicator: {
@@ -487,6 +505,13 @@ export class HealthProbesService {
 
   /** Kiểm tra trạng thái Email, SMS và các Provider phụ thuộc từ Kernel L1 Provider Registry. */
   public async checkProviders(cfg: HealthRuntimeConfig): Promise<ProvidersProbeResult> {
+    return this.inflightProbes.coalesce(
+      `providers:${cfg.providersTimeoutMs}:${cfg.providersActiveProbeEnabled}`,
+      () => this.runProvidersProbe(cfg),
+    ) as Promise<ProvidersProbeResult>;
+  }
+
+  private async runProvidersProbe(cfg: HealthRuntimeConfig): Promise<ProvidersProbeResult> {
     const byType = {} as Record<ProviderTypeName, ProviderChannelHealthSummary>;
 
     for (const providerType of ALL_PROVIDER_TYPES) {
@@ -630,7 +655,7 @@ export class HealthProbesService {
               driverCode: entry.driverCode,
               domainRefCode: entry.domainRefCode,
               secretRef: entry.secretRef,
-              config: {},
+              config: entry.config ?? {},
               timeoutMs: cfg.providersTimeoutMs,
             }),
             cfg.providersTimeoutMs,

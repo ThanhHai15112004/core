@@ -17,6 +17,12 @@ import {
   type DrDrillType,
 } from '../enum/dr-ops.enum.js';
 import { evaluateRpoCompliance, evaluateRtoCompliance } from '../helpers/dr-checklist.helper.js';
+import {
+  hasDrDbCredentials,
+  hasSecondaryDrS3Bucket,
+  measureStandbyDbReplicationLag,
+  probeDrS3Bucket,
+} from '../helpers/dr-infra-connector.helper.js';
 import { DrDrillRepository, type ListDrDrillsFilter } from '../repositories/dr-drill.repository.js';
 import { DrProfileRepository } from '../repositories/dr-profile.repository.js';
 import { DrOpsResponseMapper } from '../responses/dr-ops.response.js';
@@ -55,6 +61,22 @@ export class DrDrillService {
     actorUserId?: number | null | undefined;
     actorName?: string | null | undefined;
   }): Promise<DrDrillView> {
+    try {
+      return await this.executeRunDrill(input);
+    } finally {
+      this.profileService.invalidateOverviewCache?.();
+    }
+  }
+
+  private async executeRunDrill(input?: {
+    drillType?: DrDrillType | undefined;
+    scenario?: string | undefined;
+    measuredRpoSeconds?: number | undefined;
+    measuredRtoSeconds?: number | undefined;
+    lessonsLearned?: string | undefined;
+    actorUserId?: number | null | undefined;
+    actorName?: string | null | undefined;
+  }): Promise<DrDrillView> {
     const profile = await this.profileService.getOrCreateDefaultProfile();
     const drillType = input?.drillType ?? DR_DRILL_TYPE.MANUAL_SIMULATION;
     const scenario =
@@ -66,11 +88,44 @@ export class DrDrillService {
     const steps: Array<{ name: string; status: string; durationMs: number; detail?: string }> = [];
     let switchExecutionId: number | null = null;
     let reconciliationReportId: number | null = null;
+    let reconciliationDiscrepancies = 0;
     let computedRpoSeconds: number | null = input?.measuredRpoSeconds ?? null;
     let computedRtoSeconds: number | null = input?.measuredRtoSeconds ?? null;
     let errorMessage: string | null = null;
 
     try {
+      // Bước 0 (nếu hạ tầng DR thật được cấu hình): Kiểm tra sống DB Standby & DR S3 Bucket
+      if (hasDrDbCredentials(this.config.dr.db)) {
+        const probeStart = Date.now();
+        const dbProbe = await measureStandbyDbReplicationLag(
+          this.config.database.connection,
+          this.config.dr.db,
+          this.config.database.port,
+        );
+        steps.push({
+          name: 'dr_standby_db_live_probe',
+          status: dbProbe.reachable ? 'PASSED' : 'FAILED',
+          durationMs: Date.now() - probeStart,
+          detail: `[LIVE_VERIFIED] ${dbProbe.note}`,
+        });
+        if (!dbProbe.reachable) {
+          errorMessage = dbProbe.note;
+        }
+      }
+      if (hasSecondaryDrS3Bucket(this.config.dr.storage)) {
+        const probeStart = Date.now();
+        const s3Probe = await probeDrS3Bucket(this.config.dr.storage);
+        steps.push({
+          name: 'dr_s3_bucket_live_probe',
+          status: s3Probe.reachable ? 'PASSED' : 'FAILED',
+          durationMs: s3Probe.latencyMs || Date.now() - probeStart,
+          detail: `[LIVE_VERIFIED] ${s3Probe.note}`,
+        });
+        if (!s3Probe.reachable && !errorMessage) {
+          errorMessage = s3Probe.note;
+        }
+      }
+
       // Bước 1: Kiểm tra đồng bộ & đo RPO hiện hành
       const s1Start = Date.now();
       const syncRes = await this.syncService.runSync({
@@ -124,11 +179,12 @@ export class DrDrillService {
           actorName,
         });
         reconciliationReportId = rec.id;
+        reconciliationDiscrepancies = rec.totalDiscrepancies ?? 0;
         steps.push({
           name: 'post_switch_reconciliation',
-          status: rec.status === DR_RECONCILE_STATUS.PASSED ? 'PASSED' : 'WARNING',
+          status: rec.status === DR_RECONCILE_STATUS.PASSED ? 'PASSED' : 'FAILED',
           durationMs: Date.now() - s3Start,
-          detail: `report=${rec.reportCode}, discrepancies=${rec.totalDiscrepancies}`,
+          detail: `[LIVE_VERIFIED] report=${rec.reportCode}, discrepancies=${reconciliationDiscrepancies}`,
         });
 
         const completedSwitch = await this.switchoverService.completeSwitch(sw.id, {
@@ -140,7 +196,7 @@ export class DrDrillService {
           name: 'simulated_failover_checklist',
           status: 'PASSED',
           durationMs: Date.now() - s2Start,
-          detail: `switch=${completedSwitch.switchCode}`,
+          detail: `[SIMULATED] switch=${completedSwitch.switchCode}`,
         });
       }
     } catch (err) {
@@ -161,7 +217,8 @@ export class DrDrillService {
 
     const rpoEval = evaluateRpoCompliance(computedRpoSeconds, profile.rpoTargetSeconds);
     const rtoEval = evaluateRtoCompliance(computedRtoSeconds, profile.rtoTargetSeconds);
-    const passed = errorMessage === null && rpoEval.met && rtoEval.met;
+    const passed =
+      errorMessage === null && reconciliationDiscrepancies === 0 && rpoEval.met && rtoEval.met;
     const status: DrDrillStatus = passed ? DR_DRILL_STATUS.PASSED : DR_DRILL_STATUS.FAILED;
 
     const saved = await this.drillRepo.saveEntity({

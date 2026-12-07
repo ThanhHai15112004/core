@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable, type OnModuleDestroy, Optional } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
 import { TransactionManager } from '@packages/database/index.js';
 import { RequestTimeoutInterceptor } from '@packages/http/index.js';
@@ -16,8 +16,14 @@ import {
   type RetryStormServiceSnapshot,
 } from '@packages/http-client/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
-import { RESILIENCE_SETTING_KEYS, readDynamicResilienceNumber } from '@packages/kernel/index.js';
+import {
+  DomainEventBusService,
+  RESILIENCE_SETTING_KEYS,
+  defaultDomainEventBus,
+  readDynamicResilienceNumber,
+} from '@packages/kernel/index.js';
 import { QUEUE_PROFILES } from '@packages/messaging/index.js';
+import { AuditLogService } from '@packages/security/index.js';
 import {
   HttpClientActionRejectedException,
   HttpClientServiceNotFoundException,
@@ -34,9 +40,11 @@ import type {
 
 /** Service tổng hợp giám sát và vận hành HTTP Client & Độ bền 4 tầng (`/ops/http-client/*`) */
 @Injectable()
-export class HttpClientOpsService {
+export class HttpClientOpsService implements OnModuleDestroy {
   private readonly concurrencyLimiter: ConcurrencyLimiterRegistry;
   private readonly retryStorm: RetryStormMonitor;
+  private readonly domainEventBus: DomainEventBusService;
+  private readonly unsubscribeRetryStorm: () => void;
 
   constructor(
     private readonly registry: HttpServiceRegistry,
@@ -48,9 +56,53 @@ export class HttpClientOpsService {
     @Optional() retryStorm?: RetryStormMonitor,
     @Optional() private readonly requestTimeoutInterceptor?: RequestTimeoutInterceptor,
     @Optional() private readonly transactionManager?: TransactionManager,
+    @Optional() domainEventBus?: DomainEventBusService,
+    @Optional() private readonly auditLogService?: AuditLogService,
   ) {
     this.concurrencyLimiter = concurrencyLimiter ?? new ConcurrencyLimiterRegistry();
     this.retryStorm = retryStorm ?? new RetryStormMonitor(config);
+    this.domainEventBus = domainEventBus ?? defaultDomainEventBus;
+    this.unsubscribeRetryStorm = this.retryStorm.onStormEvent((event) => {
+      const eventName =
+        event.type === 'started'
+          ? 'http_client.retry_storm.started'
+          : 'http_client.retry_storm.recovered';
+      void this.domainEventBus
+        .publish({
+          type: eventName,
+          dotName: eventName,
+          sourceModule: 'http-client-ops',
+          aggregateType: 'HttpClientService',
+          aggregateId: event.snapshot.service,
+          payload: {
+            service: event.snapshot.service,
+            severity: event.snapshot.severity,
+            retriesInLastMin: event.snapshot.retriesInLastMin,
+            requestsInLastMin: event.snapshot.requestsInLastMin,
+            retryRatioPercent: event.snapshot.retryRatioPercent,
+            sheddingActive: event.snapshot.sheddingActive,
+            reason: event.snapshot.reason,
+          },
+        })
+        .catch(() => undefined);
+
+      if (this.auditLogService) {
+        void this.auditLogService
+          .record({
+            module: 'http-client-ops',
+            feature: 'retry_storm',
+            action: event.type === 'started' ? 'RETRY_STORM_STARTED' : 'RETRY_STORM_RECOVERED',
+            resourceType: 'HTTP_CLIENT_SERVICE',
+            resourceId: event.snapshot.service,
+            afterData: { ...event.snapshot },
+          })
+          .catch(() => undefined);
+      }
+    });
+  }
+
+  public onModuleDestroy(): void {
+    this.unsubscribeRetryStorm();
   }
 
   /** Lấy tổng quan trạng thái, thống kê lỗi/độ trễ, bulkhead, Retry Storm, 4 tầng resilience và dịch vụ outbound HTTP */

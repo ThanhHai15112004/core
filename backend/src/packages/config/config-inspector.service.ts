@@ -57,6 +57,7 @@ export class ConfigInspectorService {
       'gateway',
       'backup',
       'dr',
+      'integrations',
     ];
 
     const results: ConfigItemDto[] = [];

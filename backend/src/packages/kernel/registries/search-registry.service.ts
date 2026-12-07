@@ -33,12 +33,28 @@ import {
   normalizeSearchText,
 } from '../utils/search-engine.util.js';
 
+export type SearchDatabaseQueryDelegate = (
+  query: SearchQueryInput,
+) => Promise<readonly SearchDocumentRecord[] | null>;
+
+export type SearchDatabaseCountDelegate = (filter?: {
+  readonly module?: string | undefined;
+  readonly entityType?: string | undefined;
+  readonly entityCode?: string | undefined;
+}) => Promise<number | null>;
+
 /**
  * 8.5.2 — Adapter tìm kiếm bằng Database / In-Memory Index mặc định cho dự án nhỏ (không bắt buộc cài search engine ngoài).
+ * Khi Database đã kết nối và đăng ký `queryDelegate`, truy vấn trực tiếp bảng `search_documents` bằng SQL.
  */
 export class DatabaseSearchProviderAdapter implements SearchProviderAdapterContract {
   public readonly driver: SearchEngineDriver = SEARCH_ENGINE_DRIVER.DATABASE;
   private readonly store = new Map<string, SearchDocumentRecord>();
+  private queryDelegate: SearchDatabaseQueryDelegate | null = null;
+
+  public setQueryDelegate(delegate: SearchDatabaseQueryDelegate | null): void {
+    this.queryDelegate = delegate;
+  }
 
   public isAvailable(): boolean {
     return true;
@@ -114,10 +130,17 @@ export class DatabaseSearchProviderAdapter implements SearchProviderAdapterContr
     return { clearedCount };
   }
 
-  public searchDocuments(
+  public async searchDocuments(
     query: SearchQueryInput,
     candidateDocs: readonly SearchDocumentRecord[],
-  ): readonly SearchDocumentRecord[] {
+  ): Promise<readonly SearchDocumentRecord[]> {
+    if (this.queryDelegate) {
+      const dbDocs = await this.queryDelegate(query).catch(() => null);
+      if (dbDocs !== null) {
+        return dbDocs;
+      }
+    }
+
     const sourceDocs = candidateDocs.length > 0 ? candidateDocs : Array.from(this.store.values());
     const targetModule = query.module?.trim().toLowerCase();
     const targetType = query.entityType?.trim().toLowerCase();
@@ -244,6 +267,35 @@ export class SearchRegistryService {
 
   private readonly databaseAdapter = new DatabaseSearchProviderAdapter();
   private externalAdapter: SearchProviderAdapterContract | null = null;
+  private databaseCountDelegate: SearchDatabaseCountDelegate | null = null;
+
+  /** Đăng ký bộ truy vấn SQL trực tiếp xuống bảng `search_documents` cho `DatabaseSearchProviderAdapter` */
+  public registerDatabaseSearchDelegates(delegates: {
+    readonly queryDocuments?: SearchDatabaseQueryDelegate | null | undefined;
+    readonly countDocuments?: SearchDatabaseCountDelegate | null | undefined;
+  }): void {
+    if (delegates.queryDocuments !== undefined) {
+      this.databaseAdapter.setQueryDelegate(delegates.queryDocuments);
+    }
+    if (delegates.countDocuments !== undefined) {
+      this.databaseCountDelegate = delegates.countDocuments;
+    }
+  }
+
+  /** Đếm số tài liệu đã được index (ưu tiên SQL DB khi khả dụng, fallback sang RAM cục bộ) */
+  public async getEffectiveIndexedDocumentCount(filter?: {
+    readonly module?: string | undefined;
+    readonly entityType?: string | undefined;
+    readonly entityCode?: string | undefined;
+  }): Promise<number> {
+    if (this.databaseCountDelegate) {
+      const dbCount = await this.databaseCountDelegate(filter).catch(() => null);
+      if (dbCount !== null) {
+        return dbCount;
+      }
+    }
+    return this.getIndexedDocumentCount(filter);
+  }
 
   /**
    * 8.5.4 & 8.5.5 — Đăng ký bộ thực thi đồng bộ Search Index nền (`SearchQueueWorkerExecutor`) của module vào Registry
@@ -445,11 +497,18 @@ export class SearchRegistryService {
     const firstRecord = records[0];
     const history =
       options?.existingHistoryId !== undefined
-        ? this.updateSyncHistory(options.existingHistoryId, {
-            status: 'COMPLETED',
+        ? this.upsertSyncHistoryById(options.existingHistoryId, {
+            operation: 'SYNC',
+            module: firstRecord?.module ?? null,
+            entityType: firstRecord?.entityType ?? null,
+            entityCode: firstRecord?.entityCode ?? null,
             driverUsed: activeAdapter.driver,
+            executionMode: options?.executionMode ?? 'QUEUE',
+            status: 'COMPLETED',
             indexedCount: records.length,
-            ...(options.jobId !== undefined ? { jobId: options.jobId } : {}),
+            removedCount: 0,
+            jobId: options.jobId ?? null,
+            actorId: options.actorId ?? null,
             completedAt: new Date().toISOString(),
           })
         : this.createSyncHistory({
@@ -604,12 +663,18 @@ export class SearchRegistryService {
 
     const history =
       options?.existingHistoryId !== undefined
-        ? this.updateSyncHistory(options.existingHistoryId, {
-            status: 'COMPLETED',
+        ? this.upsertSyncHistoryById(options.existingHistoryId, {
+            operation: 'REBUILD',
+            module: targetModule ?? null,
+            entityType: targetType ?? null,
+            entityCode: targetCode ?? null,
             driverUsed: activeAdapter.driver,
+            executionMode: options?.executionMode ?? 'QUEUE',
+            status: 'COMPLETED',
             indexedCount: records.length,
             removedCount: clearedCount,
-            ...(options.jobId !== undefined ? { jobId: options.jobId } : {}),
+            jobId: options.jobId ?? null,
+            actorId: options.actorId ?? null,
             completedAt: new Date().toISOString(),
           })
         : this.createSyncHistory({
@@ -954,6 +1019,71 @@ export class SearchRegistryService {
     };
     this.syncHistories.set(id, updated);
     return updated;
+  }
+
+  /**
+   * Cập nhật bản ghi lịch sử đồng bộ theo `id` nếu đã tồn tại trong RAM,
+   * hoặc khởi tạo bản ghi cục bộ giữ nguyên `id` (phục vụ Worker chạy khác tiến trình với API).
+   */
+  public upsertSyncHistoryById(
+    id: number,
+    input: {
+      readonly operation: SearchSyncOperationType;
+      readonly module?: string | null | undefined;
+      readonly entityType?: string | null | undefined;
+      readonly entityCode?: string | null | undefined;
+      readonly driverUsed?: SearchEngineDriver | undefined;
+      readonly executionMode?: SearchSyncExecutionMode | undefined;
+      readonly status: SearchSyncStatus;
+      readonly indexedCount: number;
+      readonly removedCount?: number | undefined;
+      readonly jobId?: string | null | undefined;
+      readonly actorId?: number | null | undefined;
+      readonly errorMessage?: string | null | undefined;
+      readonly completedAt?: string | null | undefined;
+    },
+  ): SearchSyncHistoryRecord {
+    const existing = this.syncHistories.get(id);
+    if (existing) {
+      return this.updateSyncHistory(id, {
+        status: input.status,
+        driverUsed: input.driverUsed ?? existing.driverUsed,
+        indexedCount: input.indexedCount,
+        ...(input.removedCount !== undefined ? { removedCount: input.removedCount } : {}),
+        ...(input.jobId !== undefined ? { jobId: input.jobId } : {}),
+        ...(input.errorMessage !== undefined ? { errorMessage: input.errorMessage } : {}),
+        ...(input.completedAt !== undefined ? { completedAt: input.completedAt } : {}),
+      });
+    }
+
+    const nowIso = new Date().toISOString();
+    const record: SearchSyncHistoryRecord = {
+      id,
+      operation: input.operation,
+      module: input.module ?? null,
+      entityType: input.entityType ?? null,
+      entityCode: input.entityCode ?? null,
+      driverUsed: input.driverUsed ?? this.getActiveDriver(),
+      executionMode: input.executionMode ?? 'QUEUE',
+      status: input.status,
+      indexedCount: input.indexedCount,
+      removedCount: input.removedCount ?? 0,
+      jobId: input.jobId ?? null,
+      actorId: input.actorId ?? null,
+      errorMessage: input.errorMessage ?? null,
+      startedAt: nowIso,
+      completedAt:
+        input.completedAt !== undefined
+          ? input.completedAt
+          : input.status === 'COMPLETED' || input.status === 'FAILED'
+            ? nowIso
+            : null,
+    };
+    this.syncHistories.set(id, record);
+    if (id >= this.syncHistorySeq) {
+      this.syncHistorySeq = id + 1;
+    }
+    return record;
   }
 
   public listSyncHistories(filter?: {

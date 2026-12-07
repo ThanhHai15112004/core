@@ -12,6 +12,7 @@ import {
   type BuildAuthorizedMenuTreeOptions,
   type MenuChangeListener,
   type MenuManifestItem,
+  type MenuPositionCode,
   type MenuStatusName,
   type MenuTreeEvaluationResult,
   type MenuTreeNode,
@@ -321,14 +322,17 @@ export class MenuRegistryService {
     return count;
   }
 
-  /**
-   * 5.6.1 -> 5.6.4: Dựng cây menu đa cấp đã lọc theo trạng thái bật/tắt (`status = 1`),
-   * trạng thái module đã cài đặt (`installedModules`), và quyền của người dùng (`key`),
-   * kèm Cache L1 tự động xóa khi thay đổi.
-   */
-  public buildAuthorizedMenuTree(
-    options?: BuildAuthorizedMenuTreeOptions,
-  ): MenuTreeEvaluationResult {
+  /** Tính khóa chuẩn hóa cho cây menu theo tập quyền/vai trò/vị trí (dùng chung cho L1 & L2 Cache) */
+  public buildMenuTreeCacheKey(options?: BuildAuthorizedMenuTreeOptions): {
+    readonly positionFilter: MenuPositionCode | 'ALL';
+    readonly typeFilter: number | undefined;
+    readonly includeInactive: boolean;
+    readonly normRoles: Set<string>;
+    readonly normPerms: Set<string>;
+    readonly isSuperAdmin: boolean;
+    readonly l1Key: string;
+    readonly l2Suffix: string;
+  } {
     const positionFilter = options?.position?.trim() ? parseMenuPosition(options.position) : 'ALL';
     const typeFilter = options?.type;
     const includeInactive = Boolean(options?.includeInactive);
@@ -345,8 +349,7 @@ export class MenuRegistryService {
       normRoles.has('superadmin') ||
       normPerms.has('*');
 
-    const cacheKey = [
-      `v:${this.cacheVersion}`,
+    const l2Suffix = [
       `pos:${positionFilter}`,
       `type:${typeFilter ?? 'ALL'}`,
       `inact:${includeInactive ? 1 : 0}`,
@@ -355,7 +358,65 @@ export class MenuRegistryService {
       `perms:${Array.from(normPerms).sort().join(',')}`,
     ].join('|');
 
-    const cached = this.treeCache.get(cacheKey);
+    return {
+      positionFilter,
+      typeFilter,
+      includeInactive,
+      normRoles,
+      normPerms,
+      isSuperAdmin,
+      l1Key: `v:${this.cacheVersion}|${l2Suffix}`,
+      l2Suffix,
+    };
+  }
+
+  /** Đọc cây menu từ L1 Cache nếu đã có (không dựng lại cây khi miss) */
+  public getCachedMenuTree(
+    options?: BuildAuthorizedMenuTreeOptions,
+  ): MenuTreeEvaluationResult | null {
+    const { positionFilter, l1Key } = this.buildMenuTreeCacheKey(options);
+    const cached = this.treeCache.get(l1Key);
+    if (!cached) {
+      return null;
+    }
+    const cloned = this.cloneTreeNodes(cached);
+    return {
+      position: positionFilter,
+      cacheVersion: this.cacheVersion,
+      fromCache: true,
+      totalNodes: this.countTreeNodes(cloned),
+      items: cloned,
+    };
+  }
+
+  /** Nạp cây menu đọc từ Redis L2 Cache vào L1 Cache cục bộ */
+  public seedMenuTreeCache(
+    options: BuildAuthorizedMenuTreeOptions | undefined,
+    items: readonly MenuTreeNode[],
+  ): void {
+    const { l1Key } = this.buildMenuTreeCacheKey(options);
+    this.treeCache.set(l1Key, this.cloneTreeNodes(items));
+  }
+
+  /**
+   * 5.6.1 -> 5.6.4: Dựng cây menu đa cấp đã lọc theo trạng thái bật/tắt (`status = 1`),
+   * trạng thái module đã cài đặt (`installedModules`), và quyền của người dùng (`key`),
+   * kèm Cache L1 tự động xóa khi thay đổi.
+   */
+  public buildAuthorizedMenuTree(
+    options?: BuildAuthorizedMenuTreeOptions,
+  ): MenuTreeEvaluationResult {
+    const {
+      positionFilter,
+      typeFilter,
+      includeInactive,
+      normRoles,
+      normPerms,
+      isSuperAdmin,
+      l1Key,
+    } = this.buildMenuTreeCacheKey(options);
+
+    const cached = this.treeCache.get(l1Key);
     if (cached) {
       const cloned = this.cloneTreeNodes(cached);
       return {
@@ -377,7 +438,7 @@ export class MenuRegistryService {
     });
 
     const tree = this.assembleMenuHierarchyTree(activeById, includeInactive);
-    this.treeCache.set(cacheKey, this.cloneTreeNodes(tree));
+    this.treeCache.set(l1Key, this.cloneTreeNodes(tree));
 
     return {
       position: positionFilter,
