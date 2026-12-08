@@ -77,11 +77,11 @@ export const ListCustomFieldDefinitionsQuerySchema = z.object({
   entityCode: optionalQueryParam(z.string().min(1).max(120)),
   module: optionalQueryParam(z.string().min(1).max(80)),
   dataType: optionalQueryParam(CustomFieldDataTypeSchema),
-  isIndexed: booleanQueryParam(),
-  isSensitive: booleanQueryParam(),
-  showInApi: booleanQueryParam(),
+  isIndexed: optionalQueryParam(booleanQueryParam()),
+  isSensitive: optionalQueryParam(booleanQueryParam()),
+  showInApi: optionalQueryParam(booleanQueryParam()),
   status: optionalQueryParam(z.coerce.number().int()),
-  includeInactive: booleanQueryParam(),
+  includeInactive: optionalQueryParam(booleanQueryParam()),
   search: optionalQueryParam(z.string().max(150)),
 });
 

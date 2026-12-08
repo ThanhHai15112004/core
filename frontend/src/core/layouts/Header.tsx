@@ -10,6 +10,7 @@ import { useTheme } from '../theme/index';
 import {
   Home,
   Boxes,
+  LayoutDashboard,
   Globe,
   ShieldCheck,
   Building2,
@@ -193,6 +194,12 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange }) => {
               </NavLink>
             );
           })}
+
+          {/* Admin Portal Link */}
+          <Link to={ROUTES.ADMIN} className="theme-toggle-btn" title={t('header.admin')}>
+            <LayoutDashboard size={15} />
+            <span>{t('header.admin')}</span>
+          </Link>
 
           {/* Theme Switch Button (Light / Dark) */}
           <button

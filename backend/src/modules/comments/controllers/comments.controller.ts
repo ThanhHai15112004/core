@@ -4,7 +4,7 @@ import { HTTP_STATUS_CODE } from '@packages/kernel/index.js';
 import {
   ApiDoc,
   ApiGroup,
-  RequirePermissions,
+  RequireAnyPermission,
   ValidatedBody,
   ValidatedParams,
   ValidatedQuery,
@@ -38,7 +38,7 @@ export class CommentsController {
 
   /** Danh sách bình luận và ghi chú nội bộ của bản ghi theo cấu trúc cây (Mục 9.5.1–9.5.5) */
   @Get()
-  @RequirePermissions('comments.read')
+  @RequireAnyPermission('comments.read', 'workflows.read')
   @ApiDoc({
     summary: 'Danh sách bình luận và ghi chú nội bộ của bản ghi theo chuỗi (Mục 9.5)',
     response: z.array(recordCommentItemResponseSchema),
@@ -52,7 +52,7 @@ export class CommentsController {
 
   /** Thêm bình luận, ghi chú nội bộ, trả lời, nhắc tên @mention và đính kèm tệp (Mục 9.5.1–9.5.5) */
   @Post()
-  @RequirePermissions('comments.create')
+  @RequireAnyPermission('comments.create', 'workflows.execute')
   @ApiDoc({
     summary:
       'Thêm bình luận hoặc ghi chú nội bộ kèm trả lời, @mention và đính kèm tệp (Mục 9.5.1–9.5.5)',
@@ -68,7 +68,7 @@ export class CommentsController {
 
   /** Chỉnh sửa bình luận theo thời hạn/quyền và lưu lịch sử chỉnh sửa (Mục 9.5.6 & 9.5.7) */
   @Patch(COMMENTS_ROUTES.BY_ID)
-  @RequirePermissions('comments.update')
+  @RequireAnyPermission('comments.update', 'workflows.execute', 'workflows.manage')
   @ApiDoc({
     summary: 'Chỉnh sửa bình luận và lưu lịch sử nội dung cũ (Mục 9.5.6 & 9.5.7)',
     response: recordCommentItemResponseSchema,
@@ -83,7 +83,7 @@ export class CommentsController {
 
   /** Chỉnh sửa bình luận qua PUT theo thời hạn/quyền và lưu lịch sử chỉnh sửa (Mục 9.5.6 & 9.5.7) */
   @Put(COMMENTS_ROUTES.BY_ID)
-  @RequirePermissions('comments.update')
+  @RequireAnyPermission('comments.update', 'workflows.execute', 'workflows.manage')
   @ApiDoc({
     summary: 'Chỉnh sửa bình luận qua PUT và lưu lịch sử nội dung cũ (Mục 9.5.6 & 9.5.7)',
     response: recordCommentItemResponseSchema,
@@ -99,7 +99,7 @@ export class CommentsController {
   /** Xóa bình luận theo thời hạn và quyền (Mục 9.5.6) */
   @Delete(COMMENTS_ROUTES.BY_ID)
   @HttpCode(HttpStatus.OK)
-  @RequirePermissions('comments.delete')
+  @RequireAnyPermission('comments.delete', 'workflows.manage')
   @ApiDoc({
     summary: 'Xóa bình luận theo thời hạn và quyền (Mục 9.5.6)',
   })
@@ -112,7 +112,7 @@ export class CommentsController {
 
   /** Hiển thị dòng thời gian hoạt động hợp nhất: Comment + Workflow + Audit (Mục 9.5.8) */
   @Get(COMMENTS_ROUTES.TIMELINE)
-  @RequirePermissions('comments.read')
+  @RequireAnyPermission('comments.read', 'workflows.read')
   @ApiDoc({
     summary: 'Hiển thị dòng thời gian hoạt động hợp nhất (Comment, Workflow, Audit — Mục 9.5.8)',
     response: recordActivityTimelineResponseSchema,

@@ -1,0 +1,287 @@
+/* ==========================================================================
+   CORE ADMIN THEME TOKENS — Minimalist SaaS & Bento Grid ([data-surface='admin'])
+   - Hỗ trợ Light Mode (mặc định), Dark Mode và 4 Accent Presets:
+     `neutral` (đơn sắc Shadcn), `blue`, `teal`, `violet`.
+   - Hoàn toàn tách biệt khỏi `/monitoring` (vốn dùng `data-surface='monitoring'`).
+   ========================================================================== */
+
+[data-surface='admin'][data-theme='light'] {
+  color-scheme: light;
+
+  --ui-bg: #fafafa;
+  --ui-elevated: #ffffff;
+  --ui-panel: #ffffff;
+  --ui-panel-2: #f4f4f5;
+  --ui-panel-3: #e4e4e7;
+  --ui-overlay: rgba(9, 9, 11, 0.45);
+
+  --ui-sidebar-bg: #ffffff;
+  --ui-sidebar-surface: #fafafa;
+  --ui-sidebar-border: #e4e4e7;
+  --ui-sidebar-text: #09090b;
+  --ui-sidebar-muted: #71717a;
+  --ui-sidebar-faint: #a1a1aa;
+  --ui-sidebar-hover: #f4f4f5;
+  --ui-sidebar-active-bg: var(--ui-primary);
+  --ui-sidebar-active-text: var(--ui-primary-fg);
+
+  --ui-border: #e4e4e7;
+  --ui-border-strong: #d4d4d8;
+  --ui-focus: #18181b;
+
+  --ui-text: #09090b;
+  --ui-text-2: #3f3f46;
+  --ui-muted: #71717a;
+  --ui-faint: #a1a1aa;
+  --ui-inverse: #ffffff;
+
+  /* Accent mặc định: Monochrome Obsidian (Shadcn style) */
+  --ui-primary: #18181b;
+  --ui-primary-hover: #27272a;
+  --ui-primary-fg: #fafafa;
+  --ui-primary-subtle: #f4f4f5;
+  --ui-accent-soft: #f4f4f5;
+  --ui-accent-soft-fg: #18181b;
+
+  /* Bento mini-chart & Pastel badges */
+  --ui-chart-main: #0d9488;
+  --ui-chart-soft: #ccfbf1;
+
+  --ui-pastel-mint-bg: #ecfdf5;
+  --ui-pastel-mint-fg: #047857;
+  --ui-pastel-sky-bg: #f0f9ff;
+  --ui-pastel-sky-fg: #0369a1;
+  --ui-pastel-amber-bg: #fffbeb;
+  --ui-pastel-amber-fg: #b45309;
+  --ui-pastel-rose-bg: #fff1f2;
+  --ui-pastel-rose-fg: #be123c;
+  --ui-pastel-violet-bg: #f5f3ff;
+  --ui-pastel-violet-fg: #6d28d9;
+
+  --ui-ok: #10b981;
+  --ui-ok-bg: #ecfdf5;
+  --ui-ok-border: #a7f3d0;
+  --ui-ok-fg: #047857;
+
+  --ui-warn: #f59e0b;
+  --ui-warn-bg: #fffbeb;
+  --ui-warn-border: #fde68a;
+  --ui-warn-fg: #b45309;
+
+  --ui-crit: #f43f5e;
+  --ui-crit-bg: #fff1f2;
+  --ui-crit-border: #fecdd3;
+  --ui-crit-fg: #be123c;
+
+  --ui-info: #0ea5e9;
+  --ui-info-bg: #f0f9ff;
+  --ui-info-border: #bae6fd;
+  --ui-info-fg: #0369a1;
+
+  --ui-unknown: #71717a;
+  --ui-unknown-bg: #f4f4f5;
+  --ui-unknown-border: #e4e4e7;
+  --ui-unknown-fg: #52525b;
+
+  --ui-series-1: #0d9488;
+  --ui-series-2: #2563eb;
+  --ui-series-3: #f59e0b;
+  --ui-series-4: #f97316;
+  --ui-series-5: #8b5cf6;
+  --ui-series-6: #06b6d4;
+  --ui-series-7: #ec4899;
+  --ui-series-8: #52525b;
+
+  --ui-chart-grid: rgba(9, 9, 11, 0.06);
+  --ui-chart-axis: #71717a;
+  --ui-chart-tooltip-bg: #18181b;
+  --ui-chart-tooltip-border: #27272a;
+  --ui-chart-tooltip-text: #fafafa;
+
+  --ui-skeleton: #f4f4f5;
+  --ui-skeleton-shine: #fafafa;
+  --ui-shadow-sm: 0 1px 2px rgba(9, 9, 11, 0.03);
+  --ui-shadow-md: 0 4px 14px rgba(9, 9, 11, 0.06);
+  --ui-shadow-lg: 0 12px 32px rgba(9, 9, 11, 0.1);
+
+  --ui-code-bg: #f4f4f5;
+  --ui-code-text: #18181b;
+}
+
+[data-surface='admin'][data-theme='dark'] {
+  color-scheme: dark;
+
+  --ui-bg: #09090b;
+  --ui-elevated: #111113;
+  --ui-panel: #111113;
+  --ui-panel-2: #18181b;
+  --ui-panel-3: #27272a;
+  --ui-overlay: rgba(0, 0, 0, 0.68);
+
+  --ui-sidebar-bg: #09090b;
+  --ui-sidebar-surface: #111113;
+  --ui-sidebar-border: #27272a;
+  --ui-sidebar-text: #fafafa;
+  --ui-sidebar-muted: #a1a1aa;
+  --ui-sidebar-faint: #71717a;
+  --ui-sidebar-hover: #18181b;
+  --ui-sidebar-active-bg: var(--ui-primary);
+  --ui-sidebar-active-text: var(--ui-primary-fg);
+
+  --ui-border: #27272a;
+  --ui-border-strong: #3f3f46;
+  --ui-focus: #e4e4e7;
+
+  --ui-text: #fafafa;
+  --ui-text-2: #d4d4d8;
+  --ui-muted: #a1a1aa;
+  --ui-faint: #71717a;
+  --ui-inverse: #09090b;
+
+  /* Accent mặc định ở Dark Mode: Crisp Monochrome Zinc */
+  --ui-primary: #fafafa;
+  --ui-primary-hover: #e4e4e7;
+  --ui-primary-fg: #09090b;
+  --ui-primary-subtle: #27272a;
+  --ui-accent-soft: #27272a;
+  --ui-accent-soft-fg: #fafafa;
+
+  --ui-chart-main: #14b8a6;
+  --ui-chart-soft: rgba(20, 184, 166, 0.18);
+
+  --ui-pastel-mint-bg: rgba(16, 185, 129, 0.16);
+  --ui-pastel-mint-fg: #6ee7b7;
+  --ui-pastel-sky-bg: rgba(14, 165, 233, 0.16);
+  --ui-pastel-sky-fg: #7dd3fc;
+  --ui-pastel-amber-bg: rgba(245, 158, 11, 0.16);
+  --ui-pastel-amber-fg: #fcd34d;
+  --ui-pastel-rose-bg: rgba(244, 63, 94, 0.16);
+  --ui-pastel-rose-fg: #fda4af;
+  --ui-pastel-violet-bg: rgba(139, 92, 246, 0.18);
+  --ui-pastel-violet-fg: #c4b5fd;
+
+  --ui-ok: #10b981;
+  --ui-ok-bg: rgba(16, 185, 129, 0.16);
+  --ui-ok-border: rgba(16, 185, 129, 0.36);
+  --ui-ok-fg: #6ee7b7;
+
+  --ui-warn: #f59e0b;
+  --ui-warn-bg: rgba(245, 158, 11, 0.16);
+  --ui-warn-border: rgba(245, 158, 11, 0.38);
+  --ui-warn-fg: #fcd34d;
+
+  --ui-crit: #f43f5e;
+  --ui-crit-bg: rgba(244, 63, 94, 0.16);
+  --ui-crit-border: rgba(244, 63, 94, 0.4);
+  --ui-crit-fg: #fda4af;
+
+  --ui-info: #38bdf8;
+  --ui-info-bg: rgba(56, 189, 248, 0.16);
+  --ui-info-border: rgba(56, 189, 248, 0.36);
+  --ui-info-fg: #7dd3fc;
+
+  --ui-unknown: #71717a;
+  --ui-unknown-bg: rgba(113, 113, 122, 0.18);
+  --ui-unknown-border: rgba(113, 113, 122, 0.34);
+  --ui-unknown-fg: #a1a1aa;
+
+  --ui-series-1: #14b8a6;
+  --ui-series-2: #3b82f6;
+  --ui-series-3: #fbbf24;
+  --ui-series-4: #fb923c;
+  --ui-series-5: #a78bfa;
+  --ui-series-6: #22d3ee;
+  --ui-series-7: #f472b6;
+  --ui-series-8: #a1a1aa;
+
+  --ui-chart-grid: rgba(250, 250, 250, 0.08);
+  --ui-chart-axis: #a1a1aa;
+  --ui-chart-tooltip-bg: #18181b;
+  --ui-chart-tooltip-border: #3f3f46;
+  --ui-chart-tooltip-text: #fafafa;
+
+  --ui-skeleton: #18181b;
+  --ui-skeleton-shine: #27272a;
+  --ui-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ui-shadow-md: 0 6px 18px rgba(0, 0, 0, 0.5);
+  --ui-shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.65);
+
+  --ui-code-bg: #18181b;
+  --ui-code-text: #e4e4e7;
+}
+
+/* ==========================================================================
+   ACCENT PRESETS (`blue`, `teal`, `violet`) cho phép từng dự án đổi tông màu
+   ========================================================================== */
+
+[data-surface='admin'][data-theme='light'][data-accent='blue'] {
+  --ui-primary: #2563eb;
+  --ui-primary-hover: #1d4ed8;
+  --ui-primary-fg: #ffffff;
+  --ui-primary-subtle: #eff6ff;
+  --ui-accent-soft: #eff6ff;
+  --ui-accent-soft-fg: #1d4ed8;
+  --ui-focus: #2563eb;
+  --ui-chart-main: #2563eb;
+  --ui-chart-soft: #dbeafe;
+}
+
+[data-surface='admin'][data-theme='dark'][data-accent='blue'] {
+  --ui-primary: #3b82f6;
+  --ui-primary-hover: #60a5fa;
+  --ui-primary-fg: #ffffff;
+  --ui-primary-subtle: rgba(59, 130, 246, 0.18);
+  --ui-accent-soft: rgba(59, 130, 246, 0.18);
+  --ui-accent-soft-fg: #93c5fd;
+  --ui-focus: #3b82f6;
+  --ui-chart-main: #3b82f6;
+  --ui-chart-soft: rgba(59, 130, 246, 0.2);
+}
+
+[data-surface='admin'][data-theme='light'][data-accent='teal'] {
+  --ui-primary: #0d9488;
+  --ui-primary-hover: #0f766e;
+  --ui-primary-fg: #ffffff;
+  --ui-primary-subtle: #f0fdfa;
+  --ui-accent-soft: #f0fdfa;
+  --ui-accent-soft-fg: #0f766e;
+  --ui-focus: #0d9488;
+  --ui-chart-main: #0d9488;
+  --ui-chart-soft: #ccfbf1;
+}
+
+[data-surface='admin'][data-theme='dark'][data-accent='teal'] {
+  --ui-primary: #14b8a6;
+  --ui-primary-hover: #2dd4bf;
+  --ui-primary-fg: #042f2e;
+  --ui-primary-subtle: rgba(20, 184, 166, 0.18);
+  --ui-accent-soft: rgba(20, 184, 166, 0.18);
+  --ui-accent-soft-fg: #5eead4;
+  --ui-focus: #14b8a6;
+  --ui-chart-main: #14b8a6;
+  --ui-chart-soft: rgba(20, 184, 166, 0.2);
+}
+
+[data-surface='admin'][data-theme='light'][data-accent='violet'] {
+  --ui-primary: #7c3aed;
+  --ui-primary-hover: #6d28d9;
+  --ui-primary-fg: #ffffff;
+  --ui-primary-subtle: #f5f3ff;
+  --ui-accent-soft: #f5f3ff;
+  --ui-accent-soft-fg: #6d28d9;
+  --ui-focus: #7c3aed;
+  --ui-chart-main: #7c3aed;
+  --ui-chart-soft: #ede9fe;
+}
+
+[data-surface='admin'][data-theme='dark'][data-accent='violet'] {
+  --ui-primary: #8b5cf6;
+  --ui-primary-hover: #a78bfa;
+  --ui-primary-fg: #ffffff;
+  --ui-primary-subtle: rgba(139, 92, 246, 0.2);
+  --ui-accent-soft: rgba(139, 92, 246, 0.2);
+  --ui-accent-soft-fg: #c4b5fd;
+  --ui-focus: #8b5cf6;
+  --ui-chart-main: #8b5cf6;
+  --ui-chart-soft: rgba(139, 92, 246, 0.22);
+}

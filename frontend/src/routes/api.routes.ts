@@ -115,7 +115,7 @@ export const API_ROUTES = {
     SESSIONS: '/auth/sessions',
     REVOKE_SESSION: (id: string | number) => `/auth/sessions/${id}`,
     REVOKE_ALL_SESSIONS: '/auth/sessions/revoke-all',
-    LOGIN_HISTORY: (limit = 50) => `/auth/login-history?limit=${limit}`,
+    LOGIN_HISTORY: (limit = 50) => `/sessions/login-history?limit=${limit}`,
     PASSWORD_CHANGE: '/auth/password/change',
     PASSWORD_FORGOT: '/auth/password/forgot',
     PASSWORD_RESET: '/auth/password/reset',
@@ -141,18 +141,21 @@ export const API_ROUTES = {
     MFA_DISABLE: '/auth/mfa/disable',
     MFA_RECOVERY_CODES: '/auth/mfa/recovery-codes',
     STEP_UP_VERIFY: '/auth/step-up/verify',
-    SECURITY_SETTINGS: '/auth/security-settings',
-    SERVICE_ACCOUNTS: '/auth/service-accounts',
-    SERVICE_ACCOUNT_BY_ID: (id: string | number) => `/auth/service-accounts/${id}`,
+    SECURITY_SETTINGS: '/credentials/security-settings',
+    SERVICE_ACCOUNTS: '/machine-identities/service-accounts',
+    SERVICE_ACCOUNT_BY_ID: (id: string | number) =>
+      `/machine-identities/service-accounts/${id}`,
     API_CLIENTS: (serviceAccountId?: number) =>
-      `/auth/api-clients${serviceAccountId ? `?serviceAccountId=${serviceAccountId}` : ''}`,
-    API_CLIENT_TOKEN: '/auth/api-clients/token',
-    API_CLIENT_BY_ID: (id: string | number) => `/auth/api-clients/${id}`,
-    API_CLIENT_SCOPES: (id: string | number) => `/auth/api-clients/${id}/scopes`,
-    API_CLIENT_ALLOWED_IPS: (id: string | number) => `/auth/api-clients/${id}/allowed-ips`,
-    API_CLIENT_ROTATE_SECRET: (id: string | number) => `/auth/api-clients/${id}/rotate-secret`,
-    API_CLIENT_REVOKE: (id: string | number) => `/auth/api-clients/${id}/revoke`,
-    API_CLIENT_USAGE: (id: string | number) => `/auth/api-clients/${id}/usage`,
+      `/machine-identities/api-clients${serviceAccountId ? `?serviceAccountId=${serviceAccountId}` : ''}`,
+    API_CLIENT_TOKEN: '/machine-identities/api-clients/token',
+    API_CLIENT_BY_ID: (id: string | number) => `/machine-identities/api-clients/${id}`,
+    API_CLIENT_SCOPES: (id: string | number) => `/machine-identities/api-clients/${id}/scopes`,
+    API_CLIENT_ALLOWED_IPS: (id: string | number) =>
+      `/machine-identities/api-clients/${id}/allowed-ips`,
+    API_CLIENT_ROTATE_SECRET: (id: string | number) =>
+      `/machine-identities/api-clients/${id}/rotate-secret`,
+    API_CLIENT_REVOKE: (id: string | number) => `/machine-identities/api-clients/${id}/revoke`,
+    API_CLIENT_USAGE: (id: string | number) => `/machine-identities/api-clients/${id}/usage`,
   },
   FEDERATED_IDENTITY: {
     PUBLIC_PROVIDERS: '/federated-identity/providers/public',
@@ -808,5 +811,32 @@ export const API_ROUTES = {
     IMPORT_PREVIEW: '/internal-requests/import/preview',
     IMPORT_EXECUTE: '/internal-requests/import',
     EXPORT: (qs = '') => `/internal-requests/export${qs ? `?${qs}` : ''}`,
+  },
+  CREDENTIALS: {
+    PASSWORD_SUGGEST: (count = 3, length = 16) =>
+      `/credentials/password/suggest?count=${count}&length=${length}`,
+    PASSWORD_CHANGE: '/credentials/password/change',
+    PASSWORD_ADMIN_RESET: '/credentials/password/admin-reset',
+    SECURITY_SETTINGS: '/credentials/security-settings',
+  },
+  MFA: {
+    STATUS: '/mfa/status',
+    TOTP_SETUP: '/mfa/totp/setup',
+    TOTP_ENABLE: '/mfa/totp/enable',
+    TRUSTED_DEVICES: '/mfa/trusted-devices',
+    TRUSTED_DEVICE_BY_ID: (deviceId: string) =>
+      `/mfa/trusted-devices/${encodeURIComponent(deviceId)}`,
+    ADMIN_RESET: '/mfa/admin-reset',
+    DISABLE: '/mfa/disable',
+    RECOVERY_CODES: '/mfa/recovery-codes',
+  },
+  SESSIONS: {
+    LIST: '/sessions',
+    BY_ID: (sessionId: string | number) => `/sessions/${sessionId}`,
+    REVOKE_ALL: '/sessions/revoke-all',
+    LOGIN_HISTORY: (limit = 50) => `/sessions/login-history?limit=${limit}`,
+    USER_LOGIN_HISTORY: (userId: string | number, limit = 50) =>
+      `/sessions/users/${userId}/login-history?limit=${limit}`,
+    USER_REVOKE_ALL: (userId: string | number) => `/sessions/users/${userId}/revoke`,
   },
 } as const;

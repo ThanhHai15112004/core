@@ -1,0 +1,113 @@
+import React, { Suspense } from 'react';
+import { Loader2 } from 'lucide-react';
+import { Navigate, Route, Routes, lazyNamed, useParams } from '@core/router';
+import { ADMIN_BASE_PATH } from './constants/admin.constants';
+import { getAdminPageDef, resolveAdminPage } from './constants/navigation';
+import { AdminHubPlaceholderPage } from './pages/AdminHubPlaceholderPage';
+import { AdminOverviewPage } from './pages/overview/AdminOverviewPage';
+import { AdminShell } from './shell/AdminShell';
+
+const AdminUsersHubPage = lazyNamed(
+  () => import('./pages/users/AdminUsersHubPage'),
+  'AdminUsersHubPage',
+);
+
+const AdminRolesHubPage = lazyNamed(
+  () => import('./pages/roles/AdminRolesHubPage'),
+  'AdminRolesHubPage',
+);
+
+const AdminOrganizationsHubPage = lazyNamed(
+  () => import('./pages/organizations/AdminOrganizationsHubPage'),
+  'AdminOrganizationsHubPage',
+);
+
+const AdminAccessHubPage = lazyNamed(
+  () => import('./pages/access/AdminAccessHubPage'),
+  'AdminAccessHubPage',
+);
+
+const AdminCodesHubPage = lazyNamed(
+  () => import('./pages/codes/AdminCodesHubPage'),
+  'AdminCodesHubPage',
+);
+
+const AdminSettingsHubPage = lazyNamed(
+  () => import('./pages/settings/AdminSettingsHubPage'),
+  'AdminSettingsHubPage',
+);
+
+const AdminFeatureFlagsHubPage = lazyNamed(
+  () => import('./pages/feature-flags/AdminFeatureFlagsHubPage'),
+  'AdminFeatureFlagsHubPage',
+);
+
+const AdminLocalizationSequencesHubPage = lazyNamed(
+  () => import('./pages/localization-sequences/AdminLocalizationSequencesHubPage'),
+  'AdminLocalizationSequencesHubPage',
+);
+
+const AdminNavigationFieldsHubPage = lazyNamed(
+  () => import('./pages/navigation-fields/AdminNavigationFieldsHubPage'),
+  'AdminNavigationFieldsHubPage',
+);
+
+const AdminWorkflowsHubPage = lazyNamed(
+  () => import('./pages/workflows/AdminWorkflowsHubPage'),
+  'AdminWorkflowsHubPage',
+);
+
+const AdminCalendarTemplatesHubPage = lazyNamed(
+  () => import('./pages/calendar-templates/AdminCalendarTemplatesHubPage'),
+  'AdminCalendarTemplatesHubPage',
+);
+
+const AdminRouteFallback: React.FC = () => (
+  <div className="flex min-h-[240px] items-center justify-center">
+    <Loader2 className="size-6 animate-spin text-primary" />
+  </div>
+);
+
+const AdminSectionView: React.FC = () => {
+  const { section } = useParams<{ section: string }>();
+  const pageId = resolveAdminPage(section);
+  const pageDef = getAdminPageDef(pageId);
+
+  const renderContent = () => {
+    if (pageId === 'overview') return <AdminOverviewPage />;
+    if (pageId === 'users') return <AdminUsersHubPage />;
+    if (pageId === 'roles') return <AdminRolesHubPage />;
+    if (pageId === 'organizations') return <AdminOrganizationsHubPage />;
+    if (pageId === 'access') return <AdminAccessHubPage />;
+    if (pageId === 'codes') return <AdminCodesHubPage />;
+    if (pageId === 'settings') return <AdminSettingsHubPage />;
+    if (pageId === 'feature-flags') return <AdminFeatureFlagsHubPage />;
+    if (pageId === 'localization-sequences') return <AdminLocalizationSequencesHubPage />;
+    if (pageId === 'navigation-fields') return <AdminNavigationFieldsHubPage />;
+    if (pageId === 'workflows') return <AdminWorkflowsHubPage />;
+    if (pageId === 'calendar-templates') return <AdminCalendarTemplatesHubPage />;
+    return <AdminHubPlaceholderPage page={pageDef} />;
+  };
+
+  return (
+    <AdminShell activePage={pageId}>
+      <Suspense fallback={<AdminRouteFallback />}>{renderContent()}</Suspense>
+    </AdminShell>
+  );
+};
+
+export const AdminRouter: React.FC = () => (
+  <Routes>
+    <Route
+      index
+      element={
+        <AdminShell activePage="overview">
+          <AdminOverviewPage />
+        </AdminShell>
+      }
+    />
+    <Route path="overview" element={<Navigate to={ADMIN_BASE_PATH} replace />} />
+    <Route path=":section/*" element={<AdminSectionView />} />
+    <Route path="*" element={<Navigate to={ADMIN_BASE_PATH} replace />} />
+  </Routes>
+);

@@ -1,5 +1,5 @@
 export const CUSTOM_FIELDS_ROUTES = {
-  ROOT: 'api/v1/custom-fields',
+  ROOT: 'custom-fields',
   ENTITIES: 'entities',
   DEFINITIONS: 'definitions',
   DEFINITION_BY_ID: 'definitions/:id',

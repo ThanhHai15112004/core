@@ -51,6 +51,13 @@ export const uiEn: UiTranslation = {
     toggle: 'Toggle theme',
     dark: 'Dark',
     light: 'Light',
+    accent: 'Theme color',
+    accents: {
+      neutral: 'Monochrome',
+      blue: 'Blue',
+      teal: 'Teal',
+      violet: 'Violet',
+    },
   },
   locale: {
     toggle: 'Switch language',

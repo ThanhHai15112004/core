@@ -4,7 +4,7 @@ import { HTTP_STATUS_CODE } from '@packages/kernel/index.js';
 import {
   ApiDoc,
   ApiGroup,
-  RequirePermissions,
+  RequireAnyPermission,
   ValidatedBody,
   ValidatedParams,
   ValidatedQuery,
@@ -38,7 +38,7 @@ export class ApprovalsController {
   constructor(private readonly approvalsService: ApprovalsService) {}
 
   @Get(APPROVALS_ROUTES.DELEGATIONS)
-  @RequirePermissions('approvals.read')
+  @RequireAnyPermission('approvals.read', 'workflows.read')
   @ApiDoc({
     summary: 'Danh sách quy tắc ủy quyền phê duyệt có thời hạn và phạm vi (Mục 9.4.7)',
     response: z.array(approvalDelegationRuleResponseSchema),
@@ -51,7 +51,7 @@ export class ApprovalsController {
   }
 
   @Post(APPROVALS_ROUTES.DELEGATIONS)
-  @RequirePermissions('approvals.delegate')
+  @RequireAnyPermission('approvals.delegate', 'approvals.manage', 'workflows.execute', 'workflows.manage')
   @ApiDoc({
     summary: 'Tạo quy tắc ủy quyền phê duyệt có thời gian và phạm vi (Mục 9.4.7)',
     status: HTTP_STATUS_CODE.CREATED,
@@ -66,7 +66,7 @@ export class ApprovalsController {
 
   @Delete(APPROVALS_ROUTES.DELEGATION_BY_ID)
   @HttpCode(HttpStatus.OK)
-  @RequirePermissions('approvals.delegate')
+  @RequireAnyPermission('approvals.delegate', 'approvals.manage', 'workflows.execute', 'workflows.manage')
   @ApiDoc({
     summary: 'Thu hồi quy tắc ủy quyền phê duyệt (Mục 9.4.7)',
   })
@@ -79,7 +79,7 @@ export class ApprovalsController {
 
   @Post(APPROVALS_ROUTES.DELEGATION_REVOKE)
   @HttpCode(HttpStatus.OK)
-  @RequirePermissions('approvals.delegate')
+  @RequireAnyPermission('approvals.delegate', 'approvals.manage', 'workflows.execute', 'workflows.manage')
   @ApiDoc({
     summary: 'Thu hồi quy tắc ủy quyền phê duyệt qua POST (Mục 9.4.7)',
   })
@@ -91,7 +91,7 @@ export class ApprovalsController {
   }
 
   @Get(APPROVALS_ROUTES.INSTANCE_STEPS)
-  @RequirePermissions('approvals.read')
+  @RequireAnyPermission('approvals.read', 'workflows.read')
   @ApiDoc({
     summary:
       'Xem danh sách các bước phê duyệt (đơn lẻ, theo vai trò, tuần tự nhiều bước, song song) của một hồ sơ (Mục 9.4.1–9.4.4)',
@@ -106,7 +106,7 @@ export class ApprovalsController {
 
   @Post(APPROVALS_ROUTES.INSTANCE_DECIDE)
   @HttpCode(HttpStatus.OK)
-  @RequirePermissions('approvals.decide')
+  @RequireAnyPermission('approvals.decide', 'workflows.execute')
   @ApiDoc({
     summary:
       'Ra quyết định phê duyệt (APPROVE / APPROVED), từ chối kèm lý do (REJECT / REJECTED) hoặc trả lại bước trước (RETURN / RETURNED) (Mục 9.4.1–9.4.6)',
@@ -121,7 +121,7 @@ export class ApprovalsController {
 
   @Post(APPROVALS_ROUTES.INSTANCE_DELEGATE)
   @HttpCode(HttpStatus.OK)
-  @RequirePermissions('approvals.delegate')
+  @RequireAnyPermission('approvals.delegate', 'approvals.manage', 'workflows.execute', 'workflows.manage')
   @ApiDoc({
     summary:
       'Ủy quyền trực tiếp bước phê duyệt đang chờ của một hồ sơ sang người dùng khác (Mục 9.4.7)',

@@ -14,6 +14,7 @@
 @import '@fontsource/jetbrains-mono/500.css';
 
 @import './tokens.css';
+@import './admin-tokens.css';
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
@@ -46,6 +47,7 @@
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
+  --radius-bento: 14px;
   --radius-xl: 16px;
   --radius-full: 9999px;
 
@@ -96,6 +98,26 @@
   --color-primary-hover: var(--ui-primary-hover);
   --color-primary-fg: var(--ui-primary-fg);
   --color-primary-subtle: var(--ui-primary-subtle);
+  --color-accent-soft: var(--ui-accent-soft);
+  --color-accent-soft-fg: var(--ui-accent-soft-fg);
+  --color-chart-main: var(--ui-chart-main);
+  --color-chart-soft: var(--ui-chart-soft);
+
+  --color-pastel-mint-bg: var(--ui-pastel-mint-bg);
+  --color-pastel-mint-fg: var(--ui-pastel-mint-fg);
+  --color-pastel-sky-bg: var(--ui-pastel-sky-bg);
+  --color-pastel-sky-fg: var(--ui-pastel-sky-fg);
+  --color-pastel-amber-bg: var(--ui-pastel-amber-bg);
+  --color-pastel-amber-fg: var(--ui-pastel-amber-fg);
+  --color-pastel-rose-bg: var(--ui-pastel-rose-bg);
+  --color-pastel-rose-fg: var(--ui-pastel-rose-fg);
+  --color-pastel-violet-bg: var(--ui-pastel-violet-bg);
+  --color-pastel-violet-fg: var(--ui-pastel-violet-fg);
+
+  --color-swatch-neutral: var(--ui-swatch-neutral);
+  --color-swatch-blue: var(--ui-swatch-blue);
+  --color-swatch-teal: var(--ui-swatch-teal);
+  --color-swatch-violet: var(--ui-swatch-violet);
 
   --color-ok: var(--ui-ok);
   --color-ok-bg: var(--ui-ok-bg);

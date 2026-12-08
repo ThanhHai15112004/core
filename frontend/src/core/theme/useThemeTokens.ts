@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useTheme, type Theme } from './theme-context';
+import { useTheme, type Theme, type ThemeAccent, type ThemeSurface } from './theme-context';
 import type { Tone } from './tone';
 
 export const SERIES_COUNT = 8;
@@ -18,6 +18,8 @@ export interface ThemeTokens {
   muted: string;
   faint: string;
   primary: string;
+  chartMain: string;
+  chartSoft: string;
   tone: Record<Tone, string>;
   toneBg: Record<Tone, string>;
   level: Record<LogLevelToken, string>;
@@ -46,6 +48,8 @@ export function readThemeTokens(el: Element = document.documentElement): ThemeTo
     muted: v('muted'),
     faint: v('faint'),
     primary: v('primary'),
+    chartMain: v('chart-main'),
+    chartSoft: v('chart-soft'),
     tone: Object.fromEntries(tones.map((t) => [t, v(t)])) as Record<Tone, string>,
     toneBg: Object.fromEntries(tones.map((t) => [t, v(`${t}-bg`)])) as Record<Tone, string>,
     level: Object.fromEntries(LOG_LEVELS.map((l) => [l, v(`level-${l}`)])) as Record<LogLevelToken, string>,
@@ -62,10 +66,12 @@ export function readThemeTokens(el: Element = document.documentElement): ThemeTo
   };
 }
 
-/** Đọc token của một theme cụ thể qua phần tử tạm mang `data-theme` — không phụ thuộc thời điểm `<html>` đổi attribute. */
-export function tokensForTheme(theme: Theme): ThemeTokens {
+/** Đọc token của một theme/surface/accent cụ thể qua phần tử tạm — không phụ thuộc thời điểm `<html>` đổi attribute. */
+export function tokensForTheme(theme: Theme, surface?: ThemeSurface, accent?: ThemeAccent): ThemeTokens {
   const probe = document.createElement('div');
   probe.dataset.theme = theme;
+  if (surface) probe.dataset.surface = surface;
+  if (accent) probe.dataset.accent = accent;
   probe.hidden = true;
   document.body.appendChild(probe);
   try {
@@ -75,8 +81,8 @@ export function tokensForTheme(theme: Theme): ThemeTokens {
   }
 }
 
-/** Token màu hiện hành; tính lại khi đổi theme. */
+/** Token màu hiện hành; tính lại khi đổi theme, surface hoặc accent. */
 export function useThemeTokens(): ThemeTokens {
-  const { theme } = useTheme();
-  return useMemo(() => tokensForTheme(theme), [theme]);
+  const { theme, surface, accent } = useTheme();
+  return useMemo(() => tokensForTheme(theme, surface, accent), [theme, surface, accent]);
 }

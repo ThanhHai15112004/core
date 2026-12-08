@@ -18,6 +18,7 @@ export const ROUTES = {
   IDEMPOTENCY: '/idempotency',
   RECONCILIATION: '/reconciliation',
   INTERNAL_REQUESTS: '/internal-requests',
+  ADMIN: '/admin',
   MONITORING: '/monitoring',
 } as const;
 

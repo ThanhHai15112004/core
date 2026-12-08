@@ -111,6 +111,28 @@
   /* Code / terminal */
   --ui-code-bg: #070c17;
   --ui-code-text: #cbd5e1;
+
+  /* Accent soft & Bento pastel defaults (overridden on [data-surface='admin']) */
+  --ui-accent-soft: rgba(59, 130, 246, 0.16);
+  --ui-accent-soft-fg: #93c5fd;
+  --ui-chart-main: #3b82f6;
+  --ui-chart-soft: rgba(59, 130, 246, 0.2);
+
+  --ui-pastel-mint-bg: rgba(16, 185, 129, 0.16);
+  --ui-pastel-mint-fg: #6ee7b7;
+  --ui-pastel-sky-bg: rgba(14, 165, 233, 0.16);
+  --ui-pastel-sky-fg: #7dd3fc;
+  --ui-pastel-amber-bg: rgba(245, 158, 11, 0.16);
+  --ui-pastel-amber-fg: #fcd34d;
+  --ui-pastel-rose-bg: rgba(244, 63, 94, 0.16);
+  --ui-pastel-rose-fg: #fda4af;
+  --ui-pastel-violet-bg: rgba(139, 92, 246, 0.18);
+  --ui-pastel-violet-fg: #c4b5fd;
+
+  --ui-swatch-neutral: #fafafa;
+  --ui-swatch-blue: #3b82f6;
+  --ui-swatch-teal: #14b8a6;
+  --ui-swatch-violet: #8b5cf6;
 }
 
 /* Light (mặc định System Monitor: Deep Navy Sidebar + Airy Light Canvas) */
@@ -210,4 +232,26 @@
 
   --ui-code-bg: #f1f5f9;
   --ui-code-text: #1e293b;
+
+  /* Accent soft & Bento pastel defaults (overridden on [data-surface='admin']) */
+  --ui-accent-soft: #eff6ff;
+  --ui-accent-soft-fg: #1d4ed8;
+  --ui-chart-main: #2563eb;
+  --ui-chart-soft: #dbeafe;
+
+  --ui-pastel-mint-bg: #ecfdf5;
+  --ui-pastel-mint-fg: #047857;
+  --ui-pastel-sky-bg: #f0f9ff;
+  --ui-pastel-sky-fg: #0369a1;
+  --ui-pastel-amber-bg: #fffbeb;
+  --ui-pastel-amber-fg: #b45309;
+  --ui-pastel-rose-bg: #fff1f2;
+  --ui-pastel-rose-fg: #be123c;
+  --ui-pastel-violet-bg: #f5f3ff;
+  --ui-pastel-violet-fg: #6d28d9;
+
+  --ui-swatch-neutral: #18181b;
+  --ui-swatch-blue: #2563eb;
+  --ui-swatch-teal: #0d9488;
+  --ui-swatch-violet: #7c3aed;
 }

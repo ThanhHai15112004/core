@@ -80,6 +80,7 @@ const InternalRequestsPage = lazyNamed(
   'InternalRequestsPage',
 );
 
+const AdminApp = lazy(() => import('./modules/admin/AdminApp'));
 const MonitoringApp = lazy(() => import('./modules/monitoring/MonitoringApp'));
 
 function PageSkeletonFallback() {
@@ -127,6 +128,14 @@ function App() {
     <LocaleProvider>
       <ScrollToTop />
       <Routes>
+        <Route
+          path={routeSubpath(ROUTES.ADMIN)}
+          element={
+            <Suspense fallback={null}>
+              <AdminApp />
+            </Suspense>
+          }
+        />
         <Route
           path={routeSubpath(ROUTES.MONITORING)}
           element={

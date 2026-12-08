@@ -16,7 +16,7 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const SCAN_DIRS = ['src/core', 'src/modules/monitoring'];
+const SCAN_DIRS = ['src/core', 'src/modules/monitoring', 'src/modules/admin'];
 // theme = nơi duy nhất có mã màu; i18n = nơi chứa chữ; ui/kit = trang demo chỉ có ở dev (dữ liệu mẫu).
 const SKIP_DIRS = ['src/core/theme', 'src/core/i18n', 'src/core/ui/kit'];
 const EXTENSIONS = ['.ts', '.tsx', '.css'];

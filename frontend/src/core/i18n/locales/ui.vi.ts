@@ -50,6 +50,13 @@ export const uiVi = {
     toggle: 'Đổi giao diện',
     dark: 'Tối',
     light: 'Sáng',
+    accent: 'Đổi màu chủ đạo',
+    accents: {
+      neutral: 'Đơn sắc',
+      blue: 'Xanh dương',
+      teal: 'Xanh cổ vịt',
+      violet: 'Tím dịu',
+    },
   },
   locale: {
     toggle: 'Đổi ngôn ngữ',

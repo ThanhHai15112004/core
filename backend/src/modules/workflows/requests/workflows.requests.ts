@@ -196,7 +196,7 @@ export const listWorkflowInstancesQuerySchema = z.object({
   entityId: optionalQueryParam(z.string().trim().max(128)),
   currentStateCode: optionalQueryParam(z.string().trim().max(64)),
   status: instanceStatusSchema,
-  isOverdue: booleanQueryParam(),
+  isOverdue: optionalQueryParam(booleanQueryParam()),
   initiatorUserId: optionalQueryParam(z.coerce.number().int().positive()),
   organizationUnitId: optionalQueryParam(z.coerce.number().int().positive()),
 });

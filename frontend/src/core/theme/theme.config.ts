@@ -1,4 +1,4 @@
-import type { Theme } from './theme-context';
+import type { Theme, ThemeAccent } from './theme-context';
 
 export interface ThemePalette {
   readonly mode: Theme;
@@ -77,4 +77,23 @@ export const SYSTEM_THEME_CONFIG: Record<Theme, ThemePalette> = {
     danger: '#F87171',
   },
 } as const;
+
+export const ADMIN_THEME_STORAGE_KEY = 'core_admin_theme';
+export const ADMIN_ACCENT_STORAGE_KEY = 'core_admin_accent';
+export const DEFAULT_ADMIN_THEME: Theme = 'light';
+export const DEFAULT_ADMIN_ACCENT: ThemeAccent = 'neutral';
+
+export interface AdminAccentOption {
+  readonly id: ThemeAccent;
+  readonly swatchClass: string;
+  readonly labelKey: string;
+}
+
+/** Danh sách 4 bảng màu nhấn hỗ trợ đổi trực tiếp trên Admin TopBar. */
+export const ADMIN_ACCENT_OPTIONS: readonly AdminAccentOption[] = [
+  { id: 'neutral', swatchClass: 'bg-swatch-neutral', labelKey: 'ui.theme.accents.neutral' },
+  { id: 'blue', swatchClass: 'bg-swatch-blue', labelKey: 'ui.theme.accents.blue' },
+  { id: 'teal', swatchClass: 'bg-swatch-teal', labelKey: 'ui.theme.accents.teal' },
+  { id: 'violet', swatchClass: 'bg-swatch-violet', labelKey: 'ui.theme.accents.violet' },
+] as const;
 
