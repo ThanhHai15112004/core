@@ -20,7 +20,6 @@ import {
   Users,
   Webhook,
 } from 'lucide-react';
-import { ROUTES } from '../../../routes/index';
 import { ADMIN_BASE_PATH } from './admin.constants';
 
 export type AdminGroupId =
@@ -60,7 +59,8 @@ export interface AdminPageDef {
   keywords: readonly string[];
   phase: number;
   modules: readonly string[];
-  legacyRoute?: string;
+  /** Cần ít nhất 1 quyền trong danh sách (hoặc rỗng nếu mọi tài khoản Admin đã xác thực đều truy cập được). */
+  requiredAnyPermissions: readonly string[];
 }
 
 export const ADMIN_GROUPS: readonly { id: AdminGroupId; defaultCollapsed?: boolean }[] = [
@@ -81,8 +81,9 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['dashboard', 'home', 'bento', 'summary'],
     phase: 1,
     modules: ['users', 'roles', 'organizations', 'workflows', 'files', 'audit'],
+    requiredAnyPermissions: [],
   },
-  // Hub 1: Identity, Access & Organizations (13)
+  // Hub 1: Identity, Access & Organizations
   {
     id: 'users',
     group: 'identity',
@@ -90,7 +91,7 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['users', 'mfa', 'sessions', 'credentials', 'accounts'],
     phase: 2,
     modules: ['users', 'credentials', 'mfa', 'sessions'],
-    legacyRoute: ROUTES.USERS,
+    requiredAnyPermissions: ['users.read', 'users.manage', 'users.update', 'users.create'],
   },
   {
     id: 'roles',
@@ -99,7 +100,14 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['roles', 'permissions', 'rbac', 'privileged'],
     phase: 2,
     modules: ['roles', 'permissions', 'privileged-access'],
-    legacyRoute: ROUTES.ROLES,
+    requiredAnyPermissions: [
+      'roles.read',
+      'roles.manage',
+      'permissions.read',
+      'permissions.manage',
+      'privileged-access.read',
+      'privileged-access.manage',
+    ],
   },
   {
     id: 'organizations',
@@ -108,7 +116,12 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['organizations', 'units', 'departments', 'members'],
     phase: 2,
     modules: ['organizations', 'organization-members'],
-    legacyRoute: ROUTES.ORGANIZATIONS,
+    requiredAnyPermissions: [
+      'organizations.read',
+      'organizations.manage',
+      'organization-members.read',
+      'organization-members.manage',
+    ],
   },
   {
     id: 'access',
@@ -117,9 +130,17 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['auth', 'sso', 'scim', 'service-accounts', 'federated'],
     phase: 2,
     modules: ['auth', 'machine-identities', 'federated-identity', 'identity-provisioning'],
-    legacyRoute: ROUTES.AUTH,
+    requiredAnyPermissions: [
+      'auth.settings.read',
+      'auth.settings.write',
+      'federated-identity.read',
+      'federated-identity.manage',
+      'identity-provisioning.read',
+      'identity-provisioning.manage',
+      'users.read',
+    ],
   },
-  // Hub 2: Platform Configuration & Navigation (7)
+  // Hub 2: Platform Configuration & Navigation
   {
     id: 'codes',
     group: 'platform',
@@ -127,7 +148,7 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['codes', 'lookup', 'enum', 'catalog'],
     phase: 3,
     modules: ['codes'],
-    legacyRoute: ROUTES.CODES,
+    requiredAnyPermissions: ['codes.read', 'codes.manage'],
   },
   {
     id: 'settings',
@@ -136,7 +157,7 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['settings', 'config', 'parameters'],
     phase: 3,
     modules: ['settings'],
-    legacyRoute: ROUTES.SETTINGS,
+    requiredAnyPermissions: ['settings.read', 'settings.manage'],
   },
   {
     id: 'feature-flags',
@@ -145,6 +166,12 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['feature-flags', 'rollout', 'toggle'],
     phase: 3,
     modules: ['feature-flags'],
+    requiredAnyPermissions: [
+      'feature-flags.read',
+      'feature-flags.manage',
+      'settings.read',
+      'settings.manage',
+    ],
   },
   {
     id: 'localization-sequences',
@@ -153,6 +180,14 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['i18n', 'locales', 'timezones', 'sequences', 'numbering'],
     phase: 3,
     modules: ['localization', 'sequences'],
+    requiredAnyPermissions: [
+      'localization.read',
+      'localization.manage',
+      'sequences.read',
+      'sequences.manage',
+      'settings.read',
+      'settings.manage',
+    ],
   },
   {
     id: 'navigation-fields',
@@ -161,9 +196,16 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['navigation', 'menus', 'custom-fields', 'metadata'],
     phase: 3,
     modules: ['navigation', 'custom-fields'],
-    legacyRoute: ROUTES.CUSTOM_FIELDS,
+    requiredAnyPermissions: [
+      'navigation.read',
+      'navigation.manage',
+      'custom-fields.read',
+      'custom-fields.manage',
+      'settings.read',
+      'settings.manage',
+    ],
   },
-  // Hub 3: Workflows, Collaboration & Scheduling (5)
+  // Hub 3: Workflows, Collaboration & Scheduling
   {
     id: 'workflows',
     group: 'workspace',
@@ -171,7 +213,14 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['workflows', 'approvals', 'kanban', 'sla'],
     phase: 4,
     modules: ['workflows', 'approvals'],
-    legacyRoute: ROUTES.WORKFLOWS,
+    requiredAnyPermissions: [
+      'workflows.read',
+      'workflows.manage',
+      'workflows.execute',
+      'approvals.read',
+      'approvals.decide',
+      'approvals.delegate',
+    ],
   },
   {
     id: 'calendar-templates',
@@ -180,9 +229,16 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['calendar', 'events', 'templates', 'comments'],
     phase: 4,
     modules: ['calendar', 'templates', 'comments'],
-    legacyRoute: ROUTES.CALENDAR,
+    requiredAnyPermissions: [
+      'calendar.read',
+      'calendar.manage',
+      'templates.read',
+      'templates.manage',
+      'comments.read',
+      'comments.manage',
+    ],
   },
-  // Hub 4: Content, Data & Notifications (7)
+  // Hub 4: Content, Data & Notifications
   {
     id: 'files',
     group: 'data',
@@ -190,7 +246,7 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['files', 'media', 'folders', 'storage'],
     phase: 4,
     modules: ['files'],
-    legacyRoute: ROUTES.FILES,
+    requiredAnyPermissions: ['files.read', 'files.upload', 'files.manage', 'files.download'],
   },
   {
     id: 'data-hub',
@@ -199,6 +255,17 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['imports', 'exports', 'reports', 'search'],
     phase: 4,
     modules: ['imports', 'exports', 'reports', 'search'],
+    requiredAnyPermissions: [
+      'imports.read',
+      'imports.execute',
+      'exports.read',
+      'exports.execute',
+      'reports.read',
+      'reports.execute',
+      'search.read',
+      'search.manage',
+      'users.export',
+    ],
   },
   {
     id: 'notifications',
@@ -207,9 +274,15 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['notifications', 'delivery', 'email', 'sms', 'push'],
     phase: 4,
     modules: ['notifications', 'notification-delivery'],
-    legacyRoute: ROUTES.NOTIFICATIONS,
+    requiredAnyPermissions: [
+      'notifications.read',
+      'notifications.manage',
+      'notifications.send',
+      'notification-delivery.read',
+      'notification-delivery.manage',
+    ],
   },
-  // Hub 5: Integrations, Payments & Reliability (7)
+  // Hub 5: Integrations, Payments & Reliability
   {
     id: 'providers-payments',
     group: 'integrations',
@@ -217,7 +290,12 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['providers', 'payments', 'gateway'],
     phase: 5,
     modules: ['provider-registry', 'payments'],
-    legacyRoute: ROUTES.PAYMENTS,
+    requiredAnyPermissions: [
+      'provider-registry.read',
+      'provider-registry.manage',
+      'payments.read',
+      'payments.manage',
+    ],
   },
   {
     id: 'webhooks',
@@ -226,7 +304,12 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['webhooks', 'inbound', 'outbound', 'events'],
     phase: 5,
     modules: ['webhooks', 'inbound-webhooks'],
-    legacyRoute: ROUTES.WEBHOOKS,
+    requiredAnyPermissions: [
+      'webhooks.read',
+      'webhooks.manage',
+      'inbound-webhooks.read',
+      'inbound-webhooks.manage',
+    ],
   },
   {
     id: 'reliability',
@@ -235,9 +318,17 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['outbox', 'idempotency', 'reconciliation'],
     phase: 5,
     modules: ['outbox', 'idempotency', 'reconciliation'],
-    legacyRoute: ROUTES.OUTBOX,
+    requiredAnyPermissions: [
+      'outbox.read',
+      'outbox.manage',
+      'idempotency.read',
+      'idempotency.manage',
+      'reconciliation.read',
+      'reconciliation.job.manage',
+      'reconciliation.discrepancy.manage',
+    ],
   },
-  // Hub 6: Audit, Data Governance & Compliance (3)
+  // Hub 6: Audit, Data Governance & Compliance
   {
     id: 'governance',
     group: 'governance',
@@ -245,6 +336,14 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
     keywords: ['audit', 'compliance', 'data-governance', 'pii'],
     phase: 6,
     modules: ['audit', 'data-governance', 'compliance'],
+    requiredAnyPermissions: [
+      'audit.read',
+      'roles.read',
+      'data-governance.read',
+      'data-governance.manage',
+      'compliance.read',
+      'compliance.manage',
+    ],
   },
 ];
 
@@ -271,4 +370,14 @@ export function resolveAdminPage(raw: string | null | undefined): AdminPageId {
 
 export function getAdminPageDef(id: AdminPageId): AdminPageDef {
   return PAGE_MAP.get(id) ?? ADMIN_PAGES[0];
+}
+
+export function canAccessAdminPage(
+  page: AdminPageDef,
+  isSuperAdmin: boolean,
+  hasPermission: (permission: string) => boolean,
+): boolean {
+  if (isSuperAdmin) return true;
+  if (page.requiredAnyPermissions.length === 0) return true;
+  return page.requiredAnyPermissions.some((perm) => hasPermission(perm));
 }

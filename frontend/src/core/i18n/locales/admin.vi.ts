@@ -84,7 +84,6 @@ export const adminVi = {
     loggedOut: 'Đã đăng xuất',
     checkingSession: 'Đang kiểm tra phiên…',
     refresh: 'Làm mới',
-    openLegacy: 'Mở trang cũ',
   },
   auth: {
     title: 'Core Admin',
@@ -101,7 +100,7 @@ export const adminVi = {
     verifyMfa: 'Xác nhận',
     backToLogin: 'Quay lại',
     invalidCredentials: 'Thông tin đăng nhập không đúng',
-    backHome: 'Trang chủ',
+    openMonitoring: 'Mở Giám sát Ops',
   },
   overview: {
     morning: 'Chào buổi sáng',
@@ -149,11 +148,12 @@ export const adminVi = {
     hubWebhooksDesc: 'Outbound & Inbound',
     hubAuditDesc: 'Nhật ký, Tuân thủ',
   },
-  placeholder: {
-    phaseBadge: 'Giai đoạn {{phase}}',
-    description: 'Phân hệ này đã được quy hoạch vào nhóm chức năng thống nhất. Bạn có thể mở nhanh giao diện hiện có hoặc quay về Tổng quan.',
-    modulesLabel: 'Module nền tảng',
-    openExisting: 'Mở giao diện hiện có',
+  forbidden: {
+    badge: '403 · Không đủ quyền',
+    title: 'Bạn không có quyền truy cập phân hệ {{page}}',
+    description:
+      'Tài khoản hiện tại thiếu quyền RBAC cần thiết để mở phân hệ quản trị này. Liên hệ quản trị viên cấp quyền hoặc quay về trang Tổng quan.',
+    requiredPermissions: 'Cần tối thiểu một trong các quyền sau',
     backOverview: 'Về Tổng quan',
   },
 };

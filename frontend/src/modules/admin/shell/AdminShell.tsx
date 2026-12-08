@@ -30,6 +30,7 @@ import {
   ADMIN_GROUPS,
   ADMIN_PAGES,
   type AdminPageId,
+  canAccessAdminPage,
   getAdminPageDef,
   getAdminPagePath,
 } from '../constants/navigation';
@@ -52,7 +53,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({ activePage, children }) 
   const { t, toggleLocale } = useLocale();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
-  const { user, isSuperAdmin, logout } = useAdminAuth();
+  const { user, isSuperAdmin, hasPermission, logout } = useAdminAuth();
 
   const pageDef = getAdminPageDef(activePage);
   const PageIcon = pageDef.icon;
@@ -73,6 +74,11 @@ export const AdminShell: React.FC<AdminShellProps> = ({ activePage, children }) 
     },
   });
 
+  const accessiblePages = useMemo(
+    () => ADMIN_PAGES.filter((p) => canAccessAdminPage(p, isSuperAdmin, hasPermission)),
+    [hasPermission, isSuperAdmin],
+  );
+
   const navGroups: NavGroup[] = useMemo(
     () =>
       ADMIN_GROUPS.map((g) => ({
@@ -80,15 +86,17 @@ export const AdminShell: React.FC<AdminShellProps> = ({ activePage, children }) 
         label: t(`admin.nav.group.${g.id}`),
         collapsible: g.id !== 'overview',
         defaultCollapsed: g.defaultCollapsed,
-        items: ADMIN_PAGES.filter((p) => p.group === g.id).map((p) => ({
-          id: p.id,
-          label: t(`admin.nav.page.${p.id}`),
-          icon: p.icon,
-          to: getAdminPagePath(p.id),
-          keywords: [...p.keywords, ...p.modules],
-        })),
-      })),
-    [t],
+        items: accessiblePages
+          .filter((p) => p.group === g.id)
+          .map((p) => ({
+            id: p.id,
+            label: t(`admin.nav.page.${p.id}`),
+            icon: p.icon,
+            to: getAdminPagePath(p.id),
+            keywords: [...p.keywords, ...p.modules],
+          })),
+      })).filter((g) => g.items.length > 0),
+    [accessiblePages, t],
   );
 
   const commands: CommandSection[] = useMemo(
@@ -96,7 +104,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({ activePage, children }) 
       {
         id: 'pages',
         heading: t('ui.command.pages'),
-        items: ADMIN_PAGES.map((p) => ({
+        items: accessiblePages.map((p) => ({
           id: p.id,
           label: t(`admin.nav.page.${p.id}`),
           icon: p.icon,
@@ -123,7 +131,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({ activePage, children }) 
         ],
       },
     ],
-    [navigate, t, theme, toggleLocale, toggleTheme],
+    [accessiblePages, navigate, t, theme, toggleLocale, toggleTheme],
   );
 
   const unreadCount = notifSnapshot?.unreadCount ?? 0;
@@ -274,9 +282,21 @@ export const AdminShell: React.FC<AdminShellProps> = ({ activePage, children }) 
                   </PopoverTrigger>
                 </Hint>
                 <PopoverContent align="end" className="w-60 space-y-3 p-3">
-                  <div className="space-y-0.5">
+                  <div className="space-y-1">
                     <div className="truncate text-xs font-semibold text-fg">{displayName}</div>
                     {user?.email && <div className="truncate text-2xs text-muted">{user.email}</div>}
+                    {user?.roles && user.roles.length > 0 && (
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        {user.roles.map((role) => (
+                          <span
+                            key={role}
+                            className="rounded border border-border bg-bg px-1.5 py-0.5 font-mono text-[10px] text-fg-2"
+                          >
+                            {role}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <div className="border-t border-border pt-2">
                     <Button

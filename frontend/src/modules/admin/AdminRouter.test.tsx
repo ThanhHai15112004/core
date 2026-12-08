@@ -1,8 +1,30 @@
 import React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from '@core/router';
 import { AdminRouter } from './AdminRouter';
+
+const authState = {
+  isSuperAdmin: true,
+  permissions: new Set<string>(),
+};
+
+vi.mock('./context/admin-auth-context', () => ({
+  useAdminAuth: () => ({
+    status: 'authenticated',
+    user: null,
+    isSuperAdmin: authState.isSuperAdmin,
+    hasPermission: (perm: string) => authState.isSuperAdmin || authState.permissions.has(perm),
+    hasAnyPermission: (perms: readonly string[]) =>
+      authState.isSuperAdmin ||
+      perms.length === 0 ||
+      perms.some((perm) => authState.permissions.has(perm)),
+    login: vi.fn(),
+    verifyMfa: vi.fn(),
+    logout: vi.fn(),
+    refreshUser: vi.fn(),
+  }),
+}));
 
 vi.mock('./shell/AdminShell', () => ({
   AdminShell: ({ activePage, children }: { activePage: string; children: React.ReactNode }) => (
@@ -124,6 +146,11 @@ function renderAdminAt(initialEntry: string) {
   );
 }
 
+beforeEach(() => {
+  authState.isSuperAdmin = true;
+  authState.permissions = new Set<string>();
+});
+
 afterEach(cleanup);
 
 describe('AdminRouter', () => {
@@ -240,5 +267,23 @@ describe('AdminRouter', () => {
     renderAdminAt('/admin/unknown-hub-xyz');
     expect(screen.getByTestId('admin-shell').getAttribute('data-active-page')).toBe('overview');
     expect(screen.getByTestId('admin-overview-page')).toBeTruthy();
+  });
+
+  it('enforces RBAC route guard: allows permitted pages and renders 403 Forbidden otherwise', async () => {
+    authState.isSuperAdmin = false;
+    authState.permissions = new Set(['files.read']);
+
+    renderAdminAt('/admin/files');
+    expect(await screen.findByTestId('admin-files-hub-page')).toBeTruthy();
+    cleanup();
+
+    renderAdminAt('/admin/roles');
+    expect(screen.getByTestId('admin-forbidden-page')).toBeTruthy();
+    expect(screen.queryByTestId('admin-roles-hub-page')).toBeNull();
+    cleanup();
+
+    renderAdminAt('/admin/governance/compliance');
+    expect(screen.getByTestId('admin-forbidden-page')).toBeTruthy();
+    expect(screen.queryByTestId('admin-governance-hub-page')).toBeNull();
   });
 });

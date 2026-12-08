@@ -84,7 +84,6 @@ export const adminEn: AdminTranslation = {
     loggedOut: 'Signed out',
     checkingSession: 'Checking session…',
     refresh: 'Refresh',
-    openLegacy: 'Open legacy page',
   },
   auth: {
     title: 'Core Admin',
@@ -101,7 +100,7 @@ export const adminEn: AdminTranslation = {
     verifyMfa: 'Verify',
     backToLogin: 'Back',
     invalidCredentials: 'Invalid credentials',
-    backHome: 'Home',
+    openMonitoring: 'Open Ops Monitoring',
   },
   overview: {
     morning: 'Good morning',
@@ -149,11 +148,12 @@ export const adminEn: AdminTranslation = {
     hubWebhooksDesc: 'Outbound & Inbound',
     hubAuditDesc: 'Audit, Compliance',
   },
-  placeholder: {
-    phaseBadge: 'Phase {{phase}}',
-    description: 'This hub is scheduled in the Core Admin rollout plan. You can open the existing legacy view or return to Overview.',
-    modulesLabel: 'Platform modules',
-    openExisting: 'Open legacy view',
+  forbidden: {
+    badge: '403 · Forbidden',
+    title: 'Access denied to {{page}}',
+    description:
+      'Your current account does not hold the required RBAC permissions for this administration module. Contact an administrator or return to Overview.',
+    requiredPermissions: 'Requires at least one of the following permissions',
     backOverview: 'Back to Overview',
   },
 };

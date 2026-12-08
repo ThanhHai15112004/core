@@ -177,11 +177,11 @@ export const AdminLoginPage: React.FC<{ redirectTo?: string }> = ({ redirectTo }
 
         <div className="mt-5 border-t border-border pt-3.5 text-center">
           <Link
-            to={ROUTES.HOME}
+            to={ROUTES.MONITORING}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-fg"
           >
             <ArrowLeft className="size-3.5" />
-            <span>{t('admin.auth.backHome')}</span>
+            <span>{t('admin.auth.openMonitoring')}</span>
           </Link>
         </div>
       </div>

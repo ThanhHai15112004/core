@@ -2,8 +2,13 @@ import React, { Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Navigate, Route, Routes, lazyNamed, useParams } from '@core/router';
 import { ADMIN_BASE_PATH } from './constants/admin.constants';
-import { getAdminPageDef, resolveAdminPage } from './constants/navigation';
-import { AdminHubPlaceholderPage } from './pages/AdminHubPlaceholderPage';
+import {
+  canAccessAdminPage,
+  getAdminPageDef,
+  resolveAdminPage,
+} from './constants/navigation';
+import { useAdminAuth } from './context/admin-auth-context';
+import { AdminForbiddenPage } from './pages/AdminForbiddenPage';
 import { AdminOverviewPage } from './pages/overview/AdminOverviewPage';
 import { AdminShell } from './shell/AdminShell';
 
@@ -105,10 +110,14 @@ const AdminRouteFallback: React.FC = () => (
 
 const AdminSectionView: React.FC = () => {
   const { section } = useParams<{ section: string }>();
+  const { isSuperAdmin, hasPermission } = useAdminAuth();
   const pageId = resolveAdminPage(section);
   const pageDef = getAdminPageDef(pageId);
 
   const renderContent = () => {
+    if (!canAccessAdminPage(pageDef, isSuperAdmin, hasPermission)) {
+      return <AdminForbiddenPage page={pageDef} />;
+    }
     if (pageId === 'overview') return <AdminOverviewPage />;
     if (pageId === 'users') return <AdminUsersHubPage />;
     if (pageId === 'roles') return <AdminRolesHubPage />;
@@ -128,7 +137,7 @@ const AdminSectionView: React.FC = () => {
     if (pageId === 'webhooks') return <AdminWebhooksHubPage />;
     if (pageId === 'reliability') return <AdminReliabilityHubPage />;
     if (pageId === 'governance') return <AdminGovernanceHubPage />;
-    return <AdminHubPlaceholderPage page={pageDef} />;
+    return <AdminOverviewPage />;
   };
 
   return (

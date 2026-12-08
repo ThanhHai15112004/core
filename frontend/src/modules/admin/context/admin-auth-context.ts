@@ -20,6 +20,7 @@ export interface AdminAuthContextValue {
   user: AuthenticatedUserProfile | null;
   isSuperAdmin: boolean;
   hasPermission: (permission: string) => boolean;
+  hasAnyPermission: (permissions: readonly string[]) => boolean;
   login: (identifier: string, password: string) => Promise<AdminLoginOutcome>;
   verifyMfa: (challengeToken: string, method: MfaMethodType, code: string) => Promise<AuthenticatedUserProfile>;
   logout: () => Promise<void>;

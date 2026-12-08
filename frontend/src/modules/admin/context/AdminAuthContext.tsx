@@ -26,7 +26,7 @@ import {
 function checkIsSuperAdmin(user: AuthenticatedUserProfile | null): boolean {
   if (!user) return false;
   if (user.roles.some((r) => SUPER_ADMIN_ROLES.has(r.trim().toLowerCase()))) return true;
-  return user.permissions.includes('*') || user.permissions.includes('system.ops.read');
+  return user.permissions.includes('*');
 }
 
 export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -178,18 +178,38 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const isSuperAdmin = useMemo(() => checkIsSuperAdmin(user), [user]);
 
+  const hasAnyPermission = useCallback(
+    (permissions: readonly string[]) => {
+      if (isSuperAdmin) return true;
+      if (permissions.length === 0) return true;
+      return permissions.some(hasPermission);
+    },
+    [hasPermission, isSuperAdmin],
+  );
+
   const value = useMemo<AdminAuthContextValue>(
     () => ({
       status,
       user,
       isSuperAdmin,
       hasPermission,
+      hasAnyPermission,
       login,
       verifyMfa,
       logout,
       refreshUser,
     }),
-    [status, user, isSuperAdmin, hasPermission, login, verifyMfa, logout, refreshUser],
+    [
+      status,
+      user,
+      isSuperAdmin,
+      hasPermission,
+      hasAnyPermission,
+      login,
+      verifyMfa,
+      logout,
+      refreshUser,
+    ],
   );
 
   return <AdminAuthContext.Provider value={value}>{children}</AdminAuthContext.Provider>;

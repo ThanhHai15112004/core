@@ -20,9 +20,10 @@ import { RelativeTime, UsageBar } from '@core/ui/blocks';
 import { DonutGauge, Sparkline } from '@core/ui/charts';
 import { Button, Hint } from '@core/ui/primitives';
 import {
-  QUICK_HUB_IDS,
+  canAccessAdminPage,
   getAdminPageDef,
   getAdminPagePath,
+  QUICK_HUB_IDS,
 } from '../../constants/navigation';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import { adminDashboardApi } from '../../services/admin-dashboard.api';
@@ -49,7 +50,7 @@ function getInitials(name: string): string {
 
 export const AdminOverviewPage: React.FC = () => {
   const { t, locale } = useLocale();
-  const { user } = useAdminAuth();
+  const { user, isSuperAdmin, hasPermission } = useAdminAuth();
   const [days, setDays] = useState<7 | 30>(7);
 
   const { data, isFetching, refetch } = useLiveQuery(
@@ -463,7 +464,9 @@ export const AdminOverviewPage: React.FC = () => {
 
       {/* Row 4: 6-Hub Quick Access Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        {QUICK_HUB_IDS.map((hubId) => {
+        {QUICK_HUB_IDS.filter((hubId) =>
+          canAccessAdminPage(getAdminPageDef(hubId), isSuperAdmin, hasPermission),
+        ).map((hubId) => {
           const def = getAdminPageDef(hubId);
           const HubIcon = def.icon;
           return (
