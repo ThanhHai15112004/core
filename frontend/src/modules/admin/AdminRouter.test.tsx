@@ -66,6 +66,20 @@ vi.mock('./pages/calendar-templates/AdminCalendarTemplatesHubPage', () => ({
   ),
 }));
 
+vi.mock('./pages/files/AdminFilesHubPage', () => ({
+  AdminFilesHubPage: () => <div data-testid="admin-files-hub-page">files-hub</div>,
+}));
+
+vi.mock('./pages/data-hub/AdminDataHubPage', () => ({
+  AdminDataHubPage: () => <div data-testid="admin-data-hub-page">data-hub</div>,
+}));
+
+vi.mock('./pages/notifications/AdminNotificationsHubPage', () => ({
+  AdminNotificationsHubPage: () => (
+    <div data-testid="admin-notifications-hub-page">notifications-hub</div>
+  ),
+}));
+
 vi.mock('@core/i18n/index', () => ({
   useLocale: () => ({
     locale: 'vi',
@@ -159,6 +173,21 @@ describe('AdminRouter', () => {
       'calendar-templates',
     );
     expect(await screen.findByTestId('admin-calendar-templates-hub-page')).toBeTruthy();
+    cleanup();
+
+    renderAdminAt('/admin/files/trash');
+    expect(screen.getByTestId('admin-shell').getAttribute('data-active-page')).toBe('files');
+    expect(await screen.findByTestId('admin-files-hub-page')).toBeTruthy();
+    cleanup();
+
+    renderAdminAt('/admin/data-hub/reports');
+    expect(screen.getByTestId('admin-shell').getAttribute('data-active-page')).toBe('data-hub');
+    expect(await screen.findByTestId('admin-data-hub-page')).toBeTruthy();
+    cleanup();
+
+    renderAdminAt('/admin/notifications/deliveries');
+    expect(screen.getByTestId('admin-shell').getAttribute('data-active-page')).toBe('notifications');
+    expect(await screen.findByTestId('admin-notifications-hub-page')).toBeTruthy();
   });
 
   it('renders hub placeholder with backend modules for upcoming hubs', () => {

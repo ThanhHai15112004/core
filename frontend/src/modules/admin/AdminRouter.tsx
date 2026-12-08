@@ -62,6 +62,21 @@ const AdminCalendarTemplatesHubPage = lazyNamed(
   'AdminCalendarTemplatesHubPage',
 );
 
+const AdminFilesHubPage = lazyNamed(
+  () => import('./pages/files/AdminFilesHubPage'),
+  'AdminFilesHubPage',
+);
+
+const AdminDataHubPage = lazyNamed(
+  () => import('./pages/data-hub/AdminDataHubPage'),
+  'AdminDataHubPage',
+);
+
+const AdminNotificationsHubPage = lazyNamed(
+  () => import('./pages/notifications/AdminNotificationsHubPage'),
+  'AdminNotificationsHubPage',
+);
+
 const AdminRouteFallback: React.FC = () => (
   <div className="flex min-h-[240px] items-center justify-center">
     <Loader2 className="size-6 animate-spin text-primary" />
@@ -86,6 +101,9 @@ const AdminSectionView: React.FC = () => {
     if (pageId === 'navigation-fields') return <AdminNavigationFieldsHubPage />;
     if (pageId === 'workflows') return <AdminWorkflowsHubPage />;
     if (pageId === 'calendar-templates') return <AdminCalendarTemplatesHubPage />;
+    if (pageId === 'files') return <AdminFilesHubPage />;
+    if (pageId === 'data-hub') return <AdminDataHubPage />;
+    if (pageId === 'notifications') return <AdminNotificationsHubPage />;
     return <AdminHubPlaceholderPage page={pageDef} />;
   };
 

@@ -2,9 +2,12 @@ import type { AdminTranslation } from './admin.vi';
 import { adminAccessEn } from './admin-access.en';
 import { adminCalendarTemplatesEn } from './admin-calendar-templates.en';
 import { adminCodesEn } from './admin-codes.en';
+import { adminDataHubEn } from './admin-data-hub.en';
 import { adminFeatureFlagsEn } from './admin-feature-flags.en';
+import { adminFilesEn } from './admin-files.en';
 import { adminLocalizationSequencesEn } from './admin-localization-sequences.en';
 import { adminNavigationFieldsEn } from './admin-navigation-fields.en';
+import { adminNotificationsEn } from './admin-notifications.en';
 import { adminOrganizationsEn } from './admin-organizations.en';
 import { adminRolesEn } from './admin-roles.en';
 import { adminSettingsEn } from './admin-settings.en';
@@ -23,6 +26,9 @@ export const adminEn: AdminTranslation = {
   navigationFields: adminNavigationFieldsEn,
   workflows: adminWorkflowsEn,
   calendarTemplates: adminCalendarTemplatesEn,
+  files: adminFilesEn,
+  dataHub: adminDataHubEn,
+  notifications: adminNotificationsEn,
   brand: {
     title: 'Core Admin',
     subtitle: 'Enterprise Console',

@@ -1,9 +1,12 @@
 import { adminAccessVi } from './admin-access.vi';
 import { adminCalendarTemplatesVi } from './admin-calendar-templates.vi';
 import { adminCodesVi } from './admin-codes.vi';
+import { adminDataHubVi } from './admin-data-hub.vi';
 import { adminFeatureFlagsVi } from './admin-feature-flags.vi';
+import { adminFilesVi } from './admin-files.vi';
 import { adminLocalizationSequencesVi } from './admin-localization-sequences.vi';
 import { adminNavigationFieldsVi } from './admin-navigation-fields.vi';
+import { adminNotificationsVi } from './admin-notifications.vi';
 import { adminOrganizationsVi } from './admin-organizations.vi';
 import { adminRolesVi } from './admin-roles.vi';
 import { adminSettingsVi } from './admin-settings.vi';
@@ -23,6 +26,9 @@ export const adminVi = {
   navigationFields: adminNavigationFieldsVi,
   workflows: adminWorkflowsVi,
   calendarTemplates: adminCalendarTemplatesVi,
+  files: adminFilesVi,
+  dataHub: adminDataHubVi,
+  notifications: adminNotificationsVi,
   brand: {
     title: 'Core Admin',
     subtitle: 'Quản trị doanh nghiệp',
