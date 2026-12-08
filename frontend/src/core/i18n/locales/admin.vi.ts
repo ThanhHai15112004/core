@@ -4,6 +4,7 @@ import { adminCodesVi } from './admin-codes.vi';
 import { adminDataHubVi } from './admin-data-hub.vi';
 import { adminFeatureFlagsVi } from './admin-feature-flags.vi';
 import { adminFilesVi } from './admin-files.vi';
+import { adminGovernanceVi } from './admin-governance.vi';
 import { adminLocalizationSequencesVi } from './admin-localization-sequences.vi';
 import { adminNavigationFieldsVi } from './admin-navigation-fields.vi';
 import { adminNotificationsVi } from './admin-notifications.vi';
@@ -35,6 +36,7 @@ export const adminVi = {
   providersPayments: adminProvidersPaymentsVi,
   webhooks: adminWebhooksVi,
   reliability: adminReliabilityVi,
+  governance: adminGovernanceVi,
   brand: {
     title: 'Core Admin',
     subtitle: 'Quản trị doanh nghiệp',

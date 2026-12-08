@@ -5,6 +5,7 @@ import { adminCodesEn } from './admin-codes.en';
 import { adminDataHubEn } from './admin-data-hub.en';
 import { adminFeatureFlagsEn } from './admin-feature-flags.en';
 import { adminFilesEn } from './admin-files.en';
+import { adminGovernanceEn } from './admin-governance.en';
 import { adminLocalizationSequencesEn } from './admin-localization-sequences.en';
 import { adminNavigationFieldsEn } from './admin-navigation-fields.en';
 import { adminNotificationsEn } from './admin-notifications.en';
@@ -35,6 +36,7 @@ export const adminEn: AdminTranslation = {
   providersPayments: adminProvidersPaymentsEn,
   webhooks: adminWebhooksEn,
   reliability: adminReliabilityEn,
+  governance: adminGovernanceEn,
   brand: {
     title: 'Core Admin',
     subtitle: 'Enterprise Console',

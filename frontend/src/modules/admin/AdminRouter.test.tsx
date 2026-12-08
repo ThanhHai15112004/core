@@ -98,6 +98,12 @@ vi.mock('./pages/reliability/AdminReliabilityHubPage', () => ({
   ),
 }));
 
+vi.mock('./pages/governance/AdminGovernanceHubPage', () => ({
+  AdminGovernanceHubPage: () => (
+    <div data-testid="admin-governance-hub-page">governance-hub</div>
+  ),
+}));
+
 vi.mock('@core/i18n/index', () => ({
   useLocale: () => ({
     locale: 'vi',
@@ -223,12 +229,16 @@ describe('AdminRouter', () => {
     renderAdminAt('/admin/reliability/idempotency');
     expect(screen.getByTestId('admin-shell').getAttribute('data-active-page')).toBe('reliability');
     expect(await screen.findByTestId('admin-reliability-hub-page')).toBeTruthy();
+    cleanup();
+
+    renderAdminAt('/admin/governance/compliance');
+    expect(screen.getByTestId('admin-shell').getAttribute('data-active-page')).toBe('governance');
+    expect(await screen.findByTestId('admin-governance-hub-page')).toBeTruthy();
   });
 
-  it('renders hub placeholder with backend modules for upcoming hubs', () => {
-    renderAdminAt('/admin/governance');
-    expect(screen.getByTestId('admin-shell').getAttribute('data-active-page')).toBe('governance');
-    expect(screen.getByText('audit')).toBeTruthy();
-    expect(screen.getByText('compliance')).toBeTruthy();
+  it('redirects unknown section slugs safely to overview', () => {
+    renderAdminAt('/admin/unknown-hub-xyz');
+    expect(screen.getByTestId('admin-shell').getAttribute('data-active-page')).toBe('overview');
+    expect(screen.getByTestId('admin-overview-page')).toBeTruthy();
   });
 });

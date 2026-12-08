@@ -92,6 +92,11 @@ const AdminReliabilityHubPage = lazyNamed(
   'AdminReliabilityHubPage',
 );
 
+const AdminGovernanceHubPage = lazyNamed(
+  () => import('./pages/governance/AdminGovernanceHubPage'),
+  'AdminGovernanceHubPage',
+);
+
 const AdminRouteFallback: React.FC = () => (
   <div className="flex min-h-[240px] items-center justify-center">
     <Loader2 className="size-6 animate-spin text-primary" />
@@ -122,6 +127,7 @@ const AdminSectionView: React.FC = () => {
     if (pageId === 'providers-payments') return <AdminProvidersPaymentsHubPage />;
     if (pageId === 'webhooks') return <AdminWebhooksHubPage />;
     if (pageId === 'reliability') return <AdminReliabilityHubPage />;
+    if (pageId === 'governance') return <AdminGovernanceHubPage />;
     return <AdminHubPlaceholderPage page={pageDef} />;
   };
 
