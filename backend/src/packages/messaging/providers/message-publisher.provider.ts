@@ -8,6 +8,7 @@ import {
   trace,
 } from '@opentelemetry/api';
 import type { Counter } from 'prom-client';
+import { ServiceUnavailableAppException } from '@packages/kernel/index.js';
 import { RequestContextService } from '@packages/logging/index.js';
 import { MetricsRegistryService } from '@packages/metrics/index.js';
 import { RUNTIME_IDENTITY, type RuntimeIdentity } from '@packages/runtime/index.js';
@@ -66,6 +67,14 @@ export class BaseMessagePublisherProvider implements MessagePublisherContract {
     queue: QueueName = QUEUES.SYSTEM_EVENTS,
     options: PublishOptions = {},
   ): Promise<MessageEnvelope<T>> {
+    if (typeof this.queues.isEnabled === 'function' && !this.queues.isEnabled()) {
+      throw new ServiceUnavailableAppException(
+        'Queue/Messaging subsystem is currently disabled',
+        [{ queue, topic }],
+        undefined,
+        'QUEUE_DISABLED',
+      );
+    }
     const tracer = trace.getTracer('core-framework');
     return tracer.startActiveSpan(
       `queue.publish ${queue}/${topic}`,

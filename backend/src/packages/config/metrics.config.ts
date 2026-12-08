@@ -33,6 +33,7 @@ const csvNumbers = (key: string): number[] =>
 export const metricsConfig = () => {
   const nodeEnv = (env('NODE_ENV', false) || 'development').toLowerCase();
   return {
+    enabled: booleanOr('METRICS_ENABLED', true),
     prometheusUrl: (env('PROMETHEUS_URL', false) || '').replace(/\/+$/, ''),
     /** Cổng HTTP `/metrics` của runtime không có HTTP server (worker/scheduler); 0 = dùng cổng mặc định của runtime. */
     port: numberOr('METRICS_PORT', 0),

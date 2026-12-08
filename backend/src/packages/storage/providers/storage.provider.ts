@@ -12,6 +12,8 @@ import { CoreConfigService, type StorageDriverName } from '@packages/config/inde
 import {
   PROVIDER_TYPE,
   ProviderRegistryService,
+  ServiceUnavailableAppException,
+  defaultModuleStateRegistry,
   defaultProviderRegistry,
 } from '@packages/kernel/index.js';
 import { RedisService } from '@packages/redis/index.js';
@@ -71,6 +73,7 @@ export class BaseStorageProvider
   ) {
     this.providerRegistry = providerRegistry ?? defaultProviderRegistry;
     const cfg = this.configService.storage;
+    defaultModuleStateRegistry.setInfraBootFlags({ storage: cfg.enabled !== false });
     this.driver =
       cfg.driver === 's3'
         ? new S3StorageDriver(
@@ -85,6 +88,27 @@ export class BaseStorageProvider
         : new LocalStorageDriver(cfg.localPath, cfg.cdnUrl);
   }
 
+  /** Kiểm tra Storage có được bật khi boot hay không (`STORAGE_ENABLED`). */
+  public isBootEnabled(): boolean {
+    return this.configService.storage.enabled !== false;
+  }
+
+  /** Kiểm tra Storage có đang hoạt động hiệu lực (`boot && runtime`) hay không. */
+  public isEnabled(): boolean {
+    return this.isBootEnabled() && defaultModuleStateRegistry.isInfraEnabled('storage');
+  }
+
+  private assertEnabled(op: StorageOp): void {
+    if (!this.isEnabled()) {
+      throw new ServiceUnavailableAppException(
+        'Object storage subsystem is currently disabled',
+        [{ op }],
+        undefined,
+        'STORAGE_DISABLED',
+      );
+    }
+  }
+
   /** Lấy giá trị secret đã giải mã hoặc kiểm tra cấu hình */
   private async secret(name: string, fallbackValue: string = ''): Promise<string> {
     const fromSecrets = await this.secrets?.getSecret(name).catch(() => null);
@@ -93,7 +117,7 @@ export class BaseStorageProvider
 
   /** Thực thi tác vụ khởi động sau khi toàn bộ ứng dụng hoàn tất bootstrap */
   public onApplicationBootstrap(): void {
-    if (this.configService.isTest) return;
+    if (this.configService.isTest || !this.isBootEnabled()) return;
     this.timer = setInterval(() => void this.publishActive(), ACTIVE_PUBLISH_MS);
     this.timer.unref();
   }
@@ -206,6 +230,7 @@ export class BaseStorageProvider
     content: Buffer | Uint8Array,
     mimeType?: string,
   ): Promise<string> {
+    this.assertEnabled('put');
     this.assertKey(path);
     const buf = Buffer.isBuffer(content) ? content : Buffer.from(content);
     const id = randomBytes(6).toString('hex');
@@ -254,6 +279,7 @@ export class BaseStorageProvider
     status: 'enabled' | 'suspended' | 'disabled' | 'unsupported';
     bucket: string | null;
   }> {
+    this.assertEnabled('head');
     if (this.driver instanceof S3StorageDriver) {
       const status = await this.driver.getBucketVersioning();
       return {
@@ -278,6 +304,7 @@ export class BaseStorageProvider
     status: 'enabled' | 'suspended' | 'unsupported';
     bucket: string | null;
   }> {
+    this.assertEnabled('put');
     if (this.driver instanceof S3StorageDriver) {
       const status = await this.driver.setBucketVersioning(true);
       return {
@@ -297,6 +324,7 @@ export class BaseStorageProvider
 
   /** Tải xuống nội dung tệp tin từ hệ thống lưu trữ */
   public async download(path: string): Promise<Buffer> {
+    this.assertEnabled('get');
     this.assertKey(path);
     return this.measure(
       'get',
@@ -309,6 +337,7 @@ export class BaseStorageProvider
 
   /** Mở luồng đọc dữ liệu (stream / Byte-Range) qua Storage Adapter */
   public async stream(path: string, range?: { start: number; end: number }): Promise<ObjectStream> {
+    this.assertEnabled('get');
     this.assertKey(path);
     const requestedSize = range ? Math.max(0, range.end - range.start + 1) : null;
     return this.measure(
@@ -322,24 +351,28 @@ export class BaseStorageProvider
 
   /** Xóa bản ghi khỏi hệ thống theo mã định danh */
   public async delete(path: string): Promise<void> {
+    this.assertEnabled('delete');
     this.assertKey(path);
     await this.measure('delete', path, null, () => this.driver.delete(path));
   }
 
   /** Lấy đường dẫn URL truy cập tới tệp tin lưu trữ */
   public async getUrl(path: string): Promise<string> {
+    this.assertEnabled('head');
     this.assertKey(path);
     return this.driver.url(path);
   }
 
   /** Kiểm tra sự tồn tại của tệp tin trong hệ thống lưu trữ */
   public async exists(path: string): Promise<boolean> {
+    this.assertEnabled('head');
     this.assertKey(path);
     return (await this.measure('head', path, null, () => this.driver.head(path))) !== null;
   }
 
   /** Ghi nối tiếp một mảnh dữ liệu (chunk) vào tệp tạm trên Storage */
   public async appendChunk(tempKey: string, chunk: Buffer): Promise<number> {
+    this.assertEnabled('put');
     this.assertKey(tempKey);
     if (typeof this.driver.appendChunk === 'function') {
       return this.measure(
@@ -359,6 +392,7 @@ export class BaseStorageProvider
     targetKey: string,
     mimeType?: string,
   ): Promise<string> {
+    this.assertEnabled('put');
     this.assertKey(tempKey);
     this.assertKey(targetKey);
     if (typeof this.driver.finalizeTempObject === 'function') {
@@ -391,6 +425,7 @@ export class BaseStorageProvider
     chunkIndex: number,
     chunk: Buffer,
   ): Promise<number> {
+    this.assertEnabled('put');
     const partKey = `${tempPrefix}.part.${String(chunkIndex).padStart(6, '0')}`;
     this.assertKey(partKey);
     if (typeof this.driver.putChunkPart === 'function') {
@@ -413,6 +448,7 @@ export class BaseStorageProvider
     targetKey: string,
     mimeType?: string,
   ): Promise<{ checksumSha256: string; sizeBytes: number }> {
+    this.assertEnabled('put');
     this.assertKey(tempPrefix);
     this.assertKey(targetKey);
     if (typeof this.driver.finalizeChunkedParts === 'function') {
@@ -459,6 +495,7 @@ export class BaseStorageProvider
 
   /** Phát hành thông báo kích hoạt sự kiện tới hệ thống */
   private async publishActive(): Promise<void> {
+    if (!this.isEnabled()) return;
     const instance = `${process.pid}`;
     if (!this.redis?.isReady()) return;
     if (!this.activeDirty && this.active.size === 0) return;

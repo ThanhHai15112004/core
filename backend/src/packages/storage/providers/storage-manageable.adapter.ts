@@ -7,6 +7,7 @@ import {
   PackageStatus,
   PackageCategory,
   CorePackageId,
+  defaultModuleStateRegistry,
 } from '@packages/kernel/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
 import { StorageConnectionService } from './storage-connection.service.js';
@@ -37,6 +38,21 @@ export class StorageManageableAdapter implements ManageablePackage {
   public async getStatus(): Promise<PackageStatusReport> {
     const status = this.connection.getStatus();
     const info = this.monitoring.provider.info();
+    if (!defaultModuleStateRegistry.isInfraEnabled('storage') || status.state === 'disabled') {
+      return {
+        status: PackageStatus.IDLE,
+        summary: this.i18n.t('ops.storage.summary', {
+          product: info.product,
+          state: this.i18n.t('storage.connection.disabled'),
+        }),
+        metrics: {
+          enabled: false,
+          driver: info.driver,
+          product: info.product,
+          state: 'disabled',
+        },
+      };
+    }
     const usage = await this.monitoring.storedUsage().catch(() => null);
     return {
       status:

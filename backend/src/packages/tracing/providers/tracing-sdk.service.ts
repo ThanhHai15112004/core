@@ -24,6 +24,7 @@ import {
   ATTR_SERVICE_NAME,
 } from '@opentelemetry/semantic-conventions';
 import { CoreConfigService } from '@packages/config/index.js';
+import { defaultModuleStateRegistry } from '@packages/kernel/index.js';
 import { RedisService } from '@packages/redis/index.js';
 import { TRACING_OPTIONS } from '../constants/tracing.constant.js';
 import type { TracingConfigStats, TracingModuleOptions } from '../contracts/tracing.types.js';
@@ -60,7 +61,11 @@ export class TracingSdkService implements OnModuleInit, OnApplicationShutdown {
     this.initialized = true;
 
     const cfg = this.config.tracing;
-    if (this.redis) {
+    defaultModuleStateRegistry.setInfraBootFlags({ tracing: cfg.enabled });
+    if (
+      this.redis &&
+      (typeof this.redis.isBootEnabled !== 'function' || this.redis.isBootEnabled())
+    ) {
       this.spanBuffer.attachRedis(this.redis, this.config.app.env);
     }
 
@@ -132,7 +137,7 @@ export class TracingSdkService implements OnModuleInit, OnApplicationShutdown {
   public getStats(): TracingConfigStats {
     const cfg = this.config.tracing;
     return {
-      enabled: cfg.enabled,
+      enabled: cfg.enabled && defaultModuleStateRegistry.isInfraEnabled('tracing'),
       serviceName: cfg.serviceName,
       runtime: this.options.runtime,
       exporter: cfg.exporter,

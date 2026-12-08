@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Injectable, Logger } from '@nestjs/common';
 import {
+  LOCKED_CORE_MODULES,
   type ModuleManifest,
   type ProjectManifest,
   ModuleManifestSchema,
@@ -283,6 +284,102 @@ export class ManifestService {
       message: `Module "${moduleName}" has been successfully enabled in project.manifest.json.`,
       addedModules,
       ...(missing.length > 0 ? { missingDependencies: missing } : {}),
+    };
+  }
+
+  /** Gỡ module khỏi danh sách enabledModules của project.manifest.json (kiểm tra dependents, hỗ trợ --cascade) */
+  public async disableModule(
+    moduleName: string,
+    options: { readonly cascade?: boolean | undefined } = {},
+  ): Promise<{
+    success: boolean;
+    message: string;
+    removedModules?: string[];
+    activeDependents?: string[];
+  }> {
+    const norm = moduleName.trim().toLowerCase();
+    const lockedSet = new Set<string>(LOCKED_CORE_MODULES);
+    if (lockedSet.has(norm)) {
+      return {
+        success: false,
+        message: `Core module "${norm}" is locked and cannot be disabled.`,
+      };
+    }
+
+    const modules = await this.discoverAllModules();
+    const target = modules.find((m) => m.name === norm);
+    if (!target) {
+      return {
+        success: false,
+        message: `Module "${moduleName}" not found in modules/ or project-modules/.`,
+      };
+    }
+
+    const projectManifest = await this.loadProjectManifest();
+    const enabledSet = new Set(projectManifest.enabledModules.map((m) => m.trim().toLowerCase()));
+    if (!enabledSet.has(norm)) {
+      return {
+        success: true,
+        message: `Module "${norm}" is already disabled in project.manifest.json.`,
+        removedModules: [],
+      };
+    }
+
+    // Tìm các module đang bật phụ thuộc trực tiếp/bắc cầu vào norm
+    const dependentsMap = new Map<string, string[]>();
+    for (const mod of modules) {
+      for (const dep of mod.manifest.dependencies ?? []) {
+        const depNorm = dep.trim().toLowerCase();
+        if (!depNorm || INFRASTRUCTURE_DEPENDENCY_NAMES.has(depNorm)) continue;
+        const list = dependentsMap.get(depNorm) ?? [];
+        list.push(mod.name);
+        dependentsMap.set(depNorm, list);
+      }
+    }
+
+    const activeDependents: string[] = [];
+    const visited = new Set<string>();
+    const queue = [...(dependentsMap.get(norm) ?? [])];
+    while (queue.length > 0) {
+      const curr = queue.shift()!;
+      if (visited.has(curr) || curr === norm) continue;
+      visited.add(curr);
+      if (enabledSet.has(curr)) {
+        if (lockedSet.has(curr)) {
+          return {
+            success: false,
+            message: `Cannot disable "${norm}" because locked core module "${curr}" depends on it.`,
+            activeDependents: [curr],
+          };
+        }
+        activeDependents.push(curr);
+        for (const next of dependentsMap.get(curr) ?? []) {
+          queue.push(next);
+        }
+      }
+    }
+
+    if (activeDependents.length > 0 && !options.cascade) {
+      return {
+        success: false,
+        message: `Cannot disable "${norm}" because active module(s) depend on it: ${activeDependents.join(', ')}. Use --cascade to disable them together.`,
+        activeDependents,
+      };
+    }
+
+    const removeSet = new Set([norm, ...activeDependents]);
+    const removedModules = projectManifest.enabledModules.filter((m) =>
+      removeSet.has(m.trim().toLowerCase()),
+    );
+    projectManifest.enabledModules = projectManifest.enabledModules.filter(
+      (m) => !removeSet.has(m.trim().toLowerCase()),
+    );
+    await this.saveProjectManifest(projectManifest);
+
+    return {
+      success: true,
+      message: `Disabled ${removedModules.length} module(s) in project.manifest.json: ${removedModules.join(', ')}.`,
+      removedModules,
     };
   }
 }

@@ -28,11 +28,16 @@ export class MetricsServer implements OnApplicationBootstrap, OnApplicationShutd
 
   /** Thực thi tác vụ khởi động sau khi toàn bộ ứng dụng hoàn tất bootstrap */
   public onApplicationBootstrap(): void {
+    if (!this.metrics.bootEnabled) return;
     const port = this.port;
     if (!port) return;
     this.server = createServer((req, res) => {
       if (req.method !== 'GET' || !req.url?.startsWith('/metrics')) {
         res.writeHead(404).end();
+        return;
+      }
+      if (!this.metrics.isEnabled()) {
+        res.writeHead(503).end('METRICS_DISABLED');
         return;
       }
       this.metrics

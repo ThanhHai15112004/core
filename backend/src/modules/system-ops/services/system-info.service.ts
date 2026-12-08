@@ -1,8 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable, type OnModuleDestroy, Optional } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
 import {
+  ModuleStateRegistryService,
+  defaultModuleStateRegistry,
   discoverInstalledModules,
   loadProjectManifest,
   safeJsonParse,
@@ -98,15 +100,27 @@ interface CachedStaticMeta {
 }
 
 @Injectable()
-export class SystemInfoService {
+export class SystemInfoService implements OnModuleDestroy {
   private cachedCommit: string | null | undefined = undefined;
   private cachedModules: { value: InstalledModulesResponseDto; expiresAt: number } | null = null;
   private cachedStaticMeta: CachedStaticMeta | null = null;
+  private readonly moduleStateRegistry: ModuleStateRegistryService;
+  private readonly unsubscribeModuleState: () => void;
 
   constructor(
     private readonly configService: CoreConfigService,
     @Optional() private readonly ownershipService?: ModuleOwnershipService,
-  ) {}
+    @Optional() moduleStateRegistry?: ModuleStateRegistryService,
+  ) {
+    this.moduleStateRegistry = moduleStateRegistry ?? defaultModuleStateRegistry;
+    this.unsubscribeModuleState = this.moduleStateRegistry.onChange(() => {
+      this.cachedModules = null;
+    });
+  }
+
+  public onModuleDestroy(): void {
+    this.unsubscribeModuleState();
+  }
 
   public clearCache(): void {
     this.cachedCommit = undefined;
@@ -163,7 +177,10 @@ export class SystemInfoService {
       const raw = entry.raw;
       const name = entry.moduleName;
       const type = raw.type === 'project' ? 'project' : 'core';
-      const status: InstalledModuleDto['status'] = enabledSet.has(name) ? 'enabled' : 'disabled';
+      const status: InstalledModuleDto['status'] =
+        enabledSet.has(name) && this.moduleStateRegistry.isModuleEnabled(name)
+          ? 'enabled'
+          : 'disabled';
       const resolvedOwnership =
         this.ownershipService && registry
           ? this.ownershipService.resolveEntry(registry.modules[name], raw.ownership, registry)

@@ -9,6 +9,7 @@ import {
   ProviderRegistryService as KernelProviderRegistryService,
   type ProviderTypeName,
   type RegisteredProviderSnapshot,
+  defaultModuleStateRegistry,
   defaultProviderRegistry,
   getProviderHealthStatusName,
   getProviderStatusName,
@@ -263,6 +264,15 @@ export class HealthProbesService {
       };
     }
 
+    if (typeof this.redis.isEnabled === 'function' && !this.redis.isEnabled()) {
+      return {
+        status: HEALTH_INDICATOR_STATUS.UP,
+        severity: 'ok',
+        state: 'disabled',
+        timeoutMs: cfg.redisTimeoutMs,
+      };
+    }
+
     const isReady = typeof this.redis.isReady === 'function' ? this.redis.isReady() : true;
     const started = performance.now();
     try {
@@ -329,6 +339,15 @@ export class HealthProbesService {
 
     const msgStatus = this.messagingConnection?.getStatus() ?? this.queueMonitoring?.status();
     const state = msgStatus?.state ?? 'unknown';
+
+    if (state === 'disabled') {
+      return {
+        status: HEALTH_INDICATOR_STATUS.UP,
+        severity: 'ok',
+        state: 'disabled',
+        queues: [],
+      };
+    }
 
     if (redisStatus === HEALTH_INDICATOR_STATUS.DOWN || state === 'unavailable') {
       return {
@@ -440,6 +459,23 @@ export class HealthProbesService {
         ? this.storageConnection.getDriverName()
         : 'local';
 
+    if (
+      !defaultModuleStateRegistry.isInfraEnabled('storage') ||
+      (typeof this.storageConnection.isEnabled === 'function' &&
+        !this.storageConnection.isEnabled())
+    ) {
+      return {
+        indicator: {
+          status: HEALTH_INDICATOR_STATUS.UP,
+          severity: 'ok',
+          state: 'disabled',
+          driver,
+          writeProbeEnabled: false,
+          timeoutMs: cfg.storageTimeoutMs,
+        },
+      };
+    }
+
     try {
       const status = await withHealthTimeout(
         this.storageConnection.check({ writeProbe: cfg.storageWriteProbeEnabled }),
@@ -447,14 +483,14 @@ export class HealthProbesService {
         'storage',
       );
 
-      if (status.state === 'connected') {
+      if (status.state === 'connected' || status.state === 'disabled') {
         return {
           indicator: {
             status: HEALTH_INDICATOR_STATUS.UP,
             severity: 'ok',
             state: status.state,
             driver,
-            writeProbeEnabled: cfg.storageWriteProbeEnabled,
+            writeProbeEnabled: status.state === 'disabled' ? false : cfg.storageWriteProbeEnabled,
             latencyMs: status.lastPingMs,
             timeoutMs: cfg.storageTimeoutMs,
           },

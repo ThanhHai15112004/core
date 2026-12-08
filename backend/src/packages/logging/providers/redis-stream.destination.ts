@@ -1,3 +1,4 @@
+import { defaultModuleStateRegistry } from '@packages/kernel/index.js';
 import type { RedisService } from '@packages/redis/index.js';
 import { LOGS_STREAM_MAXLEN } from '../constants/logs.keys.js';
 
@@ -62,7 +63,13 @@ export class RedisStreamDestination {
 
   /** Ghi dữ liệu vào luồng xuất (stream) hoặc tệp tin */
   public write(line: string): void {
-    if (!this.redis || isNoisyBootstrapLine(line)) return;
+    if (
+      !this.redis ||
+      !defaultModuleStateRegistry.isInfraEnabled('log-stream') ||
+      isNoisyBootstrapLine(line)
+    ) {
+      return;
+    }
     if (this.buffer.length >= MAX_BUFFER) {
       this.dropped++;
       return;
@@ -79,6 +86,10 @@ export class RedisStreamDestination {
   public async flush(): Promise<void> {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
+    if (!defaultModuleStateRegistry.isInfraEnabled('log-stream')) {
+      this.buffer = [];
+      return;
+    }
     const redis = this.redis;
     const key = this.key;
     if (this.flushing || !redis || !key || this.buffer.length === 0 || !redis.isReady()) return;

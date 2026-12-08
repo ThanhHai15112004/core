@@ -8,16 +8,8 @@
   "category": "core",
   "author": "Core Platform Team",
   "entryModule": "SettingsModule",
-  "dependencies": [
-    "database",
-    "cache",
-    "security",
-    "i18n"
-  ],
-  "permissions": [
-    "settings.read",
-    "settings.manage"
-  ],
+  "dependencies": ["database", "cache", "security", "i18n"],
+  "permissions": ["settings.read", "settings.manage"],
   "events": {
     "published": [
       "settings.synced",
@@ -35,7 +27,8 @@
       "setting_groups",
       "system_settings",
       "system_setting_scopes",
-      "system_setting_histories"
+      "system_setting_histories",
+      "system_module_states"
     ]
   },
   "codeTypes": [
@@ -267,11 +260,7 @@
       "valueType": "TEXT",
       "defaultValue": "light",
       "validationRules": {
-        "enumOptions": [
-          "light",
-          "dark",
-          "system"
-        ]
+        "enumOptions": ["light", "dark", "system"]
       },
       "isSensitive": false,
       "allowUnitOverride": true,

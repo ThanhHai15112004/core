@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger, Optional, type OnApplicationShutdown } from
 import { Cluster, type Redis, type RedisOptions } from 'ioredis';
 import type { ConnectionOptions } from 'bullmq';
 import { CoreConfigService } from '@packages/config/index.js';
+import { defaultModuleStateRegistry } from '@packages/kernel/index.js';
 import { RUNTIME_IDENTITY } from '@packages/runtime/constants/runtime.tokens.js';
 import {
   REDIS_CLIENT_FACTORY,
@@ -79,6 +80,52 @@ function readClientPrimaryEndpoint(client: unknown): string | null {
   return null;
 }
 
+function createDisabledRedisClient(): Redis {
+  const disabledErr = () => new Error('Redis is disabled (REDIS_ENABLED=false)');
+  const stub: Record<string, unknown> = {
+    status: 'end',
+    on: () => stub,
+    off: () => stub,
+    once: () => stub,
+    addListener: () => stub,
+    removeListener: () => stub,
+    quit: async () => 'OK',
+    disconnect: () => undefined,
+    connect: async () => undefined,
+    multi: () =>
+      new Proxy(
+        {},
+        {
+          get: (_t, prop) => {
+            if (prop === 'exec') return async () => [];
+            return () => stub;
+          },
+        },
+      ),
+    pipeline: () =>
+      new Proxy(
+        {},
+        {
+          get: (_t, prop) => {
+            if (prop === 'exec') return async () => [];
+            return () => stub;
+          },
+        },
+      ),
+  };
+  return new Proxy(stub, {
+    get(target, prop, receiver) {
+      if (Reflect.has(target, prop)) {
+        return Reflect.get(target, prop, receiver);
+      }
+      if (prop === 'then') return undefined;
+      return async () => {
+        throw disabledErr();
+      };
+    },
+  }) as unknown as Redis;
+}
+
 /**
  * Kết nối Redis dùng chung cho mọi runtime (hỗ trợ Standalone, Sentinel và Cluster).
  * Redis có thể dùng chung với project khác nên MỌI key phải đi qua `key()` để có `REDIS_PREFIX`,
@@ -88,6 +135,7 @@ function readClientPrimaryEndpoint(client: unknown): string | null {
 @Injectable()
 export class RedisService implements OnApplicationShutdown {
   private readonly logger = new Logger(RedisService.name);
+  private readonly bootEnabled: boolean;
   private readonly redisConfig: RedisCacheConfig;
   private readonly options: RedisOptions;
   private readonly prefix: string;
@@ -118,9 +166,18 @@ export class RedisService implements OnApplicationShutdown {
     @Optional() @Inject(REDIS_CLUSTER_FACTORY) clusterFactory?: RedisClusterFactory,
   ) {
     this.redisConfig = config.cache.redis;
+    this.bootEnabled = this.redisConfig.enabled !== false;
     this.prefix = this.redisConfig.prefix;
     this.clientName = `core-${identity?.id ?? 'app'}`;
     this.clusterFactory = clusterFactory ?? ((nodes, opts) => new Cluster(nodes, opts));
+    defaultModuleStateRegistry.setInfraBootFlags({ redis: this.bootEnabled });
+
+    if (!this.bootEnabled) {
+      this.options = {};
+      this.client = createDisabledRedisClient();
+      return;
+    }
+
     this.options = buildRedisClientOptions(this.redisConfig, this.clientName);
 
     if (this.redisConfig.mode === 'cluster') {
@@ -130,6 +187,16 @@ export class RedisService implements OnApplicationShutdown {
     } else {
       this.client = this.createClient();
     }
+  }
+
+  /** Kiểm tra Redis có được bật ở cấu hình khởi động (`REDIS_ENABLED`) hay không. */
+  public isBootEnabled(): boolean {
+    return this.bootEnabled;
+  }
+
+  /** Kiểm tra Redis có đang được bật hiệu lực (boot + runtime) hay không. */
+  public isEnabled(): boolean {
+    return this.bootEnabled && defaultModuleStateRegistry.isInfraEnabled('redis');
   }
 
   /** Chế độ triển khai Redis hiện tại (`standalone` | `sentinel` | `cluster`). */
@@ -149,11 +216,13 @@ export class RedisService implements OnApplicationShutdown {
 
   /** Kiểm tra xem kết nối hoặc dịch vụ đã sẵn sàng tiếp nhận yêu cầu hay chưa */
   public isReady(): boolean {
+    if (!this.bootEnabled) return false;
     return this.client.status === 'ready';
   }
 
   /** Đợi kết nối sẵn sàng tối đa `timeoutMs`; trả về có sẵn sàng hay không. */
   public waitUntilReady(timeoutMs: number): Promise<boolean> {
+    if (!this.bootEnabled) return Promise.resolve(false);
     if (this.isReady()) return Promise.resolve(true);
     return new Promise((resolve) => {
       /** Đánh dấu hoàn tất tiến trình hoặc giải phóng tài nguyên */
@@ -254,6 +323,9 @@ export class RedisService implements OnApplicationShutdown {
 
   /** Client riêng cho pub/sub (client đã SUBSCRIBE không chạy được lệnh thường). */
   public createSubscriber(): Redis {
+    if (!this.bootEnabled) {
+      return createDisabledRedisClient();
+    }
     if (this.mode === 'cluster') {
       const { nodes, options } = buildClusterClientOptions(
         this.redisConfig,

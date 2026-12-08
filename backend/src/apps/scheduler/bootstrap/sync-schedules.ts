@@ -9,6 +9,7 @@ import type { Queue } from 'bullmq';
 import { CronExpressionParser } from 'cron-parser';
 import { DistributedLockService } from '@packages/cache/index.js';
 import { CoreConfigService } from '@packages/config/index.js';
+import { defaultModuleStateRegistry } from '@packages/kernel/index.js';
 import { CATCHUP_RUN_PREFIX, MessagingConnectionService } from '@packages/messaging/index.js';
 import { QueueRegistry, SCHEDULER_MISSED_LOG_SIZE, schedulerKeys } from '@packages/queue/index.js';
 import { RedisService } from '@packages/redis/index.js';
@@ -81,6 +82,13 @@ export class ScheduleSyncService implements OnApplicationBootstrap, OnModuleDest
 
   /** Một lượt đồng bộ; `false` khi Redis / broker chưa sẵn sàng hoặc replica khác đang giữ lock. */
   public async sync(): Promise<boolean> {
+    if (
+      (typeof this.redis.isEnabled === 'function' && !this.redis.isEnabled()) ||
+      !defaultModuleStateRegistry.isInfraEnabled('queue')
+    ) {
+      this.logger.log('Scheduler sync skipped because Redis/Queue subsystem is disabled');
+      return true;
+    }
     if (!this.redis.isReady() || this.connection.getStatus().state !== 'connected') return false;
 
     const lockHandle = this.distributedLock
@@ -134,7 +142,14 @@ export class ScheduleSyncService implements OnApplicationBootstrap, OnModuleDest
       const existing = await t(queue.getJobSchedulers());
       const existingIds = new Set(existing.map((s) => s.id ?? s.key));
       for (const task of queueTasks) {
-        if (disabled.has(task.id)) {
+        const ownerModule =
+          typeof task.data?.['module'] === 'string'
+            ? task.data['module'].trim().toLowerCase()
+            : null;
+        const moduleDisabled = Boolean(
+          ownerModule && !defaultModuleStateRegistry.isModuleEnabled(ownerModule),
+        );
+        if (disabled.has(task.id) || moduleDisabled) {
           if (existingIds.has(task.id)) await t(queue.removeJobScheduler(task.id));
           continue;
         }

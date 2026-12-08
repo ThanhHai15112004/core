@@ -7,6 +7,7 @@ import {
   PackageStatus,
   PackageCategory,
   CorePackageId,
+  defaultModuleStateRegistry,
 } from '@packages/kernel/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
 import { CacheAction } from '../constants/cache.constant.js';
@@ -39,6 +40,13 @@ export class CacheManageableAdapter implements ManageablePackage {
 
   /** Lấy báo cáo tình trạng hoạt động và các chỉ số của package */
   public async getStatus(): Promise<PackageStatusReport> {
+    if (!defaultModuleStateRegistry.isInfraEnabled('cache')) {
+      return {
+        status: PackageStatus.IDLE,
+        summary: 'Cache subsystem is disabled',
+        metrics: { enabled: false, driver: this.monitoring.driver, state: 'disabled' },
+      };
+    }
     const status = this.connection.getStatus();
     const keyspace = await this.monitoring.storedKeyspace().catch(() => null);
     const up = status.state === 'connected';

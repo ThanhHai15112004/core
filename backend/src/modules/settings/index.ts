@@ -1,7 +1,10 @@
 export { SettingsModule } from './settings.module.js';
 export { SettingsService } from './services/settings.service.js';
-export { SETTINGS_ROUTES } from './routes/settings.routes.js';
+export { ModuleStatesService } from './services/module-states.service.js';
+export { SETTINGS_ROUTES, MODULE_STATES_ROUTES } from './routes/settings.routes.js';
 export * from './contracts/index.js';
 export * from './enum/settings.enum.js';
 export * from './requests/settings.requests.js';
+export * from './requests/module-states.requests.js';
 export * from './responses/settings.response.js';
+export * from './responses/module-states.response.js';

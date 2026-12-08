@@ -39,8 +39,14 @@
       "type": "object",
       "required": ["team"],
       "properties": {
-        "team": { "type": "string", "description": "Team handle chịu trách nhiệm chính (vd: @core-platform-team)" },
-        "primaryOwner": { "type": "string", "description": "Người chịu trách nhiệm chính hoặc tech lead đại diện" },
+        "team": {
+          "type": "string",
+          "description": "Team handle chịu trách nhiệm chính (vd: @core-platform-team)"
+        },
+        "primaryOwner": {
+          "type": "string",
+          "description": "Người chịu trách nhiệm chính hoặc tech lead đại diện"
+        },
         "reviewers": {
           "type": "array",
           "items": { "type": "string" },

@@ -17,6 +17,11 @@
   "i18n.cannotSetInactiveLocaleDefault": "Không thể đặt ngôn ngữ đang ngừng hoạt động (INACTIVE) làm ngôn ngữ mặc định của hệ thống",
   "i18n.cannotSetInactiveTimezoneDefault": "Không thể đặt múi giờ đang ngừng hoạt động (INACTIVE) làm múi giờ mặc định của hệ thống",
   "featureFlagModuleRequired": "Feature flag bắt buộc phải thuộc về một module hợp lệ (<module>.<feature>)",
-  "invalidSequenceStatus": "Trạng thái quy tắc sinh mã (sequence status) không hợp lệ"
+  "invalidSequenceStatus": "Trạng thái quy tắc sinh mã (sequence status) không hợp lệ",
+  "moduleNotFound": "Không tìm thấy module '{{module}}'",
+  "moduleLocked": "Module lõi '{{module}}' là thành phần bắt buộc và không thể tắt",
+  "moduleHasActiveDependents": "Không thể tắt '{{module}}' vì các module sau đang bật và phụ thuộc vào nó: {{dependents}}",
+  "moduleMissingDependencies": "Không thể bật '{{module}}' khi các module phụ thuộc sau đang tắt: {{dependencies}}",
+  "moduleBlockedByInfra": "Không thể bật '{{module}}' vì thành phần hạ tầng '{{infra}}' hiện đang tắt",
+  "infraNotFound": "Không tìm thấy thành phần hạ tầng '{{key}}'"
 }
-

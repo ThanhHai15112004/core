@@ -62,6 +62,10 @@ import {
   DataGovernanceHookRegistry,
   defaultDataGovernanceHookRegistry,
 } from './registries/data-governance-hook.registry.js';
+import {
+  ModuleStateRegistryService,
+  defaultModuleStateRegistry,
+} from './registries/module-state-registry.service.js';
 
 @Global()
 @Module({
@@ -150,6 +154,10 @@ import {
       provide: DataGovernanceHookRegistry,
       useValue: defaultDataGovernanceHookRegistry,
     },
+    {
+      provide: ModuleStateRegistryService,
+      useValue: defaultModuleStateRegistry,
+    },
   ],
   exports: [
     CodeRegistryService,
@@ -173,6 +181,7 @@ import {
     ReconciliationRegistryService,
     RECONCILIATION_PORT,
     DataGovernanceHookRegistry,
+    ModuleStateRegistryService,
   ],
 })
 export class KernelModule {}

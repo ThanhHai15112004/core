@@ -100,53 +100,64 @@ function resolveSentinelRole(): RedisSentinelRole {
 
 /** Lấy thông tin cấu hình bộ nhớ đệm */
 export const cacheConfig = () => {
+  const redisEnabled = booleanOr('REDIS_ENABLED', true);
   const mode = resolveRedisMode();
   const host =
-    mode === 'standalone' ? env('REDIS_HOST') : env('REDIS_HOST', false).trim() || '127.0.0.1';
+    redisEnabled && mode === 'standalone'
+      ? env('REDIS_HOST')
+      : env('REDIS_HOST', false).trim() || '127.0.0.1';
   const port =
-    mode === 'standalone'
+    redisEnabled && mode === 'standalone'
       ? env.number('REDIS_PORT')
       : env('REDIS_PORT', false)
         ? env.number('REDIS_PORT')
         : 6379;
 
   const sentinelsRaw =
-    mode === 'sentinel' ? env('REDIS_SENTINELS', true) : env('REDIS_SENTINELS', false);
+    redisEnabled && mode === 'sentinel'
+      ? env('REDIS_SENTINELS', true)
+      : env('REDIS_SENTINELS', false);
   const sentinels = sentinelsRaw ? parseRedisEndpoints(sentinelsRaw, 26379, 'REDIS_SENTINELS') : [];
-  if (mode === 'sentinel' && sentinels.length === 0) {
+  if (redisEnabled && mode === 'sentinel' && sentinels.length === 0) {
     throw new Error(
       '[ConfigError] Biến môi trường [REDIS_SENTINELS] phải chứa ít nhất 1 node Sentinel khi REDIS_MODE=sentinel!',
     );
   }
   const sentinelMasterName =
-    mode === 'sentinel'
+    redisEnabled && mode === 'sentinel'
       ? env('REDIS_SENTINEL_MASTER_NAME', true).trim()
       : env('REDIS_SENTINEL_MASTER_NAME', false).trim() || undefined;
-  if (mode === 'sentinel' && !sentinelMasterName) {
+  if (redisEnabled && mode === 'sentinel' && !sentinelMasterName) {
     throw new Error(
       '[ConfigError] Biến môi trường [REDIS_SENTINEL_MASTER_NAME] bắt buộc khi REDIS_MODE=sentinel!',
     );
   }
 
   const clusterNodesRaw =
-    mode === 'cluster' ? env('REDIS_CLUSTER_NODES', true) : env('REDIS_CLUSTER_NODES', false);
+    redisEnabled && mode === 'cluster'
+      ? env('REDIS_CLUSTER_NODES', true)
+      : env('REDIS_CLUSTER_NODES', false);
   const clusterNodes = clusterNodesRaw
     ? parseRedisEndpoints(clusterNodesRaw, 6379, 'REDIS_CLUSTER_NODES')
     : [];
-  if (mode === 'cluster' && clusterNodes.length === 0) {
+  if (redisEnabled && mode === 'cluster' && clusterNodes.length === 0) {
     throw new Error(
       '[ConfigError] Biến môi trường [REDIS_CLUSTER_NODES] phải chứa ít nhất 1 node Cluster khi REDIS_MODE=cluster!',
     );
   }
 
   const hotKeyWarnRpm = Math.max(1, numberOr('CACHE_HOT_KEY_WARN_RPM', 120));
+  const rawDriver = env('CACHE_DRIVER', false);
 
   return {
+    /** Bật/tắt toàn bộ subsystem Cache (false → bypass read/write ngay từ lúc boot). */
+    enabled: booleanOr('CACHE_ENABLED', true),
     redis: {
+      enabled: redisEnabled,
       mode,
       host,
       port,
-      prefix: env('REDIS_PREFIX'),
+      prefix: redisEnabled ? env('REDIS_PREFIX') : env('REDIS_PREFIX', false) || 'core:',
       password: env('REDIS_PASSWORD', false) || undefined,
       db: env.number('REDIS_DB', false),
       sentinels,
@@ -172,9 +183,9 @@ export const cacheConfig = () => {
       maxReconnectAttempts: Math.max(0, numberOr('REDIS_MAX_RECONNECT_ATTEMPTS', 0)),
     },
     /** `redis`: dùng chung giữa các runtime (key `<prefix>cache:*`); `memory`: Map riêng từng process. */
-    driver: (env('CACHE_DRIVER', false) === 'memory' ? 'memory' : 'redis') as CacheDriverName,
+    driver: (!redisEnabled || rawDriver === 'memory' ? 'memory' : 'redis') as CacheDriverName,
     /** Chỉ bật `true` khi chủ đích triển khai đơn node (1 server nhỏ) dùng memory cache ở production. */
-    allowMemoryInProduction: booleanOr('CACHE_ALLOW_MEMORY_IN_PRODUCTION', false),
+    allowMemoryInProduction: !redisEnabled || booleanOr('CACHE_ALLOW_MEMORY_IN_PRODUCTION', false),
     /** TTL mặc định khi `set()` không truyền TTL; 0 = không hết hạn. */
     defaultTtlSec: numberOr('CACHE_DEFAULT_TTL_SEC', 0),
     /** Số segment tối đa của namespace (`data:users:12` → `data:users`). */
@@ -192,7 +203,7 @@ export const cacheConfig = () => {
       cooldownMs: Math.max(500, numberOr('CACHE_DEGRADED_COOLDOWN_MS', 5000)),
     },
     lock: {
-      allowMemoryFallback: booleanOr('REDIS_LOCK_ALLOW_MEMORY_FALLBACK', false),
+      allowMemoryFallback: !redisEnabled || booleanOr('REDIS_LOCK_ALLOW_MEMORY_FALLBACK', false),
     },
     hotKeys: {
       windowSec: Math.max(10, numberOr('CACHE_HOT_KEY_WINDOW_SEC', 60)),

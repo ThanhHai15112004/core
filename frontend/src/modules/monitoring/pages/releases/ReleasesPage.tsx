@@ -22,6 +22,11 @@ export const ReleasesPage: React.FC = () => {
   const modulesQuery = useLiveQuery(SYSTEM_OPS_KEYS.modules, systemOpsApi.getModules, {
     tier: 'static',
   });
+  const moduleStatesQuery = useLiveQuery(
+    SYSTEM_OPS_KEYS.moduleStates,
+    systemOpsApi.getModuleStates,
+    { tier: 'slow' },
+  );
   const updatesQuery = useLiveQuery(SYSTEM_OPS_KEYS.updates, systemOpsApi.getUpdates, {
     tier: 'static',
   });
@@ -181,6 +186,7 @@ export const ReleasesPage: React.FC = () => {
           modulesLoading={modulesQuery.isPending}
           modulesError={modulesQuery.error}
           onRetryModules={() => void modulesQuery.refetch()}
+          moduleStates={moduleStatesQuery.data}
           ownership={ownershipQuery.data}
         />
       )}

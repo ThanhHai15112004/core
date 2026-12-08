@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { type DynamicModule, Module, type Type } from '@nestjs/common';
 import { DiscoveryModule } from '@nestjs/core';
 import { PackageRegistryService } from './services/package-registry.service.js';
 import { SystemInfoService } from './services/system-info.service.js';
@@ -82,4 +82,58 @@ import { DrOpsModule } from '@modules/dr-ops/index.js';
     DrOpsModule,
   ],
 })
-export class SystemOpsModule {}
+export class SystemOpsModule {
+  /** Nạp chọn lọc các sub-ops module theo danh sách `enabledModules` (khi tắt lẻ từng module ops). */
+  public static forEnabledModules(enabledModules?: readonly string[] | null): DynamicModule {
+    const subOpsByName: ReadonlyArray<readonly [name: string, mod: Type<unknown>]> = [
+      ['health', HealthModule],
+      ['runtimes', RuntimesModule],
+      ['traffic', TrafficModule],
+      ['performance', PerformanceModule],
+      ['database-ops', DatabaseOpsModule],
+      ['cache-ops', CacheOpsModule],
+      ['storage-ops', StorageOpsModule],
+      ['messaging-ops', MessagingOpsModule],
+      ['http-client-ops', HttpClientOpsModule],
+      ['worker-ops', WorkerOpsModule],
+      ['scheduler-ops', SchedulerOpsModule],
+      ['jobs-ops', JobsOpsModule],
+      ['logs-ops', LogsOpsModule],
+      ['metrics-ops', MetricsOpsModule],
+      ['incidents-ops', IncidentsOpsModule],
+      ['backup-ops', BackupOpsModule],
+      ['dr-ops', DrOpsModule],
+    ];
+
+    const enabledSet =
+      enabledModules && enabledModules.length > 0
+        ? new Set(enabledModules.map((m) => m.trim().toLowerCase()))
+        : null;
+
+    const selectedSubOps = subOpsByName
+      .filter(([name]) => !enabledSet || enabledSet.has(name))
+      .map(([, mod]) => mod);
+
+    return {
+      module: SystemOpsModule,
+      imports: [DiscoveryModule, SystemVersioningModule, ...selectedSubOps],
+      controllers: [SystemOpsController, SystemVersioningController],
+      providers: [
+        PackageRegistryService,
+        SystemInfoService,
+        SystemOverviewService,
+        SystemSidebarSummaryService,
+        OpsEventService,
+      ],
+      exports: [
+        PackageRegistryService,
+        SystemInfoService,
+        SystemOverviewService,
+        SystemSidebarSummaryService,
+        OpsEventService,
+        SystemVersioningModule,
+        ...selectedSubOps,
+      ],
+    };
+  }
+}

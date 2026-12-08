@@ -42,5 +42,9 @@
   "IDEMPOTENCY_KEY_REQUIRED": "Idempotency-Key header is required to prevent duplicate processing",
   "IDEMPOTENCY_KEY_INVALID": "Idempotency-Key header is invalid or exceeds maximum allowed length",
   "IDEMPOTENCY_PAYLOAD_MISMATCH": "Idempotency Key was already used with a different request payload",
-  "IDEMPOTENCY_IN_PROGRESS": "Another request with the same Idempotency Key is currently in progress"
+  "IDEMPOTENCY_IN_PROGRESS": "Another request with the same Idempotency Key is currently in progress",
+  "MODULE_DISABLED": "This module is currently disabled in system settings",
+  "QUEUE_DISABLED": "Queue/Messaging subsystem is currently disabled",
+  "METRICS_DISABLED": "Metrics subsystem is currently disabled",
+  "STORAGE_DISABLED": "Object storage subsystem is currently disabled"
 }

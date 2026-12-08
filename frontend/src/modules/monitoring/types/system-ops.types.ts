@@ -62,6 +62,68 @@ export interface InstalledModulesResponseDto {
   modules?: InstalledModuleDto[];
 }
 
+export type InfraCapabilityKeyDto =
+  | 'redis'
+  | 'queue'
+  | 'metrics'
+  | 'tracing'
+  | 'cache'
+  | 'storage'
+  | 'runtime-agent'
+  | 'log-stream';
+
+export interface InfraCapabilityViewDto {
+  key: InfraCapabilityKeyDto;
+  bootEnabled: boolean;
+  runtimeEnabled: boolean;
+  effectiveEnabled: boolean;
+  requiresRestart: boolean;
+  disabledReason: string | null;
+  dependents: string[];
+  updatedAt: string | null;
+}
+
+export interface ModuleStateViewDto {
+  name: string;
+  displayName: string;
+  version: string;
+  type: 'core' | 'project';
+  category: string;
+  description: string | null;
+  bootEnabled: boolean;
+  runtimeEnabled: boolean;
+  effectiveEnabled: boolean;
+  isLocked: boolean;
+  requiresRestart: boolean;
+  disabledReason: string | null;
+  dependencies: string[];
+  dependents: string[];
+  missingInfra: InfraCapabilityKeyDto[];
+  updatedAt: string | null;
+}
+
+export interface ModuleStatesListResponseDto {
+  summary: {
+    total: number;
+    effectiveEnabled: number;
+    disabled: number;
+    locked: number;
+  };
+  capabilities: InfraCapabilityViewDto[];
+  modules: ModuleStateViewDto[];
+}
+
+export interface ToggleModuleResponseDto {
+  module: ModuleStateViewDto;
+  affectedModules: string[];
+  requiresRestart: boolean;
+}
+
+export interface ToggleInfraResponseDto {
+  capability: InfraCapabilityViewDto;
+  requiresRestart: boolean;
+}
+
 export interface OwnershipTeamDto {
   handle: string;
   name: string;

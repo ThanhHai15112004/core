@@ -58,7 +58,11 @@ export const runtimeConfig = () => {
   );
   assertReplicaBounds('WORKER', workerMinReplicas, workerMaxReplicas);
 
+  const redisEnabled = boolEnv('REDIS_ENABLED', true);
+
   return {
+    /** Bật/tắt agent gửi heartbeat & nhận lệnh điều khiển qua Redis (tự tắt nếu `REDIS_ENABLED=false`). */
+    agentEnabled: redisEnabled && boolEnv('RUNTIME_AGENT_ENABLED', true),
     /** Tiến trình nào sẽ dựng lại runtime sau khi nó tự thoát (restart). */
     supervisor: SUPERVISORS.includes(supervisor) ? supervisor : 'none',
     heartbeatMs: env.number('RUNTIME_HEARTBEAT_MS', false) || 5000,

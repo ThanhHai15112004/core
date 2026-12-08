@@ -12,7 +12,8 @@ export type StorageConnectionState =
   | 'connecting'
   | 'connected'
   | 'reconnecting'
-  | 'unavailable';
+  | 'unavailable'
+  | 'disabled';
 
 export const OBJECT_KINDS = [
   'image',

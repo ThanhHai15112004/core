@@ -32,7 +32,11 @@ export const logsConfig = () => {
   const driver = (
     SINK_DRIVERS.includes(driverRaw as LogSinkDriver) ? driverRaw : 'none'
   ) as LogSinkDriver;
+  const redisEnabled = booleanOr('REDIS_ENABLED', true);
+
   return {
+    /** Bật/tắt đẩy log vào Redis Stream `logs:<env>` (tự tắt nếu `REDIS_ENABLED=false`). */
+    streamEnabled: redisEnabled && booleanOr('LOG_STREAM_ENABLED', true),
     /** Level khi runtime khởi động (đổi tạm thời được từ System Console). */
     level: LEVELS.includes(level) ? level : ('INFO' as LogsBaseLevel),
     /** `json`: mỗi log một dòng JSON trên stdout (cho collector như Loki / Fluent Bit); `text`: dễ đọc. */

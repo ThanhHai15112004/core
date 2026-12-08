@@ -28,6 +28,18 @@ export class MetricsManageableAdapter implements ManageablePackage {
 
   /** Lấy báo cáo tình trạng hoạt động và các chỉ số của package */
   public async getStatus(): Promise<PackageStatusReport> {
+    if (!this.registry.isEnabled()) {
+      return {
+        status: PackageStatus.IDLE,
+        summary: 'Metrics subsystem is disabled',
+        metrics: {
+          enabled: false,
+          runtime: this.registry.runtime,
+          metricFamilies: this.registry.metricCount(),
+          prometheus: 'disabled',
+        },
+      };
+    }
     const prom = await this.prometheus.status();
     const state = !prom.configured ? 'disabled' : prom.up ? 'up' : 'down';
     return {

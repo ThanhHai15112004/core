@@ -15,18 +15,7 @@
     "security",
     "config",
     "storage",
-    "health",
-    "runtimes",
-    "traffic",
-    "performance",
-    "database-ops",
-    "cache-ops",
-    "storage-ops",
-    "messaging-ops",
-    "worker-ops",
-    "scheduler-ops",
-    "jobs-ops",
-    "logs-ops"
+    "health"
   ],
   "permissions": [
     "system.ops.read",

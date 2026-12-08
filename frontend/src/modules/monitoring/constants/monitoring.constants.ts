@@ -350,5 +350,10 @@ export const MONITORING_API_PATHS = {
     GROUPS: '/settings/groups',
     BULK: '/settings/bulk',
     UPDATE: (key: string) => `/settings/${encodeURIComponent(key)}`,
+    MODULES: '/settings/modules',
+    MODULE_TOGGLE: (moduleName: string) =>
+      `/settings/modules/${encodeURIComponent(moduleName)}/toggle`,
+    INFRA_TOGGLE: (key: string) =>
+      `/settings/modules/infra/${encodeURIComponent(key)}/toggle`,
   },
 } as const;

@@ -85,22 +85,46 @@ export class DoctorCommand implements ICliCommandProvider {
     }
 
     // 3. Check Redis Connection
-    try {
-      const startTime = Date.now();
-      const pong = await this.redis.client.ping();
-      const latency = Date.now() - startTime;
+    if (typeof this.redis.isEnabled === 'function' && !this.redis.isEnabled()) {
       results.push({
         name: 'Redis Connection',
-        passed: pong === 'PONG',
-        message: `Connected (${latency}ms latency) | Client: ${this.redis.clientName}`,
+        passed: true,
+        message: 'Disabled via REDIS_ENABLED=false (using memory fallback)',
       });
-    } catch (err) {
-      results.push({
-        name: 'Redis Connection',
-        passed: false,
-        message: `Failed to connect: ${err instanceof Error ? err.message : String(err)}`,
-      });
+    } else {
+      try {
+        const startTime = Date.now();
+        const pong = await this.redis.client.ping();
+        const latency = Date.now() - startTime;
+        results.push({
+          name: 'Redis Connection',
+          passed: pong === 'PONG',
+          message: `Connected (${latency}ms latency) | Client: ${this.redis.clientName}`,
+        });
+      } catch (err) {
+        results.push({
+          name: 'Redis Connection',
+          passed: false,
+          message: `Failed to connect: ${err instanceof Error ? err.message : String(err)}`,
+        });
+      }
     }
+
+    // 3b. Infra capabilities summary
+    results.push({
+      name: 'Infra Capabilities',
+      passed: true,
+      message: [
+        `redis=${this.config.cache.redis.enabled}`,
+        `queue=${this.config.messaging.enabled}`,
+        `cache=${this.config.cache.enabled}`,
+        `storage=${this.config.storage.enabled}`,
+        `metrics=${this.config.metrics.enabled}`,
+        `tracing=${this.config.tracing.enabled}`,
+        `runtime-agent=${this.config.runtime.agentEnabled}`,
+        `log-stream=${this.config.logs.streamEnabled}`,
+      ].join(' | '),
+    });
 
     // 4. Check Database Connection
     if (this.database) {
@@ -161,19 +185,30 @@ export class DoctorCommand implements ICliCommandProvider {
 
     // 5. Check Object Storage
     if (this.storage) {
-      try {
-        const driver = this.config.storage.driver;
+      if (
+        this.config.storage.enabled === false ||
+        (typeof this.storage.isEnabled === 'function' && !this.storage.isEnabled())
+      ) {
         results.push({
           name: 'Object Storage',
           passed: true,
-          message: `Storage driver ready (Driver: ${driver})`,
+          message: 'Disabled via STORAGE_ENABLED=false',
         });
-      } catch (err) {
-        results.push({
-          name: 'Object Storage',
-          passed: false,
-          message: `Storage error: ${err instanceof Error ? err.message : String(err)}`,
-        });
+      } else {
+        try {
+          const driver = this.config.storage.driver;
+          results.push({
+            name: 'Object Storage',
+            passed: true,
+            message: `Storage driver ready (Driver: ${driver})`,
+          });
+        } catch (err) {
+          results.push({
+            name: 'Object Storage',
+            passed: false,
+            message: `Storage error: ${err instanceof Error ? err.message : String(err)}`,
+          });
+        }
       }
     }
 

@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { hostname } from 'node:os';
 import { CoreConfigService } from '@packages/config/index.js';
-import { safeJsonParse } from '@packages/kernel/index.js';
+import { defaultModuleStateRegistry, safeJsonParse } from '@packages/kernel/index.js';
 import { RedisService } from '@packages/redis/index.js';
 import { logsKeys } from '../constants/logs.keys.js';
 import type { LogIngestState, LogLevelOverrideRecord } from '../contracts/log-store.types.js';
@@ -35,17 +35,25 @@ export class LogLevelService implements OnApplicationBootstrap, OnApplicationShu
     private readonly config: CoreConfigService,
   ) {
     this.baseLevel = config.logs.level;
+    defaultModuleStateRegistry.setInfraBootFlags({
+      'log-stream': config.logs.streamEnabled !== false,
+    });
   }
 
   /** Thực thi tác vụ khởi động sau khi toàn bộ ứng dụng hoàn tất bootstrap */
   public onApplicationBootstrap(): void {
     if (this.options.runtime === 'cli') return;
-    redisStream.attach(this.redis, logsKeys(this.redis).stream(this.config.app.env));
     externalLogSink.configure(
       this.config.logs.sink,
       this.config.app.env,
       this.config.logs.serviceName,
     );
+    const redisBootEnabled =
+      typeof this.redis.isBootEnabled !== 'function' || this.redis.isBootEnabled();
+    if (!redisBootEnabled || this.config.logs.streamEnabled === false) {
+      return;
+    }
+    redisStream.attach(this.redis, logsKeys(this.redis).stream(this.config.app.env));
     void this.sync();
     this.timer = setInterval(() => void this.sync(), SYNC_MS);
     this.timer.unref();
@@ -56,6 +64,12 @@ export class LogLevelService implements OnApplicationBootstrap, OnApplicationShu
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     if (this.options.runtime === 'cli') return;
+    const redisBootEnabled =
+      typeof this.redis.isBootEnabled !== 'function' || this.redis.isBootEnabled();
+    if (!redisBootEnabled || this.config.logs.streamEnabled === false) {
+      await externalLogSink.flush();
+      return;
+    }
     await Promise.all([redisStream.flush(), externalLogSink.flush()]);
     if (this.redis.isReady())
       await this.redis.client.hdel(logsKeys(this.redis).ingest(), this.ingestField).catch(() => 0);
@@ -93,6 +107,7 @@ export class LogLevelService implements OnApplicationBootstrap, OnApplicationShu
 
   /** Đọc level tạm thời và ghi tình trạng ghi log (public để test). */
   public async sync(now = Date.now()): Promise<void> {
+    if (!defaultModuleStateRegistry.isInfraEnabled('log-stream')) return;
     if (!this.redis.isReady()) return;
     const k = logsKeys(this.redis);
     try {

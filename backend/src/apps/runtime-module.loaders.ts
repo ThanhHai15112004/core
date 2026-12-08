@@ -1,10 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Type } from '@nestjs/common';
+import type { DynamicModule, Type } from '@nestjs/common';
 import { appConfig } from '@packages/config/index.js';
 import { ProjectManifestSchema } from '@packages/kernel/index.js';
 
-export type FeatureModuleLoader = () => Promise<Type<unknown>>;
+export type FeatureModuleLoader = (
+  enabledModuleNames?: readonly string[] | null,
+) => Promise<Type<unknown> | DynamicModule>;
 
 /**
  * Bản đồ lazy loader (`await import(...)`) cho các Feature Modules của API runtime.
@@ -12,7 +14,10 @@ export type FeatureModuleLoader = () => Promise<Type<unknown>>;
  */
 export const API_FEATURE_MODULE_LOADERS: Readonly<Record<string, FeatureModuleLoader>> = {
   health: () => import('@modules/health/index.js').then((m) => m.HealthModule),
-  'system-ops': () => import('@modules/system-ops/index.js').then((m) => m.SystemOpsModule),
+  'system-ops': (enabledModuleNames) =>
+    import('@modules/system-ops/index.js').then((m) =>
+      m.SystemOpsModule.forEnabledModules(enabledModuleNames),
+    ),
   codes: () => import('@modules/codes/index.js').then((m) => m.CodesModule),
   settings: () => import('@modules/settings/index.js').then((m) => m.SettingsModule),
   'feature-flags': () =>
@@ -193,6 +198,35 @@ export function resolveSelectiveModuleConfig(options?: {
     }
   }
 
+  if (cfg.env !== 'test') {
+    const defaultManifestPath =
+      resolveExistingManifestPath('project.manifest.json') ??
+      resolveExistingManifestPath('backend/project.manifest.json');
+    if (defaultManifestPath) {
+      try {
+        const raw = JSON.parse(readFileSync(defaultManifestPath, 'utf8')) as unknown;
+        const parsed = ProjectManifestSchema.parse(raw);
+        const names = [
+          ...new Set(parsed.enabledModules.map((m) => m.trim().toLowerCase()).filter(Boolean)),
+        ];
+        const enabledSet = new Set(names);
+        const hasDisabledApiModule = Object.keys(API_FEATURE_MODULE_LOADERS).some(
+          (modName) => !enabledSet.has(modName),
+        );
+        if (names.length > 0 && hasDisabledApiModule) {
+          return {
+            active: true,
+            source: 'project-manifest',
+            manifestPath: defaultManifestPath,
+            enabledModuleNames: names,
+          };
+        }
+      } catch {
+        // Bỏ qua nếu project.manifest.json mặc định không hợp lệ
+      }
+    }
+  }
+
   return {
     active: false,
     source: 'default',
@@ -209,7 +243,7 @@ export async function loadRuntimeFeatureModulesAsync(
   runtime: 'api' | 'worker',
   enabledModuleNames?: readonly string[] | null,
 ): Promise<{
-  readonly modules: Type<unknown>[];
+  readonly modules: Array<Type<unknown> | DynamicModule>;
   readonly loadedNames: string[];
 }> {
   const loaders = runtime === 'api' ? API_FEATURE_MODULE_LOADERS : WORKER_FEATURE_MODULE_LOADERS;
@@ -223,7 +257,7 @@ export async function loadRuntimeFeatureModulesAsync(
         })();
 
   const loaded = await Promise.all(
-    entries.map(async ([name, loader]) => ({ name, mod: await loader() })),
+    entries.map(async ([name, loader]) => ({ name, mod: await loader(enabledModuleNames) })),
   );
 
   return {

@@ -74,7 +74,8 @@ export interface ActiveUpload {
   runtime: string | null;
 }
 
-export type StorageConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'unavailable';
+export type StorageConnectionState =
+  'connecting' | 'connected' | 'reconnecting' | 'unavailable' | 'disabled';
 
 export interface StorageConnectionStatus {
   state: StorageConnectionState;

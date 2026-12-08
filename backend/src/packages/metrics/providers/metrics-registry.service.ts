@@ -10,6 +10,7 @@ import {
   type MetricValue,
 } from 'prom-client';
 import { CoreConfigService } from '@packages/config/index.js';
+import { defaultModuleStateRegistry } from '@packages/kernel/index.js';
 import { METRICS_OPTIONS, type MetricsModuleOptions } from '../contracts/metrics.types.js';
 
 /** Bucket (giây) cho thời gian xử lý HTTP/job — đủ mịn để tính p95/p99 bằng `histogram_quantile`. */
@@ -22,6 +23,7 @@ export const DURATION_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.
 @Injectable()
 export class MetricsRegistryService {
   public readonly registry = new Registry();
+  public readonly bootEnabled: boolean;
   public readonly runtime: string;
   public readonly instance: string;
   public readonly version: string;
@@ -35,6 +37,8 @@ export class MetricsRegistryService {
     @Inject(METRICS_OPTIONS) options: MetricsModuleOptions,
     @Optional() config?: CoreConfigService,
   ) {
+    this.bootEnabled = config?.metrics?.enabled !== false;
+    defaultModuleStateRegistry.setInfraBootFlags({ metrics: this.bootEnabled });
     this.runtime = options.runtime;
     this.instance = options.instance ?? config?.app.instanceId ?? `${os.hostname()}:${process.pid}`;
     this.version = options.version ?? config?.app.version ?? '1.0.0';
@@ -43,7 +47,9 @@ export class MetricsRegistryService {
       instance: this.instance,
       version: this.version,
     });
-    collectDefaultMetrics({ register: this.registry });
+    if (this.bootEnabled) {
+      collectDefaultMetrics({ register: this.registry });
+    }
     this.httpDuration = new Histogram({
       name: 'http_request_duration_seconds',
       help: 'HTTP request duration in seconds',
@@ -93,6 +99,11 @@ export class MetricsRegistryService {
 
   public get contentType(): string {
     return this.registry.contentType;
+  }
+
+  /** Kiểm tra hệ thống Metrics có đang bật hay không. */
+  public isEnabled(): boolean {
+    return this.bootEnabled && defaultModuleStateRegistry.isInfraEnabled('metrics');
   }
 
   /** Nội dung định dạng text exposition của Prometheus. */

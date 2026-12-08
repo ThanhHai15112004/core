@@ -9,6 +9,8 @@ import {
 import {
   type CodeTypeManifestItem,
   type FeatureFlagManifestItem,
+  INFRA_CAPABILITY_KEYS,
+  LOCKED_CORE_MODULES,
   MENU_POSITION,
   MENU_STATUS,
   MENU_TYPE,
@@ -17,6 +19,7 @@ import {
   type SettingGroupManifestItem,
   type SettingManifestItem,
   SETTING_ITEM_STATUS,
+  discoverInstalledModules,
   discoverManifestCodeTypes,
   discoverManifestFeatureFlags,
   discoverManifestMenus,
@@ -25,6 +28,7 @@ import {
   normalizeSettingI18nMap,
   parseSettingEnvironmentCode,
   parseSettingValueTypeCode,
+  scanModuleManifests,
   validateAndSerializeSettingValue,
   validateMenuInput,
   validateSequenceRule,
@@ -1549,9 +1553,65 @@ export class MasterPermissionSeeder implements SeederContract {
       }
     }
 
+    // Bước 9: Đồng bộ Idempotent trạng thái mặc định cho các module & hạ tầng vào system_module_states
+    // (KHÔNG ghi đè trạng thái người dùng đã bật/tắt trong DB)
+    const installedSet = new Set(discoverInstalledModules().map((m) => m.trim().toLowerCase()));
+    const lockedSet = new Set<string>(LOCKED_CORE_MODULES);
+    const discoveredModulesList = scanModuleManifests();
+    let moduleStatesSeeded = 0;
+
+    const moduleStateEntries: Array<{
+      targetType: 'module' | 'infra';
+      targetKey: string;
+      isEnabled: boolean;
+      isLocked: boolean;
+    }> = [];
+
+    for (const entry of discoveredModulesList) {
+      const modName = entry.moduleName.trim().toLowerCase();
+      const isLocked = lockedSet.has(modName);
+      moduleStateEntries.push({
+        targetType: 'module',
+        targetKey: modName,
+        isEnabled: isLocked || installedSet.has(modName),
+        isLocked,
+      });
+    }
+
+    for (const infraKey of INFRA_CAPABILITY_KEYS) {
+      moduleStateEntries.push({
+        targetType: 'infra',
+        targetKey: infraKey,
+        isEnabled: true,
+        isLocked: false,
+      });
+    }
+
+    for (const item of moduleStateEntries) {
+      if (isPostgres) {
+        await ctx.manager.query(
+          `INSERT INTO system_module_states (target_type, target_key, is_enabled, is_locked)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (target_type, target_key) DO UPDATE SET
+             is_locked = EXCLUDED.is_locked`,
+          [item.targetType, item.targetKey, item.isEnabled, item.isLocked],
+        );
+      } else {
+        await ctx.manager.query(
+          `INSERT INTO system_module_states (target_type, target_key, is_enabled, is_locked)
+           VALUES (?, ?, ?, ?)
+           ON DUPLICATE KEY UPDATE
+             is_locked = VALUES(is_locked)`,
+          [item.targetType, item.targetKey, item.isEnabled, item.isLocked],
+        );
+      }
+      moduleStatesSeeded++;
+      affected++;
+    }
+
     return {
       affected,
-      details: `${this.permissions.length} permissions, ${this.masterSettings.length} master settings, ${mergedCodeTypes.size} code_types (${codeValuesSeeded} code_values), ${mergedSettingGroups.size} setting_groups (${settingsSeeded} system_settings), ${featureFlagsSeeded} feature_flags, ${localesSeeded} i18n_locales, ${timezonesSeeded} i18n_timezones, ${translationsSeeded} i18n_translations, ${sequencesSeeded} sequence_rules, ${menusSeeded} menus synced`,
+      details: `${this.permissions.length} permissions, ${this.masterSettings.length} master settings, ${mergedCodeTypes.size} code_types (${codeValuesSeeded} code_values), ${mergedSettingGroups.size} setting_groups (${settingsSeeded} system_settings), ${featureFlagsSeeded} feature_flags, ${localesSeeded} i18n_locales, ${timezonesSeeded} i18n_timezones, ${translationsSeeded} i18n_translations, ${sequencesSeeded} sequence_rules, ${menusSeeded} menus, ${moduleStatesSeeded} module_states synced`,
     };
   }
 }

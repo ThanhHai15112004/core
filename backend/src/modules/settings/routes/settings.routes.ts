@@ -9,3 +9,11 @@ export const SETTINGS_ROUTES = {
   KEY_SCOPES: ':key/scopes',
   KEY_HISTORY: ':key/history',
 } as const;
+
+export const MODULE_STATES_ROUTES = {
+  ROOT: 'settings/modules',
+  ACTIVE: 'active',
+  TOGGLE: ':moduleName/toggle',
+  BULK: 'bulk',
+  INFRA_TOGGLE: 'infra/:key/toggle',
+} as const;

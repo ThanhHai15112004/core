@@ -18,10 +18,7 @@
     "settings",
     "security"
   ],
-  "permissions": [
-    "health.read",
-    "health.manage"
-  ],
+  "permissions": ["health.read", "health.manage"],
   "settingGroups": [
     {
       "code": "health",

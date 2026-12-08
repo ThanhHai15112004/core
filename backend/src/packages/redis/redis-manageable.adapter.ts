@@ -35,6 +35,17 @@ export class RedisManageableAdapter implements ManageablePackage {
 
   /** Lấy báo cáo tình trạng hoạt động và các chỉ số của package */
   public async getStatus(): Promise<PackageStatusReport> {
+    if (typeof this.redis.isEnabled === 'function' && !this.redis.isEnabled()) {
+      return {
+        status: PackageStatus.IDLE,
+        summary: 'Redis is disabled (REDIS_ENABLED=false)',
+        metrics: {
+          enabled: false,
+          ready: false,
+          mode: this.redis.mode,
+        },
+      };
+    }
     const ha = this.redis.getHaStatus();
     if (!this.redis.isReady()) {
       const err = this.redis.getLastError();
@@ -118,6 +129,12 @@ export class RedisManageableAdapter implements ManageablePackage {
 
   /** Thực thi hành động vận hành tương ứng trên package */
   public async executeAction(actionId: string): Promise<PackageActionResult> {
+    if (typeof this.redis.isEnabled === 'function' && !this.redis.isEnabled()) {
+      return {
+        success: false,
+        message: 'Redis is disabled (REDIS_ENABLED=false)',
+      };
+    }
     if (actionId === 'ping') {
       try {
         const start = performance.now();

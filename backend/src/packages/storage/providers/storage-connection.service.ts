@@ -11,6 +11,7 @@ import { CoreConfigService, type StorageDriverName } from '@packages/config/inde
 import {
   PROVIDER_TYPE,
   ProviderRegistryService,
+  defaultModuleStateRegistry,
   defaultProviderRegistry,
 } from '@packages/kernel/index.js';
 import { RedisService } from '@packages/redis/index.js';
@@ -53,11 +54,25 @@ export class StorageConnectionService implements OnApplicationBootstrap, OnModul
     @Optional() providerRegistry?: ProviderRegistryService,
   ) {
     this.providerRegistry = providerRegistry ?? defaultProviderRegistry;
+    if (this.config.storage.enabled === false) {
+      this.state = 'disabled';
+    }
+  }
+
+  /** Kiểm tra hệ thống Storage có đang được bật hiệu lực hay không. */
+  public isEnabled(): boolean {
+    return (
+      this.config.storage.enabled !== false && defaultModuleStateRegistry.isInfraEnabled('storage')
+    );
   }
 
   /** Chờ lần kiểm tra đầu (tối đa BOOT_CHECK_MS) để trạng thái xác định ngay khi app sẵn sàng. */
   public async onApplicationBootstrap(): Promise<void> {
     this.registerStorageHealthProbes();
+    if (!this.isEnabled()) {
+      this.set('disabled');
+      return;
+    }
     await Promise.race([this.check(), new Promise((r) => setTimeout(r, BOOT_CHECK_MS).unref())]);
     if (this.config.isTest) return;
     this.timer = setInterval(() => void this.check(), CHECK_MS);
@@ -79,7 +94,7 @@ export class StorageConnectionService implements OnApplicationBootstrap, OnModul
       const status = await this.check();
       return {
         status:
-          status.state === 'connected'
+          status.state === 'connected' || status.state === 'disabled'
             ? ('HEALTHY' as const)
             : status.state === 'reconnecting'
               ? ('DEGRADED' as const)
@@ -114,6 +129,10 @@ export class StorageConnectionService implements OnApplicationBootstrap, OnModul
 
   /** Kiểm tra ngay (public cho Test Storage/overview/health). Hỗ trợ `writeProbe` để xác minh ghi-đọc-xóa thực tế. */
   public async check(options?: { writeProbe?: boolean }): Promise<StorageConnectionStatus> {
+    if (!this.isEnabled()) {
+      this.set('disabled');
+      return this.getStatus();
+    }
     const started = performance.now();
     try {
       await this.storage.driver.ping();
@@ -171,6 +190,15 @@ export class StorageConnectionService implements OnApplicationBootstrap, OnModul
 
   /** Lấy báo cáo tình trạng hoạt động và các chỉ số của package */
   public getStatus(): StorageConnectionStatus {
+    if (!this.isEnabled()) {
+      return {
+        state: 'disabled',
+        since: new Date(this.since).toISOString(),
+        lastSuccessAt: this.lastSuccessAt ? new Date(this.lastSuccessAt).toISOString() : null,
+        lastPingMs: null,
+        lastError: null,
+      };
+    }
     return {
       state: this.state,
       since: new Date(this.since).toISOString(),

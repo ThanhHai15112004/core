@@ -22,6 +22,8 @@ export type StorageDriverName = 'local' | 's3';
 
 /** Lấy thông tin cấu hình dịch vụ lưu trữ đối tượng */
 export const storageConfig = () => ({
+  /** Bật/tắt toàn bộ subsystem Object Storage (`false` cho dự án không dùng upload/S3). */
+  enabled: booleanOr('STORAGE_ENABLED', true),
   /** `local`: filesystem dưới `localPath`; `s3`: S3-compatible (AWS S3, MinIO…). */
   driver: (env('STORAGE_DRIVER', false) === 's3' ? 's3' : 'local') as StorageDriverName,
   /** Chỉ bật `true` khi chủ đích triển khai đơn node (1 server nhỏ) dùng local disk ở production. */

@@ -1,6 +1,7 @@
 export * from './contracts/api-response.contract.js';
 export * from './contracts/api-docs.contract.js';
 export * from './decorators/public.decorator.js';
+export * from './decorators/module-owner.decorator.js';
 export * from './decorators/permissions.decorator.js';
 export * from './decorators/validate.decorator.js';
 export * from './decorators/api-doc.decorator.js';
@@ -8,6 +9,7 @@ export * from './decorators/idempotent.decorator.js';
 export * from './decorators/request-timeout.decorator.js';
 export * from './decorators/deprecated-api.decorator.js';
 export * from './filters/global-exception.filter.js';
+export * from './guards/module-enabled.guard.js';
 export * from './interceptors/idempotency.interceptor.js';
 export * from './interceptors/request-timeout.interceptor.js';
 export * from './interceptors/transform-response.interceptor.js';

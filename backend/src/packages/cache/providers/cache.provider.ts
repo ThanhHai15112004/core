@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { Inject, Injectable, Logger, Optional, type OnModuleDestroy } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
+import { defaultModuleStateRegistry } from '@packages/kernel/index.js';
 import { RedisService } from '@packages/redis/index.js';
 import { RequestContextService } from '@packages/logging/index.js';
 import { RUNTIME_IDENTITY, type RuntimeIdentity } from '@packages/runtime/index.js';
@@ -69,6 +70,7 @@ export class BaseCacheProvider implements CacheContract, OnModuleDestroy {
     @Optional() options?: CacheAdapterOptions,
   ) {
     const cfg = this.configService.cache;
+    defaultModuleStateRegistry.setInfraBootFlags({ cache: cfg.enabled !== false });
     this.depth = cfg.namespaceDepth;
     this.defaultTtlSec = cfg.defaultTtlSec;
     this.degradedThreshold = cfg.degraded.failureThreshold;
@@ -81,8 +83,11 @@ export class BaseCacheProvider implements CacheContract, OnModuleDestroy {
     });
 
     const useMemoryForTest = Boolean(options?.preferMemoryInTest && this.configService.isTest);
+    const redisEnabled =
+      Boolean(this.redis) &&
+      (typeof this.redis?.isBootEnabled !== 'function' || this.redis.isBootEnabled());
     this.driver =
-      !useMemoryForTest && cfg.driver === 'redis' && this.redis
+      !useMemoryForTest && cfg.driver === 'redis' && redisEnabled && this.redis
         ? new RedisCacheDriver(this.redis)
         : new MemoryCacheDriver();
 
@@ -211,6 +216,7 @@ export class BaseCacheProvider implements CacheContract, OnModuleDestroy {
   }
 
   private isBypassActive(now: number = Date.now()): boolean {
+    if (!defaultModuleStateRegistry.isInfraEnabled('cache')) return true;
     if (this.driver.name !== 'redis') return false;
     if (this.degradedCooldownUntil === null) return false;
     if (now < this.degradedCooldownUntil) {

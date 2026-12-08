@@ -58,12 +58,16 @@ export class HttpMetricsHook implements OnModuleInit {
       return;
     }
     instance.addHook('onRequest', (req: FastifyRequest, _reply: FastifyReply, done) => {
-      this.trackRequestStart(req as TrackedFastifyRequest);
+      if (this.metrics.isEnabled()) {
+        this.trackRequestStart(req as TrackedFastifyRequest);
+      }
       done();
     });
     instance.addHook('onResponse', (req: FastifyRequest, reply: FastifyReply, done) => {
       this.trackRequestEnd(req as TrackedFastifyRequest);
-      this.record(req, reply);
+      if (this.metrics.isEnabled()) {
+        this.record(req, reply);
+      }
       done();
     });
     instance.addHook('onRequestAbort', (req: FastifyRequest, done) => {

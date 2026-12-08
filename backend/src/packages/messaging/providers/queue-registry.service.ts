@@ -4,7 +4,11 @@ import { getQueueToken } from '@nestjs/bullmq';
 import type { JobsOptions, Queue } from 'bullmq';
 import type { Redis } from 'ioredis';
 import { CoreConfigService } from '@packages/config/index.js';
-import { RESILIENCE_SETTING_KEYS, readDynamicResilienceNumber } from '@packages/kernel/index.js';
+import {
+  RESILIENCE_SETTING_KEYS,
+  defaultModuleStateRegistry,
+  readDynamicResilienceNumber,
+} from '@packages/kernel/index.js';
 import {
   MAX_JOB_ATTEMPTS_CAP,
   QUEUE_PROFILES,
@@ -25,19 +29,38 @@ export const rawClient = (q: Queue): Promise<Redis> =>
 @Injectable()
 export class QueueRegistry implements OnModuleInit {
   private readonly queues = new Map<QueueName, Queue>();
+  private readonly bootEnabled: boolean;
 
   constructor(
     private readonly moduleRef: ModuleRef,
     @Optional() private readonly config?: CoreConfigService,
-  ) {}
+  ) {
+    this.bootEnabled = this.config?.messaging?.enabled !== false;
+    defaultModuleStateRegistry.setInfraBootFlags({ queue: this.bootEnabled });
+  }
+
+  /** Kiểm tra hàng đợi có được bật lúc khởi động không. */
+  public isBootEnabled(): boolean {
+    return this.bootEnabled;
+  }
+
+  /** Kiểm tra hàng đợi có đang hoạt động (boot + runtime) hay không. */
+  public isEnabled(): boolean {
+    return this.bootEnabled && defaultModuleStateRegistry.isInfraEnabled('queue');
+  }
 
   /** Đăng ký và khởi tạo các thiết lập tài nguyên khi nạp module */
   public onModuleInit(): void {
+    if (!this.bootEnabled) return;
     for (const name of this.names()) {
-      const queue = this.moduleRef.get<Queue>(getQueueToken(name), { strict: false });
-      // Lỗi kết nối được báo qua `error` — không có listener thì Node coi là lỗi chưa xử lý.
-      queue.on('error', () => undefined);
-      this.queues.set(name, queue);
+      try {
+        const queue = this.moduleRef.get<Queue>(getQueueToken(name), { strict: false });
+        // Lỗi kết nối được báo qua `error` — không có listener thì Node coi là lỗi chưa xử lý.
+        queue.on('error', () => undefined);
+        this.queues.set(name, queue);
+      } catch {
+        // Bỏ qua khi BullModule không được đăng ký (QUEUE_ENABLED=false)
+      }
     }
   }
 

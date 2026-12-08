@@ -48,6 +48,10 @@ export class MessagingConnectionService implements OnApplicationBootstrap, OnMod
 
   /** Chờ lần kiểm tra đầu (tối đa BOOT_CHECK_MS) để trạng thái xác định ngay khi app sẵn sàng. */
   public async onApplicationBootstrap(): Promise<void> {
+    if (typeof this.queues.isBootEnabled === 'function' && !this.queues.isBootEnabled()) {
+      this.set('disabled');
+      return;
+    }
     await Promise.race([this.check(), new Promise((r) => setTimeout(r, BOOT_CHECK_MS).unref())]);
     if (this.config.isTest) return;
     this.timer = setInterval(() => void this.check(), CHECK_MS);
@@ -69,6 +73,10 @@ export class MessagingConnectionService implements OnApplicationBootstrap, OnMod
 
   /** PING broker ngay (public cho Test Broker/overview). */
   public async check(): Promise<MessagingConnectionStatus> {
+    if (typeof this.queues.isEnabled === 'function' && !this.queues.isEnabled()) {
+      this.set('disabled');
+      return this.getStatus();
+    }
     const started = performance.now();
     try {
       const queue = this.queues.get(QUEUES.SYSTEM_EVENTS);
@@ -141,10 +149,14 @@ export class MessagingConnectionService implements OnApplicationBootstrap, OnMod
 
   /** Lấy báo cáo tình trạng hoạt động và các chỉ số của package */
   public getStatus(): MessagingConnectionStatus {
+    const state =
+      typeof this.queues.isEnabled === 'function' && !this.queues.isEnabled()
+        ? 'disabled'
+        : this.state;
     /** Định dạng mốc thời gian sang chuỗi chuẩn ISO 8601 */
     const iso = (t: number | null) => (t === null ? null : new Date(t).toISOString());
     return {
-      state: this.state,
+      state,
       since: new Date(this.since).toISOString(),
       lastSuccessAt: iso(this.lastSuccessAt),
       lastPingMs: this.lastPingMs,

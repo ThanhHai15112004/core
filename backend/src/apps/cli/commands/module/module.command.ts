@@ -54,6 +54,20 @@ export class ModuleCommand implements ICliCommandProvider {
         execute: (args) => this.addModule(args),
       },
       {
+        name: 'module:enable',
+        domain: 'Module Management',
+        description: 'Alias của module:add — bật module vào project manifest',
+        usage: 'npm run cli -- module:enable <name> [--with-deps]',
+        execute: (args) => this.addModule(args),
+      },
+      {
+        name: 'module:disable',
+        domain: 'Module Management',
+        description: 'Tắt và gỡ module khỏi project manifest (hỗ trợ --cascade)',
+        usage: 'npm run cli -- module:disable <name> [--cascade]',
+        execute: (args) => this.disableModule(args),
+      },
+      {
         name: 'version:matrix',
         domain: 'Module Management',
         description: 'Hiển thị phiên bản Core (SemVer) và bảng tương thích Core ↔ Module',
@@ -201,6 +215,27 @@ export class ModuleCommand implements ICliCommandProvider {
         `Run "npm run cli -- module:add ${name} --with-deps" to auto-enable missing dependencies.\n`,
       );
     }
+  }
+
+  /** Tắt module khỏi project.manifest.json */
+  public async disableModule(args: string[]): Promise<void> {
+    const name = args.find((a) => !a.startsWith('--'));
+    if (!name) {
+      throw new Error(
+        'Module name is required. Usage: npm run cli -- module:disable <module-name> [--cascade]',
+      );
+    }
+
+    const cascade = args.includes('--cascade');
+    console.log(`\nDisabling module "${name}"${cascade ? ' (with dependents cascade)' : ''}...`);
+    const result = await this.manifestService.disableModule(name, { cascade });
+
+    if (!result.success) {
+      this.logger.error(result.message);
+      throw new Error(result.message);
+    }
+
+    console.log(`✓ ${result.message}\n`);
   }
 
   public async showVersionMatrix(args: string[]): Promise<void> {

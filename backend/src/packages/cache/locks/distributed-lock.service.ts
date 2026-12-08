@@ -80,7 +80,10 @@ export class DistributedLockService {
   ) {}
 
   private get isRedisConfigured(): boolean {
-    return Boolean(this.redis) && this.config?.cache.driver !== 'memory';
+    const redisEnabled =
+      Boolean(this.redis) &&
+      (typeof this.redis?.isBootEnabled !== 'function' || this.redis.isBootEnabled());
+    return redisEnabled && this.config?.cache.driver !== 'memory';
   }
 
   private get allowMemoryFallback(): boolean {

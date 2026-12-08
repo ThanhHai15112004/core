@@ -9,7 +9,7 @@ import {
 import * as os from 'node:os';
 import type { Gauge } from 'prom-client';
 import { CoreConfigService } from '@packages/config/index.js';
-import { safeJsonParse } from '@packages/kernel/index.js';
+import { defaultModuleStateRegistry, safeJsonParse } from '@packages/kernel/index.js';
 import { MetricsRegistryService } from '@packages/metrics/index.js';
 import { RedisService } from '@packages/redis/index.js';
 import { COMMAND_TTL_SEC, runtimeKeys } from '../constants/runtime.keys.js';
@@ -74,6 +74,9 @@ export class RuntimeAgentService implements OnApplicationBootstrap, BeforeApplic
     @Optional() metrics?: MetricsRegistryService,
   ) {
     this.keys = runtimeKeys(redis);
+    defaultModuleStateRegistry.setInfraBootFlags({
+      'runtime-agent': config.runtime.agentEnabled !== false,
+    });
     this.instance = config.app.instanceId || `${os.hostname()}:${process.pid}`;
     this.cpuPercentGauge = metrics
       ? metrics.gauge(
@@ -216,12 +219,27 @@ export class RuntimeAgentService implements OnApplicationBootstrap, BeforeApplic
     process.on('unhandledRejection', onFatal('unhandledRejection'));
   }
 
+  /** Kiểm tra agent heartbeat qua Redis có đang bật hiệu lực hay không. */
+  public isAgentEnabled(): boolean {
+    return (
+      this.config.runtime.agentEnabled !== false &&
+      defaultModuleStateRegistry.isInfraEnabled('runtime-agent') &&
+      (typeof this.redis.isBootEnabled !== 'function' || this.redis.isBootEnabled())
+    );
+  }
+
   /** Thực thi tác vụ khởi động sau khi toàn bộ ứng dụng hoàn tất bootstrap */
   public async onApplicationBootstrap(): Promise<void> {
     if (this.identity.kind !== 'long-running' || this.started) return;
     this.started = true;
     this.state = 'running';
     this.sampler.start();
+    if (
+      this.config.runtime.agentEnabled === false ||
+      (typeof this.redis.isBootEnabled === 'function' && !this.redis.isBootEnabled())
+    ) {
+      return;
+    }
     await this.subscribeCommands();
 
     // Redis có thể chưa sẵn sàng lúc boot; khi đó việc đăng ký được làm lại ở heartbeat kế tiếp.
@@ -271,6 +289,10 @@ export class RuntimeAgentService implements OnApplicationBootstrap, BeforeApplic
     if (!this.started) return;
     this.sampler.stop();
     this.state = 'stopping';
+    if (!this.isAgentEnabled()) {
+      this.started = false;
+      return;
+    }
     await this.recordEvent('stopped', {
       reason: this.stopReason ?? 'graceful_shutdown',
       exitCode: typeof process.exitCode === 'number' ? process.exitCode : 0,
@@ -359,6 +381,7 @@ export class RuntimeAgentService implements OnApplicationBootstrap, BeforeApplic
 
   /** Phát tín hiệu nhịp tim (heartbeat) định kỳ của runtime agent */
   private async beat(): Promise<void> {
+    if (!this.isAgentEnabled()) return;
     if (!this.registered && this.redis.isReady()) await this.register();
     const heartbeat = await this.buildHeartbeat();
     const ttlSec = Math.max(
@@ -441,6 +464,7 @@ export class RuntimeAgentService implements OnApplicationBootstrap, BeforeApplic
    * Lưu sự kiện vòng đời vào Redis Stream (tối đa `eventRetention` bản ghi).
    */
   public async recordEvent(type: RuntimeEventType, data: RuntimeEventData = {}): Promise<void> {
+    if (!this.isAgentEnabled()) return;
     await this.safe(async () => {
       const payload = {
         runtime: this.identity.id,

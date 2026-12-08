@@ -27,6 +27,9 @@ export async function bootstrapWorker(): Promise<void> {
   }
 
   const configService = app.get(CoreConfigService);
+  if (!configService.messaging.enabled) {
+    logger.warn('QUEUE_ENABLED=false or REDIS_ENABLED=false — Worker running in idle mode');
+  }
   const agent = app.get(RuntimeAgentService);
   agent.installCrashHandlers();
 

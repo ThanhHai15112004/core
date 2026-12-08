@@ -12,6 +12,9 @@ export async function bootstrapScheduler(): Promise<void> {
   app.useLogger(app.get(PinoNestLogger));
 
   const configService = app.get(CoreConfigService);
+  if (!configService.messaging.enabled) {
+    logger.warn('QUEUE_ENABLED=false or REDIS_ENABLED=false — Scheduler running in idle mode');
+  }
   const agent = app.get(RuntimeAgentService);
   agent.installCrashHandlers();
 

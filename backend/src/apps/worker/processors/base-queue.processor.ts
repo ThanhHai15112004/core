@@ -18,6 +18,7 @@ import {
   IdempotencyRegistryService,
   computeIdempotencyFingerprint,
   defaultIdempotencyRegistry,
+  defaultModuleStateRegistry,
   normalizeIdempotencyKey,
 } from '@packages/kernel/index.js';
 import { RequestContextService } from '@packages/logging/index.js';
@@ -35,6 +36,42 @@ import {
   type QueueName,
 } from '@packages/messaging/index.js';
 import { JobProgressTrackerService, withJobExecutionTimeout } from '@packages/queue/index.js';
+
+const TOPIC_PREFIX_TO_MODULE: ReadonlyArray<readonly [prefix: string, moduleName: string]> = [
+  ['workflows.', 'workflows'],
+  ['calendar.', 'calendar'],
+  ['outbox.', 'outbox'],
+  ['idempotency.', 'idempotency'],
+  ['reconciliation.', 'reconciliation'],
+  ['backup.', 'backup-ops'],
+  ['dr.', 'dr-ops'],
+  ['compliance.', 'compliance'],
+  ['data_governance.', 'data-governance'],
+  ['data-governance.', 'data-governance'],
+  ['privileged_access.', 'privileged-access'],
+  ['privileged-access.', 'privileged-access'],
+  ['payments.', 'payments'],
+  ['webhooks.', 'webhooks'],
+  ['inbound-webhooks.', 'inbound-webhooks'],
+  ['internal-requests.', 'internal-requests'],
+  ['imports.', 'imports'],
+  ['exports.', 'exports'],
+  ['reports.', 'reports'],
+  ['search.', 'search'],
+];
+
+function resolveJobOwnerModule(envelope: MessageEnvelope): string | null {
+  const payload = envelope.payload as Record<string, unknown> | null | undefined;
+  if (payload && typeof payload === 'object' && typeof payload['module'] === 'string') {
+    const rawMod = payload['module'].trim().toLowerCase();
+    if (rawMod) return rawMod;
+  }
+  const topicLower = envelope.topic.trim().toLowerCase();
+  for (const [prefix, mod] of TOPIC_PREFIX_TO_MODULE) {
+    if (topicLower.startsWith(prefix)) return mod;
+  }
+  return null;
+}
 
 /**
  * Lớp cơ sở dùng chung cho các BullMQ Worker Processor trên các hàng đợi (`system.critical`,
@@ -134,6 +171,25 @@ export abstract class BaseQueueProcessor extends WorkerHost implements OnApplica
 
     const attempt = (job.attemptsMade ?? 0) + 1;
     const jobId = String(job.id ?? envelope.id);
+    const ownerModule = resolveJobOwnerModule(envelope);
+    if (ownerModule && !defaultModuleStateRegistry.isModuleEnabled(ownerModule)) {
+      this.logger.warn(
+        `Skipping job ${jobId} (${envelope.topic}) because owning module "${ownerModule}" is disabled`,
+      );
+      logLifecycle(job, 'skipped', {
+        attempt,
+        runtime: 'worker',
+        consumer: this.constructor.name,
+        error: `Owning module "${ownerModule}" is disabled`,
+      });
+      this.consumed.inc({ queue: job.queueName, channel: envelope.topic, result: 'success' });
+      return {
+        skipped: true,
+        reason: 'module_disabled',
+        module: ownerModule,
+      };
+    }
+
     logLifecycle(job, 'received', {
       attempt,
       runtime: 'worker',

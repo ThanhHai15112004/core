@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
+import { defaultModuleStateRegistry } from '@packages/kernel/index.js';
 import { RedisService } from '@packages/redis/index.js';
 import { logsKeys } from '../constants/logs.keys.js';
 import type { LogEntry } from '../contracts/log-entry.types.js';
@@ -37,6 +38,12 @@ export class LogStreamReader {
 
   /** Kiểm tra dịch vụ hoặc kết nối có đang sẵn sàng hoạt động hay không */
   public isAvailable(): boolean {
+    if (!defaultModuleStateRegistry.isInfraEnabled('log-stream')) {
+      return false;
+    }
+    if (typeof this.redis.isEnabled === 'function' && !this.redis.isEnabled()) {
+      return false;
+    }
     return this.redis.isReady();
   }
 

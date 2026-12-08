@@ -6,6 +6,7 @@ import {
   GlobalExceptionFilter,
   HttpModule,
   IdempotencyInterceptor,
+  ModuleEnabledGuard,
   RequestTimeoutInterceptor,
   TransformResponseInterceptor,
 } from '@packages/http/index.js';
@@ -72,6 +73,10 @@ export const API_GLOBAL_PROVIDERS = [
   {
     provide: APP_INTERCEPTOR,
     useExisting: DeprecationHeaderInterceptor,
+  },
+  {
+    provide: APP_GUARD,
+    useClass: ModuleEnabledGuard,
   },
   {
     provide: APP_GUARD,

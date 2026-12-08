@@ -76,7 +76,10 @@ export class CacheInvalidationService implements OnApplicationShutdown {
     topic: string,
     payload: { key?: string; action?: string } = {},
   ): Promise<boolean> {
-    if (!this.redis?.isReady()) {
+    if (
+      !this.redis?.isReady() ||
+      (typeof this.redis.isEnabled === 'function' && !this.redis.isEnabled())
+    ) {
       return false;
     }
     if (this.config?.isTest && !this.allowInTest) {
@@ -104,7 +107,12 @@ export class CacheInvalidationService implements OnApplicationShutdown {
 
   private async ensureSubscriber(): Promise<void> {
     if (this.subscriber || this.subscribing) return;
-    if (!this.redis?.isReady()) return;
+    if (
+      !this.redis?.isReady() ||
+      (typeof this.redis.isEnabled === 'function' && !this.redis.isEnabled())
+    ) {
+      return;
+    }
     if (this.config?.isTest && !this.allowInTest) return;
 
     this.subscribing = true;

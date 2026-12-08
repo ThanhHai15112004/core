@@ -9,6 +9,7 @@ import {
   type Provider,
 } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
+import { defaultModuleStateRegistry } from '@packages/kernel/index.js';
 import { TRACING_OPTIONS } from './constants/tracing.constant.js';
 import type { TracingModuleOptions } from './contracts/tracing.types.js';
 import { createHttpTracingMiddleware } from './middleware/http-tracing.middleware.js';
@@ -50,7 +51,7 @@ export class TracingModule implements NestModule {
   public configure(consumer: MiddlewareConsumer): void {
     if (this.options?.runtime !== 'api') return;
     const middleware = createHttpTracingMiddleware(() => ({
-      enabled: this.config.tracing.enabled,
+      enabled: this.config.tracing.enabled && defaultModuleStateRegistry.isInfraEnabled('tracing'),
     }));
     consumer.apply(middleware).forRoutes('{*path}');
   }

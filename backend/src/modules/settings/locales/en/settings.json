@@ -17,6 +17,11 @@
   "i18n.cannotSetInactiveLocaleDefault": "Cannot set an INACTIVE locale as the system default",
   "i18n.cannotSetInactiveTimezoneDefault": "Cannot set an INACTIVE timezone as the system default",
   "featureFlagModuleRequired": "Feature flag must belong to a valid module (<module>.<feature>)",
-  "invalidSequenceStatus": "Invalid sequence status"
+  "invalidSequenceStatus": "Invalid sequence status",
+  "moduleNotFound": "Module '{{module}}' was not found",
+  "moduleLocked": "Core module '{{module}}' is required and cannot be disabled",
+  "moduleHasActiveDependents": "Cannot disable '{{module}}' because active module(s) depend on it: {{dependents}}",
+  "moduleMissingDependencies": "Cannot enable '{{module}}' while required dependencies are disabled: {{dependencies}}",
+  "moduleBlockedByInfra": "Cannot enable '{{module}}' because required infrastructure '{{infra}}' is disabled",
+  "infraNotFound": "Infrastructure capability '{{key}}' was not found"
 }
-

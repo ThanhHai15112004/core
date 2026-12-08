@@ -3,6 +3,7 @@ import {
   CorePackageId,
   PackageCategory,
   PackageStatus,
+  defaultModuleStateRegistry,
   type ManageablePackage,
   type PackageStatusReport,
 } from '@packages/kernel/index.js';
@@ -28,6 +29,13 @@ export class RuntimeManageableAdapter implements ManageablePackage {
 
   /** Lấy báo cáo tình trạng hoạt động và các chỉ số của package */
   public async getStatus(): Promise<PackageStatusReport> {
+    if (!defaultModuleStateRegistry.isInfraEnabled('runtime-agent')) {
+      return {
+        status: PackageStatus.IDLE,
+        summary: 'Runtime heartbeat agent is disabled',
+        metrics: { enabled: false, aliveCount: 0, state: 'disabled' },
+      };
+    }
     if (!this.redis.isReady()) {
       return {
         status: PackageStatus.WARNING,

@@ -8,6 +8,7 @@ import {
   PackageStatus,
   PackageCategory,
   CorePackageId,
+  defaultModuleStateRegistry,
 } from '@packages/kernel/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
 import { LogLevelService } from './log-level.service.js';
@@ -43,6 +44,12 @@ export class LoggingManageableAdapter implements ManageablePackage {
   public async getStatus(): Promise<PackageStatusReport> {
     const currentLevel = this.levels.current();
     const sinkStats = externalLogSink.getStats();
+    const logStreamEnabled = defaultModuleStateRegistry.isInfraEnabled('log-stream');
+    const destinations = [
+      'stdout',
+      ...(logStreamEnabled ? ['redis-stream'] : []),
+      ...(sinkStats.enabled ? [sinkStats.driver] : []),
+    ];
 
     return {
       status: PackageStatus.HEALTHY,
@@ -51,11 +58,10 @@ export class LoggingManageableAdapter implements ManageablePackage {
         currentLevel,
         redaction: 'enabled',
         slowRequestMs: this.config.logs.slowRequestMs,
+        logStreamEnabled,
         sinkEnabled: sinkStats.enabled,
         sinkDriver: sinkStats.driver,
-        transport: sinkStats.enabled
-          ? `pino → stdout + redis-stream + ${sinkStats.driver}`
-          : 'pino → stdout + redis-stream',
+        transport: `pino → ${destinations.join(' + ')}`,
       },
     };
   }

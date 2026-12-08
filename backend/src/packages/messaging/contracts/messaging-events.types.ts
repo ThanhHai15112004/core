@@ -105,7 +105,8 @@ export interface ConsumerRegistration {
   startedAt: number;
 }
 
-export type MessagingConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'unavailable';
+export type MessagingConnectionState =
+  'connecting' | 'connected' | 'reconnecting' | 'unavailable' | 'disabled';
 
 export interface MessagingConnectionStatus {
   state: MessagingConnectionState;

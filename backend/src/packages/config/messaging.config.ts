@@ -13,9 +13,11 @@ export type MessagingBackoff = 'exponential' | 'fixed';
 
 /** Lấy thông tin cấu hình hệ thống truyền tin */
 export const messagingConfig = () => {
+  const redisEnabled = booleanOr('REDIS_ENABLED', true);
   const maxAttemptsCap = Math.min(20, Math.max(1, numberOr('MESSAGING_MAX_ATTEMPTS_CAP', 10)));
   const rawAttempts = Math.max(1, numberOr('MESSAGING_MAX_ATTEMPTS', 3));
   return {
+    enabled: redisEnabled && booleanOr('QUEUE_ENABLED', true),
     /** Trần tối đa cho số lần thử của một job (chống cấu hình retry vô hạn). */
     maxAttemptsCap,
     /** Số lần xử lý tối đa của một message (lần đầu + retry). Hết lượt → Dead Letter (failed set của BullMQ). */
