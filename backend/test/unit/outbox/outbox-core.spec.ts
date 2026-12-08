@@ -618,15 +618,15 @@ describe('Transactional Outbox (Phase 11.2)', () => {
 
     // Kiểm tra gắn RBAC permissions trên OutboxController
     const reflector = new Reflector();
-    expect(reflector.get(REQUIRED_PERMISSIONS_KEY, OutboxController.prototype.listEvents)).toEqual([
-      'outbox.read',
-    ]);
-    expect(reflector.get(REQUIRED_PERMISSIONS_KEY, OutboxController.prototype.replayEvent)).toEqual(
-      ['outbox.replay'],
+    expect(reflector.get(REQUIRED_PERMISSIONS_KEY, OutboxController.prototype.listEvents)).toEqual(
+      expect.arrayContaining(['outbox.read']),
     );
-    expect(reflector.get(REQUIRED_PERMISSIONS_KEY, OutboxController.prototype.cleanup)).toEqual([
-      'outbox.manage',
-    ]);
+    expect(reflector.get(REQUIRED_PERMISSIONS_KEY, OutboxController.prototype.replayEvent)).toEqual(
+      expect.arrayContaining(['outbox.replay']),
+    );
+    expect(reflector.get(REQUIRED_PERMISSIONS_KEY, OutboxController.prototype.cleanup)).toEqual(
+      expect.arrayContaining(['outbox.manage']),
+    );
 
     const baseNow = new Date('2026-11-25T10:00:00.000Z');
     // Tạo 2 pending quá tuổi (120s) + 1 dead letter + 2 bản ghi cũ để kiểm thử retention

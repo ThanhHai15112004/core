@@ -77,6 +77,21 @@ const AdminNotificationsHubPage = lazyNamed(
   'AdminNotificationsHubPage',
 );
 
+const AdminProvidersPaymentsHubPage = lazyNamed(
+  () => import('./pages/providers-payments/AdminProvidersPaymentsHubPage'),
+  'AdminProvidersPaymentsHubPage',
+);
+
+const AdminWebhooksHubPage = lazyNamed(
+  () => import('./pages/webhooks/AdminWebhooksHubPage'),
+  'AdminWebhooksHubPage',
+);
+
+const AdminReliabilityHubPage = lazyNamed(
+  () => import('./pages/reliability/AdminReliabilityHubPage'),
+  'AdminReliabilityHubPage',
+);
+
 const AdminRouteFallback: React.FC = () => (
   <div className="flex min-h-[240px] items-center justify-center">
     <Loader2 className="size-6 animate-spin text-primary" />
@@ -104,6 +119,9 @@ const AdminSectionView: React.FC = () => {
     if (pageId === 'files') return <AdminFilesHubPage />;
     if (pageId === 'data-hub') return <AdminDataHubPage />;
     if (pageId === 'notifications') return <AdminNotificationsHubPage />;
+    if (pageId === 'providers-payments') return <AdminProvidersPaymentsHubPage />;
+    if (pageId === 'webhooks') return <AdminWebhooksHubPage />;
+    if (pageId === 'reliability') return <AdminReliabilityHubPage />;
     return <AdminHubPlaceholderPage page={pageDef} />;
   };
 

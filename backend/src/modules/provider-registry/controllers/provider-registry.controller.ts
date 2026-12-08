@@ -12,7 +12,7 @@ import {
 import {
   ApiDoc,
   ApiGroup,
-  RequirePermissions,
+  RequireAnyPermission,
   ValidatedBody,
   ValidatedParams,
   ValidatedQuery,
@@ -72,14 +72,24 @@ export class ProviderRegistryController {
   constructor(private readonly providerRegistryService: ProviderRegistryService) {}
 
   @Get(PROVIDER_REGISTRY_ROUTES.CATALOG)
-  @RequirePermissions('provider-registry.read')
+  @RequireAnyPermission(
+    'provider-registry.read',
+    'provider-registry.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Danh sách loại Provider và Driver tham khảo theo từng loại' })
   public getCatalog(): ProviderCatalogView {
     return this.providerRegistryService.getCatalog();
   }
 
   @Get(PROVIDER_REGISTRY_ROUTES.DASHBOARD)
-  @RequirePermissions('provider-registry.read')
+  @RequireAnyPermission(
+    'provider-registry.read',
+    'provider-registry.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Dashboard sức khỏe, độ trễ và tỷ lệ lỗi của các nhà cung cấp' })
   public async getDashboard(
     @ValidatedQuery(ProviderDashboardQuerySchema) query: ProviderDashboardQuery,
@@ -88,7 +98,12 @@ export class ProviderRegistryController {
   }
 
   @Get(PROVIDER_REGISTRY_ROUTES.PROVIDERS)
-  @RequirePermissions('provider-registry.read')
+  @RequireAnyPermission(
+    'provider-registry.read',
+    'provider-registry.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Danh sách nhà cung cấp đã đăng ký (phân trang & lọc)' })
   public async listProviders(
     @ValidatedQuery(ListProviderEntriesQuerySchema) query: ListProviderEntriesQuery,
@@ -97,7 +112,12 @@ export class ProviderRegistryController {
   }
 
   @Get(PROVIDER_REGISTRY_ROUTES.PROVIDER_BY_ID)
-  @RequirePermissions('provider-registry.read')
+  @RequireAnyPermission(
+    'provider-registry.read',
+    'provider-registry.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Chi tiết một nhà cung cấp trong Registry' })
   public async getProviderById(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -106,7 +126,7 @@ export class ProviderRegistryController {
   }
 
   @Post(PROVIDER_REGISTRY_ROUTES.PROVIDERS)
-  @RequirePermissions('provider-registry.manage')
+  @RequireAnyPermission('provider-registry.manage', 'settings.manage')
   @ApiDoc({ summary: 'Đăng ký nhà cung cấp mới theo loại (Email/SMS/Payment/Storage/Identity)' })
   public async createProvider(
     @ValidatedBody(CreateProviderEntryRequestSchema) body: CreateProviderEntryRequest,
@@ -116,7 +136,7 @@ export class ProviderRegistryController {
   }
 
   @Patch(PROVIDER_REGISTRY_ROUTES.PROVIDER_BY_ID)
-  @RequirePermissions('provider-registry.manage')
+  @RequireAnyPermission('provider-registry.manage', 'settings.manage')
   @ApiDoc({ summary: 'Cập nhật cấu hình nhà cung cấp và ghi lịch sử audit' })
   public async updateProvider(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -127,7 +147,7 @@ export class ProviderRegistryController {
   }
 
   @Delete(PROVIDER_REGISTRY_ROUTES.PROVIDER_BY_ID)
-  @RequirePermissions('provider-registry.manage')
+  @RequireAnyPermission('provider-registry.manage', 'settings.manage')
   @ApiDoc({ summary: 'Xóa mềm nhà cung cấp khỏi Registry' })
   public async deleteProvider(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -137,7 +157,7 @@ export class ProviderRegistryController {
   }
 
   @Post(PROVIDER_REGISTRY_ROUTES.PROVIDER_SET_PRIMARY)
-  @RequirePermissions('provider-registry.manage')
+  @RequireAnyPermission('provider-registry.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
   @ApiDoc({ summary: 'Đặt nhà cung cấp làm Primary mặc định cho loại tương ứng' })
   public async setPrimary(
@@ -149,7 +169,7 @@ export class ProviderRegistryController {
   }
 
   @Post(PROVIDER_REGISTRY_ROUTES.PROVIDER_PAUSE)
-  @RequirePermissions('provider-registry.manage')
+  @RequireAnyPermission('provider-registry.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
   @ApiDoc({ summary: 'Tạm dừng nhà cung cấp ngay tại runtime không cần sửa code' })
   public async pauseProvider(
@@ -161,7 +181,7 @@ export class ProviderRegistryController {
   }
 
   @Post(PROVIDER_REGISTRY_ROUTES.PROVIDER_RESUME)
-  @RequirePermissions('provider-registry.manage')
+  @RequireAnyPermission('provider-registry.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
   @ApiDoc({ summary: 'Khôi phục hoạt động nhà cung cấp đang tạm dừng' })
   public async resumeProvider(
@@ -173,7 +193,12 @@ export class ProviderRegistryController {
   }
 
   @Post(PROVIDER_REGISTRY_ROUTES.RESOLVE)
-  @RequirePermissions('provider-registry.read')
+  @RequireAnyPermission(
+    'provider-registry.read',
+    'provider-registry.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @HttpCode(HttpStatus.OK)
   @ApiDoc({ summary: 'Kiểm thử phân giải Provider chính/dự phòng theo loại và đơn vị' })
   public async resolvePreview(
@@ -183,7 +208,12 @@ export class ProviderRegistryController {
   }
 
   @Get(PROVIDER_REGISTRY_ROUTES.UNIT_ASSIGNMENTS)
-  @RequirePermissions('provider-registry.read')
+  @RequireAnyPermission(
+    'provider-registry.read',
+    'provider-registry.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Danh sách cấu hình chọn nhà cung cấp theo đơn vị' })
   public async listUnitAssignments(
     @ValidatedQuery(ListProviderUnitAssignmentsQuerySchema) query: ListProviderUnitAssignmentsQuery,
@@ -192,7 +222,7 @@ export class ProviderRegistryController {
   }
 
   @Put(PROVIDER_REGISTRY_ROUTES.UNIT_ASSIGNMENTS)
-  @RequirePermissions('provider-registry.manage')
+  @RequireAnyPermission('provider-registry.manage', 'settings.manage')
   @ApiDoc({ summary: 'Tạo hoặc cập nhật cấu hình chọn nhà cung cấp cho đơn vị' })
   public async upsertUnitAssignment(
     @ValidatedBody(UpsertProviderUnitAssignmentRequestSchema)
@@ -203,7 +233,7 @@ export class ProviderRegistryController {
   }
 
   @Delete(PROVIDER_REGISTRY_ROUTES.UNIT_ASSIGNMENT_BY_ID)
-  @RequirePermissions('provider-registry.manage')
+  @RequireAnyPermission('provider-registry.manage', 'settings.manage')
   @ApiDoc({ summary: 'Gỡ bỏ cấu hình nhà cung cấp riêng của đơn vị' })
   public async deleteUnitAssignment(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -213,7 +243,7 @@ export class ProviderRegistryController {
   }
 
   @Post(PROVIDER_REGISTRY_ROUTES.PROVIDER_HEALTH_CHECK)
-  @RequirePermissions('provider-registry.health')
+  @RequireAnyPermission('provider-registry.health', 'provider-registry.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
   @ApiDoc({ summary: 'Chạy kiểm tra sức khỏe cho một nhà cung cấp (Healthy/Degraded/Down)' })
   public async checkProviderHealth(
@@ -224,7 +254,7 @@ export class ProviderRegistryController {
   }
 
   @Post(PROVIDER_REGISTRY_ROUTES.HEALTH_CHECK_ALL)
-  @RequirePermissions('provider-registry.health')
+  @RequireAnyPermission('provider-registry.health', 'provider-registry.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
   @ApiDoc({ summary: 'Chạy kiểm tra sức khỏe toàn bộ nhà cung cấp đang kích hoạt' })
   public async checkAllProvidersHealth(
@@ -235,7 +265,12 @@ export class ProviderRegistryController {
   }
 
   @Get(PROVIDER_REGISTRY_ROUTES.PROVIDER_HEALTH_CHECKS)
-  @RequirePermissions('provider-registry.read')
+  @RequireAnyPermission(
+    'provider-registry.read',
+    'provider-registry.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Lịch sử kiểm tra sức khỏe của một nhà cung cấp' })
   public async listHealthChecks(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -245,7 +280,7 @@ export class ProviderRegistryController {
   }
 
   @Post(PROVIDER_REGISTRY_ROUTES.PROVIDER_OBSERVATIONS)
-  @RequirePermissions('provider-registry.health')
+  @RequireAnyPermission('provider-registry.health', 'provider-registry.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
   @ApiDoc({ summary: 'Ghi nhận mẫu đo độ trễ/lỗi vận hành cho nhà cung cấp' })
   public async recordManualObservation(
@@ -256,7 +291,12 @@ export class ProviderRegistryController {
   }
 
   @Get(PROVIDER_REGISTRY_ROUTES.HISTORIES)
-  @RequirePermissions('provider-registry.read')
+  @RequireAnyPermission(
+    'provider-registry.read',
+    'provider-registry.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Lịch sử audit thay đổi cấu hình nhà cung cấp' })
   public async listHistories(
     @ValidatedQuery(ListProviderConfigHistoriesQuerySchema) query: ListProviderConfigHistoriesQuery,

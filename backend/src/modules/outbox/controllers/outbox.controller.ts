@@ -3,7 +3,7 @@ import {
   ApiDoc,
   ApiGroup,
   intIdParamSchema,
-  RequirePermissions,
+  RequireAnyPermission,
   ValidatedBody,
   ValidatedParams,
   ValidatedQuery,
@@ -40,14 +40,14 @@ export class OutboxController {
   constructor(private readonly outboxService: OutboxService) {}
 
   @Get(OUTBOX_ROUTES.METRICS)
-  @RequirePermissions('outbox.read')
+  @RequireAnyPermission('outbox.read', 'outbox.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Thống kê tồn đọng, độ trễ và trạng thái cảnh báo của bảng Outbox' })
   public async getMetrics(): Promise<OutboxMetricsSnapshot> {
     return this.outboxService.getMetrics();
   }
 
   @Get(OUTBOX_ROUTES.EVENTS)
-  @RequirePermissions('outbox.read')
+  @RequireAnyPermission('outbox.read', 'outbox.manage', 'settings.read', 'settings.manage')
   @ApiDoc({
     summary: 'Danh sách Outbox Events (phân trang, lọc theo trạng thái/module/event/correlation)',
   })
@@ -58,7 +58,7 @@ export class OutboxController {
   }
 
   @Get(OUTBOX_ROUTES.EVENT_BY_ID)
-  @RequirePermissions('outbox.read')
+  @RequireAnyPermission('outbox.read', 'outbox.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Chi tiết một Outbox Event gồm payload, metadata, headers và thông tin lỗi' })
   public async getEventById(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -67,7 +67,7 @@ export class OutboxController {
   }
 
   @Post(OUTBOX_ROUTES.EVENT_REPLAY)
-  @RequirePermissions('outbox.replay')
+  @RequireAnyPermission('outbox.replay', 'outbox.manage', 'settings.manage')
   @ApiDoc({ summary: 'Phát lại thủ công một sự kiện Outbox (có kiểm tra quyền & ghi Audit Log)' })
   public async replayEvent(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -78,7 +78,7 @@ export class OutboxController {
   }
 
   @Post(OUTBOX_ROUTES.EVENTS_REPLAY_BATCH)
-  @RequirePermissions('outbox.replay')
+  @RequireAnyPermission('outbox.replay', 'outbox.manage', 'settings.manage')
   @ApiDoc({
     summary: 'Phát lại hàng loạt tối đa 100 sự kiện Outbox (có kiểm tra quyền & Audit Log)',
   })
@@ -90,7 +90,7 @@ export class OutboxController {
   }
 
   @Post(OUTBOX_ROUTES.CLEANUP)
-  @RequirePermissions('outbox.manage')
+  @RequireAnyPermission('outbox.manage', 'settings.manage')
   @ApiDoc({ summary: 'Chạy dọn thủ công các sự kiện PUBLISHED / DEAD_LETTER quá hạn lưu trữ' })
   public async cleanup(
     @ValidatedBody(PurgeOutboxRequestSchema) body: PurgeOutboxRequest,
@@ -100,7 +100,7 @@ export class OutboxController {
   }
 
   @Post(OUTBOX_ROUTES.PROCESS_NOW)
-  @RequirePermissions('outbox.manage')
+  @RequireAnyPermission('outbox.manage', 'settings.manage')
   @ApiDoc({ summary: 'Kích hoạt xử lý ngay một lô sự kiện Outbox đang chờ gửi' })
   public async processNow(): Promise<OutboxDispatchBatchResult> {
     return this.outboxService.processPendingBatch({ workerId: 'manual-trigger' });

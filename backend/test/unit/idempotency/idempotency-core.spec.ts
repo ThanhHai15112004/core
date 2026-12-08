@@ -985,25 +985,25 @@ describe('Phase 11.3 — Idempotency Core, API, Job, Webhook, Event Inbox & Metr
     const reflector = new Reflector();
     expect(
       reflector.get<string[]>(REQUIRED_PERMISSIONS_KEY, IdempotencyController.prototype.getMetrics),
-    ).toEqual(['idempotency.read']);
+    ).toEqual(expect.arrayContaining(['idempotency.read']));
     expect(
       reflector.get<string[]>(
         REQUIRED_PERMISSIONS_KEY,
         IdempotencyController.prototype.listRecords,
       ),
-    ).toEqual(['idempotency.read']);
+    ).toEqual(expect.arrayContaining(['idempotency.read']));
     expect(
       reflector.get<string[]>(
         REQUIRED_PERMISSIONS_KEY,
         IdempotencyController.prototype.revokeRecord,
       ),
-    ).toEqual(['idempotency.manage']);
+    ).toEqual(expect.arrayContaining(['idempotency.manage']));
     expect(
       reflector.get<string[]>(
         REQUIRED_PERMISSIONS_KEY,
         IdempotencyController.prototype.purgeExpired,
       ),
-    ).toEqual(['idempotency.manage']);
+    ).toEqual(expect.arrayContaining(['idempotency.manage']));
 
     const pilotMeta = reflector.get<IdempotentOptions>(
       IDEMPOTENCY_METADATA_KEY,

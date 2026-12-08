@@ -264,7 +264,7 @@
       "get": {
         "operationId": "ApprovalsController_listDelegations",
         "summary": "Danh sách quy tắc ủy quyền phê duyệt có thời hạn và phạm vi (Mục 9.4.7)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `approvals.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `approvals.read`, `workflows.read`",
         "tags": [
           "Approvals & Delegation Engine"
         ],
@@ -794,13 +794,14 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "approvals.read"
+          "approvals.read",
+          "workflows.read"
         ]
       },
       "post": {
         "operationId": "ApprovalsController_createDelegation",
         "summary": "Tạo quy tắc ủy quyền phê duyệt có thời gian và phạm vi (Mục 9.4.7)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `approvals.delegate`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `approvals.delegate`, `approvals.manage`, `workflows.execute`, `workflows.manage`",
         "tags": [
           "Approvals & Delegation Engine"
         ],
@@ -1384,7 +1385,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "approvals.delegate"
+          "approvals.delegate",
+          "approvals.manage",
+          "workflows.execute",
+          "workflows.manage"
         ]
       }
     },
@@ -1392,7 +1396,7 @@
       "delete": {
         "operationId": "ApprovalsController_revokeDelegation",
         "summary": "Thu hồi quy tắc ủy quyền phê duyệt (Mục 9.4.7)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `approvals.delegate`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `approvals.delegate`, `approvals.manage`, `workflows.execute`, `workflows.manage`",
         "tags": [
           "Approvals & Delegation Engine"
         ],
@@ -1895,7 +1899,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "approvals.delegate"
+          "approvals.delegate",
+          "approvals.manage",
+          "workflows.execute",
+          "workflows.manage"
         ]
       }
     },
@@ -1903,7 +1910,7 @@
       "post": {
         "operationId": "ApprovalsController_revokeDelegationPost",
         "summary": "Thu hồi quy tắc ủy quyền phê duyệt qua POST (Mục 9.4.7)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `approvals.delegate`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `approvals.delegate`, `approvals.manage`, `workflows.execute`, `workflows.manage`",
         "tags": [
           "Approvals & Delegation Engine"
         ],
@@ -2406,7 +2413,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "approvals.delegate"
+          "approvals.delegate",
+          "approvals.manage",
+          "workflows.execute",
+          "workflows.manage"
         ]
       }
     },
@@ -2414,7 +2424,7 @@
       "post": {
         "operationId": "ApprovalsController_decideInstanceStep",
         "summary": "Ra quyết định phê duyệt (APPROVE / APPROVED), từ chối kèm lý do (REJECT / REJECTED) hoặc trả lại bước trước (RETURN / RETURNED) (Mục 9.4.1–9.4.6)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `approvals.decide`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `approvals.decide`, `workflows.execute`",
         "tags": [
           "Approvals & Delegation Engine"
         ],
@@ -2989,7 +2999,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "approvals.decide"
+          "approvals.decide",
+          "workflows.execute"
         ]
       }
     },
@@ -2997,7 +3008,7 @@
       "post": {
         "operationId": "ApprovalsController_delegateInstanceStep",
         "summary": "Ủy quyền trực tiếp bước phê duyệt đang chờ của một hồ sơ sang người dùng khác (Mục 9.4.7)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `approvals.delegate`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `approvals.delegate`, `approvals.manage`, `workflows.execute`, `workflows.manage`",
         "tags": [
           "Approvals & Delegation Engine"
         ],
@@ -3569,7 +3580,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "approvals.delegate"
+          "approvals.delegate",
+          "approvals.manage",
+          "workflows.execute",
+          "workflows.manage"
         ]
       }
     },
@@ -3577,7 +3591,7 @@
       "get": {
         "operationId": "ApprovalsController_getInstanceSteps",
         "summary": "Xem danh sách các bước phê duyệt (đơn lẻ, theo vai trò, tuần tự nhiều bước, song song) của một hồ sơ (Mục 9.4.1–9.4.4)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `approvals.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `approvals.read`, `workflows.read`",
         "tags": [
           "Approvals & Delegation Engine"
         ],
@@ -4242,7 +4256,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "approvals.read"
+          "approvals.read",
+          "workflows.read"
         ]
       }
     },
@@ -43348,7 +43363,7 @@
       "get": {
         "operationId": "CommentsController_listComments",
         "summary": "Danh sách bình luận và ghi chú nội bộ của bản ghi theo chuỗi (Mục 9.5)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `comments.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `comments.read`, `workflows.read`",
         "tags": [
           "Comments, Internal Notes & Activity Timeline"
         ],
@@ -44125,13 +44140,14 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "comments.read"
+          "comments.read",
+          "workflows.read"
         ]
       },
       "post": {
         "operationId": "CommentsController_createComment",
         "summary": "Thêm bình luận hoặc ghi chú nội bộ kèm trả lời, @mention và đính kèm tệp (Mục 9.5.1–9.5.5)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `comments.create`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `comments.create`, `workflows.execute`",
         "tags": [
           "Comments, Internal Notes & Activity Timeline"
         ],
@@ -44944,7 +44960,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "comments.create"
+          "comments.create",
+          "workflows.execute"
         ]
       }
     },
@@ -44952,7 +44969,7 @@
       "get": {
         "operationId": "CommentsController_getRecordTimeline",
         "summary": "Hiển thị dòng thời gian hoạt động hợp nhất (Comment, Workflow, Audit — Mục 9.5.8)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `comments.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `comments.read`, `workflows.read`",
         "tags": [
           "Comments, Internal Notes & Activity Timeline"
         ],
@@ -45565,7 +45582,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "comments.read"
+          "comments.read",
+          "workflows.read"
         ]
       }
     },
@@ -45573,7 +45591,7 @@
       "patch": {
         "operationId": "CommentsController_updateComment",
         "summary": "Chỉnh sửa bình luận và lưu lịch sử nội dung cũ (Mục 9.5.6 & 9.5.7)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `comments.update`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `comments.update`, `workflows.execute`, `workflows.manage`",
         "tags": [
           "Comments, Internal Notes & Activity Timeline"
         ],
@@ -46450,13 +46468,15 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "comments.update"
+          "comments.update",
+          "workflows.execute",
+          "workflows.manage"
         ]
       },
       "put": {
         "operationId": "CommentsController_updateCommentPut",
         "summary": "Chỉnh sửa bình luận qua PUT và lưu lịch sử nội dung cũ (Mục 9.5.6 & 9.5.7)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `comments.update`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `comments.update`, `workflows.execute`, `workflows.manage`",
         "tags": [
           "Comments, Internal Notes & Activity Timeline"
         ],
@@ -47333,13 +47353,15 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "comments.update"
+          "comments.update",
+          "workflows.execute",
+          "workflows.manage"
         ]
       },
       "delete": {
         "operationId": "CommentsController_deleteComment",
         "summary": "Xóa bình luận theo thời hạn và quyền (Mục 9.5.6)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `comments.delete`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `comments.delete`, `workflows.manage`",
         "tags": [
           "Comments, Internal Notes & Activity Timeline"
         ],
@@ -47842,7 +47864,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "comments.delete"
+          "comments.delete",
+          "workflows.manage"
         ]
       }
     },
@@ -127017,7 +127040,7 @@
       "get": {
         "operationId": "IdempotencyController_getMetrics",
         "summary": "Thống kê tỷ lệ request/event bị trùng theo 4 luồng và danh sách client/nguồn gửi lặp bất thường",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `idempotency.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `idempotency.read`, `idempotency.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Idempotency & Deduplication"
         ],
@@ -127436,7 +127459,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "idempotency.read"
+          "idempotency.read",
+          "idempotency.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -127444,7 +127470,7 @@
       "post": {
         "operationId": "IdempotencyController_purgeExpired",
         "summary": "Dọn dẹp thủ công các bản ghi khóa chống xử lý trùng đã hết hạn TTL",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `idempotency.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `idempotency.manage`, `settings.manage`",
         "tags": [
           "Idempotency & Deduplication"
         ],
@@ -127875,7 +127901,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "idempotency.manage"
+          "idempotency.manage",
+          "settings.manage"
         ]
       }
     },
@@ -127883,7 +127910,7 @@
       "get": {
         "operationId": "IdempotencyController_listRecords",
         "summary": "Danh sách bản ghi khóa chống xử lý trùng (phân trang, lọc theo luồng API/JOB/WEBHOOK/EVENT, trạng thái, lượt trùng/xung đột)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `idempotency.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `idempotency.read`, `idempotency.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Idempotency & Deduplication"
         ],
@@ -128195,7 +128222,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "idempotency.read"
+          "idempotency.read",
+          "idempotency.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -128203,7 +128233,7 @@
       "get": {
         "operationId": "IdempotencyController_getRecordById",
         "summary": "Chi tiết một bản ghi khóa Idempotency gồm fingerprint, TTL, phản hồi replay và lượt trùng",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `idempotency.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `idempotency.read`, `idempotency.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Idempotency & Deduplication"
         ],
@@ -128706,13 +128736,16 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "idempotency.read"
+          "idempotency.read",
+          "idempotency.manage",
+          "settings.read",
+          "settings.manage"
         ]
       },
       "delete": {
         "operationId": "IdempotencyController_revokeRecord",
         "summary": "Thu hồi/xóa thủ công một khóa chống xử lý trùng (có ghi Audit Log)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `idempotency.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `idempotency.manage`, `settings.manage`",
         "tags": [
           "Idempotency & Deduplication"
         ],
@@ -129226,7 +129259,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "idempotency.manage"
+          "idempotency.manage",
+          "settings.manage"
         ]
       }
     },
@@ -141478,7 +141512,7 @@
       "get": {
         "operationId": "InboundWebhooksController_listEvents",
         "summary": "Danh sách sự kiện Inbound Webhook đã tiếp nhận/từ chối (phân trang & lọc)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.read`, `inbound-webhooks.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Inbound Webhooks — Admin"
         ],
@@ -141790,7 +141824,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "inbound-webhooks.read"
+          "inbound-webhooks.read",
+          "inbound-webhooks.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -141798,7 +141835,7 @@
       "get": {
         "operationId": "InboundWebhooksController_getEventById",
         "summary": "Chi tiết một sự kiện Inbound Webhook kèm lịch sử Attempts xử lý",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.read`, `inbound-webhooks.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Inbound Webhooks — Admin"
         ],
@@ -142301,7 +142338,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "inbound-webhooks.read"
+          "inbound-webhooks.read",
+          "inbound-webhooks.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -142309,7 +142349,7 @@
       "post": {
         "operationId": "InboundWebhooksController_reprocessEvent",
         "summary": "Đẩy xử lý lại (Reprocess) một sự kiện Inbound Webhook bị lỗi FAILED kèm Audit Log",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.replay`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.replay`, `inbound-webhooks.manage`, `settings.manage`",
         "tags": [
           "Inbound Webhooks — Admin"
         ],
@@ -142838,7 +142878,9 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "inbound-webhooks.replay"
+          "inbound-webhooks.replay",
+          "inbound-webhooks.manage",
+          "settings.manage"
         ]
       }
     },
@@ -142846,7 +142888,7 @@
       "get": {
         "operationId": "InboundWebhooksController_listProviders",
         "summary": "Danh sách Inbound Webhook Providers (phân trang & lọc)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.read`, `inbound-webhooks.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Inbound Webhooks — Admin"
         ],
@@ -143158,13 +143200,16 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "inbound-webhooks.read"
+          "inbound-webhooks.read",
+          "inbound-webhooks.manage",
+          "settings.read",
+          "settings.manage"
         ]
       },
       "post": {
         "operationId": "InboundWebhooksController_createProvider",
         "summary": "Tạo Inbound Webhook Provider mới (trả signingSecret một lần)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.manage`, `settings.manage`",
         "tags": [
           "Inbound Webhooks — Admin"
         ],
@@ -143745,7 +143790,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "inbound-webhooks.manage"
+          "inbound-webhooks.manage",
+          "settings.manage"
         ]
       }
     },
@@ -143753,7 +143799,7 @@
       "get": {
         "operationId": "InboundWebhooksController_getProviderById",
         "summary": "Chi tiết một Inbound Webhook Provider",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.read`, `inbound-webhooks.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Inbound Webhooks — Admin"
         ],
@@ -144256,13 +144302,16 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "inbound-webhooks.read"
+          "inbound-webhooks.read",
+          "inbound-webhooks.manage",
+          "settings.read",
+          "settings.manage"
         ]
       },
       "patch": {
         "operationId": "InboundWebhooksController_updateProvider",
         "summary": "Cập nhật cấu hình Inbound Webhook Provider",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.manage`, `settings.manage`",
         "tags": [
           "Inbound Webhooks — Admin"
         ],
@@ -144930,13 +144979,14 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "inbound-webhooks.manage"
+          "inbound-webhooks.manage",
+          "settings.manage"
         ]
       },
       "delete": {
         "operationId": "InboundWebhooksController_deleteProvider",
         "summary": "Xóa mềm Inbound Webhook Provider",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.manage`, `settings.manage`",
         "tags": [
           "Inbound Webhooks — Admin"
         ],
@@ -145439,7 +145489,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "inbound-webhooks.manage"
+          "inbound-webhooks.manage",
+          "settings.manage"
         ]
       }
     },
@@ -145447,7 +145498,7 @@
       "post": {
         "operationId": "InboundWebhooksController_rotateSecret",
         "summary": "Xoay khóa bí mật xác thực cho Inbound Webhook Provider (trả secret mới một lần)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.secret.rotate`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.secret.rotate`, `inbound-webhooks.manage`, `settings.manage`",
         "tags": [
           "Inbound Webhooks — Admin"
         ],
@@ -145982,7 +146033,9 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "inbound-webhooks.secret.rotate"
+          "inbound-webhooks.secret.rotate",
+          "inbound-webhooks.manage",
+          "settings.manage"
         ]
       }
     },
@@ -145990,7 +146043,7 @@
       "post": {
         "operationId": "InboundWebhooksController_simulateProviderWebhook",
         "summary": "Giả lập một Webhook có ký hợp lệ gửi vào Provider để kiểm thử luồng xử lý",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `inbound-webhooks.manage`, `settings.manage`",
         "tags": [
           "Inbound Webhooks — Admin"
         ],
@@ -146533,7 +146586,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "inbound-webhooks.manage"
+          "inbound-webhooks.manage",
+          "settings.manage"
         ]
       }
     },
@@ -303879,7 +303933,7 @@
       "post": {
         "operationId": "OutboxController_cleanup",
         "summary": "Chạy dọn thủ công các sự kiện PUBLISHED / DEAD_LETTER quá hạn lưu trữ",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `outbox.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `outbox.manage`, `settings.manage`",
         "tags": [
           "Transactional Outbox"
         ],
@@ -304322,7 +304376,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "outbox.manage"
+          "outbox.manage",
+          "settings.manage"
         ]
       }
     },
@@ -304330,7 +304385,7 @@
       "get": {
         "operationId": "OutboxController_listEvents",
         "summary": "Danh sách Outbox Events (phân trang, lọc theo trạng thái/module/event/correlation)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `outbox.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `outbox.read`, `outbox.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Transactional Outbox"
         ],
@@ -304642,7 +304697,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "outbox.read"
+          "outbox.read",
+          "outbox.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -304650,7 +304708,7 @@
       "post": {
         "operationId": "OutboxController_replayBatch",
         "summary": "Phát lại hàng loạt tối đa 100 sự kiện Outbox (có kiểm tra quyền & Audit Log)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `outbox.replay`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `outbox.replay`, `outbox.manage`, `settings.manage`",
         "tags": [
           "Transactional Outbox"
         ],
@@ -305095,7 +305153,9 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "outbox.replay"
+          "outbox.replay",
+          "outbox.manage",
+          "settings.manage"
         ]
       }
     },
@@ -305103,7 +305163,7 @@
       "get": {
         "operationId": "OutboxController_getEventById",
         "summary": "Chi tiết một Outbox Event gồm payload, metadata, headers và thông tin lỗi",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `outbox.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `outbox.read`, `outbox.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Transactional Outbox"
         ],
@@ -305606,7 +305666,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "outbox.read"
+          "outbox.read",
+          "outbox.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -305614,7 +305677,7 @@
       "post": {
         "operationId": "OutboxController_replayEvent",
         "summary": "Phát lại thủ công một sự kiện Outbox (có kiểm tra quyền & ghi Audit Log)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `outbox.replay`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `outbox.replay`, `outbox.manage`, `settings.manage`",
         "tags": [
           "Transactional Outbox"
         ],
@@ -306145,7 +306208,9 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "outbox.replay"
+          "outbox.replay",
+          "outbox.manage",
+          "settings.manage"
         ]
       }
     },
@@ -306153,7 +306218,7 @@
       "get": {
         "operationId": "OutboxController_getMetrics",
         "summary": "Thống kê tồn đọng, độ trễ và trạng thái cảnh báo của bảng Outbox",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `outbox.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `outbox.read`, `outbox.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Transactional Outbox"
         ],
@@ -306465,7 +306530,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "outbox.read"
+          "outbox.read",
+          "outbox.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -306473,7 +306541,7 @@
       "post": {
         "operationId": "OutboxController_processNow",
         "summary": "Kích hoạt xử lý ngay một lô sự kiện Outbox đang chờ gửi",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `outbox.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `outbox.manage`, `settings.manage`",
         "tags": [
           "Transactional Outbox"
         ],
@@ -306785,7 +306853,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "outbox.manage"
+          "outbox.manage",
+          "settings.manage"
         ]
       }
     },
@@ -306793,7 +306862,7 @@
       "get": {
         "operationId": "PaymentsController_getCallbackById",
         "summary": "Chi tiết một bản ghi Callback thanh toán",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`, `payments.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -307296,7 +307365,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.read"
+          "payments.read",
+          "payments.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -307304,7 +307376,7 @@
       "get": {
         "operationId": "PaymentsController_listCallbacks",
         "summary": "Danh sách lịch sử Callback thanh toán đã che dữ liệu nhạy cảm",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`, `payments.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -307616,7 +307688,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.read"
+          "payments.read",
+          "payments.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -308288,7 +308363,7 @@
       "get": {
         "operationId": "PaymentsController_listDrivers",
         "summary": "Danh sách Driver cổng thanh toán được hệ thống hỗ trợ",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`, `payments.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -308600,7 +308675,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.read"
+          "payments.read",
+          "payments.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -308608,7 +308686,7 @@
       "get": {
         "operationId": "PaymentsController_listProviders",
         "summary": "Danh sách cấu hình cổng thanh toán (phân trang & lọc)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`, `payments.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -308920,13 +308998,16 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.read"
+          "payments.read",
+          "payments.manage",
+          "settings.read",
+          "settings.manage"
         ]
       },
       "post": {
         "operationId": "PaymentsController_createProvider",
         "summary": "Tạo cấu hình cổng thanh toán mới",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.manage`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -309450,7 +309531,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.manage"
+          "payments.manage",
+          "settings.manage"
         ]
       }
     },
@@ -309458,7 +309540,7 @@
       "get": {
         "operationId": "PaymentsController_getProviderById",
         "summary": "Chi tiết một cổng thanh toán",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`, `payments.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -309961,13 +310043,16 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.read"
+          "payments.read",
+          "payments.manage",
+          "settings.read",
+          "settings.manage"
         ]
       },
       "patch": {
         "operationId": "PaymentsController_updateProvider",
         "summary": "Cập nhật cấu hình cổng thanh toán",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.manage`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -310564,13 +310649,14 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.manage"
+          "payments.manage",
+          "settings.manage"
         ]
       },
       "delete": {
         "operationId": "PaymentsController_deleteProvider",
         "summary": "Xóa mềm cấu hình cổng thanh toán",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.manage`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -311073,7 +311159,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.manage"
+          "payments.manage",
+          "settings.manage"
         ]
       }
     },
@@ -311081,7 +311168,7 @@
       "get": {
         "operationId": "PaymentsController_listReconciliations",
         "summary": "Danh sách các phiên đối soát thanh toán",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`, `payments.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -311393,7 +311480,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.read"
+          "payments.read",
+          "payments.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -311401,7 +311491,7 @@
       "post": {
         "operationId": "PaymentsController_runReconciliation",
         "summary": "Chạy phiên đối soát thanh toán 2 chiều (Live Query hoặc Statement JSON/CSV)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.reconcile`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.reconcile`, `payments.manage`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -311929,7 +312019,9 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.reconcile"
+          "payments.reconcile",
+          "payments.manage",
+          "settings.manage"
         ]
       }
     },
@@ -311937,7 +312029,7 @@
       "get": {
         "operationId": "PaymentsController_getReconciliationDetail",
         "summary": "Chi tiết phiên đối soát kèm từng dòng so sánh Nội bộ vs Provider",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`, `payments.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -312462,7 +312554,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.read"
+          "payments.read",
+          "payments.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -312470,7 +312565,7 @@
       "post": {
         "operationId": "PaymentsController_resolveReconciliationItem",
         "summary": "Xử lý sai lệch đối soát (SYNC_FROM_PROVIDER, MARK_RESOLVED hoặc IGNORE)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.reconcile`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.reconcile`, `payments.manage`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -313015,7 +313110,9 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.reconcile"
+          "payments.reconcile",
+          "payments.manage",
+          "settings.manage"
         ]
       }
     },
@@ -313023,7 +313120,7 @@
       "get": {
         "operationId": "PaymentsController_listRefunds",
         "summary": "Danh sách lịch sử hoàn tiền (phân trang & lọc)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`, `payments.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -313335,7 +313432,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.read"
+          "payments.read",
+          "payments.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -313343,7 +313443,7 @@
       "post": {
         "operationId": "PaymentsController_createPayment",
         "summary": "Khởi tạo yêu cầu thanh toán dùng chung (hỗ trợ Idempotency-Key chống trùng)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.create`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.create`, `payments.manage`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -313873,13 +313973,15 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.create"
+          "payments.create",
+          "payments.manage",
+          "settings.manage"
         ]
       },
       "get": {
         "operationId": "PaymentsController_listTransactions",
         "summary": "Danh sách giao dịch thanh toán (phân trang & lọc)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`, `payments.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -314191,7 +314293,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.read"
+          "payments.read",
+          "payments.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -314199,7 +314304,7 @@
       "get": {
         "operationId": "PaymentsController_getTransactionById",
         "summary": "Chi tiết giao dịch thanh toán kèm lịch sử hoàn tiền và callback",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.read`, `payments.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -314702,7 +314807,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.read"
+          "payments.read",
+          "payments.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -314710,7 +314818,7 @@
       "post": {
         "operationId": "PaymentsController_refundPayment",
         "summary": "Tạo yêu cầu hoàn tiền toàn phần hoặc một phần (Idempotency-Key)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.refund`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.refund`, `payments.manage`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -315252,7 +315360,9 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.refund"
+          "payments.refund",
+          "payments.manage",
+          "settings.manage"
         ]
       }
     },
@@ -315260,7 +315370,7 @@
       "post": {
         "operationId": "PaymentsController_simulateSandboxCallback",
         "summary": "Giả lập callback có ký HMAC cho giao dịch Sandbox để kiểm thử xác minh & trạng thái",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `payments.manage`, `settings.manage`",
         "tags": [
           "Payments — Port & Reconciliation"
         ],
@@ -315846,7 +315956,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "payments.manage"
+          "payments.manage",
+          "settings.manage"
         ]
       }
     },
@@ -329317,7 +329428,7 @@
       "get": {
         "operationId": "ProviderRegistryController_getCatalog",
         "summary": "Danh sách loại Provider và Driver tham khảo theo từng loại",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.read`, `provider-registry.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -329629,7 +329740,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.read"
+          "provider-registry.read",
+          "provider-registry.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -329637,7 +329751,7 @@
       "get": {
         "operationId": "ProviderRegistryController_getDashboard",
         "summary": "Dashboard sức khỏe, độ trễ và tỷ lệ lỗi của các nhà cung cấp",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.read`, `provider-registry.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -330071,7 +330185,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.read"
+          "provider-registry.read",
+          "provider-registry.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -330079,7 +330196,7 @@
       "post": {
         "operationId": "ProviderRegistryController_checkAllProvidersHealth",
         "summary": "Chạy kiểm tra sức khỏe toàn bộ nhà cung cấp đang kích hoạt",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.health`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.health`, `provider-registry.manage`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -330509,7 +330626,9 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.health"
+          "provider-registry.health",
+          "provider-registry.manage",
+          "settings.manage"
         ]
       }
     },
@@ -330517,7 +330636,7 @@
       "get": {
         "operationId": "ProviderRegistryController_listHistories",
         "summary": "Lịch sử audit thay đổi cấu hình nhà cung cấp",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.read`, `provider-registry.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -330829,7 +330948,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.read"
+          "provider-registry.read",
+          "provider-registry.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -330837,7 +330959,7 @@
       "get": {
         "operationId": "ProviderRegistryController_listProviders",
         "summary": "Danh sách nhà cung cấp đã đăng ký (phân trang & lọc)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.read`, `provider-registry.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -331149,13 +331271,16 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.read"
+          "provider-registry.read",
+          "provider-registry.manage",
+          "settings.read",
+          "settings.manage"
         ]
       },
       "post": {
         "operationId": "ProviderRegistryController_createProvider",
         "summary": "Đăng ký nhà cung cấp mới theo loại (Email/SMS/Payment/Storage/Identity)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.manage`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -331723,7 +331848,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.manage"
+          "provider-registry.manage",
+          "settings.manage"
         ]
       }
     },
@@ -331731,7 +331857,7 @@
       "get": {
         "operationId": "ProviderRegistryController_getProviderById",
         "summary": "Chi tiết một nhà cung cấp trong Registry",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.read`, `provider-registry.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -332234,13 +332360,16 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.read"
+          "provider-registry.read",
+          "provider-registry.manage",
+          "settings.read",
+          "settings.manage"
         ]
       },
       "patch": {
         "operationId": "ProviderRegistryController_updateProvider",
         "summary": "Cập nhật cấu hình nhà cung cấp và ghi lịch sử audit",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.manage`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -332883,13 +333012,14 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.manage"
+          "provider-registry.manage",
+          "settings.manage"
         ]
       },
       "delete": {
         "operationId": "ProviderRegistryController_deleteProvider",
         "summary": "Xóa mềm nhà cung cấp khỏi Registry",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.manage`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -333392,7 +333522,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.manage"
+          "provider-registry.manage",
+          "settings.manage"
         ]
       }
     },
@@ -333400,7 +333531,7 @@
       "post": {
         "operationId": "ProviderRegistryController_checkProviderHealth",
         "summary": "Chạy kiểm tra sức khỏe cho một nhà cung cấp (Healthy/Degraded/Down)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.health`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.health`, `provider-registry.manage`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -333903,7 +334034,9 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.health"
+          "provider-registry.health",
+          "provider-registry.manage",
+          "settings.manage"
         ]
       }
     },
@@ -333911,7 +334044,7 @@
       "get": {
         "operationId": "ProviderRegistryController_listHealthChecks",
         "summary": "Lịch sử kiểm tra sức khỏe của một nhà cung cấp",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.read`, `provider-registry.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -334414,7 +334547,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.read"
+          "provider-registry.read",
+          "provider-registry.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -334422,7 +334558,7 @@
       "post": {
         "operationId": "ProviderRegistryController_recordManualObservation",
         "summary": "Ghi nhận mẫu đo độ trễ/lỗi vận hành cho nhà cung cấp",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.health`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.health`, `provider-registry.manage`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -334977,7 +335113,9 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.health"
+          "provider-registry.health",
+          "provider-registry.manage",
+          "settings.manage"
         ]
       }
     },
@@ -334985,7 +335123,7 @@
       "post": {
         "operationId": "ProviderRegistryController_pauseProvider",
         "summary": "Tạm dừng nhà cung cấp ngay tại runtime không cần sửa code",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.manage`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -335507,7 +335645,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.manage"
+          "provider-registry.manage",
+          "settings.manage"
         ]
       }
     },
@@ -335515,7 +335654,7 @@
       "post": {
         "operationId": "ProviderRegistryController_resumeProvider",
         "summary": "Khôi phục hoạt động nhà cung cấp đang tạm dừng",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.manage`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -336037,7 +336176,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.manage"
+          "provider-registry.manage",
+          "settings.manage"
         ]
       }
     },
@@ -336045,7 +336185,7 @@
       "post": {
         "operationId": "ProviderRegistryController_setPrimary",
         "summary": "Đặt nhà cung cấp làm Primary mặc định cho loại tương ứng",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.manage`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -336567,7 +336707,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.manage"
+          "provider-registry.manage",
+          "settings.manage"
         ]
       }
     },
@@ -336575,7 +336716,7 @@
       "post": {
         "operationId": "ProviderRegistryController_resolvePreview",
         "summary": "Kiểm thử phân giải Provider chính/dự phòng theo loại và đơn vị",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.read`, `provider-registry.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -337028,7 +337169,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.read"
+          "provider-registry.read",
+          "provider-registry.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -337036,7 +337180,7 @@
       "get": {
         "operationId": "ProviderRegistryController_listUnitAssignments",
         "summary": "Danh sách cấu hình chọn nhà cung cấp theo đơn vị",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.read`, `provider-registry.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -337348,13 +337492,16 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.read"
+          "provider-registry.read",
+          "provider-registry.manage",
+          "settings.read",
+          "settings.manage"
         ]
       },
       "put": {
         "operationId": "ProviderRegistryController_upsertUnitAssignment",
         "summary": "Tạo hoặc cập nhật cấu hình chọn nhà cung cấp cho đơn vị",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.manage`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -337843,7 +337990,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.manage"
+          "provider-registry.manage",
+          "settings.manage"
         ]
       }
     },
@@ -337851,7 +337999,7 @@
       "delete": {
         "operationId": "ProviderRegistryController_deleteUnitAssignment",
         "summary": "Gỡ bỏ cấu hình nhà cung cấp riêng của đơn vị",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `provider-registry.manage`, `settings.manage`",
         "tags": [
           "Provider Registry (10.6)"
         ],
@@ -338354,7 +338502,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "provider-registry.manage"
+          "provider-registry.manage",
+          "settings.manage"
         ]
       }
     },
@@ -338362,7 +338511,7 @@
       "get": {
         "operationId": "ReconciliationController_getCatalog",
         "summary": "Danh sách Source Adapters đối soát và Data Repair Handlers đã đăng ký",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`, `reconciliation.job.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -338674,7 +338823,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.read"
+          "reconciliation.read",
+          "reconciliation.job.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -338682,7 +338834,7 @@
       "get": {
         "operationId": "ReconciliationController_listDiscrepancies",
         "summary": "Danh sách chi tiết sai lệch đối soát (lọc theo loại, mức độ, trạng thái, người phụ trách)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`, `reconciliation.job.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -338994,7 +339146,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.read"
+          "reconciliation.read",
+          "reconciliation.job.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -339002,7 +339157,7 @@
       "get": {
         "operationId": "ReconciliationController_exportDiscrepanciesCsv",
         "summary": "Xuất báo cáo chi tiết sai lệch đối soát ra tệp CSV",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`, `reconciliation.job.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -339314,7 +339469,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.read"
+          "reconciliation.read",
+          "reconciliation.job.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -339322,7 +339480,7 @@
       "get": {
         "operationId": "ReconciliationController_getDiscrepancyReport",
         "summary": "Báo cáo tổng hợp sai lệch theo loại, mức độ nghiêm trọng và người phụ trách",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`, `reconciliation.job.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -339751,7 +339909,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.read"
+          "reconciliation.read",
+          "reconciliation.job.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -339759,7 +339920,7 @@
       "get": {
         "operationId": "ReconciliationController_getDiscrepancyById",
         "summary": "Chi tiết một bản ghi sai lệch đối soát kèm snapshot nội bộ & nguồn ngoài",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`, `reconciliation.job.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -340262,7 +340423,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.read"
+          "reconciliation.read",
+          "reconciliation.job.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -340270,7 +340434,7 @@
       "patch": {
         "operationId": "ReconciliationController_assignDiscrepancy",
         "summary": "Phân công người phụ trách xử lý sai lệch đối soát",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.discrepancy.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.discrepancy.manage`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -340801,7 +340965,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.discrepancy.manage"
+          "reconciliation.discrepancy.manage",
+          "settings.manage"
         ]
       }
     },
@@ -340809,7 +340974,7 @@
       "patch": {
         "operationId": "ReconciliationController_updateDiscrepancyStatus",
         "summary": "Cập nhật thủ công trạng thái sai lệch (RESOLVED / IGNORED / OPEN)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.discrepancy.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.discrepancy.manage`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -341343,7 +341508,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.discrepancy.manage"
+          "reconciliation.discrepancy.manage",
+          "settings.manage"
         ]
       }
     },
@@ -341351,7 +341517,7 @@
       "get": {
         "operationId": "ReconciliationController_listJobs",
         "summary": "Danh sách cấu hình Job đối soát dữ liệu",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`, `reconciliation.job.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -341663,13 +341829,16 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.read"
+          "reconciliation.read",
+          "reconciliation.job.manage",
+          "settings.read",
+          "settings.manage"
         ]
       },
       "post": {
         "operationId": "ReconciliationController_createJob",
         "summary": "Tạo cấu hình Job đối soát dữ liệu mới",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.job.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.job.manage`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -342203,7 +342372,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.job.manage"
+          "reconciliation.job.manage",
+          "settings.manage"
         ]
       }
     },
@@ -342211,7 +342381,7 @@
       "get": {
         "operationId": "ReconciliationController_getJobById",
         "summary": "Chi tiết một cấu hình Job đối soát",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`, `reconciliation.job.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -342714,13 +342884,16 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.read"
+          "reconciliation.read",
+          "reconciliation.job.manage",
+          "settings.read",
+          "settings.manage"
         ]
       },
       "patch": {
         "operationId": "ReconciliationController_updateJob",
         "summary": "Cập nhật cấu hình Job đối soát (lịch chạy, người phụ trách mặc định, quy tắc khớp)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.job.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.job.manage`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -343329,7 +343502,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.job.manage"
+          "reconciliation.job.manage",
+          "settings.manage"
         ]
       }
     },
@@ -343337,7 +343511,7 @@
       "post": {
         "operationId": "ReconciliationController_triggerManualRun",
         "summary": "Chạy đối soát thủ công theo Job (có phân quyền & ghi Audit Log)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.run.execute`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.run.execute`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -344102,7 +344276,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.run.execute"
+          "reconciliation.run.execute",
+          "settings.manage"
         ]
       }
     },
@@ -344110,7 +344285,7 @@
       "get": {
         "operationId": "ReconciliationController_listRepairs",
         "summary": "Danh sách yêu cầu sửa dữ liệu và hành động bù",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`, `reconciliation.job.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -344422,13 +344597,16 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.read"
+          "reconciliation.read",
+          "reconciliation.job.manage",
+          "settings.read",
+          "settings.manage"
         ]
       },
       "post": {
         "operationId": "ReconciliationController_proposeRepair",
         "summary": "Tạo đề xuất sửa dữ liệu (tự động Dry-Run & định tuyến duyệt Maker-Checker nếu nhạy cảm)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.repair.propose`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.repair.propose`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -344933,7 +345111,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.repair.propose"
+          "reconciliation.repair.propose",
+          "settings.manage"
         ]
       }
     },
@@ -344941,7 +345120,7 @@
       "post": {
         "operationId": "ReconciliationController_previewRepair",
         "summary": "Chạy thử Dry-Run xem trước thay đổi trước/sau của công cụ sửa dữ liệu",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.repair.propose`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.repair.propose`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -345442,7 +345621,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.repair.propose"
+          "reconciliation.repair.propose",
+          "settings.manage"
         ]
       }
     },
@@ -345450,7 +345630,7 @@
       "get": {
         "operationId": "ReconciliationController_getRepairById",
         "summary": "Chi tiết yêu cầu sửa dữ liệu kèm before/after và nhật ký thực thi bất biến",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`, `reconciliation.job.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -345953,7 +346133,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.read"
+          "reconciliation.read",
+          "reconciliation.job.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -345961,7 +346144,7 @@
       "post": {
         "operationId": "ReconciliationController_applyRepair",
         "summary": "Áp dụng thực thi lệnh sửa dữ liệu hoặc hành động bù (ghi dữ liệu trước & sau + Audit)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.repair.execute`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.repair.execute`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -346464,7 +346647,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.repair.execute"
+          "reconciliation.repair.execute",
+          "settings.manage"
         ]
       }
     },
@@ -346472,7 +346656,7 @@
       "post": {
         "operationId": "ReconciliationController_approveRepair",
         "summary": "Phê duyệt yêu cầu sửa dữ liệu nhạy cảm (bắt buộc người duyệt khác người đề xuất)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.repair.approve`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.repair.approve`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -346994,7 +347178,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.repair.approve"
+          "reconciliation.repair.approve",
+          "settings.manage"
         ]
       }
     },
@@ -347002,7 +347187,7 @@
       "post": {
         "operationId": "ReconciliationController_proposeCompensation",
         "summary": "Đề xuất hành động bù cho bản ghi không thể rollback (giữ nguyên toàn bộ lịch sử lệnh gốc)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.repair.propose`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.repair.propose`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -347549,7 +347734,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.repair.propose"
+          "reconciliation.repair.propose",
+          "settings.manage"
         ]
       }
     },
@@ -347557,7 +347743,7 @@
       "post": {
         "operationId": "ReconciliationController_rejectRepair",
         "summary": "Từ chối yêu cầu sửa dữ liệu nhạy cảm (bắt buộc tách người duyệt)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.repair.approve`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.repair.approve`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -348079,7 +348265,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.repair.approve"
+          "reconciliation.repair.approve",
+          "settings.manage"
         ]
       }
     },
@@ -348087,7 +348274,7 @@
       "get": {
         "operationId": "ReconciliationController_listRuns",
         "summary": "Danh sách lịch sử các phiên chạy đối soát",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`, `reconciliation.job.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -348399,7 +348586,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.read"
+          "reconciliation.read",
+          "reconciliation.job.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -348407,7 +348597,7 @@
       "get": {
         "operationId": "ReconciliationController_getRunById",
         "summary": "Chi tiết một phiên chạy đối soát",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reconciliation.read`, `reconciliation.job.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Reconciliation & Data Repair"
         ],
@@ -348910,7 +349100,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "reconciliation.read"
+          "reconciliation.read",
+          "reconciliation.job.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -348918,7 +349111,7 @@
       "get": {
         "operationId": "ReportsController_listAvailableReports",
         "summary": "Lấy danh sách các báo cáo & dashboard đã đăng ký của các module (phân quyền riêng *.report)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.read`, `reports.execute`, `reports.manage`, `users.report`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.read`, `reports.execute`, `reports.manage`, `users.report`, `users.export`",
         "tags": [
           "Reporting & Dashboard Engine"
         ],
@@ -349512,7 +349705,8 @@
           "reports.read",
           "reports.execute",
           "reports.manage",
-          "users.report"
+          "users.report",
+          "users.export"
         ]
       }
     },
@@ -349520,7 +349714,7 @@
       "get": {
         "operationId": "ReportsController_downloadTemporaryReport",
         "summary": "Tải file báo cáo tạm thời theo token (tự động hết hạn theo TTL cấu hình)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.read`, `reports.execute`, `reports.manage`, `users.report`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.read`, `reports.execute`, `reports.manage`, `users.report`, `users.export`",
         "tags": [
           "Reporting & Dashboard Engine"
         ],
@@ -350092,7 +350286,8 @@
           "reports.read",
           "reports.execute",
           "reports.manage",
-          "users.report"
+          "users.report",
+          "users.export"
         ]
       }
     },
@@ -350100,7 +350295,7 @@
       "get": {
         "operationId": "ReportsController_listReportHistories",
         "summary": "Xem danh sách lịch sử chạy báo cáo (Thời gian, người chạy, nguồn đọc và kết quả)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.read`, `reports.execute`, `reports.manage`, `users.report`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.read`, `reports.execute`, `reports.manage`, `users.report`, `users.export`",
         "tags": [
           "Reporting & Dashboard Engine"
         ],
@@ -350881,7 +351076,8 @@
           "reports.read",
           "reports.execute",
           "reports.manage",
-          "users.report"
+          "users.report",
+          "users.export"
         ]
       }
     },
@@ -350889,7 +351085,7 @@
       "get": {
         "operationId": "ReportsController_getReportHistoryById",
         "summary": "Xem chi tiết bản ghi lịch sử chạy báo cáo theo ID",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.read`, `reports.execute`, `reports.manage`, `users.report`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.read`, `reports.execute`, `reports.manage`, `users.report`, `users.export`",
         "tags": [
           "Reporting & Dashboard Engine"
         ],
@@ -351688,13 +351884,14 @@
           "reports.read",
           "reports.execute",
           "reports.manage",
-          "users.report"
+          "users.report",
+          "users.export"
         ]
       },
       "delete": {
         "operationId": "ReportsController_deleteReportHistory",
         "summary": "Xóa bản ghi lịch sử chạy báo cáo theo ID",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.manage`, `reports.execute`, `users.report`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.manage`, `reports.execute`, `users.report`, `users.export`",
         "tags": [
           "Reporting & Dashboard Engine"
         ],
@@ -352199,7 +352396,8 @@
         "x-required-permissions": [
           "reports.manage",
           "reports.execute",
-          "users.report"
+          "users.report",
+          "users.export"
         ]
       }
     },
@@ -352207,7 +352405,7 @@
       "post": {
         "operationId": "ReportsController_runReport",
         "summary": "Chạy báo cáo / dashboard (hỗ trợ lọc khoảng ngày/trạng thái/đơn vị, Queue cho báo cáo nặng, Read Replica, Cache & file tạm)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.execute`, `reports.read`, `reports.manage`, `users.report`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.execute`, `reports.read`, `reports.manage`, `users.report`, `users.export`",
         "tags": [
           "Reporting & Dashboard Engine"
         ],
@@ -353167,7 +353365,8 @@
           "reports.execute",
           "reports.read",
           "reports.manage",
-          "users.report"
+          "users.report",
+          "users.export"
         ]
       }
     },
@@ -353175,7 +353374,7 @@
       "post": {
         "operationId": "ReportsController_createReportSchedule",
         "summary": "Lên lịch gửi báo cáo định kỳ theo ngày (DAILY), tuần (WEEKLY) hoặc tháng (MONTHLY)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.schedule`, `reports.manage`, `reports.execute`, `users.report`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.schedule`, `reports.manage`, `reports.execute`, `users.report`, `users.export`",
         "tags": [
           "Reporting & Dashboard Engine"
         ],
@@ -354038,13 +354237,14 @@
           "reports.schedule",
           "reports.manage",
           "reports.execute",
-          "users.report"
+          "users.report",
+          "users.export"
         ]
       },
       "get": {
         "operationId": "ReportsController_listReportSchedules",
         "summary": "Xem danh sách lịch gửi báo cáo định kỳ (DAILY / WEEKLY / MONTHLY)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.read`, `reports.schedule`, `reports.manage`, `reports.execute`, `users.report`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.read`, `reports.schedule`, `reports.manage`, `reports.execute`, `users.report`, `users.export`",
         "tags": [
           "Reporting & Dashboard Engine"
         ],
@@ -354721,7 +354921,8 @@
           "reports.schedule",
           "reports.manage",
           "reports.execute",
-          "users.report"
+          "users.report",
+          "users.export"
         ]
       }
     },
@@ -354729,7 +354930,7 @@
       "post": {
         "operationId": "ReportsController_triggerDueReportSchedules",
         "summary": "Kích hoạt thực thi các lịch báo cáo đã đến hạn kèm gửi Email / thông báo chứa file tạm",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.schedule`, `reports.manage`, `reports.execute`, `users.report`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.schedule`, `reports.manage`, `reports.execute`, `users.report`, `users.export`",
         "tags": [
           "Reporting & Dashboard Engine"
         ],
@@ -355044,7 +355245,8 @@
           "reports.schedule",
           "reports.manage",
           "reports.execute",
-          "users.report"
+          "users.report",
+          "users.export"
         ]
       }
     },
@@ -355052,7 +355254,7 @@
       "get": {
         "operationId": "ReportsController_getReportScheduleById",
         "summary": "Xem chi tiết lịch gửi báo cáo định kỳ theo ID",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.read`, `reports.schedule`, `reports.manage`, `reports.execute`, `users.report`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.read`, `reports.schedule`, `reports.manage`, `reports.execute`, `users.report`, `users.export`",
         "tags": [
           "Reporting & Dashboard Engine"
         ],
@@ -355775,13 +355977,14 @@
           "reports.schedule",
           "reports.manage",
           "reports.execute",
-          "users.report"
+          "users.report",
+          "users.export"
         ]
       },
       "patch": {
         "operationId": "ReportsController_updateReportSchedule",
         "summary": "Cập nhật lịch gửi báo cáo định kỳ (tần suất, giờ chạy, người nhận, trạng thái...)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.schedule`, `reports.manage`, `reports.execute`, `users.report`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.schedule`, `reports.manage`, `reports.execute`, `users.report`, `users.export`",
         "tags": [
           "Reporting & Dashboard Engine"
         ],
@@ -356738,13 +356941,14 @@
           "reports.schedule",
           "reports.manage",
           "reports.execute",
-          "users.report"
+          "users.report",
+          "users.export"
         ]
       },
       "delete": {
         "operationId": "ReportsController_deleteReportSchedule",
         "summary": "Xóa lịch gửi báo cáo định kỳ theo ID",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.schedule`, `reports.manage`, `reports.execute`, `users.report`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `reports.schedule`, `reports.manage`, `reports.execute`, `users.report`, `users.export`",
         "tags": [
           "Reporting & Dashboard Engine"
         ],
@@ -357250,7 +357454,8 @@
           "reports.schedule",
           "reports.manage",
           "reports.execute",
-          "users.report"
+          "users.report",
+          "users.export"
         ]
       }
     },
@@ -414507,7 +414712,7 @@
       "get": {
         "operationId": "WebhooksController_listDeliveries",
         "summary": "Danh sách lịch sử gửi Webhook (Deliveries)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.read`, `webhooks.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Outbound Webhooks"
         ],
@@ -414819,7 +415024,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "webhooks.read"
+          "webhooks.read",
+          "webhooks.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -414827,7 +415035,7 @@
       "get": {
         "operationId": "WebhooksController_getDeliveryById",
         "summary": "Chi tiết một lần gửi Webhook kèm danh sách từng Attempt",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.read`, `webhooks.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Outbound Webhooks"
         ],
@@ -415330,7 +415538,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "webhooks.read"
+          "webhooks.read",
+          "webhooks.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },
@@ -415338,7 +415549,7 @@
       "post": {
         "operationId": "WebhooksController_replayDelivery",
         "summary": "Gửi lại thủ công (Manual Replay) một Webhook Delivery kèm Audit Log",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.replay`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.replay`, `webhooks.manage`, `settings.manage`",
         "tags": [
           "Outbound Webhooks"
         ],
@@ -415867,7 +416078,9 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "webhooks.replay"
+          "webhooks.replay",
+          "webhooks.manage",
+          "settings.manage"
         ]
       }
     },
@@ -415875,7 +416088,7 @@
       "get": {
         "operationId": "WebhooksController_listEndpoints",
         "summary": "Danh sách Webhook Endpoints (phân trang & lọc)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.read`, `webhooks.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Outbound Webhooks"
         ],
@@ -416187,13 +416400,16 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "webhooks.read"
+          "webhooks.read",
+          "webhooks.manage",
+          "settings.read",
+          "settings.manage"
         ]
       },
       "post": {
         "operationId": "WebhooksController_createEndpoint",
         "summary": "Tạo Webhook Endpoint mới (kiểm tra SSRF, trả signingSecret một lần)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.manage`, `settings.manage`",
         "tags": [
           "Outbound Webhooks"
         ],
@@ -416697,7 +416913,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "webhooks.manage"
+          "webhooks.manage",
+          "settings.manage"
         ]
       }
     },
@@ -416705,7 +416922,7 @@
       "get": {
         "operationId": "WebhooksController_getEndpointById",
         "summary": "Chi tiết một Webhook Endpoint",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.read`, `webhooks.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Outbound Webhooks"
         ],
@@ -417208,13 +417425,16 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "webhooks.read"
+          "webhooks.read",
+          "webhooks.manage",
+          "settings.read",
+          "settings.manage"
         ]
       },
       "patch": {
         "operationId": "WebhooksController_updateEndpoint",
         "summary": "Cập nhật cấu hình Webhook Endpoint",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.manage`, `settings.manage`",
         "tags": [
           "Outbound Webhooks"
         ],
@@ -417822,13 +418042,14 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "webhooks.manage"
+          "webhooks.manage",
+          "settings.manage"
         ]
       },
       "delete": {
         "operationId": "WebhooksController_deleteEndpoint",
         "summary": "Xóa mềm Webhook Endpoint",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.manage`, `settings.manage`",
         "tags": [
           "Outbound Webhooks"
         ],
@@ -418331,7 +418552,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "webhooks.manage"
+          "webhooks.manage",
+          "settings.manage"
         ]
       }
     },
@@ -418339,7 +418561,7 @@
       "post": {
         "operationId": "WebhooksController_reactivateEndpoint",
         "summary": "Mở khóa hoặc kích hoạt lại Endpoint đang PAUSED / AUTO_DISABLED",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.manage`, `settings.manage`",
         "tags": [
           "Outbound Webhooks"
         ],
@@ -418868,7 +419090,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "webhooks.manage"
+          "webhooks.manage",
+          "settings.manage"
         ]
       }
     },
@@ -418876,7 +419099,7 @@
       "post": {
         "operationId": "WebhooksController_rotateSecret",
         "summary": "Xoay khóa ký HMAC-SHA256 cho Webhook Endpoint (trả secret mới một lần)",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.secret.rotate`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.secret.rotate`, `webhooks.manage`, `settings.manage`",
         "tags": [
           "Outbound Webhooks"
         ],
@@ -419379,7 +419602,9 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "webhooks.secret.rotate"
+          "webhooks.secret.rotate",
+          "webhooks.manage",
+          "settings.manage"
         ]
       }
     },
@@ -419387,7 +419612,7 @@
       "post": {
         "operationId": "WebhooksController_sendTestEvent",
         "summary": "Gửi sự kiện kiểm thử qua Queue tới Webhook Endpoint",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.manage`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.manage`, `settings.manage`",
         "tags": [
           "Outbound Webhooks"
         ],
@@ -419924,7 +420149,8 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "webhooks.manage"
+          "webhooks.manage",
+          "settings.manage"
         ]
       }
     },
@@ -419932,7 +420158,7 @@
       "get": {
         "operationId": "WebhooksController_listEvents",
         "summary": "Danh mục sự kiện hệ thống có sẵn từ Module Manifests",
-        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.read`",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `webhooks.read`, `webhooks.manage`, `settings.read`, `settings.manage`",
         "tags": [
           "Outbound Webhooks"
         ],
@@ -420244,7 +420470,10 @@
         },
         "x-public": false,
         "x-required-permissions": [
-          "webhooks.read"
+          "webhooks.read",
+          "webhooks.manage",
+          "settings.read",
+          "settings.manage"
         ]
       }
     },

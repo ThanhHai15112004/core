@@ -221,7 +221,7 @@ export const ListProviderEntriesQuerySchema = createPaginationQuerySchema().and(
     healthStatus: optionalQueryParam(ProviderHealthStatusSchema) as z.ZodType<
       ProviderHealthStatusCode | undefined
     >,
-    isPrimary: booleanQueryParam(),
+    isPrimary: optionalQueryParam(booleanQueryParam()),
     search: optionalQueryParam(z.string().trim().max(120)),
   }),
 );
@@ -232,7 +232,7 @@ export const ListProviderUnitAssignmentsQuerySchema = createPaginationQuerySchem
   z.object({
     providerType: optionalQueryParam(ProviderTypeSchema) as z.ZodType<ProviderTypeName | undefined>,
     organizationUnitId: optionalQueryParam(z.coerce.number().int().positive()),
-    isEnabled: booleanQueryParam(),
+    isEnabled: optionalQueryParam(booleanQueryParam()),
   }),
 );
 

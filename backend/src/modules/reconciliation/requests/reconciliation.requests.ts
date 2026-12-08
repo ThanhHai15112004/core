@@ -74,7 +74,7 @@ export const ListReconciliationJobsQuerySchema = createPaginationQuerySchema({
   z.object({
     adapterCode: optionalQueryParam(z.string().trim().min(1).max(64)),
     targetModule: optionalQueryParam(z.string().trim().min(1).max(64)),
-    isEnabled: booleanQueryParam(),
+    isEnabled: optionalQueryParam(booleanQueryParam()),
     search: optionalQueryParam(z.string().trim().min(1).max(160)),
   }),
 );
@@ -264,7 +264,7 @@ export const ListDataRepairsQuerySchema = createPaginationQuerySchema({
     actionMode: optionalQueryParam(
       z.enum([DATA_REPAIR_ACTION_MODE.DIRECT_REPAIR, DATA_REPAIR_ACTION_MODE.COMPENSATING_ACTION]),
     ),
-    isSensitive: booleanQueryParam(),
+    isSensitive: optionalQueryParam(booleanQueryParam()),
     search: optionalQueryParam(z.string().trim().min(1).max(160)),
   }),
 );

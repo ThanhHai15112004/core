@@ -701,16 +701,16 @@ describe('Phase 11.5 — Reconciliation & Data Repair Core', () => {
     const reflector = new Reflector();
     expect(
       reflector.get(REQUIRED_PERMISSIONS_KEY, ReconciliationController.prototype.triggerManualRun),
-    ).toEqual(['reconciliation.run.execute']);
+    ).toEqual(expect.arrayContaining(['reconciliation.run.execute']));
     expect(
       reflector.get(REQUIRED_PERMISSIONS_KEY, ReconciliationController.prototype.proposeRepair),
-    ).toEqual(['reconciliation.repair.propose']);
+    ).toEqual(expect.arrayContaining(['reconciliation.repair.propose']));
     expect(
       reflector.get(REQUIRED_PERMISSIONS_KEY, ReconciliationController.prototype.approveRepair),
-    ).toEqual(['reconciliation.repair.approve']);
+    ).toEqual(expect.arrayContaining(['reconciliation.repair.approve']));
     expect(
       reflector.get(REQUIRED_PERMISSIONS_KEY, ReconciliationController.prototype.applyRepair),
-    ).toEqual(['reconciliation.repair.execute']);
+    ).toEqual(expect.arrayContaining(['reconciliation.repair.execute']));
 
     expect(RECONCILIATION_QUEUE_TOPICS.RUN_JOB).toBe('reconciliation.run');
     expect(RECONCILIATION_QUEUE_TOPICS.SCHEDULE_TICK).toBe('reconciliation.schedule.tick');

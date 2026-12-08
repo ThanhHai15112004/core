@@ -3,7 +3,7 @@ import type { FastifyReply } from 'fastify';
 import {
   ApiDoc,
   ApiGroup,
-  RequirePermissions,
+  RequireAnyPermission,
   ValidatedBody,
   ValidatedParams,
   ValidatedQuery,
@@ -62,14 +62,24 @@ export class ReconciliationController {
   constructor(private readonly reconciliationService: ReconciliationService) {}
 
   @Get(RECONCILIATION_ROUTES.CATALOG)
-  @RequirePermissions('reconciliation.read')
+  @RequireAnyPermission(
+    'reconciliation.read',
+    'reconciliation.job.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Danh sách Source Adapters đối soát và Data Repair Handlers đã đăng ký' })
   public getCatalog(): ReconciliationCatalogView {
     return this.reconciliationService.getCatalog();
   }
 
   @Get(RECONCILIATION_ROUTES.JOBS)
-  @RequirePermissions('reconciliation.read')
+  @RequireAnyPermission(
+    'reconciliation.read',
+    'reconciliation.job.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Danh sách cấu hình Job đối soát dữ liệu' })
   public async listJobs(
     @ValidatedQuery(ListReconciliationJobsQuerySchema) query: ListReconciliationJobsQuery,
@@ -78,7 +88,7 @@ export class ReconciliationController {
   }
 
   @Post(RECONCILIATION_ROUTES.JOBS)
-  @RequirePermissions('reconciliation.job.manage')
+  @RequireAnyPermission('reconciliation.job.manage', 'settings.manage')
   @ApiDoc({ summary: 'Tạo cấu hình Job đối soát dữ liệu mới' })
   public async createJob(
     @ValidatedBody(CreateReconciliationJobSchema) body: CreateReconciliationJobRequest,
@@ -88,7 +98,12 @@ export class ReconciliationController {
   }
 
   @Get(RECONCILIATION_ROUTES.JOB_BY_ID)
-  @RequirePermissions('reconciliation.read')
+  @RequireAnyPermission(
+    'reconciliation.read',
+    'reconciliation.job.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Chi tiết một cấu hình Job đối soát' })
   public async getJobById(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -97,7 +112,7 @@ export class ReconciliationController {
   }
 
   @Patch(RECONCILIATION_ROUTES.JOB_BY_ID)
-  @RequirePermissions('reconciliation.job.manage')
+  @RequireAnyPermission('reconciliation.job.manage', 'settings.manage')
   @ApiDoc({
     summary: 'Cập nhật cấu hình Job đối soát (lịch chạy, người phụ trách mặc định, quy tắc khớp)',
   })
@@ -110,7 +125,7 @@ export class ReconciliationController {
   }
 
   @Post(RECONCILIATION_ROUTES.JOB_RUN)
-  @RequirePermissions('reconciliation.run.execute')
+  @RequireAnyPermission('reconciliation.run.execute', 'settings.manage')
   @ApiDoc({ summary: 'Chạy đối soát thủ công theo Job (có phân quyền & ghi Audit Log)' })
   public async triggerManualRun(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -121,7 +136,12 @@ export class ReconciliationController {
   }
 
   @Get(RECONCILIATION_ROUTES.RUNS)
-  @RequirePermissions('reconciliation.read')
+  @RequireAnyPermission(
+    'reconciliation.read',
+    'reconciliation.job.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Danh sách lịch sử các phiên chạy đối soát' })
   public async listRuns(
     @ValidatedQuery(ListReconciliationRunsQuerySchema) query: ListReconciliationRunsQuery,
@@ -130,7 +150,12 @@ export class ReconciliationController {
   }
 
   @Get(RECONCILIATION_ROUTES.RUN_BY_ID)
-  @RequirePermissions('reconciliation.read')
+  @RequireAnyPermission(
+    'reconciliation.read',
+    'reconciliation.job.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Chi tiết một phiên chạy đối soát' })
   public async getRunById(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -139,7 +164,12 @@ export class ReconciliationController {
   }
 
   @Get(RECONCILIATION_ROUTES.DISCREPANCIES_REPORT)
-  @RequirePermissions('reconciliation.read')
+  @RequireAnyPermission(
+    'reconciliation.read',
+    'reconciliation.job.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({
     summary: 'Báo cáo tổng hợp sai lệch theo loại, mức độ nghiêm trọng và người phụ trách',
   })
@@ -150,7 +180,12 @@ export class ReconciliationController {
   }
 
   @Get(RECONCILIATION_ROUTES.DISCREPANCIES_EXPORT)
-  @RequirePermissions('reconciliation.read')
+  @RequireAnyPermission(
+    'reconciliation.read',
+    'reconciliation.job.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Xuất báo cáo chi tiết sai lệch đối soát ra tệp CSV' })
   public async exportDiscrepanciesCsv(
     @ValidatedQuery(ListDiscrepanciesQuerySchema) query: ListDiscrepanciesQuery,
@@ -165,7 +200,12 @@ export class ReconciliationController {
   }
 
   @Get(RECONCILIATION_ROUTES.DISCREPANCIES)
-  @RequirePermissions('reconciliation.read')
+  @RequireAnyPermission(
+    'reconciliation.read',
+    'reconciliation.job.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({
     summary:
       'Danh sách chi tiết sai lệch đối soát (lọc theo loại, mức độ, trạng thái, người phụ trách)',
@@ -177,7 +217,12 @@ export class ReconciliationController {
   }
 
   @Get(RECONCILIATION_ROUTES.DISCREPANCY_BY_ID)
-  @RequirePermissions('reconciliation.read')
+  @RequireAnyPermission(
+    'reconciliation.read',
+    'reconciliation.job.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Chi tiết một bản ghi sai lệch đối soát kèm snapshot nội bộ & nguồn ngoài' })
   public async getDiscrepancyById(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -186,7 +231,7 @@ export class ReconciliationController {
   }
 
   @Patch(RECONCILIATION_ROUTES.DISCREPANCY_ASSIGN)
-  @RequirePermissions('reconciliation.discrepancy.manage')
+  @RequireAnyPermission('reconciliation.discrepancy.manage', 'settings.manage')
   @ApiDoc({ summary: 'Phân công người phụ trách xử lý sai lệch đối soát' })
   public async assignDiscrepancy(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -197,7 +242,7 @@ export class ReconciliationController {
   }
 
   @Patch(RECONCILIATION_ROUTES.DISCREPANCY_STATUS)
-  @RequirePermissions('reconciliation.discrepancy.manage')
+  @RequireAnyPermission('reconciliation.discrepancy.manage', 'settings.manage')
   @ApiDoc({ summary: 'Cập nhật thủ công trạng thái sai lệch (RESOLVED / IGNORED / OPEN)' })
   public async updateDiscrepancyStatus(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -208,7 +253,7 @@ export class ReconciliationController {
   }
 
   @Post(RECONCILIATION_ROUTES.REPAIR_PREVIEW)
-  @RequirePermissions('reconciliation.repair.propose')
+  @RequireAnyPermission('reconciliation.repair.propose', 'settings.manage')
   @ApiDoc({ summary: 'Chạy thử Dry-Run xem trước thay đổi trước/sau của công cụ sửa dữ liệu' })
   public async previewRepair(
     @ValidatedBody(PreviewDataRepairSchema) body: PreviewDataRepairRequest,
@@ -218,7 +263,12 @@ export class ReconciliationController {
   }
 
   @Get(RECONCILIATION_ROUTES.REPAIRS)
-  @RequirePermissions('reconciliation.read')
+  @RequireAnyPermission(
+    'reconciliation.read',
+    'reconciliation.job.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Danh sách yêu cầu sửa dữ liệu và hành động bù' })
   public async listRepairs(
     @ValidatedQuery(ListDataRepairsQuerySchema) query: ListDataRepairsQuery,
@@ -227,7 +277,7 @@ export class ReconciliationController {
   }
 
   @Post(RECONCILIATION_ROUTES.REPAIRS)
-  @RequirePermissions('reconciliation.repair.propose')
+  @RequireAnyPermission('reconciliation.repair.propose', 'settings.manage')
   @ApiDoc({
     summary:
       'Tạo đề xuất sửa dữ liệu (tự động Dry-Run & định tuyến duyệt Maker-Checker nếu nhạy cảm)',
@@ -240,7 +290,12 @@ export class ReconciliationController {
   }
 
   @Get(RECONCILIATION_ROUTES.REPAIR_BY_ID)
-  @RequirePermissions('reconciliation.read')
+  @RequireAnyPermission(
+    'reconciliation.read',
+    'reconciliation.job.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Chi tiết yêu cầu sửa dữ liệu kèm before/after và nhật ký thực thi bất biến' })
   public async getRepairById(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -249,7 +304,7 @@ export class ReconciliationController {
   }
 
   @Post(RECONCILIATION_ROUTES.REPAIR_APPROVE)
-  @RequirePermissions('reconciliation.repair.approve')
+  @RequireAnyPermission('reconciliation.repair.approve', 'settings.manage')
   @ApiDoc({
     summary: 'Phê duyệt yêu cầu sửa dữ liệu nhạy cảm (bắt buộc người duyệt khác người đề xuất)',
   })
@@ -262,7 +317,7 @@ export class ReconciliationController {
   }
 
   @Post(RECONCILIATION_ROUTES.REPAIR_REJECT)
-  @RequirePermissions('reconciliation.repair.approve')
+  @RequireAnyPermission('reconciliation.repair.approve', 'settings.manage')
   @ApiDoc({ summary: 'Từ chối yêu cầu sửa dữ liệu nhạy cảm (bắt buộc tách người duyệt)' })
   public async rejectRepair(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -273,7 +328,7 @@ export class ReconciliationController {
   }
 
   @Post(RECONCILIATION_ROUTES.REPAIR_APPLY)
-  @RequirePermissions('reconciliation.repair.execute')
+  @RequireAnyPermission('reconciliation.repair.execute', 'settings.manage')
   @ApiDoc({
     summary:
       'Áp dụng thực thi lệnh sửa dữ liệu hoặc hành động bù (ghi dữ liệu trước & sau + Audit)',
@@ -286,7 +341,7 @@ export class ReconciliationController {
   }
 
   @Post(RECONCILIATION_ROUTES.REPAIR_COMPENSATE)
-  @RequirePermissions('reconciliation.repair.propose')
+  @RequireAnyPermission('reconciliation.repair.propose', 'settings.manage')
   @ApiDoc({
     summary:
       'Đề xuất hành động bù cho bản ghi không thể rollback (giữ nguyên toàn bộ lịch sử lệnh gốc)',

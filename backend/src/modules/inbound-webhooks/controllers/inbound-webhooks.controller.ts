@@ -3,7 +3,7 @@ import {
   ApiDoc,
   ApiGroup,
   intIdParamSchema,
-  RequirePermissions,
+  RequireAnyPermission,
   ValidatedBody,
   ValidatedParams,
   ValidatedQuery,
@@ -45,7 +45,12 @@ export class InboundWebhooksController {
   constructor(private readonly inboundWebhooksService: InboundWebhooksService) {}
 
   @Get(INBOUND_WEBHOOKS_ROUTES.PROVIDERS)
-  @RequirePermissions('inbound-webhooks.read')
+  @RequireAnyPermission(
+    'inbound-webhooks.read',
+    'inbound-webhooks.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Danh sách Inbound Webhook Providers (phân trang & lọc)' })
   public async listProviders(
     @ValidatedQuery(ListInboundWebhookProvidersQuerySchema)
@@ -55,7 +60,12 @@ export class InboundWebhooksController {
   }
 
   @Get(INBOUND_WEBHOOKS_ROUTES.PROVIDER_BY_ID)
-  @RequirePermissions('inbound-webhooks.read')
+  @RequireAnyPermission(
+    'inbound-webhooks.read',
+    'inbound-webhooks.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Chi tiết một Inbound Webhook Provider' })
   public async getProviderById(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -64,7 +74,7 @@ export class InboundWebhooksController {
   }
 
   @Post(INBOUND_WEBHOOKS_ROUTES.PROVIDERS)
-  @RequirePermissions('inbound-webhooks.manage')
+  @RequireAnyPermission('inbound-webhooks.manage', 'settings.manage')
   @ApiDoc({ summary: 'Tạo Inbound Webhook Provider mới (trả signingSecret một lần)' })
   public async createProvider(
     @ValidatedBody(CreateInboundWebhookProviderRequestSchema)
@@ -75,7 +85,7 @@ export class InboundWebhooksController {
   }
 
   @Patch(INBOUND_WEBHOOKS_ROUTES.PROVIDER_BY_ID)
-  @RequirePermissions('inbound-webhooks.manage')
+  @RequireAnyPermission('inbound-webhooks.manage', 'settings.manage')
   @ApiDoc({ summary: 'Cập nhật cấu hình Inbound Webhook Provider' })
   public async updateProvider(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -87,7 +97,7 @@ export class InboundWebhooksController {
   }
 
   @Delete(INBOUND_WEBHOOKS_ROUTES.PROVIDER_BY_ID)
-  @RequirePermissions('inbound-webhooks.manage')
+  @RequireAnyPermission('inbound-webhooks.manage', 'settings.manage')
   @ApiDoc({ summary: 'Xóa mềm Inbound Webhook Provider' })
   public async deleteProvider(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -97,7 +107,11 @@ export class InboundWebhooksController {
   }
 
   @Post(INBOUND_WEBHOOKS_ROUTES.PROVIDER_ROTATE_SECRET)
-  @RequirePermissions('inbound-webhooks.secret.rotate')
+  @RequireAnyPermission(
+    'inbound-webhooks.secret.rotate',
+    'inbound-webhooks.manage',
+    'settings.manage',
+  )
   @ApiDoc({
     summary: 'Xoay khóa bí mật xác thực cho Inbound Webhook Provider (trả secret mới một lần)',
   })
@@ -111,7 +125,7 @@ export class InboundWebhooksController {
   }
 
   @Post(INBOUND_WEBHOOKS_ROUTES.PROVIDER_SIMULATE)
-  @RequirePermissions('inbound-webhooks.manage')
+  @RequireAnyPermission('inbound-webhooks.manage', 'settings.manage')
   @ApiDoc({ summary: 'Giả lập một Webhook có ký hợp lệ gửi vào Provider để kiểm thử luồng xử lý' })
   public async simulateProviderWebhook(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -123,7 +137,12 @@ export class InboundWebhooksController {
   }
 
   @Get(INBOUND_WEBHOOKS_ROUTES.EVENTS)
-  @RequirePermissions('inbound-webhooks.read')
+  @RequireAnyPermission(
+    'inbound-webhooks.read',
+    'inbound-webhooks.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Danh sách sự kiện Inbound Webhook đã tiếp nhận/từ chối (phân trang & lọc)' })
   public async listEvents(
     @ValidatedQuery(ListInboundWebhookEventsQuerySchema)
@@ -133,7 +152,12 @@ export class InboundWebhooksController {
   }
 
   @Get(INBOUND_WEBHOOKS_ROUTES.EVENT_BY_ID)
-  @RequirePermissions('inbound-webhooks.read')
+  @RequireAnyPermission(
+    'inbound-webhooks.read',
+    'inbound-webhooks.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({ summary: 'Chi tiết một sự kiện Inbound Webhook kèm lịch sử Attempts xử lý' })
   public async getEventById(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -142,7 +166,7 @@ export class InboundWebhooksController {
   }
 
   @Post(INBOUND_WEBHOOKS_ROUTES.EVENT_REPROCESS)
-  @RequirePermissions('inbound-webhooks.replay')
+  @RequireAnyPermission('inbound-webhooks.replay', 'inbound-webhooks.manage', 'settings.manage')
   @ApiDoc({
     summary: 'Đẩy xử lý lại (Reprocess) một sự kiện Inbound Webhook bị lỗi FAILED kèm Audit Log',
   })

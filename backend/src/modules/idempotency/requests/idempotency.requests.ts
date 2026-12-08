@@ -47,9 +47,9 @@ export const ListIdempotencyRecordsQuerySchema = createPaginationQuerySchema({
     status: optionalStatusSchema,
     clientIdentifier: optionalQueryParam(z.string().trim().min(1).max(160)),
     correlationId: optionalQueryParam(z.string().trim().min(1).max(120)),
-    onlyDuplicates: booleanQueryParam(),
-    onlyConflicts: booleanQueryParam(),
-    includeExpired: booleanQueryParam(),
+    onlyDuplicates: optionalQueryParam(booleanQueryParam()),
+    onlyConflicts: optionalQueryParam(booleanQueryParam()),
+    includeExpired: optionalQueryParam(booleanQueryParam()),
     search: optionalQueryParam(z.string().trim().min(1).max(200)),
   }),
 );

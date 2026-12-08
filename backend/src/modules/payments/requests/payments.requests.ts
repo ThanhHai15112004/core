@@ -158,7 +158,7 @@ export const ListPaymentProvidersQuerySchema = createPaginationQuerySchema().and
     status: optionalQueryParam(PaymentProviderStatusSchema) as z.ZodType<
       PaymentProviderStatusCode | undefined
     >,
-    isEnabled: booleanQueryParam(),
+    isEnabled: optionalQueryParam(booleanQueryParam()),
     search: optionalQueryParam(z.string().trim().max(120)),
   }),
 );

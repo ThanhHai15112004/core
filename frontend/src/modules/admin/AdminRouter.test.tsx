@@ -80,6 +80,24 @@ vi.mock('./pages/notifications/AdminNotificationsHubPage', () => ({
   ),
 }));
 
+vi.mock('./pages/providers-payments/AdminProvidersPaymentsHubPage', () => ({
+  AdminProvidersPaymentsHubPage: () => (
+    <div data-testid="admin-providers-payments-hub-page">providers-payments-hub</div>
+  ),
+}));
+
+vi.mock('./pages/webhooks/AdminWebhooksHubPage', () => ({
+  AdminWebhooksHubPage: () => (
+    <div data-testid="admin-webhooks-hub-page">webhooks-hub</div>
+  ),
+}));
+
+vi.mock('./pages/reliability/AdminReliabilityHubPage', () => ({
+  AdminReliabilityHubPage: () => (
+    <div data-testid="admin-reliability-hub-page">reliability-hub</div>
+  ),
+}));
+
 vi.mock('@core/i18n/index', () => ({
   useLocale: () => ({
     locale: 'vi',
@@ -188,6 +206,23 @@ describe('AdminRouter', () => {
     renderAdminAt('/admin/notifications/deliveries');
     expect(screen.getByTestId('admin-shell').getAttribute('data-active-page')).toBe('notifications');
     expect(await screen.findByTestId('admin-notifications-hub-page')).toBeTruthy();
+    cleanup();
+
+    renderAdminAt('/admin/providers-payments/payments');
+    expect(screen.getByTestId('admin-shell').getAttribute('data-active-page')).toBe(
+      'providers-payments',
+    );
+    expect(await screen.findByTestId('admin-providers-payments-hub-page')).toBeTruthy();
+    cleanup();
+
+    renderAdminAt('/admin/webhooks/deliveries');
+    expect(screen.getByTestId('admin-shell').getAttribute('data-active-page')).toBe('webhooks');
+    expect(await screen.findByTestId('admin-webhooks-hub-page')).toBeTruthy();
+    cleanup();
+
+    renderAdminAt('/admin/reliability/idempotency');
+    expect(screen.getByTestId('admin-shell').getAttribute('data-active-page')).toBe('reliability');
+    expect(await screen.findByTestId('admin-reliability-hub-page')).toBeTruthy();
   });
 
   it('renders hub placeholder with backend modules for upcoming hubs', () => {

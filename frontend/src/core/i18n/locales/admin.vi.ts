@@ -8,9 +8,12 @@ import { adminLocalizationSequencesVi } from './admin-localization-sequences.vi'
 import { adminNavigationFieldsVi } from './admin-navigation-fields.vi';
 import { adminNotificationsVi } from './admin-notifications.vi';
 import { adminOrganizationsVi } from './admin-organizations.vi';
+import { adminProvidersPaymentsVi } from './admin-providers-payments.vi';
+import { adminReliabilityVi } from './admin-reliability.vi';
 import { adminRolesVi } from './admin-roles.vi';
 import { adminSettingsVi } from './admin-settings.vi';
 import { adminUsersVi } from './admin-users.vi';
+import { adminWebhooksVi } from './admin-webhooks.vi';
 import { adminWorkflowsVi } from './admin-workflows.vi';
 
 /** Chuỗi giao diện phân hệ Core Admin (`/admin/*`) — namespace `admin.*`. */
@@ -29,6 +32,9 @@ export const adminVi = {
   files: adminFilesVi,
   dataHub: adminDataHubVi,
   notifications: adminNotificationsVi,
+  providersPayments: adminProvidersPaymentsVi,
+  webhooks: adminWebhooksVi,
+  reliability: adminReliabilityVi,
   brand: {
     title: 'Core Admin',
     subtitle: 'Quản trị doanh nghiệp',

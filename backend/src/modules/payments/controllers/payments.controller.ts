@@ -14,7 +14,7 @@ import {
   ApiDoc,
   ApiGroup,
   intIdParamSchema,
-  RequirePermissions,
+  RequireAnyPermission,
   ValidatedBody,
   ValidatedParams,
   ValidatedQuery,
@@ -81,14 +81,14 @@ export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
   @Get(PAYMENTS_ROUTES.DRIVERS)
-  @RequirePermissions('payments.read')
+  @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Danh sách Driver cổng thanh toán được hệ thống hỗ trợ' })
   public listDrivers(): PaymentDriverMetadata[] {
     return this.paymentsService.listDrivers();
   }
 
   @Get(PAYMENTS_ROUTES.PROVIDERS)
-  @RequirePermissions('payments.read')
+  @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Danh sách cấu hình cổng thanh toán (phân trang & lọc)' })
   public async listProviders(
     @ValidatedQuery(ListPaymentProvidersQuerySchema) query: ListPaymentProvidersQuery,
@@ -97,7 +97,7 @@ export class PaymentsController {
   }
 
   @Get(PAYMENTS_ROUTES.PROVIDER_BY_ID)
-  @RequirePermissions('payments.read')
+  @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Chi tiết một cổng thanh toán' })
   public async getProviderById(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -106,7 +106,7 @@ export class PaymentsController {
   }
 
   @Post(PAYMENTS_ROUTES.PROVIDERS)
-  @RequirePermissions('payments.manage')
+  @RequireAnyPermission('payments.manage', 'settings.manage')
   @ApiDoc({ summary: 'Tạo cấu hình cổng thanh toán mới' })
   public async createProvider(
     @ValidatedBody(CreatePaymentProviderRequestSchema) body: CreatePaymentProviderRequest,
@@ -116,7 +116,7 @@ export class PaymentsController {
   }
 
   @Patch(PAYMENTS_ROUTES.PROVIDER_BY_ID)
-  @RequirePermissions('payments.manage')
+  @RequireAnyPermission('payments.manage', 'settings.manage')
   @ApiDoc({ summary: 'Cập nhật cấu hình cổng thanh toán' })
   public async updateProvider(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -127,7 +127,7 @@ export class PaymentsController {
   }
 
   @Delete(PAYMENTS_ROUTES.PROVIDER_BY_ID)
-  @RequirePermissions('payments.manage')
+  @RequireAnyPermission('payments.manage', 'settings.manage')
   @ApiDoc({ summary: 'Xóa mềm cấu hình cổng thanh toán' })
   public async deleteProvider(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -137,7 +137,7 @@ export class PaymentsController {
   }
 
   @Post(PAYMENTS_ROUTES.TRANSACTIONS)
-  @RequirePermissions('payments.create')
+  @RequireAnyPermission('payments.create', 'payments.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
   @ApiDoc({
     summary: 'Khởi tạo yêu cầu thanh toán dùng chung (hỗ trợ Idempotency-Key chống trùng)',
@@ -151,7 +151,7 @@ export class PaymentsController {
   }
 
   @Get(PAYMENTS_ROUTES.TRANSACTIONS)
-  @RequirePermissions('payments.read')
+  @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Danh sách giao dịch thanh toán (phân trang & lọc)' })
   public async listTransactions(
     @ValidatedQuery(ListPaymentTransactionsQuerySchema) query: ListPaymentTransactionsQuery,
@@ -160,7 +160,7 @@ export class PaymentsController {
   }
 
   @Get(PAYMENTS_ROUTES.TRANSACTION_BY_ID)
-  @RequirePermissions('payments.read')
+  @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Chi tiết giao dịch thanh toán kèm lịch sử hoàn tiền và callback' })
   public async getTransactionById(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -169,7 +169,7 @@ export class PaymentsController {
   }
 
   @Post(PAYMENTS_ROUTES.TRANSACTION_REFUNDS)
-  @RequirePermissions('payments.refund')
+  @RequireAnyPermission('payments.refund', 'payments.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
   @ApiDoc({
     summary: 'Tạo yêu cầu hoàn tiền toàn phần hoặc một phần (Idempotency-Key)',
@@ -189,7 +189,7 @@ export class PaymentsController {
   }
 
   @Post(PAYMENTS_ROUTES.TRANSACTION_SIMULATE_CALLBACK)
-  @RequirePermissions('payments.manage')
+  @RequireAnyPermission('payments.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
   @ApiDoc({
     summary: 'Giả lập callback có ký HMAC cho giao dịch Sandbox để kiểm thử xác minh & trạng thái',
@@ -203,7 +203,7 @@ export class PaymentsController {
   }
 
   @Get(PAYMENTS_ROUTES.REFUNDS)
-  @RequirePermissions('payments.read')
+  @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Danh sách lịch sử hoàn tiền (phân trang & lọc)' })
   public async listRefunds(
     @ValidatedQuery(ListPaymentRefundsQuerySchema) query: ListPaymentRefundsQuery,
@@ -212,7 +212,7 @@ export class PaymentsController {
   }
 
   @Get(PAYMENTS_ROUTES.CALLBACKS)
-  @RequirePermissions('payments.read')
+  @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Danh sách lịch sử Callback thanh toán đã che dữ liệu nhạy cảm' })
   public async listCallbacks(
     @ValidatedQuery(ListPaymentCallbacksQuerySchema) query: ListPaymentCallbacksQuery,
@@ -221,7 +221,7 @@ export class PaymentsController {
   }
 
   @Get('callback-logs/:id')
-  @RequirePermissions('payments.read')
+  @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Chi tiết một bản ghi Callback thanh toán' })
   public async getCallbackById(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -230,7 +230,7 @@ export class PaymentsController {
   }
 
   @Post(PAYMENTS_ROUTES.RECONCILIATION_RUN)
-  @RequirePermissions('payments.reconcile')
+  @RequireAnyPermission('payments.reconcile', 'payments.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
   @ApiDoc({
     summary: 'Chạy phiên đối soát thanh toán 2 chiều (Live Query hoặc Statement JSON/CSV)',
@@ -243,7 +243,7 @@ export class PaymentsController {
   }
 
   @Get(PAYMENTS_ROUTES.RECONCILIATIONS)
-  @RequirePermissions('payments.read')
+  @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Danh sách các phiên đối soát thanh toán' })
   public async listReconciliations(
     @ValidatedQuery(ListPaymentReconciliationsQuerySchema) query: ListPaymentReconciliationsQuery,
@@ -252,7 +252,7 @@ export class PaymentsController {
   }
 
   @Get(PAYMENTS_ROUTES.RECONCILIATION_BY_ID)
-  @RequirePermissions('payments.read')
+  @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Chi tiết phiên đối soát kèm từng dòng so sánh Nội bộ vs Provider' })
   public async getReconciliationDetail(
     @ValidatedParams(intIdParamSchema) params: { id: number },
@@ -262,7 +262,7 @@ export class PaymentsController {
   }
 
   @Post(PAYMENTS_ROUTES.RECONCILIATION_RESOLVE_ITEM)
-  @RequirePermissions('payments.reconcile')
+  @RequireAnyPermission('payments.reconcile', 'payments.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
   @ApiDoc({
     summary: 'Xử lý sai lệch đối soát (SYNC_FROM_PROVIDER, MARK_RESOLVED hoặc IGNORE)',

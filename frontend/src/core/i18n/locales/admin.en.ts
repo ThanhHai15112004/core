@@ -9,9 +9,12 @@ import { adminLocalizationSequencesEn } from './admin-localization-sequences.en'
 import { adminNavigationFieldsEn } from './admin-navigation-fields.en';
 import { adminNotificationsEn } from './admin-notifications.en';
 import { adminOrganizationsEn } from './admin-organizations.en';
+import { adminProvidersPaymentsEn } from './admin-providers-payments.en';
+import { adminReliabilityEn } from './admin-reliability.en';
 import { adminRolesEn } from './admin-roles.en';
 import { adminSettingsEn } from './admin-settings.en';
 import { adminUsersEn } from './admin-users.en';
+import { adminWebhooksEn } from './admin-webhooks.en';
 import { adminWorkflowsEn } from './admin-workflows.en';
 
 export const adminEn: AdminTranslation = {
@@ -29,6 +32,9 @@ export const adminEn: AdminTranslation = {
   files: adminFilesEn,
   dataHub: adminDataHubEn,
   notifications: adminNotificationsEn,
+  providersPayments: adminProvidersPaymentsEn,
+  webhooks: adminWebhooksEn,
+  reliability: adminReliabilityEn,
   brand: {
     title: 'Core Admin',
     subtitle: 'Enterprise Console',

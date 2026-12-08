@@ -2,7 +2,7 @@ import { Controller, Delete, Get, Post, UseGuards } from '@nestjs/common';
 import {
   ApiDoc,
   ApiGroup,
-  RequirePermissions,
+  RequireAnyPermission,
   ValidatedBody,
   ValidatedParams,
   ValidatedQuery,
@@ -39,7 +39,7 @@ export class IdempotencyController {
   constructor(private readonly idempotencyService: IdempotencyService) {}
 
   @Get(IDEMPOTENCY_ROUTES.METRICS)
-  @RequirePermissions('idempotency.read')
+  @RequireAnyPermission('idempotency.read', 'idempotency.manage', 'settings.read', 'settings.manage')
   @ApiDoc({
     summary:
       'Thống kê tỷ lệ request/event bị trùng theo 4 luồng và danh sách client/nguồn gửi lặp bất thường',
@@ -51,7 +51,7 @@ export class IdempotencyController {
   }
 
   @Get(IDEMPOTENCY_ROUTES.RECORDS)
-  @RequirePermissions('idempotency.read')
+  @RequireAnyPermission('idempotency.read', 'idempotency.manage', 'settings.read', 'settings.manage')
   @ApiDoc({
     summary:
       'Danh sách bản ghi khóa chống xử lý trùng (phân trang, lọc theo luồng API/JOB/WEBHOOK/EVENT, trạng thái, lượt trùng/xung đột)',
@@ -63,7 +63,7 @@ export class IdempotencyController {
   }
 
   @Get(IDEMPOTENCY_ROUTES.RECORD_BY_ID)
-  @RequirePermissions('idempotency.read')
+  @RequireAnyPermission('idempotency.read', 'idempotency.manage', 'settings.read', 'settings.manage')
   @ApiDoc({
     summary:
       'Chi tiết một bản ghi khóa Idempotency gồm fingerprint, TTL, phản hồi replay và lượt trùng',
@@ -75,7 +75,7 @@ export class IdempotencyController {
   }
 
   @Delete(IDEMPOTENCY_ROUTES.RECORD_BY_ID)
-  @RequirePermissions('idempotency.manage')
+  @RequireAnyPermission('idempotency.manage', 'settings.manage')
   @ApiDoc({
     summary: 'Thu hồi/xóa thủ công một khóa chống xử lý trùng (có ghi Audit Log)',
   })
@@ -88,7 +88,7 @@ export class IdempotencyController {
   }
 
   @Post(IDEMPOTENCY_ROUTES.PURGE_EXPIRED)
-  @RequirePermissions('idempotency.manage')
+  @RequireAnyPermission('idempotency.manage', 'settings.manage')
   @ApiDoc({
     summary: 'Dọn dẹp thủ công các bản ghi khóa chống xử lý trùng đã hết hạn TTL',
   })
