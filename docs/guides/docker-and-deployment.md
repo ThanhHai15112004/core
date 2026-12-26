@@ -7,26 +7,20 @@ Tài liệu chuẩn hóa quy trình đóng gói Docker và triển khai **Core F
 ## 1. Môi trường Local (Development)
 
 ### Cách A — Chạy bằng Docker Dev (Khuyến nghị)
-1. Chuẩn bị tệp môi trường:
-   ```bash
-   cp .env.docker.dev.example .env.docker.dev
-   ```
-   Cập nhật các giá trị bắt buộc: `DB_*`, `REDIS_PREFIX`, `JWT_ACCESS_SECRET` (≥ 32 ký tự), `JWT_REFRESH_SECRET` (≥ 32 ký tự, khác access).
-2. Khởi động 4 service (`backend` API watch, `worker`, `scheduler`, `frontend`):
+1. Khởi động (Windows dùng `.\docker-dev.cmd up`):
    ```bash
    ./docker-dev.sh up
    ```
-3. Kiểm tra trạng thái & chạy migration/seed lần đầu:
+   Lần đầu lệnh này tự tạo `.env.docker.dev`, dựng MySQL + Redis, chạy migration và nạp dữ liệu mẫu (service `db-init`).
+   Dùng MySQL/Redis có sẵn: xem [README](../../README.md#dùng-mysql--redis-có-sẵn-thay-vì-bản-đi-kèm).
+2. Kiểm tra trạng thái:
    ```bash
    ./docker-dev.sh ps
-   npm --prefix backend run build
-   npm --prefix backend run cli -- migration:check --run
-   npm --prefix backend run cli -- seed:run
-   npm --prefix backend run cli -- doctor
+   ./docker-dev.sh smoke
    ```
-4. Địa chỉ mặc định:
-   - API Health: `http://localhost:3005/api/v1/health`
-   - Frontend / System Console: `http://localhost:5175`
+3. Địa chỉ mặc định:
+   - API Health: `http://localhost:3006/api/v1/health`
+   - Frontend / System Console: `http://localhost:5173`
 
 ### Cách B — Chạy trực tiếp trên Host (không Docker)
 ```bash

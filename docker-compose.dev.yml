@@ -1,6 +1,80 @@
 name: core-framework
 
 services:
+  # MySQL đi kèm: chỉ dựng khi DB_HOST trong .env.docker.dev là core-mysql-dev (docker-dev.sh tự bật)
+  mysql:
+    container_name: core-mysql-dev
+    image: mysql:8.4
+    profiles: [local-mysql]
+    environment:
+      - MYSQL_ROOT_PASSWORD=${DB_PASSWORD:-root}
+      - MYSQL_DATABASE=${DB_DATABASE:-core_db}
+    ports:
+      # Để mở bằng DBeaver/Workbench; dùng 33306 cho khỏi đụng MySQL có sẵn trên máy
+      - "127.0.0.1:33306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    mem_limit: 768m
+    restart: unless-stopped
+    networks:
+      - core_dev_net
+    healthcheck:
+      # Kiểm tra qua TCP để không tính nhầm lúc MySQL còn đang tự khởi tạo lần đầu
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  # Redis đi kèm: chỉ dựng khi REDIS_HOST trong .env.docker.dev là core-redis-dev
+  redis:
+    container_name: core-redis-dev
+    image: redis:7-alpine
+    profiles: [local-redis]
+    volumes:
+      - redis_data:/data
+    mem_limit: 256m
+    restart: unless-stopped
+    networks:
+      - core_dev_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Chạy một lần rồi thoát: build source, tạo bảng (migration), nạp dữ liệu mẫu nếu DB còn trống
+  db-init:
+    container_name: core-db-init-dev
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile.dev
+    profiles: [local-mysql]
+    environment:
+      - NODE_ENV=development
+      - RUNTIME=db-init
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - .env.docker.dev
+    volumes:
+      - ./backend:/app/backend
+      - ./docker/backend/entrypoint.dev.sh:/app/docker/backend/entrypoint.dev.sh
+      - backend_node_modules:/app/backend/node_modules
+      - backend_dist:/app/backend/dist
+    mem_limit: 3072m
+    restart: "no"
+    depends_on:
+      mysql:
+        condition: service_healthy
+        required: false
+      redis:
+        condition: service_healthy
+        required: false
+    networks:
+      - core_dev_net
+      - databases_net
+
   backend:
     container_name: core-backend-dev
     build:
@@ -23,10 +97,20 @@ services:
       - ./docker/backend/entrypoint.dev.sh:/app/docker/backend/entrypoint.dev.sh
       # Giữ node_modules độc lập trong container để tránh ghi đè với host
       - backend_node_modules:/app/backend/node_modules
+      # Bản build cũng để trong Docker: đọc từ ổ đĩa Windows chậm hơn hàng trăm lần
+      - backend_dist:/app/backend/dist
     # Giới hạn tài nguyên bộ nhớ cho Backend API Server (đủ cho tsc --watch 60+ module + API runtime)
-    mem_limit: 2560m
+    mem_limit: 3584m
     mem_reservation: 512m
     restart: unless-stopped
+    depends_on:
+      # required: false — máy dùng DB/Redis riêng thì các service này không được bật, bỏ qua
+      db-init:
+        condition: service_completed_successfully
+        required: false
+      redis:
+        condition: service_healthy
+        required: false
     networks:
       - core_dev_net
       - databases_net
@@ -35,7 +119,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 30s
+      # Lần đầu phải build cả source mới chạy được API; API lên sớm thì vẫn được tính healthy ngay
+      start_period: 300s
 
   # Worker runtime: consumer BullMQ (dùng dist do service backend build)
   worker:
@@ -56,6 +141,7 @@ services:
       - ./backend:/app/backend
       - ./docker/backend/entrypoint.dev.sh:/app/docker/backend/entrypoint.dev.sh
       - backend_node_modules:/app/backend/node_modules
+      - backend_dist:/app/backend/dist
     mem_limit: 512m
     mem_reservation: 256m
     restart: unless-stopped
@@ -91,6 +177,7 @@ services:
       - ./backend:/app/backend
       - ./docker/backend/entrypoint.dev.sh:/app/docker/backend/entrypoint.dev.sh
       - backend_node_modules:/app/backend/node_modules
+      - backend_dist:/app/backend/dist
     mem_limit: 256m
     mem_reservation: 128m
     restart: unless-stopped
@@ -170,16 +257,23 @@ services:
 volumes:
   backend_node_modules:
     name: core_dev_backend_node_modules
+  backend_dist:
+    name: core_dev_backend_dist
   frontend_node_modules:
     name: core_dev_frontend_node_modules
   prometheus_data:
     name: core_dev_prometheus_data
+  mysql_data:
+    name: core_dev_mysql_data
+  redis_data:
+    name: core_dev_redis_data
 
 networks:
   core_dev_net:
     name: core_dev_network
     driver: bridge
-  # Mạng Docker dev chung chứa global_mysql & redis (chỉ dùng cho môi trường dev)
+  # Máy có sẵn mạng Docker chung databases_default (global_mysql & redis) thì docker-dev.sh nối vào mạng đó;
+  # máy không có thì dùng mạng riêng, không cần tạo trước
   databases_net:
-    name: databases_default
-    external: true
+    name: ${DB_NETWORK_NAME:-core_dev_databases}
+    external: ${DB_NETWORK_EXTERNAL:-false}

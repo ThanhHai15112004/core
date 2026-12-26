@@ -916,7 +916,8 @@ core/
 
 #### Development
 ```bash
-./docker-dev.sh up                    # Khởi động toàn bộ (BE :3005 + FE :5175)
+./docker-dev.sh up                    # Khởi động toàn bộ (BE :3006 + FE :5173), tự dựng MySQL + Redis nếu env chưa trỏ sang DB khác
+./docker-dev.sh init-db               # Tạo bảng + dữ liệu mẫu cho DB riêng còn trống
 ./docker-dev.sh up backend            # Chỉ khởi động backend
 ./docker-dev.sh logs backend          # Xem log realtime backend
 ./docker-dev.sh logs frontend         # Xem log realtime frontend

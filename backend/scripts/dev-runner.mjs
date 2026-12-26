@@ -205,7 +205,15 @@ function startTscWatch() {
       '--tsBuildInfoFile',
       'dist/.tsbuildinfo',
     ],
-    { cwd: backendRoot, stdio: ['ignore', 'pipe', 'inherit'] },
+    {
+      cwd: backendRoot,
+      stdio: ['ignore', 'pipe', 'inherit'],
+      // tsc cần nhiều bộ nhớ hơn app; entrypoint.dev.sh đặt mức riêng qua TSC_NODE_OPTIONS
+      env: {
+        ...process.env,
+        NODE_OPTIONS: process.env.TSC_NODE_OPTIONS ?? process.env.NODE_OPTIONS,
+      },
+    },
   );
   readline.createInterface({ input: tscProc.stdout }).on('line', (line) => {
     process.stdout.write(`${line}\n`);

@@ -65,6 +65,7 @@ core/
 ├── docker-compose.dev.yml
 ├── docker-compose.prod.yml
 ├── docker-dev.sh                # Helper quản lý dev containers
+├── docker-dev.cmd               # Bản Windows của docker-dev.sh (cần Git for Windows)
 └── docker-prod.sh               # Helper 1-click deploy production
 ```
 
@@ -73,45 +74,60 @@ core/
 ## Khởi Chạy Development
 
 ### Yêu cầu
-- Docker & Docker Compose v2
-- MySQL và Redis đang chạy trên host (WSL2 hoặc máy local)
+- Docker & Docker Compose v2.20 trở lên
+- Không cần cài sẵn MySQL hay Redis
 
-### Bước 1: Tạo file cấu hình môi trường
-```bash
-cp .env.docker.dev.example .env.docker.dev
-```
-
-Chỉnh sửa `.env.docker.dev` — các giá trị quan trọng cần đổi:
-```env
-DB_DATABASE=core_db          # Tên database (phải tạo sẵn trong MySQL)
-DB_PASSWORD=your_password
-REDIS_PREFIX=core:
-JWT_ACCESS_SECRET=...        # Tối thiểu 32 ký tự (openssl rand -base64 32)
-JWT_REFRESH_SECRET=...       # Tối thiểu 32 ký tự, khác ACCESS
-```
-
-### Bước 2: Khởi động containers
+### Khởi động (1 lệnh)
 ```bash
 ./docker-dev.sh up
 ```
 
-Truy cập:
-- **Backend API**: http://localhost:3005/api/v1/health
-- **Packages API**: http://localhost:3005/api/v1/ops/packages
-- **Runtimes API**: http://localhost:3005/api/v1/ops/runtimes
-- **Frontend**: http://localhost:5175 (System Console: `#system-console/runtimes`)
+Trên Windows (cần Docker Desktop và Git for Windows): double-click `docker-dev.cmd`, hoặc chạy trong PowerShell với cùng tham số như bản `.sh`:
+```powershell
+.\docker-dev.cmd up
+```
 
-> `./docker-dev.sh up` chạy 4 service: `backend` (API, build + watch), `worker`, `scheduler`
-> (dùng chung thư mục `dist` do `backend` build) và `frontend`. Cần Redis đang chạy (container `redis` trên WSL, cổng 6379).
+Lần đầu, `up` tự làm hết: tạo `.env.docker.dev` từ file mẫu, dựng MySQL + Redis, build source, tạo bảng, nạp dữ liệu mẫu rồi mới chạy app.
+Các lần sau, `up` chỉ chạy thêm migration mới, **không** nạp lại dữ liệu mẫu nên dữ liệu của bạn được giữ nguyên.
+
+Truy cập:
+- **Backend API**: http://localhost:3006/api/v1/health
+- **Packages API**: http://localhost:3006/api/v1/ops/packages
+- **Runtimes API**: http://localhost:3006/api/v1/ops/runtimes
+- **Frontend**: http://localhost:5173 (System Console: `#system-console/runtimes`)
+- **MySQL đi kèm** (DBeaver, Workbench...): `127.0.0.1:33306`, tài khoản theo `DB_USERNAME` / `DB_PASSWORD` trong `.env.docker.dev`
+
+Tài khoản đăng nhập mẫu nằm trong `backend/src/database/seeders/iam-master.seeder.ts`.
+
+### Dùng MySQL / Redis có sẵn thay vì bản đi kèm
+Sửa `.env.docker.dev` rồi chạy lại `up`. Có thể đổi riêng MySQL hoặc riêng Redis:
+```env
+DB_HOST=host.docker.internal   # DB trên chính máy này; DB ở máy khác thì điền IP/tên miền
+DB_PORT=3306
+DB_DATABASE=core_db            # Database phải được tạo sẵn
+DB_USERNAME=...
+DB_PASSWORD=...
+
+REDIS_HOST=host.docker.internal
+REDIS_PORT=6379
+```
+Khi đổi `DB_HOST`, `up` không dựng MySQL và không tự sửa DB của bạn. Nếu DB đó còn trống, chạy một lần:
+```bash
+./docker-dev.sh init-db
+```
+
+> `up` chạy các service: `backend` (API, build + watch), `worker`, `scheduler` (dùng chung thư mục `dist`
+> do `backend` build), `frontend` và `prometheus`.
 
 ### Các lệnh Docker Dev thường dùng
 ```bash
-./docker-dev.sh up                  # Khởi động api, worker, scheduler, frontend
+./docker-dev.sh up                  # Khởi động toàn bộ (kèm MySQL + Redis nếu chưa trỏ sang DB khác)
+./docker-dev.sh init-db             # Tạo bảng + dữ liệu mẫu cho DB riêng còn trống
 ./docker-dev.sh up backend          # Chỉ khởi động backend
 ./docker-dev.sh logs backend        # Xem log realtime
 ./docker-dev.sh bash backend        # Vào shell container
 ./docker-dev.sh restart backend     # Restart service
-./docker-dev.sh down                # Dừng và xóa containers
+./docker-dev.sh down                # Dừng và xóa containers (dữ liệu MySQL/Redis vẫn giữ)
 ./docker-dev.sh ps                  # Xem trạng thái
 ```
 

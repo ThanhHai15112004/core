@@ -1,5 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import {
+  DatabaseConnectionService,
   DatabaseSeederService,
   type SeederContract,
   type SeederScope,
@@ -34,6 +35,7 @@ export class SeedCommand implements ICliCommandProvider {
   constructor(
     @Optional() private readonly seederService?: DatabaseSeederService,
     @Optional() private readonly manifestService?: ManifestService,
+    @Optional() private readonly connection?: DatabaseConnectionService,
   ) {}
 
   /** Khai báo lệnh CLI thực thi Seeder dữ liệu */
@@ -44,7 +46,7 @@ export class SeedCommand implements ICliCommandProvider {
         domain: 'Database',
         description:
           'Đồng bộ dữ liệu nền tảng (Permissions, Code Lookup Tables, Master Data, IAM Admins) và Seed 1.000 Users mẫu Development',
-        usage: 'npm run cli -- seed:run [--scope=all|master|development]',
+        usage: 'npm run cli -- seed:run [--scope=all|master|development] [--if-empty]',
         execute: (args) => this.runSeed(args),
       },
     ];
@@ -56,6 +58,11 @@ export class SeedCommand implements ICliCommandProvider {
       throw new Error(
         'DatabaseSeederService is not available. Please ensure DatabaseModule is loaded.',
       );
+    }
+
+    if (args.includes('--if-empty') && (await this.hasExistingUsers())) {
+      console.log('\nDatabase already has users, skipping seeders (--if-empty).\n');
+      return;
     }
 
     const scopeArg = args.find((a) => a.startsWith('--scope='))?.split('=')[1] as
@@ -106,6 +113,18 @@ export class SeedCommand implements ICliCommandProvider {
     console.log(
       `Summary (${summary.environment}): ${summary.completed} completed, ${summary.skipped} skipped, ${summary.failed} failed.\n`,
     );
+  }
+
+  /** DB đã có người dùng tức là đã nạp dữ liệu; nạp lại sẽ đặt lại mật khẩu các tài khoản mẫu. */
+  private async hasExistingUsers(): Promise<boolean> {
+    const dataSource = this.connection?.connected();
+    if (!dataSource) {
+      throw new Error('Database is not connected, cannot check whether it is empty.');
+    }
+    const rows = await dataSource.query<Array<{ total: number | string }>>(
+      'SELECT COUNT(*) AS total FROM users',
+    );
+    return Number(rows[0]?.total ?? 0) > 0;
   }
 
   /** Quét toàn bộ module.manifest.json qua scanModuleManifests() để trích xuất danh sách quyền hạn cần đồng bộ. */

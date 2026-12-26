@@ -1,0 +1,4 @@
+# File .sh chạy trong container Linux nên phải giữ LF, kể cả khi checkout trên Windows
+*.sh text eol=lf
+# File .cmd chạy trên Windows cần CRLF
+*.cmd text eol=crlf

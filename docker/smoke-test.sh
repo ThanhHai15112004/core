@@ -127,17 +127,17 @@ if [ "$MODE" = "prod" ]; then
   fi
 else
   # 1. Backend API Health
-  if HEALTH_BODY=$(curl -fsS --max-time 5 "http://127.0.0.1:3005/api/v1/health" 2>/dev/null) && echo "$HEALTH_BODY" | grep -q '"success":true'; then
-    log_pass "Backend API Health (GET http://localhost:3005/api/v1/health) trả về 200 & envelope hợp lệ"
+  if HEALTH_BODY=$(curl -fsS --max-time 5 "http://127.0.0.1:3006/api/v1/health" 2>/dev/null) && echo "$HEALTH_BODY" | grep -q '"success":true'; then
+    log_pass "Backend API Health (GET http://localhost:3006/api/v1/health) trả về 200 & envelope hợp lệ"
   else
-    log_fail "Backend API Health (GET http://localhost:3005/api/v1/health) không phản hồi hợp lệ"
+    log_fail "Backend API Health (GET http://localhost:3006/api/v1/health) không phản hồi hợp lệ"
   fi
 
   # 2. Backend API Prometheus Metrics
-  if curl -fsS --max-time 5 "http://127.0.0.1:3005/api/v1/metrics" 2>/dev/null | grep -q "process_cpu"; then
-    log_pass "Backend API Metrics (GET http://localhost:3005/api/v1/metrics) hoạt động"
+  if curl -fsS --max-time 5 "http://127.0.0.1:3006/api/v1/metrics" 2>/dev/null | grep -q "process_cpu"; then
+    log_pass "Backend API Metrics (GET http://localhost:3006/api/v1/metrics) hoạt động"
   else
-    log_fail "Backend API Metrics (GET http://localhost:3005/api/v1/metrics) thất bại"
+    log_fail "Backend API Metrics (GET http://localhost:3006/api/v1/metrics) thất bại"
   fi
 
   # 3. Worker Runtime Metrics (:9101)
@@ -154,11 +154,11 @@ else
     log_fail "Scheduler Runtime Metrics (core-scheduler-dev :9102/metrics) thất bại"
   fi
 
-  # 5. Frontend Vite Server (:5175)
-  if curl -fsS --max-time 5 "http://127.0.0.1:5175" >/dev/null 2>&1; then
-    log_pass "Frontend Vite Dev Server (GET http://localhost:5175) trả về 200 OK"
+  # 5. Frontend Vite Server (:5173)
+  if curl -fsS --max-time 5 "http://127.0.0.1:5173" >/dev/null 2>&1; then
+    log_pass "Frontend Vite Dev Server (GET http://localhost:5173) trả về 200 OK"
   else
-    log_fail "Frontend Vite Dev Server (GET http://localhost:5175) thất bại"
+    log_fail "Frontend Vite Dev Server (GET http://localhost:5173) thất bại"
   fi
 
   # 6. Prometheus Server (:9090)
