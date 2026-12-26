@@ -29,7 +29,6 @@ import {
 } from '@modules/approvals/contracts/index.js';
 import {
   COMMENTS_PUBLIC_SERVICE,
-  CommentsService,
   type ICommentsPublicService,
   type RecordActivityTimelineEntryView,
 } from '@modules/comments/index.js';
@@ -91,7 +90,6 @@ import { executeWorkflowSlaScan } from '../helpers/workflow-sla-scanner.helper.j
 @Injectable()
 export class WorkflowsService implements IWorkflowsPublicService {
   private readonly effectiveDataScopeService: DataScopeService;
-  private readonly effectiveCommentsService: ICommentsPublicService;
   private readonly fallbackDelegationRules: WorkflowApprovalDelegationRule[] = [];
   private fallbackDelegationSeq = 1;
 
@@ -127,21 +125,10 @@ export class WorkflowsService implements IWorkflowsPublicService {
     @Optional()
     @Inject(APPROVALS_PUBLIC_SERVICE)
     private readonly approvalsPublicService: IApprovalsPublicService | null = null,
-    @Optional()
     @Inject(COMMENTS_PUBLIC_SERVICE)
-    private readonly commentsPublicService: ICommentsPublicService | null = null,
+    private readonly commentsPublicService: ICommentsPublicService,
   ) {
     this.effectiveDataScopeService = this.dataScopeService ?? createDefaultDataScopeService();
-    this.effectiveCommentsService =
-      this.commentsPublicService ??
-      new CommentsService(
-        null,
-        null,
-        this.usersPublicService,
-        this.notificationsPublicService,
-        this.filesPublicService,
-        this.auditLogService,
-      );
     const effectiveApprovals =
       this.approvalsPublicService ??
       ('registerInstanceApprovalCoordinator' in this.approvalStepRepository
@@ -201,7 +188,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
         ),
     });
 
-    this.effectiveCommentsService.registerWorkflowTimelineEntriesProvider?.(async (params) =>
+    this.commentsPublicService.registerWorkflowTimelineEntriesProvider?.(async (params) =>
       this.buildWorkflowTimelineEntries(params),
     );
   }
@@ -720,7 +707,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     query: ListWorkflowCommentsQuery,
     actor?: UserIdentity,
   ): Promise<WorkflowCommentItemView[]> {
-    const items = await this.effectiveCommentsService.listComments(query, actor);
+    const items = await this.commentsPublicService.listComments(query, actor);
     return items as unknown as WorkflowCommentItemView[];
   }
 
@@ -728,7 +715,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     dto: CreateWorkflowCommentRequest,
     actor?: UserIdentity,
   ): Promise<WorkflowCommentItemView> {
-    const created = await this.effectiveCommentsService.createComment(
+    const created = await this.commentsPublicService.createComment(
       {
         entityType: dto.entityType,
         entityId: dto.entityId,
@@ -750,7 +737,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     actor?: UserIdentity,
     now?: Date,
   ): Promise<WorkflowCommentItemView> {
-    const updated = await this.effectiveCommentsService.updateComment(
+    const updated = await this.commentsPublicService.updateComment(
       id,
       {
         content: dto.content,
@@ -771,7 +758,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     actor?: UserIdentity,
     now?: Date,
   ): Promise<WorkflowCommentItemView & { readonly id: number; readonly deleted: true }> {
-    const deleted = await this.effectiveCommentsService.deleteComment(id, actor, now);
+    const deleted = await this.commentsPublicService.deleteComment(id, actor, now);
     return deleted as unknown as WorkflowCommentItemView & {
       readonly id: number;
       readonly deleted: true;
@@ -782,7 +769,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     query: ListWorkflowTimelineQuery,
     actor?: UserIdentity,
   ): Promise<WorkflowRecordActivityTimelineView> {
-    return this.effectiveCommentsService.getRecordTimeline(
+    return this.commentsPublicService.getRecordTimeline(
       {
         entityType: query.entityType,
         entityId: query.entityId,

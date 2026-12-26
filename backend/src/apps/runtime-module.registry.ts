@@ -108,6 +108,7 @@ export const WORKER_FEATURE_MODULE_REGISTRY: Readonly<Record<string, Type<unknow
   users: UsersModule,
   sessions: SessionsModule,
   credentials: CredentialsModule,
+  sequences: SequencesModule,
   files: FilesModule,
   notifications: NotificationsModule,
   'notification-delivery': NotificationDeliveryModule,

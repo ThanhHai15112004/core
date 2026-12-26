@@ -101,7 +101,7 @@ export class MfaService implements IMfaPublicService {
     @Optional() settingRegistry?: SettingRegistryService,
     @Optional() private readonly tokenService?: TokenService,
     @Optional() private readonly sessionService?: SessionService,
-    @Optional() private readonly cacheProvider?: BaseCacheProvider | null,
+    @Optional() private readonly cacheProvider?: BaseCacheProvider,
     @Optional() lifecycleService?: MfaLifecycleService,
   ) {
     this.emailAdapter = emailAdapter ?? createDefaultEmailNotificationAdapter();

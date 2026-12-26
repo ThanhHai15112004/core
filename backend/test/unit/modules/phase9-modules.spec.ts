@@ -11,6 +11,7 @@ import type { RecordCommentHistoryEntity } from '@modules/comments/entities/reco
 import type { RecordCommentEntity } from '@modules/comments/entities/record-comment.entity.js';
 import type { RecordCommentHistoryRepository } from '@modules/comments/repositories/record-comment-history.repository.js';
 import type { RecordCommentRepository } from '@modules/comments/repositories/record-comment.repository.js';
+import { createInMemoryCommentStorage } from '../../fixtures/in-memory-comments.fixture.js';
 import { TemplatesController } from '@modules/templates/controllers/templates.controller.js';
 import { TemplatesMapper } from '@modules/templates/mappers/templates.mapper.js';
 import type { TemplatesRepository } from '@modules/templates/repositories/templates.repository.js';
@@ -326,7 +327,7 @@ describe('Phase 9 Standalone Modules: organization-members (9.2), approvals (9.4
         return entity;
       },
       findByRecordOrInstance: async () => [...dbComments.values()],
-      findById: async (id: number) => dbComments.get(Number(id)) ?? null,
+      findByIdWithDeleted: async (id: number) => dbComments.get(Number(id)) ?? null,
       saveEntity: async (entity: RecordCommentEntity) => {
         dbComments.set(Number(entity.id), entity);
         return entity;
@@ -355,7 +356,11 @@ describe('Phase 9 Standalone Modules: organization-members (9.2), approvals (9.4
         [...dbHistories.values()].filter((h) => commentIds.includes(Number(h.commentId))),
     } as unknown as RecordCommentHistoryRepository;
 
-    const service = new CommentsService(fakeCommentRepo, fakeHistoryRepo);
+    const service = new CommentsService(
+      fakeCommentRepo,
+      fakeHistoryRepo,
+      createInMemoryCommentStorage().transactionManager,
+    );
     service.registerWorkflowTimelineEntriesProvider(async () => [
       {
         id: 'wf_hist_1',

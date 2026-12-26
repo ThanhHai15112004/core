@@ -18,10 +18,7 @@ export interface CreateWorkflowApprovalDelegationData {
 
 @Injectable()
 export class WorkflowApprovalDelegationRepository extends BaseTypeOrmRepository<WorkflowApprovalDelegationEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(WorkflowApprovalDelegationEntity, dataSource, transactionManager);
   }
 

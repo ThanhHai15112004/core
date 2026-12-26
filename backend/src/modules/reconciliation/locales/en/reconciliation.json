@@ -20,6 +20,7 @@
   "invalidActorForApproval": "Unable to resolve authenticated actor identity for maker-checker verification.",
   "compensationParentInvalid": "Compensating action can only be created from an executed repair or non-rollbackable record.",
   "compensationNotSupported": "The selected repair handler does not support compensating actions.",
+  "scheduleNeedsUploadedStatement": "Payment reconciliation needs an uploaded statement, so it can only be run manually, not on a schedule.",
   "paymentsBridgeUnavailable": "Payments public service is currently unavailable for bridge reconciliation or compensation.",
   "paymentsTransactionMissing": "Target payment transaction was not found for preview or compensating action.",
   "invalidCsvInput": "Invalid reconciliation CSV payload or missing record key column (recordKey / paymentCode)."

@@ -14,10 +14,7 @@ const ORG_UNIT_SORT_COLUMN_MAP: Readonly<Record<string, string>> = {
 
 @Injectable()
 export class OrganizationUnitRepository extends BaseTypeOrmRepository<OrganizationUnitEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(OrganizationUnitEntity, dataSource, transactionManager);
   }
 

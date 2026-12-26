@@ -6,10 +6,7 @@ import { UserCredentialEntity } from '../entities/user-credential.entity.js';
 
 @Injectable()
 export class UserCredentialRepository extends BaseTypeOrmRepository<UserCredentialEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(UserCredentialEntity, dataSource, transactionManager);
   }
 

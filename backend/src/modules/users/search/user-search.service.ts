@@ -76,7 +76,7 @@ export class UserSearchService {
   constructor(
     private readonly usersService: UsersService,
     @Optional() searchRegistry?: SearchRegistryService,
-    @Optional() private readonly dataScopeService?: DataScopeService | null,
+    @Optional() private readonly dataScopeService?: DataScopeService,
     @Optional() private readonly messagePublisher?: BaseMessagePublisherProvider | null,
     @Optional()
     @Inject(ORGANIZATIONS_PUBLIC_SERVICE)

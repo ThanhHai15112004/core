@@ -107,7 +107,8 @@ export class TransactionManager implements UnitOfWorkContract {
   public recordTimeout(kind: 'query' | 'transaction' | 'lock_timeout'): void {
     this.timeoutCount += 1;
     this.lastTimeoutAt = new Date().toISOString();
-    this.timeoutsCounter?.inc({ kind });
+    // Timeout của query và lock đã được TypeOrmConfigService đếm khi query lỗi
+    if (kind === 'transaction') this.timeoutsCounter?.inc({ kind });
   }
 
   /** Phân giải cấu hình retry DB hiện hành (Settings động -> `.env` -> override cục bộ). */

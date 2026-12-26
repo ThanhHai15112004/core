@@ -32,18 +32,21 @@ export interface NotificationSuppressionFilterOptions extends RawPaginationInput
 
 @Injectable()
 export class NotificationDeliveryRepository extends BaseTypeOrmRepository<NotificationDeliveryEntity> {
-  public readonly suppressionRepo: Repository<NotificationSuppressionEntity>;
-  public readonly pushSubRepo: Repository<NotificationPushSubscriptionEntity>;
-  public readonly quotaUsageRepo: Repository<NotificationQuotaUsageEntity>;
-
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(NotificationDeliveryEntity, dataSource, transactionManager);
-    this.suppressionRepo = dataSource.getRepository(NotificationSuppressionEntity);
-    this.pushSubRepo = dataSource.getRepository(NotificationPushSubscriptionEntity);
-    this.quotaUsageRepo = dataSource.getRepository(NotificationQuotaUsageEntity);
+  }
+
+  // Lấy qua `this.manager` để các bảng phụ cùng tham gia transaction đang mở
+  public get suppressionRepo(): Repository<NotificationSuppressionEntity> {
+    return this.manager.getRepository(NotificationSuppressionEntity);
+  }
+
+  public get pushSubRepo(): Repository<NotificationPushSubscriptionEntity> {
+    return this.manager.getRepository(NotificationPushSubscriptionEntity);
+  }
+
+  public get quotaUsageRepo(): Repository<NotificationQuotaUsageEntity> {
+    return this.manager.getRepository(NotificationQuotaUsageEntity);
   }
 
   // ==================== DELIVERIES ====================

@@ -390,7 +390,7 @@ export async function publishStagedFileRecord(
 
   if (typeof ctx.storage.download === 'function') {
     const physicalBuf = await ctx.storage.download(entity.storageKey);
-    const scanRes = ctx.validationService.scanForMalware(
+    const scanRes = await ctx.validationService.scanForMalwareAsync(
       physicalBuf,
       entity.extension,
       entity.organizationUnitId ?? null,
@@ -704,9 +704,11 @@ export async function attachFileUsageRecord(
     fieldName: (input.fieldName ?? 'default').trim(),
   };
 
-  const existing = await ctx.usagesRepo.findByTarget(target);
-  if (!existing) {
+  // Gắn lại tệp đã gỡ thì mở lại liên kết cũ, vì database không cho tạo hai liên kết giống nhau
+  const existing = await ctx.usagesRepo.findByTarget(target, { withDeleted: true });
+  if (!existing || existing.deletedAt) {
     await ctx.usagesRepo.saveEntity({
+      ...(existing ? { id: existing.id, deletedAt: null } : {}),
       ...target,
       note: input.note ?? null,
       createdByUserId: input.actorId ?? null,

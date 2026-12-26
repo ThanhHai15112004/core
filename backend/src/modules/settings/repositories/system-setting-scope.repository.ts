@@ -6,10 +6,7 @@ import { SystemSettingScopeEntity } from '../entities/system-setting-scope.entit
 
 @Injectable()
 export class SystemSettingScopeRepository extends BaseTypeOrmRepository<SystemSettingScopeEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(SystemSettingScopeEntity, dataSource, transactionManager);
   }
 

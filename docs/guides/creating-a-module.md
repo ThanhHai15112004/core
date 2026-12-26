@@ -23,7 +23,11 @@ npm --prefix backend run cli -- module:create sample-orders --type=project --wit
 npm --prefix backend run cli -- module:add sample-orders
 ```
 
-Cấu trúc chuẩn sau khi tạo (chỉ giữ những thư mục thực sự có nội dung):
+Lệnh này chép module mẫu ở `backend/src/apps/cli/templates/crud-module/` rồi đổi tên. Sau khi đăng ký ở mục 4, module chạy được ngay: danh sách có tìm kiếm và phân trang, xem, tạo, sửa, xóa mềm, kiểm tra quyền, nhật ký kiểm toán và migration tạo bảng. **Muốn hiểu một module gồm những gì thì đọc module mẫu đó trước.** Mẫu chỉ có hai cột `title`, `description`; hãy thay bằng cột thật ở `entities/`, `migrations/`, `requests/`, `responses/`, `mappers/` và `services/`.
+
+Không có `--with-db` thì chỉ tạo module và service trống. Nghiệp vụ phức tạp hơn (phạm vi dữ liệu, duyệt, file đính kèm, import/export) xem `project-modules/internal-requests`.
+
+Cấu trúc đầy đủ của một module (chỉ thêm những thư mục thực sự có nội dung):
 
 ```text
 backend/src/project-modules/sample-orders/
@@ -36,6 +40,8 @@ backend/src/project-modules/sample-orders/
 ├── helpers/                      # Thuật toán / xử lý phụ trợ nội bộ module
 ├── entities/                     # TypeORM entities thuộc sở hữu riêng của module
 ├── repositories/                 # Kế thừa BaseTypeOrmRepository
+├── mappers/                      # Chọn các cột được trả ra API
+├── migrations/                   # Migration tạo bảng của module
 ├── requests/                     # Zod schema / DTO đầu vào
 ├── responses/                    # DTO đầu ra (không trả trực tiếp ORM Entity thô)
 ├── constants/                    # Hằng số, enum nội bộ
@@ -86,13 +92,15 @@ File `module.manifest.json` được kiểm tra bởi schema [module.manifest.sc
 
 > **Lưu ý đồng bộ manifest:** Khi khai báo thêm `permissions`, `codeTypes`, `settings`, `featureFlags`, `sequences`, `menus`, `locales` trong `module.manifest.json`, chạy seeder để đồng bộ vào DB:
 > `npm --prefix backend run build && npm --prefix backend run cli -- seed:run`
+>
+> Seeder gán quyền mới cho `super_admin`, **chưa gán cho vai trò nào khác**. Vào trang quản lý vai trò (hoặc gọi `PUT /roles/:id/permissions`) để gán cho các vai trò khác, nếu không API của module sẽ trả về 403 với họ.
 
 ---
 
 ## 4. Bước 3 — Đăng ký Module và tái sử dụng hạ tầng sẵn có
 
 1. **Import vào runtime cần chạy:**
-   - HTTP API: đăng ký vào `backend/src/apps/api/api.module.ts`.
+   - HTTP API: đăng ký vào `backend/src/apps/api/api.module.ts`. Nếu dự án có tắt bớt module trong `project.manifest.json` thì thêm cả vào `backend/src/apps/runtime-module.loaders.ts`.
    - Background job: đăng ký processor tại `backend/src/apps/worker/`.
    - Cron định kỳ: đăng ký task vào `ScheduledTaskRegistry` tại `backend/src/apps/scheduler/`.
 2. **Bắt buộc tái sử dụng hạ tầng có sẵn (không viết lại):**
@@ -106,7 +114,7 @@ File `module.manifest.json` được kiểm tra bởi schema [module.manifest.sc
 
 ## 5. Bước 4 — Tạo Migration và Seeder (nếu có DB)
 
-1. Tạo file migration trong `backend/src/database/migrations/`:
+1. `module:create --with-db` đã tạo sẵn migration đầu tiên trong `migrations/` của module; sửa cột trong đó trước khi chạy lần đầu. Các thay đổi sau này thì tạo file mới trong `backend/src/database/migrations/`:
    ```bash
    npm --prefix backend run cli -- migration:create CreateSampleOrdersTable
    ```

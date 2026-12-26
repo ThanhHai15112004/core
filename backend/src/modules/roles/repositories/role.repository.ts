@@ -13,10 +13,7 @@ const ROLE_SORT_COLUMN_MAP: Readonly<Record<string, string>> = {
 
 @Injectable()
 export class RoleRepository extends BaseTypeOrmRepository<RoleEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(RoleEntity, dataSource, transactionManager);
   }
 

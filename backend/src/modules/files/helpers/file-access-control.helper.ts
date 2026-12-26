@@ -351,14 +351,16 @@ export async function grantFilePermission(
     }
   }
 
-  const existing = await ctx.permissionsRepo.findByTarget({
-    fileId,
-    subjectType,
-    subjectId,
-  });
+  // Quyền đã thu hồi vẫn còn dòng cũ trong bảng: cấp lại thì mở dòng đó, tạo mới sẽ bị trùng khóa
+  const previous = await ctx.permissionsRepo.findByTarget(
+    { fileId, subjectType, subjectId },
+    { withDeleted: true },
+  );
+  const existing = previous?.deletedAt ? null : previous;
 
   const saved = await ctx.permissionsRepo.saveEntity({
     ...(existing ?? {}),
+    ...(previous ? { id: previous.id, deletedAt: null } : {}),
     fileId,
     subjectType,
     subjectId,

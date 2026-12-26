@@ -5,10 +5,7 @@ import { I18nLocaleEntity } from '../entities/i18n-locale.entity.js';
 
 @Injectable()
 export class I18nLocaleRepository extends BaseTypeOrmRepository<I18nLocaleEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(I18nLocaleEntity, dataSource, transactionManager);
   }
 

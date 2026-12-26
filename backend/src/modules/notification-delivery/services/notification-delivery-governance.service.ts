@@ -48,7 +48,7 @@ export class NotificationDeliveryGovernanceService {
   constructor(
     private readonly channelsRepo: NotificationDeliveryRepository,
     private readonly mapper: NotificationDeliveryMapper = new NotificationDeliveryMapper(),
-    @Optional() private readonly auditLogService?: AuditLogService | null,
+    @Optional() private readonly auditLogService?: AuditLogService,
   ) {}
 
   public async updateDeliveryStatusWebhook(

@@ -2,12 +2,12 @@ import {
   BadRequestAppException,
   ForbiddenAppException,
   NotFoundAppException,
+  ServiceUnavailableAppException,
   safeJsonParseObject,
 } from '@packages/kernel/index.js';
 import type { UserIdentity } from '@packages/security/index.js';
 import type { ObjectStream, StorageContract } from '@packages/storage/index.js';
 import { FILE_STATUS, FILE_VISIBILITY } from '../contracts/index.js';
-import { FALLBACK_TEMP_LINK_SECRET } from '../enum/files.enum.js';
 import type { CreateTemporaryDownloadLinkRequest } from '../requests/files.requests.js';
 import type {
   FileRecordResponse,
@@ -35,13 +35,13 @@ export async function openStorageStream(
   return storage.stream(key, range);
 }
 
-/** Giải quyết khóa bí mật để ký và xác thực đường dẫn tải tạm thời */
+/** Lấy khoá JWT để ký và kiểm tra đường dẫn tải tạm. Thiếu khoá thì báo lỗi, không dùng khoá thay thế. */
 export async function resolveTemporaryLinkSigningSecret(ctx: FilesServiceContext): Promise<string> {
-  if (ctx.tokenService) {
-    const accessSecret = await ctx.tokenService.getAccessSecret().catch(() => '');
-    if (accessSecret) return accessSecret;
+  const secret = await ctx.tokenService?.getAccessSecret();
+  if (!secret) {
+    throw new ServiceUnavailableAppException('files.error.temporaryLinkSecretMissing');
   }
-  return FALLBACK_TEMP_LINK_SECRET;
+  return secret;
 }
 
 /** Chuẩn bị luồng tải file xuống (kiểm tra quyền tải file & chặn nếu đang chờ quét/cách ly — Mục 6.1 & 6.2) */

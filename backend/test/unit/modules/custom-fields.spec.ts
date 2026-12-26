@@ -158,6 +158,7 @@ function createInMemoryCustomFieldsHarness() {
     registry,
     service,
     fieldEncryptionService,
+    valueRepository,
     definitions,
     options,
     values,
@@ -417,6 +418,27 @@ describe('Phase 9.8 — Trường tùy chỉnh và Metadata (Custom Fields & Met
         remote_eligible: true,
         annual_bonus_target: 25,
       });
+    });
+  });
+
+  it('không lưu được vào database thì API vẫn trả giá trị cũ', async () => {
+    const { service, valueRepository } = createInMemoryCustomFieldsHarness();
+    await service.onModuleInit();
+    const actor = { id: 1, permissions: ['users.read', 'users.update'], roles: ['super_admin'] };
+    const save = (employee_level: string) =>
+      service.validateAndSaveRecordValues({
+        entityCode: 'users.user',
+        recordId: 10,
+        values: { employee_level },
+        actor,
+      });
+    await save('L1');
+
+    const databaseDown = new Error('cannot save');
+    valueRepository.upsertValue = async () => Promise.reject(databaseDown);
+    await expect(save('L3')).rejects.toBe(databaseDown);
+    expect(await service.getRecordValuesForApi('users.user', 10, { actor })).toMatchObject({
+      employee_level: 'L1',
     });
   });
 

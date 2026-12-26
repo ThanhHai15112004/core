@@ -5,10 +5,7 @@ import { UserProfileEntity } from '../entities/user-profile.entity.js';
 
 @Injectable()
 export class UserProfileRepository extends BaseTypeOrmRepository<UserProfileEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(UserProfileEntity, dataSource, transactionManager);
   }
 

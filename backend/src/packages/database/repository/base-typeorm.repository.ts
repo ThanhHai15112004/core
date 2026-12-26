@@ -358,6 +358,17 @@ export abstract class BaseTypeOrmRepository<TEntity extends ObjectLiteral> {
   }
 
   /**
+   * Xóa các dòng khớp điều kiện; không có dòng nào thì bỏ qua, không chạy DELETE.
+   * Trong transaction, MySQL vẫn khóa khoảng trống khi DELETE không trúng dòng nào, nên
+   * hai yêu cầu cùng "xóa danh sách cũ rồi ghi danh sách mới" sẽ khóa chéo nhau (deadlock).
+   */
+  protected async deleteExisting(where: FindOptionsWhere<TEntity>): Promise<void> {
+    if (await this.repository.existsBy(where)) {
+      await this.repository.delete(where);
+    }
+  }
+
+  /**
    * Cập nhật bản ghi nhạy cảm với cơ chế Optimistic Locking:
    * - Chỉ cập nhật khi `id = :id` VÀ `version = :expectedVersion`.
    * - Tự động tăng `version` lên `expectedVersion + 1`.

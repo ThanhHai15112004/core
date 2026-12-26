@@ -48,7 +48,7 @@ export class TemplatesService implements ITemplatesPublicService {
   constructor(
     private readonly templatesRepo: TemplatesRepository,
     private readonly mapper: TemplatesMapper = new TemplatesMapper(),
-    @Optional() private readonly auditLogService?: AuditLogService | null,
+    @Optional() private readonly auditLogService?: AuditLogService,
   ) {}
 
   public async listTemplates(

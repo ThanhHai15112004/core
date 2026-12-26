@@ -16,7 +16,7 @@ export class FileUsageEntity extends TypeOrmBaseEntity {
   @Column({ name: 'entity_type', type: 'varchar', length: 100 })
   public entityType!: string;
 
-  @Column({ name: 'entity_id', type: 'varchar', length: 100 })
+  @Column({ name: 'entity_id', type: 'varchar', length: 128 })
   public entityId!: string;
 
   @Column({ name: 'field_name', type: 'varchar', length: 100, default: 'default' })

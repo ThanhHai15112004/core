@@ -123,7 +123,7 @@ export class RolesService implements IRolesPublicService {
     @Inject(UserRoleRepository)
     private readonly userRoleRepository: UserRoleRepository | null = null,
     @Optional()
-    mutationService?: RoleMutationService | null,
+    mutationService?: RoleMutationService,
   ) {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
     this.mutationService =
@@ -237,7 +237,13 @@ export class RolesService implements IRolesPublicService {
         assignedBy: assignedBy ?? null,
       }));
     }
-    return this.userRoleRepository.replaceUserRoles(userId, roleIds, assignedBy);
+    // Xóa vai trò cũ rồi thêm vai trò mới phải đi cùng nhau: lỗi giữa chừng thì giữ nguyên vai trò cũ
+    const repository = this.userRoleRepository;
+    const replaceRoles = () => repository.replaceUserRoles(userId, roleIds, assignedBy);
+    // Nhiều người đổi vai trò cùng lúc có thể khóa chéo nhau trên MySQL; bên bị hủy sẽ tự chạy lại
+    return this.transactionManager
+      ? this.transactionManager.runInTransaction(replaceRoles, { retry: true })
+      : replaceRoles();
   }
 
   /** Gán vai trò cho người dùng (Mục 4.1 — Quản lý vai trò sở hữu thao tác gán role cho user) */

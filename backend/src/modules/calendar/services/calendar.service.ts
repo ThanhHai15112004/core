@@ -122,7 +122,7 @@ export class CalendarService implements ICalendarPublicService {
     @Inject(SequenceRegistryService)
     private readonly sequenceRegistry: SequenceRegistryService | null = null,
     @Optional()
-    collaborationService?: CalendarCollaborationService | null,
+    collaborationService?: CalendarCollaborationService,
     @Optional()
     private readonly config?: CoreConfigService | null,
     @Optional()

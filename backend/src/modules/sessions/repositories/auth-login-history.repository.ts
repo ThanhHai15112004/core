@@ -6,10 +6,7 @@ import type { AuthEventStatusCode, AuthEventTypeCode } from '../contracts/index.
 
 @Injectable()
 export class AuthLoginHistoryRepository extends BaseTypeOrmRepository<AuthLoginHistoryEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(AuthLoginHistoryEntity, dataSource, transactionManager);
   }
 

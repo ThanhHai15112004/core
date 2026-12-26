@@ -33,10 +33,7 @@ export interface SearchCalendarEventsFilter {
 
 @Injectable()
 export class CalendarEventRepository extends BaseTypeOrmRepository<CalendarEventEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(CalendarEventEntity, dataSource, transactionManager);
   }
 

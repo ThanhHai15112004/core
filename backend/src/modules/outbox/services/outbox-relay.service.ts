@@ -36,8 +36,6 @@ import type {
 } from '../types/outbox.types.js';
 import { BullMqOutboxTransport } from './outbox-transport.service.js';
 
-const ALERT_COOLDOWN_REDIS_KEY = 'outbox:lag-alert:cooldown';
-
 /**
  * Worker Relay Service của Transactional Outbox (Phase 11.2):
  * - Claim theo lô với lease lock an toàn cho nhiều Worker chạy song song.
@@ -69,7 +67,7 @@ export class OutboxRelayService implements OnModuleDestroy {
     @Optional() defaultTransport?: BullMqOutboxTransport,
     @Optional() settingRegistry?: SettingRegistryService,
     @Optional() metrics?: MetricsRegistryService,
-    @Optional() private readonly redis?: RedisService | null,
+    @Optional() private readonly redis?: RedisService,
     @Optional()
     @Inject(NOTIFICATIONS_PUBLIC_SERVICE)
     private readonly notificationsPublicService?: INotificationsPublicService | null,
@@ -387,7 +385,7 @@ export class OutboxRelayService implements OnModuleDestroy {
     if (this.redis?.isReady()) {
       try {
         const res = await this.redis.client.set(
-          ALERT_COOLDOWN_REDIS_KEY,
+          this.redis.key('outbox', 'lag-alert', 'cooldown'),
           now.toISOString(),
           'EX',
           cooldownSec,

@@ -348,18 +348,10 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     mode?: 'create' | 'update';
     actor?: CustomFieldActorContext;
   }): Promise<CustomFieldValueRecord[]> {
-    const saved = this.registry.setRecordCustomFields({
-      entityCode: params.entityCode,
-      recordId: params.recordId,
-      values: params.values,
+    return this.registry.setRecordCustomFieldsAndPersist({
+      ...params,
       mode: params.mode ?? 'update',
-      actor: params.actor,
-      skipPersistenceHook: true,
     });
-
-    await this.persistRecordValuesToDb(saved);
-
-    return saved;
   }
 
   /** 9.8.4 & 9.8.6: Lấy giá trị trường tùy chỉnh hiển thị trong API theo cấu hình & quyền xem */

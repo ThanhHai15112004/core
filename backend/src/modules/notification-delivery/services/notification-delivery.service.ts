@@ -106,19 +106,19 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     private readonly channelsRepo: NotificationDeliveryRepository,
     private readonly adapterRegistry: NotificationChannelAdapterRegistry,
     private readonly mapper: NotificationDeliveryMapper = new NotificationDeliveryMapper(),
-    @Optional() private readonly auditLogService?: AuditLogService | null,
+    @Optional() private readonly auditLogService?: AuditLogService,
     @Optional()
     @Inject(USERS_PUBLIC_SERVICE)
     private readonly usersPublicService?: IUsersPublicService | null,
     @Optional()
-    private readonly messagePublisher?: BaseMessagePublisherProvider | null,
+    private readonly messagePublisher?: BaseMessagePublisherProvider,
     @Optional()
     @Inject(TEMPLATES_PUBLIC_SERVICE)
     private readonly templatesPublicService?: ITemplatesPublicService | null,
     @Optional()
-    governanceService?: NotificationDeliveryGovernanceService | null,
+    governanceService?: NotificationDeliveryGovernanceService,
     @Optional()
-    providerRegistry?: ProviderRegistryService | null,
+    providerRegistry?: ProviderRegistryService,
   ) {
     this.governanceService =
       governanceService ??

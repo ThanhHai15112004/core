@@ -1,15 +1,13 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity.js';
 import { BaseTypeOrmRepository, TransactionManager } from '@packages/database/index.js';
 import { toLikePattern } from '@packages/http/index.js';
 import { SequenceRuleEntity } from '../entities/sequence-rule.entity.js';
 
 @Injectable()
 export class SequenceRuleRepository extends BaseTypeOrmRepository<SequenceRuleEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(SequenceRuleEntity, dataSource, transactionManager);
   }
 
@@ -20,6 +18,18 @@ export class SequenceRuleRepository extends BaseTypeOrmRepository<SequenceRuleEn
         where: { sequenceKey: normalized },
       }),
     );
+  }
+
+  /** Thêm quy tắc nếu khóa chưa có; nhiều tiến trình cùng thêm một lúc cũng không báo trùng. */
+  public async insertIfMissing(rule: QueryDeepPartialEntity<SequenceRuleEntity>): Promise<void> {
+    await this.repository
+      .createQueryBuilder()
+      .insert()
+      .values(rule)
+      .orIgnore()
+      .updateEntity(false) // dòng đã có thì MySQL không trả về id, TypeORM sẽ báo lỗi nếu cố đọc
+      .execute();
+    this.markWrite();
   }
 
   public async findFiltered(params?: {

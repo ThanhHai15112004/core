@@ -15,6 +15,7 @@ import { AuditLogService, type UserIdentity } from '@packages/security/index.js'
 import type { ReconciliationCatalogView } from '../contracts/index.js';
 import type { ReconciliationJobEntity } from '../entities/reconciliation-job.entity.js';
 import {
+  RECONCILIATION_ADAPTER_CODES,
   RECONCILIATION_AUDIT_META,
   RECONCILIATION_SEQUENCE_KEYS,
 } from '../enum/reconciliation.enum.js';
@@ -103,6 +104,7 @@ export class ReconciliationJobsService {
 
     const actorUserId = parseNumericUserId(actor?.id);
     const scheduleCron = input.scheduleCron?.trim() || null;
+    this.assertCanRunOnSchedule(adapterCode, scheduleCron);
     const isEnabled = input.isEnabled ?? true;
     const matchingRules = input.matchingRules ?? adapter.defaultMatchingRules ?? {};
 
@@ -158,6 +160,7 @@ export class ReconciliationJobsService {
     }
     if (input.scheduleCron !== undefined) {
       entity.scheduleCron = input.scheduleCron?.trim() || null;
+      this.assertCanRunOnSchedule(entity.adapterCode, entity.scheduleCron);
     }
     if (input.isEnabled !== undefined) {
       entity.isEnabled = input.isEnabled;
@@ -192,6 +195,16 @@ export class ReconciliationJobsService {
     });
 
     return afterView;
+  }
+
+  /**
+   * Đối soát thanh toán cần file sao kê do người dùng tải lên. Chạy tự động sẽ không có file,
+   * mọi giao dịch đều bị báo thiếu, nên không cho đặt lịch.
+   */
+  private assertCanRunOnSchedule(adapterCode: string, scheduleCron: string | null): void {
+    if (scheduleCron && adapterCode === RECONCILIATION_ADAPTER_CODES.PAYMENTS_BRIDGE) {
+      throw new BadRequestAppException('reconciliation.scheduleNeedsUploadedStatement');
+    }
   }
 
   public async listDueScheduledJobs(now = new Date()): Promise<ReconciliationJobEntity[]> {

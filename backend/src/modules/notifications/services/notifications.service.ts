@@ -102,7 +102,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     private readonly recipientsRepo: NotificationRecipientsRepository,
     private readonly preferencesRepo: NotificationPreferencesRepository,
     private readonly mapper: NotificationsMapper,
-    @Optional() private readonly auditLogService?: AuditLogService | null,
+    @Optional() private readonly auditLogService?: AuditLogService,
     @Optional()
     @Inject(USERS_PUBLIC_SERVICE)
     private readonly usersPublicService?: IUsersPublicService | null,

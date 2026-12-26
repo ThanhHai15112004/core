@@ -519,6 +519,11 @@ export class ArchitectureLinterService {
     const globalDict = { vi: new Set<string>(), en: new Set<string>() };
     const localeDirs: Array<{ baseDir: string; namespace: string }> = [
       { baseDir: path.join(srcDir, 'packages', 'i18n', 'locales'), namespace: '' },
+      // Module mẫu của lệnh `module:create`
+      {
+        baseDir: path.join(srcDir, 'apps/cli/templates/crud-module/locales'),
+        namespace: 'sample-orders',
+      },
     ];
 
     for (const modRoot of ['modules', 'project-modules']) {

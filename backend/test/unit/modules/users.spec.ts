@@ -2247,7 +2247,7 @@ describe('Users Module — Helpers & UsersService Unit Suite', () => {
       const searchService = new UserSearchService(
         usersService,
         searchRegistry,
-        null,
+        undefined,
         messagePublisher,
         organizationsPublic,
       );
@@ -2524,7 +2524,7 @@ describe('Users Module — Helpers & UsersService Unit Suite', () => {
       const multiPageSearchService = new UserSearchService(
         paginatedUsersService,
         searchRegistry,
-        null,
+        undefined,
         null,
         null,
       );

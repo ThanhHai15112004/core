@@ -109,7 +109,7 @@ export interface ImportCellIssue {
   readonly columnLetter: string | null;
   /** Tên trường hệ thống bị lỗi (ví dụ: `'email'`, `'phone'`). */
   readonly field: string | null;
-  /** Mã phân loại lỗi (`'VALIDATION_ERROR'`, `'DUPLICATE_IN_FILE'`, `'DUPLICATE_IN_DB'`, `'CREATE_FAILED'`, `'UPDATE_FAILED'`). */
+  /** Mã phân loại lỗi (`'VALIDATION_ERROR'`, `'DUPLICATE_IN_FILE'`, `'DUPLICATE_IN_DB'`, `'UNKNOWN_CODE'`, `'CREATE_FAILED'`, `'UPDATE_FAILED'`). */
   readonly code: string;
   /** Giá trị gốc gây lỗi tại ô. */
   readonly value?: unknown;

@@ -6,6 +6,10 @@ import { ApiModule } from '@apps/api/api.module.js';
 import { setupApiDocs } from '@apps/api/bootstrap/api-docs.bootstrap.js';
 import { CoreConfigService } from '@packages/config/index.js';
 import { normalizeApiPrefix } from '@packages/http/index.js';
+import { SequenceCounterRepository } from '@modules/sequences/repositories/sequence-counter.repository.js';
+import { SequenceRuleHistoryRepository } from '@modules/sequences/repositories/sequence-rule-history.repository.js';
+import { SequenceRuleRepository } from '@modules/sequences/repositories/sequence-rule.repository.js';
+import { createInMemorySequenceStorage } from '../fixtures/in-memory-sequences.fixture.js';
 import { REDIS_CLIENT_FACTORY, type RedisClientFactory } from '@packages/redis/index.js';
 
 import type { ModuleMetadata } from '@nestjs/common';
@@ -24,8 +28,10 @@ export interface CreateTestAppOptions {
   readonly useGlobalPrefix?: boolean;
   /** Đăng ký các route tài liệu API (`/docs`, `/docs/openapi.json`, `/docs/postman.json`). */
   readonly enableApiDocs?: boolean;
-  /** Sử dụng kết nối Redis thật thay vì `ioredis-mock` (chỉ dùng cho live integration test trên CI/Docker). */
+  /** Sử dụng Redis và database thật thay vì bản giả lập (chỉ dùng cho live integration test trên CI/Docker). */
   readonly useRealRedis?: boolean;
+  /** Nạp thêm module ngoài `ApiModule` (vd: module CRUD mẫu của lệnh `module:create`). */
+  readonly extraImports?: NonNullable<ModuleMetadata['imports']>;
   /** Cho phép đăng ký thêm Controller phục vụ E2E test chuyên biệt (vd: RBAC test controller). */
   readonly extraControllers?: NonNullable<ModuleMetadata['controllers']>;
   /** Cho phép đăng ký thêm Provider phục vụ Integration/E2E test. */
@@ -100,13 +106,19 @@ export async function injectJson<T = unknown>(
  */
 export async function createTestApp(options?: CreateTestAppOptions): Promise<TestAppContext> {
   const builder = Test.createTestingModule({
-    imports: [ApiModule],
+    imports: [ApiModule, ...(options?.extraImports ?? [])],
     ...(options?.extraControllers ? { controllers: options.extraControllers } : {}),
     ...(options?.extraProviders ? { providers: options.extraProviders } : {}),
   });
 
   if (!options?.useRealRedis) {
     builder.overrideProvider(REDIS_CLIENT_FACTORY).useValue(mockRedisFactory);
+
+    // Test không có database thật vẫn cần cấp mã, nên dùng bộ lưu giả lập
+    const sequences = createInMemorySequenceStorage();
+    builder.overrideProvider(SequenceRuleRepository).useValue(sequences.ruleRepository);
+    builder.overrideProvider(SequenceCounterRepository).useValue(sequences.counterRepository);
+    builder.overrideProvider(SequenceRuleHistoryRepository).useValue(sequences.historyRepository);
   }
 
   const moduleFixture: TestingModule = await builder.compile();

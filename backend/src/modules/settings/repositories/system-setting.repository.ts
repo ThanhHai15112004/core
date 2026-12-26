@@ -5,10 +5,7 @@ import { SystemSettingEntity } from '../entities/system-setting.entity.js';
 
 @Injectable()
 export class SystemSettingRepository extends BaseTypeOrmRepository<SystemSettingEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(SystemSettingEntity, dataSource, transactionManager);
   }
 

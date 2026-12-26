@@ -24,10 +24,7 @@ export interface UpsertCalendarParticipantInput {
 
 @Injectable()
 export class CalendarEventParticipantRepository extends BaseTypeOrmRepository<CalendarEventParticipantEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(CalendarEventParticipantEntity, dataSource, transactionManager);
   }
 

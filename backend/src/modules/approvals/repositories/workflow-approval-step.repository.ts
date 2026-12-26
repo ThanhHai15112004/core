@@ -12,10 +12,7 @@ export type { CreateWorkflowApprovalStepInput };
 
 @Injectable()
 export class WorkflowApprovalStepRepository extends BaseTypeOrmRepository<WorkflowApprovalStepEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(WorkflowApprovalStepEntity, dataSource, transactionManager);
   }
 

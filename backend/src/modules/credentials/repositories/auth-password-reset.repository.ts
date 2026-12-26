@@ -5,10 +5,7 @@ import { AuthPasswordResetEntity } from '../entities/auth-password-reset.entity.
 
 @Injectable()
 export class AuthPasswordResetRepository extends BaseTypeOrmRepository<AuthPasswordResetEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(AuthPasswordResetEntity, dataSource, transactionManager);
   }
 

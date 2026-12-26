@@ -22,10 +22,7 @@ export interface RecordWorkflowHistoryInput {
 
 @Injectable()
 export class WorkflowHistoryRepository extends BaseTypeOrmRepository<WorkflowHistoryEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(WorkflowHistoryEntity, dataSource, transactionManager);
   }
 

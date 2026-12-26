@@ -242,8 +242,17 @@ export class ReconciliationRunnerService {
         completedAt: null,
       });
 
-      await this.executeRunEntity(run, job, {}, undefined, null);
-      triggeredRunIds.push(Number(run.id));
+      // Dời lịch trước khi chạy: job lỗi sẽ chờ kỳ sau, không chặn các job phía sau
+      job.nextRunAt = computeNextRunAt(job.scheduleCron, now);
+      await this.jobRepo.saveEntity(job);
+      try {
+        await this.executeRunEntity(run, job, {}, undefined, null);
+        triggeredRunIds.push(Number(run.id));
+      } catch (error) {
+        this.logger.error(
+          `Scheduled reconciliation job "${job.jobCode}" failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
     }
 
     return {

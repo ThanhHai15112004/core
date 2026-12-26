@@ -66,13 +66,13 @@ export class OutboxService implements IOutboxPublicService, OnModuleInit, OnModu
   constructor(
     private readonly outboxRepo: OutboxEventRepository,
     private readonly relayService: OutboxRelayService,
-    @Optional() private readonly transactionManager?: TransactionManager | null,
+    @Optional() private readonly transactionManager?: TransactionManager,
     @Optional()
     @Inject(OutboxPublisherService)
     outboxPublisher?: OutboxPublisherService,
     @Optional() domainEventBus?: DomainEventBusService,
     @Optional() settingRegistry?: SettingRegistryService,
-    @Optional() private readonly auditLogService?: AuditLogService | null,
+    @Optional() private readonly auditLogService?: AuditLogService,
   ) {
     this.outboxPublisher = outboxPublisher ?? defaultOutboxPublisher;
     this.domainEventBus = domainEventBus ?? defaultDomainEventBus;

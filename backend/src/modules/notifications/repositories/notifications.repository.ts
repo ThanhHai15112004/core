@@ -19,10 +19,7 @@ export interface NotificationDispatchFilterOptions extends RawPaginationInput {
 
 @Injectable()
 export class NotificationsRepository extends BaseTypeOrmRepository<NotificationEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(NotificationEntity, dataSource, transactionManager);
   }
 

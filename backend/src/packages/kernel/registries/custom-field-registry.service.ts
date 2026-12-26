@@ -1051,6 +1051,25 @@ export class CustomFieldRegistryService {
     readonly validateOnly?: boolean | undefined;
     readonly skipPersistenceHook?: boolean | undefined;
   }): CustomFieldValueRecord[] {
+    const savedRecords = this.buildRecordValues(params);
+    for (const record of savedRecords) this.hydrateFieldValue(record);
+
+    if (!params.skipPersistenceHook && savedRecords.length > 0 && this.valuesPersistenceHook) {
+      void Promise.resolve(this.valuesPersistenceHook(savedRecords)).catch(() => undefined);
+    }
+
+    return savedRecords;
+  }
+
+  /** Kiểm tra giá trị gửi lên và dựng các dòng cần lưu; chưa ghi vào RAM hay DB. */
+  private buildRecordValues(params: {
+    readonly entityCode: string;
+    readonly recordId: string | number;
+    readonly values: Readonly<Record<string, unknown>>;
+    readonly mode?: 'create' | 'update' | undefined;
+    readonly actor?: CustomFieldActorContext | undefined;
+    readonly validateOnly?: boolean | undefined;
+  }): CustomFieldValueRecord[] {
     const entity = this.ensureExtensibleEntityAllowed(params.entityCode);
     const cleanRecordId = String(params.recordId).trim();
     const activeDefs = this.listFieldDefinitions({
@@ -1114,7 +1133,6 @@ export class CustomFieldRegistryService {
               updatedBy: params.actor?.id ?? null,
               updatedAt: new Date().toISOString(),
             };
-            this.valuesByKey.set(existingValKey, valRecord);
             savedRecords.push(valRecord);
           }
         }
@@ -1142,25 +1160,15 @@ export class CustomFieldRegistryService {
           updatedBy: params.actor?.id ?? null,
           updatedAt: new Date().toISOString(),
         };
-        this.valuesByKey.set(existingValKey, valRecord);
         savedRecords.push(valRecord);
       }
-    }
-
-    if (
-      !params.validateOnly &&
-      !params.skipPersistenceHook &&
-      savedRecords.length > 0 &&
-      this.valuesPersistenceHook
-    ) {
-      void Promise.resolve(this.valuesPersistenceHook(savedRecords)).catch(() => undefined);
     }
 
     return savedRecords;
   }
 
   /**
-   * 9.8.6 — Lưu giá trị trường tùy chỉnh vào Registry và chờ hoàn tất ghi bền vững xuống bảng `custom_field_values`.
+   * 9.8.6 — Lưu giá trị trường tùy chỉnh xuống bảng `custom_field_values`, xong mới đưa vào Registry.
    */
   public async setRecordCustomFieldsAndPersist(params: {
     readonly entityCode: string;
@@ -1170,14 +1178,26 @@ export class CustomFieldRegistryService {
     readonly actor?: CustomFieldActorContext | undefined;
     readonly validateOnly?: boolean | undefined;
   }): Promise<CustomFieldValueRecord[]> {
-    const saved = this.setRecordCustomFields({
-      ...params,
-      skipPersistenceHook: true,
-    });
-    if (!params.validateOnly && saved.length > 0 && this.valuesPersistenceHook) {
-      await this.valuesPersistenceHook(saved);
-    }
+    const saved = await this.saveRecordCustomFieldsToDb(params);
+    for (const record of saved) this.hydrateFieldValue(record);
     return saved;
+  }
+
+  /**
+   * Chỉ lưu xuống bảng `custom_field_values`, dùng khi đang ở trong transaction.
+   * Transaction lưu xong thì gọi `hydrateFieldValue` cho từng dòng để API đọc được giá trị mới.
+   */
+  public async saveRecordCustomFieldsToDb(params: {
+    readonly entityCode: string;
+    readonly recordId: string | number;
+    readonly values: Readonly<Record<string, unknown>>;
+    readonly mode?: 'create' | 'update' | undefined;
+    readonly actor?: CustomFieldActorContext | undefined;
+    readonly validateOnly?: boolean | undefined;
+  }): Promise<CustomFieldValueRecord[]> {
+    const records = this.buildRecordValues(params);
+    if (records.length > 0) await this.valuesPersistenceHook?.(records);
+    return records;
   }
 
   /**

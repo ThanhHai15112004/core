@@ -6,10 +6,7 @@ import { FeatureFlagHistoryEntity } from '../entities/feature-flag-history.entit
 
 @Injectable()
 export class FeatureFlagHistoryRepository extends BaseTypeOrmRepository<FeatureFlagHistoryEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(FeatureFlagHistoryEntity, dataSource, transactionManager);
   }
 

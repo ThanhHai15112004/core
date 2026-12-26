@@ -121,7 +121,7 @@ import { CodesService } from '@modules/codes/services/codes.service.js';
 import { FeatureFlagsService } from '@modules/feature-flags/services/feature-flags.service.js';
 import { MenusService } from '@modules/navigation/services/menus.service.js';
 import { SequenceCounterRepository } from '@modules/sequences/repositories/sequence-counter.repository.js';
-import { SequencesService } from '@modules/sequences/services/sequences.service.js';
+import { createInMemorySequencesService } from '../../fixtures/in-memory-sequences.fixture.js';
 import { SettingsService } from '@modules/settings/services/settings.service.js';
 import { MasterPermissionSeeder } from '../../../src/database/seeders/master-permission.seeder.js';
 
@@ -1431,6 +1431,23 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
     const templateRes = h.exportService.exportImportTemplate('xlsx');
     expect(templateRes.fileName).toBe('mau_import_nhan_vien.xlsx');
     expect(templateRes.totalExported).toBe(3);
+
+    // File mẫu dùng các mã có sẵn trong dữ liệu seed, nên phải có đủ các mã đó mới import được
+    for (const code of ['DEPT_ENGINEERING', 'DEPT_HR']) {
+      await h.organizationsService.create({
+        code,
+        name: code,
+        type: ORGANIZATION_UNIT_TYPE.DEPARTMENT,
+        status: ORGANIZATION_UNIT_STATUS.ACTIVE,
+        parentId: branchHcm.id,
+      });
+    }
+    await h.rolesService.create({
+      code: 'department_manager',
+      name: 'Department Manager',
+      status: ROLE_STATUS.ACTIVE,
+      permissions: ['users.read'],
+    });
 
     const importFromTemplate = await h.importService.bulkImport({
       xlsxBase64: templateRes.xlsxBase64,
@@ -4424,13 +4441,7 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
   it('5.5.1 -> 5.5.8: Sinh mã nghiệp vụ động đa Module (Sequence Generator) — Tạo mẫu mã ORD-2026-000001, tiền tố/hậu tố, ngày/tháng/năm, Concurrency-safe (Promise.all), Reset theo kỳ, Sinh theo đơn vị, Xem trước & Ghi lịch sử thay đổi', async () => {
     const sequenceRegistry = new SequenceRegistryService();
     const auditLogService = new AuditLogService();
-    const sequencesService = new SequencesService(
-      null,
-      null,
-      null,
-      sequenceRegistry,
-      auditLogService,
-    );
+    const sequencesService = createInMemorySequencesService(sequenceRegistry, auditLogService);
 
     const adminActor = {
       id: 1,
@@ -4448,7 +4459,7 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
     );
 
     // 5.5.7: Xem trước mẫu mã (Preview) trước khi áp dụng — Tránh cấu hình sai, tuyệt đối không làm tăng bộ đếm
-    const previewRes = sequencesService.preview({
+    const previewRes = await sequencesService.preview({
       prefix: 'ORD',
       suffix: '',
       separator: '-',
@@ -4641,27 +4652,24 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
     // Kiểm thử trực tiếp SequenceCounterRepository.allocateRange cho cả PostgreSQL và MySQL
     const pgStore = new Map<string, number>();
     const pgQueries: string[] = [];
-    const pgRepo = new SequenceCounterRepository(
-      {
-        options: { type: 'postgres' },
-        manager: {
-          query: async (sql: string, params: unknown[]) => {
-            pgQueries.push(sql);
-            const scopeKey = `${String(params[0])}:${String(params[2])}:${String(params[4])}`;
-            const firstBatchLastVal = Number(params[5]);
-            const totalIncrement = Number(params[6]);
-            const prev = pgStore.get(scopeKey);
-            const nextVal =
-              prev === undefined
-                ? firstBatchLastVal
-                : Math.max(prev + totalIncrement, firstBatchLastVal);
-            pgStore.set(scopeKey, nextVal);
-            return [{ current_value: String(nextVal) }];
-          },
+    const pgRepo = new SequenceCounterRepository({
+      options: { type: 'postgres' },
+      manager: {
+        query: async (sql: string, params: unknown[]) => {
+          pgQueries.push(sql);
+          const scopeKey = `${String(params[0])}:${String(params[2])}:${String(params[4])}`;
+          const firstBatchLastVal = Number(params[5]);
+          const totalIncrement = Number(params[6]);
+          const prev = pgStore.get(scopeKey);
+          const nextVal =
+            prev === undefined
+              ? firstBatchLastVal
+              : Math.max(prev + totalIncrement, firstBatchLastVal);
+          pgStore.set(scopeKey, nextVal);
+          return [{ current_value: String(nextVal) }];
         },
-      } as never,
-      null,
-    );
+      },
+    } as never);
 
     const pgFirst = await pgRepo.allocateRange({
       sequenceId: 1,
@@ -4692,40 +4700,32 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
     const mysqlStore = new Map<string, number>();
     const mysqlQueries: string[] = [];
     let simulateDeadlockOnce = true;
-    const mysqlRepo = new SequenceCounterRepository(
-      {
-        options: { type: 'mysql' },
-        manager: {
-          query: async (sql: string, params: unknown[]) => {
-            mysqlQueries.push(sql);
-            if (simulateDeadlockOnce) {
-              simulateDeadlockOnce = false;
-              throw new Error('ER_LOCK_DEADLOCK: Deadlock found when trying to get lock');
+    const mysqlRepo = new SequenceCounterRepository({
+      options: { type: 'mysql' },
+      manager: {
+        query: async (sql: string, params: unknown[]) => {
+          mysqlQueries.push(sql);
+          if (simulateDeadlockOnce) {
+            simulateDeadlockOnce = false;
+            throw new Error('ER_LOCK_DEADLOCK: Deadlock found when trying to get lock');
+          }
+          if (sql.includes('INSERT INTO sequence_counters')) {
+            const scopeKey = `${String(params[0])}:${String(params[2])}:${String(params[4])}`;
+            const firstBatchLastVal = Number(params[5]);
+            const totalIncrement = Number(params[6]);
+            const prev = mysqlStore.get(scopeKey);
+            if (prev === undefined) {
+              mysqlStore.set(scopeKey, firstBatchLastVal);
+              return { affectedRows: 1, insertId: 1 };
             }
-            if (sql.includes('INSERT INTO sequence_counters')) {
-              const scopeKey = `${String(params[0])}:${String(params[2])}:${String(params[4])}`;
-              const firstBatchLastVal = Number(params[5]);
-              const totalIncrement = Number(params[6]);
-              const prev = mysqlStore.get(scopeKey);
-              if (prev === undefined) {
-                mysqlStore.set(scopeKey, firstBatchLastVal);
-                return { affectedRows: 1, insertId: 1 };
-              }
-              const nextVal = Math.max(prev + totalIncrement, firstBatchLastVal);
-              mysqlStore.set(scopeKey, nextVal);
-              return { affectedRows: 2, insertId: nextVal };
-            }
-            if (sql.includes('SELECT id, current_value FROM sequence_counters')) {
-              const scopeKey = `${String(params[0])}:${String(params[1])}:${String(params[2])}`;
-              const val = mysqlStore.get(scopeKey) ?? 1;
-              return [{ id: 1, current_value: val }];
-            }
-            return [];
-          },
+            const nextVal = Math.max(prev + totalIncrement, firstBatchLastVal);
+            mysqlStore.set(scopeKey, nextVal);
+            return { affectedRows: 2, insertId: nextVal };
+          }
+          return [];
         },
-      } as never,
-      null,
-    );
+      },
+    } as never);
 
     const mysqlFirst = await mysqlRepo.allocateRange({
       sequenceId: 2,

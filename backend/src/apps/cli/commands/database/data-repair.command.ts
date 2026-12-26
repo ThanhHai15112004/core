@@ -13,7 +13,7 @@ export class DataRepairCommand implements ICliCommandProvider {
   constructor(
     private readonly repairRunner: DataRepairRunnerService,
     private readonly config: CoreConfigService,
-    @Optional() private readonly redis: RedisService | null = null,
+    @Optional() private readonly redis?: RedisService,
   ) {
     this.repairRunner.register(new MigrationChecksumRepairScript(this.config, this.redis));
   }

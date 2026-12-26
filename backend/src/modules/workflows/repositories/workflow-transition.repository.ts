@@ -19,10 +19,7 @@ export interface UpsertWorkflowTransitionInput {
 
 @Injectable()
 export class WorkflowTransitionRepository extends BaseTypeOrmRepository<WorkflowTransitionEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(WorkflowTransitionEntity, dataSource, transactionManager);
   }
 
@@ -42,7 +39,7 @@ export class WorkflowTransitionRepository extends BaseTypeOrmRepository<Workflow
     workflowDefinitionId: number,
     inputs: readonly UpsertWorkflowTransitionInput[],
   ): Promise<WorkflowTransitionEntity[]> {
-    await this.repository.delete({ workflowDefinitionId: Number(workflowDefinitionId) });
+    await this.deleteExisting({ workflowDefinitionId: Number(workflowDefinitionId) });
     if (inputs.length === 0) return [];
 
     const entities = inputs.map((item, idx) =>

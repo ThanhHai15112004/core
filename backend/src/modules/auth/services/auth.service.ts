@@ -79,7 +79,7 @@ export class AuthService implements IAuthPublicService {
     private readonly usersPublicService: IUsersPublicService,
     @Optional() private readonly securitySettingsService?: SecuritySettingsService,
     @Optional() private readonly verificationService?: VerificationService,
-    @Optional() private readonly cacheProvider?: BaseCacheProvider | null,
+    @Optional() private readonly cacheProvider?: BaseCacheProvider,
     @Optional() settingRegistry?: SettingRegistryService,
     @Optional()
     @Inject(CREDENTIALS_PUBLIC_SERVICE)

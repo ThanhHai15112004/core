@@ -3,6 +3,7 @@ import { AuditModule } from '@modules/audit/index.js';
 import { UsersModule } from '@modules/users/index.js';
 import { SessionsModule } from '@modules/sessions/index.js';
 import { CredentialsModule } from '@modules/credentials/index.js';
+import { SequencesModule } from '@modules/sequences/index.js';
 import { FilesModule } from '@modules/files/index.js';
 import { NotificationsModule } from '@modules/notifications/index.js';
 import { NotificationDeliveryModule } from '@modules/notification-delivery/index.js';
@@ -41,6 +42,7 @@ import {
     UsersModule,
     SessionsModule,
     CredentialsModule,
+    SequencesModule,
     FilesModule,
     NotificationsModule,
     NotificationDeliveryModule,

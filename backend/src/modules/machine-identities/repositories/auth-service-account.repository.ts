@@ -5,10 +5,7 @@ import { AuthServiceAccountEntity } from '../entities/auth-service-account.entit
 
 @Injectable()
 export class AuthServiceAccountRepository extends BaseTypeOrmRepository<AuthServiceAccountEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(AuthServiceAccountEntity, dataSource, transactionManager);
   }
 

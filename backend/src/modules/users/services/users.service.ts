@@ -42,6 +42,7 @@ import {
   type SelfRegisterUserInput,
   USER_IDENTITY_CACHE_PREFIX,
   USER_STATUS,
+  USERS_AUDIT_META,
   USERS_SETTING_KEYS,
   type UpdateProvisionedUserInput,
   type UpdateUserPreferencesInput,
@@ -53,15 +54,30 @@ import {
   type UserStatusCode,
   type UserSubordinateSummaryView,
 } from '../contracts/index.js';
-import type { UserStatusTransitionAction } from '../types/users.types.js';
+import type {
+  PreparedCreateUserContext,
+  UserStatusTransitionAction,
+} from '../types/users.types.js';
 import {
-  executeCreateUserRecordFlow,
   executeGetStatusHistoryFlow,
-  executeUpdateUserRecordFlow,
   registerUsersCrossModuleDelegates,
   syncUserSearchDocumentSafe,
 } from '../helpers/user-crud-orchestrator.helper.js';
-import { hydrateUsersResponseList } from '../helpers/user-profile-hydration.helper.js';
+import {
+  hydrateUsersResponseList,
+  validateAndApplyUserUpdateFields,
+  validateAndPrepareCreateUserContext,
+} from '../helpers/user-profile-hydration.helper.js';
+import {
+  buildFirstOrganizationHistories,
+  buildNewUser,
+  buildNewUserProfile,
+  buildUpdatedUserProfile,
+  checkUserCustomFields,
+  pickUserAuditFields,
+  saveUserCustomFields,
+  showSavedCustomFields,
+} from '../helpers/user-record.helper.js';
 import {
   executeAssignUserOrganizationsFlow,
   executeAssignUserRolesFlow,
@@ -156,7 +172,7 @@ export class UsersService implements IUsersPublicService {
     @Inject(TokenService)
     private readonly tokenService: TokenService | null = null,
     @Optional()
-    identityBridge?: UserIdentityBridgeService | null,
+    identityBridge?: UserIdentityBridgeService,
     @Optional()
     private readonly domainEventBus: DomainEventBusService = defaultDomainEventBus,
     @Optional()
@@ -176,6 +192,7 @@ export class UsersService implements IUsersPublicService {
         this.userProfileRepository,
         this.auditLogService,
         this.tokenService,
+        this.transactionManager,
       );
     if (typeof this.userOrgRepository?.registerMemberUsersDelegate === 'function') {
       this.userOrgRepository.registerMemberUsersDelegate({
@@ -531,84 +548,187 @@ export class UsersService implements IUsersPublicService {
     });
   }
 
+  /** Tạo user: kiểm tra trước, lưu tất cả trong một transaction, rồi mới báo cho nơi khác biết. */
   @Traced('usecase.users.create')
   public async create(
     dto: CreateUserRequest,
     actorId?: number,
     actor?: UserIdentity,
   ): Promise<UserResponse> {
-    let outboxPersisted = false;
-    const created = await executeCreateUserRecordFlow({
+    // 1. Kiểm tra dữ liệu, chưa ghi gì
+    const checked = await validateAndPrepareCreateUserContext({
       dto,
-      actorId,
-      actor,
       userRepository: this.userRepository,
-      userOrgRepository: this.userOrgRepository,
-      orgHistoryRepository: this.orgHistoryRepository,
       passwordHasher: this.passwordHasher,
       rolesPublicService: this.rolesPublicService,
       organizationsPublicService: this.organizationsPublicService,
-      transactionManager: this.transactionManager,
-      auditLogService: this.auditLogService,
-      encryptPhone: (p) => this.identityBridge.encryptPhone(p),
-      upsertUserProfile: (uid, d) => this.identityBridge.upsertUserProfile(uid, d),
-      recordStatusHistory: (uid, from, to, r, by) =>
-        this.identityBridge.recordStatusHistory(uid, from, to, r, by),
-      saveUserPasswordHash: (uid, hash, opts) =>
-        this.identityBridge.saveUserPasswordHash(uid, hash, opts),
-      getById: (uid) => this.getById(uid, true, actor),
-      syncUserSearchDocumentSafe: (u, aid) => this.syncUserSearchDocumentSafe(u, aid),
-      outboxPublisher: this.outboxPublisher,
-      onOutboxPersisted: (persisted) => {
-        outboxPersisted = persisted;
-      },
     });
-    if (!outboxPersisted) {
-      await this.domainEventBus.publish(
-        buildUserCreatedEventInput(created, actorId ?? actor?.id ?? null),
+    const customFields = { values: dto.customFields, mode: 'create', actor, actorId } as const;
+    checkUserCustomFields(customFields);
+    const encryptedPhone = this.identityBridge.encryptPhone(checked.normalizedPhone ?? dto.phone);
+    const newUser = buildNewUser(dto, checked, encryptedPhone);
+    const newProfile = buildNewUserProfile(dto);
+    const passwordHash = await this.passwordHasher.hash(dto.password);
+
+    // 2. Lưu tất cả cùng nhau: lỗi ở bất kỳ bước nào thì không để lại gì
+    const { userId, savedFields, event, eventSaved } = await this.runInTransaction(async () => {
+      const userId = Number((await this.userRepository.saveEntity(newUser)).id);
+      await this.identityBridge.saveUserPasswordHash(userId, passwordHash, {
+        recordHistory: false,
+      });
+      await this.identityBridge.upsertUserProfile(userId, newProfile);
+      await this.assignFirstRolesAndUnits(userId, checked, actorId);
+      await this.identityBridge.recordStatusHistory(
+        userId,
+        null,
+        dto.status,
+        'Initial account creation',
+        actorId,
       );
+      const savedFields = await saveUserCustomFields(userId, customFields);
+
+      // Người tạo không có quyền với user này thì báo lỗi ở đây, và mọi thứ ở trên bị hủy
+      const user = await this.getById(userId, true, actor);
+      const event = buildUserCreatedEventInput(user, actorId ?? actor?.id ?? null);
+      const { persisted } = await this.outboxPublisher.enqueue(event);
+      return { userId, savedFields, event, eventSaved: persisted };
+    });
+
+    // 3. Đã lưu xong: ghi nhật ký, cập nhật tìm kiếm, phát sự kiện
+    showSavedCustomFields(savedFields);
+    const created = await this.getById(userId, true, actor);
+    await this.auditLogService?.record({
+      actorUserId: actorId ?? null,
+      module: USERS_AUDIT_META.MODULE,
+      feature: USERS_AUDIT_META.FEATURES.MANAGEMENT,
+      action: 'user.create',
+      resourceType: USERS_AUDIT_META.RESOURCE_TYPES.USER,
+      resourceId: created.id,
+      beforeData: null,
+      afterData: {
+        id: created.id,
+        username: created.username,
+        email: created.email,
+        status: created.status,
+        roleCodes: created.roles.map((r) => r.code),
+        organizationUnitIds: created.organizationUnits.map((o) => o.organizationUnitId),
+      },
+      reason: 'Initial account creation',
+    });
+    await this.syncUserSearchDocumentSafe(created, actorId);
+    if (!eventSaved) {
+      await this.domainEventBus.publish(event);
     }
     return created;
   }
 
+  /** Sửa user: cùng ba bước như `create`. Trường nào không gửi lên thì giữ nguyên. */
   public async update(
     id: number,
     dto: UpdateUserRequest,
     actorId?: number,
     actor?: UserIdentity,
   ): Promise<UserResponse> {
-    let outboxPersisted = false;
-    const updated = await executeUpdateUserRecordFlow({
+    const updatedBy = actorId ?? actor?.id;
+
+    // 1. Tìm user, kiểm tra quyền và dữ liệu mới, chưa ghi gì
+    const user = await this.userRepository.findByIdWithArchived(id, true);
+    if (!user) {
+      throw new NotFoundAppException('users.notFound', { id });
+    }
+    if (actor) {
+      await this.ensureAccessUserEntity(user, actor, 'update');
+    }
+    const oldProfile = await this.identityBridge.getUserProfile(id, user);
+    const beforeData = pickUserAuditFields(user, oldProfile.fullName);
+    const names = await validateAndApplyUserUpdateFields({
       id,
+      user,
       dto,
-      actorId,
-      actor,
+      currentProfile: oldProfile,
       userRepository: this.userRepository,
       passwordHasher: this.passwordHasher,
-      transactionManager: this.transactionManager,
-      auditLogService: this.auditLogService,
-      ensureAccessUserEntity: (u, act, action) => this.ensureAccessUserEntity(u, act, action),
-      getUserProfile: (uid, u) => this.identityBridge.getUserProfile(uid, u),
-      encryptPhone: (p) => this.identityBridge.encryptPhone(p),
-      resolveSubordinateUserIds: (mid) => this.resolveSubordinateUserIds(mid),
-      upsertUserProfile: (uid, d) => this.identityBridge.upsertUserProfile(uid, d),
-      invalidateIdentityCache: (uid) => this.identityBridge.invalidateIdentityCache(uid),
-      getById: (uid, inc) => this.getById(uid, inc),
-      syncUserSearchDocumentSafe: (u, aid) => this.syncUserSearchDocumentSafe(u, aid),
-      outboxPublisher: this.outboxPublisher,
-      onOutboxPersisted: (persisted) => {
-        outboxPersisted = persisted;
-      },
+      encryptPhone: (phone) => this.identityBridge.encryptPhone(phone),
+      resolveSubordinateUserIds: (managerId) => this.resolveSubordinateUserIds(managerId),
     });
-    if (!outboxPersisted) {
-      const changedFields = Object.keys(dto).filter(
-        (k) => (dto as Record<string, unknown>)[k] !== undefined,
-      );
-      await this.domainEventBus.publish(
-        buildUserUpdatedEventInput(updated, changedFields, actorId ?? actor?.id ?? null),
-      );
+    const newProfile = buildUpdatedUserProfile(dto, oldProfile, names);
+    const customFields = { values: dto.customFields, mode: 'update', actor, actorId } as const;
+    checkUserCustomFields(customFields);
+
+    // 2. Lưu tất cả cùng nhau: lỗi ở bất kỳ bước nào thì giữ nguyên dữ liệu cũ
+    const changedFields = Object.entries(dto)
+      .filter(([, value]) => value !== undefined)
+      .map(([field]) => field);
+    const event = buildUserUpdatedEventInput(
+      { id, username: user.username, status: user.status },
+      changedFields,
+      updatedBy ?? null,
+    );
+    const { savedFields, eventSaved } = await this.runInTransaction(async () => {
+      await this.saveChangedUser(user, dto.expectedVersion);
+      await this.identityBridge.upsertUserProfile(id, newProfile);
+      const savedFields = await saveUserCustomFields(id, customFields);
+      const { persisted } = await this.outboxPublisher.enqueue(event);
+      return { savedFields, eventSaved: persisted };
+    });
+
+    // 3. Đã lưu xong: xóa cache, ghi nhật ký, cập nhật tìm kiếm, phát sự kiện
+    showSavedCustomFields(savedFields);
+    await this.identityBridge.invalidateIdentityCache(id);
+    const updated = await this.getById(id, true);
+    await this.auditLogService?.record({
+      actorUserId: updatedBy ?? null,
+      module: USERS_AUDIT_META.MODULE,
+      feature: USERS_AUDIT_META.FEATURES.MANAGEMENT,
+      action: 'user.update',
+      resourceType: USERS_AUDIT_META.RESOURCE_TYPES.USER,
+      resourceId: id,
+      beforeData,
+      afterData: pickUserAuditFields(updated, updated.fullName),
+    });
+    await this.syncUserSearchDocumentSafe(updated, updatedBy);
+    if (!eventSaved) {
+      await this.domainEventBus.publish(event);
     }
     return updated;
+  }
+
+  /** Gán vai trò và đơn vị ban đầu cho user mới. */
+  private async assignFirstRolesAndUnits(
+    userId: number,
+    { roleIds, orgInputs }: PreparedCreateUserContext,
+    actorId?: number,
+  ): Promise<void> {
+    if (roleIds.length > 0) {
+      await this.rolesPublicService.replaceUserRoles?.(userId, roleIds, actorId);
+    }
+    if (orgInputs.length > 0) {
+      await this.userOrgRepository.replaceUserOrganizations(userId, orgInputs);
+      await this.orgHistoryRepository?.recordHistories(
+        buildFirstOrganizationHistories(userId, orgInputs, actorId),
+      );
+    }
+  }
+
+  /** Lưu dòng `users`. Có `expectedVersion` thì chỉ lưu khi chưa ai sửa user này trước mình. */
+  private async saveChangedUser(user: UserEntity, expectedVersion?: number): Promise<void> {
+    if (expectedVersion === undefined) {
+      await this.userRepository.saveEntity(user);
+      return;
+    }
+    await this.userRepository.updateWithOptimisticLock(user.id, expectedVersion, {
+      email: user.email,
+      phone: user.phone ?? null,
+      phoneHash: user.phoneHash ?? null,
+      managerId: user.managerId ?? null,
+      temporaryManagerId: user.temporaryManagerId ?? null,
+      temporaryManagerFrom: user.temporaryManagerFrom ?? null,
+      temporaryManagerUntil: user.temporaryManagerUntil ?? null,
+    });
+  }
+
+  private runInTransaction<T>(work: () => Promise<T>): Promise<T> {
+    return this.transactionManager ? this.transactionManager.runInTransaction(work) : work();
   }
 
   public async lockUser(
@@ -915,6 +1035,7 @@ export class UsersService implements IUsersPublicService {
     const result = await executeUserStatusTransition({
       ...params,
       userRepository: this.userRepository,
+      runInTransaction: (work) => this.runInTransaction(work),
       ensureAccessUserRecord: (u, act, action) => this.ensureAccessUserEntity(u, act, action),
       recordStatusHistory: (uid, from, to, r, by) =>
         this.identityBridge.recordStatusHistory(uid, from, to, r, by),

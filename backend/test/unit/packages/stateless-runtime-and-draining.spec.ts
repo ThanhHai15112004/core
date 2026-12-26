@@ -28,6 +28,8 @@ import { StorageConnectionService } from '@packages/storage/index.js';
 import { ApiRuntimeContributor } from '@apps/api/runtime/api-runtime.contributor.js';
 import { ScheduleSyncService } from '@apps/scheduler/bootstrap/sync-schedules.js';
 import { ScheduledTaskRegistry } from '@apps/scheduler/registry/scheduled-task.registry.js';
+import type { FeatureFlagEntity } from '@modules/feature-flags/entities/feature-flag.entity.js';
+import type { FeatureFlagRepository } from '@modules/feature-flags/repositories/feature-flag.repository.js';
 import { FeatureFlagsService } from '@modules/feature-flags/services/feature-flags.service.js';
 import { HealthController } from '@modules/health/controllers/health.controller.js';
 import { HealthService } from '@modules/health/services/health.service.js';
@@ -535,6 +537,104 @@ describe('Phase 13.1 — Stateless Architecture, Graceful Shutdown & Connection 
       flags2.onModuleDestroy();
       await pubSub1.onApplicationShutdown();
       await pubSub2.onApplicationShutdown();
+      await redis.onApplicationShutdown();
+    });
+
+    it('đổi một cờ thì chỉ báo một tin: nơi nhận đọc lại từ database, không phát tin ngược lại', async () => {
+      applyTestEnv({ INSTANCE_ID: 'api-node-1' });
+      const cfg1 = new CoreConfigService();
+      applyTestEnv({ INSTANCE_ID: 'worker-node-1' });
+      const cfg2 = new CoreConfigService();
+      delete process.env['INSTANCE_ID'];
+      const redis = new RedisService(cfg1, mockRedisFactory);
+      await redis.client.flushall();
+
+      // Hai tiến trình dùng chung một bảng cờ tính năng
+      const rows = new Map<string, FeatureFlagEntity>();
+      const flagRepository = {
+        findByKey: async (key: string) => rows.get(key) ?? null,
+        findFiltered: async () => [...rows.values()],
+        saveEntity: async (row: FeatureFlagEntity) => {
+          const saved = { ...row, id: row.id ?? rows.size + 1, updatedAt: new Date() };
+          rows.set(saved.flagKey, saved);
+          return saved;
+        },
+      } as unknown as FeatureFlagRepository;
+      const startNode = async (config: CoreConfigService) => {
+        const pubSub = new CacheInvalidationService(redis, config, { allowInTest: true });
+        const publish = jest.spyOn(pubSub, 'publish');
+        const flags = new FeatureFlagsService(
+          flagRepository,
+          null,
+          new FeatureFlagRegistryService(),
+          null,
+          new BaseCacheProvider(config, redis),
+          pubSub,
+        );
+        await flags.onModuleInit();
+        return { flags, pubSub, publish };
+      };
+      const api = await startNode(cfg1);
+      const worker = await startNode(cfg2);
+      await flush();
+      expect(rows.size).toBeGreaterThan(1);
+      expect(api.publish).not.toHaveBeenCalled();
+      expect(worker.publish).not.toHaveBeenCalled();
+
+      const [flag] = [...rows.values()];
+      const wasEnabled = Boolean(flag?.isEnabled);
+      await api.flags.toggleFeatureFlag(flag!.flagKey, { isEnabled: !wasEnabled });
+      await flush();
+
+      expect(api.publish).toHaveBeenCalledTimes(1);
+      expect(worker.publish).not.toHaveBeenCalled();
+      expect((await worker.flags.getFeatureFlagByKey(flag!.flagKey)).isEnabled).toBe(!wasEnabled);
+
+      for (const node of [api, worker]) {
+        node.flags.onModuleDestroy();
+        await node.pubSub.onApplicationShutdown();
+      }
+      await redis.onApplicationShutdown();
+    });
+
+    it('vẫn nghe được kênh xóa cache khi Redis kết nối xong sau lúc module khởi động', async () => {
+      applyTestEnv({ INSTANCE_ID: 'api-node-1' });
+      const cfg1 = new CoreConfigService();
+      applyTestEnv({ INSTANCE_ID: 'api-node-2' });
+      const cfg2 = new CoreConfigService();
+      delete process.env['INSTANCE_ID'];
+
+      const redis = new RedisService(cfg1, mockRedisFactory);
+      const setRedisStatus = (value: string) =>
+        Object.defineProperty(redis.client, 'status', { value, configurable: true });
+      const createSubscriber = jest.spyOn(redis, 'createSubscriber');
+      await flush();
+
+      // Module đăng ký lúc Redis còn đang kết nối
+      setRedisStatus('connecting');
+      const node1 = new CacheInvalidationService(redis, cfg1, { allowInTest: true });
+      const receivedKeys: (string | undefined)[] = [];
+      node1.subscribe('settings', (message) => {
+        receivedKeys.push(message.key);
+      });
+      await flush();
+      expect(createSubscriber).not.toHaveBeenCalled();
+
+      // Redis sẵn sàng, rồi rớt và nối lại: chỉ mở đúng một kết nối nghe
+      setRedisStatus('ready');
+      redis.client.emit('ready');
+      await flush();
+      redis.client.emit('ready');
+      await flush();
+      expect(createSubscriber).toHaveBeenCalledTimes(1);
+
+      const node2 = new CacheInvalidationService(redis, cfg2, { allowInTest: true });
+      await node2.publish('settings', { key: 'app.site_name' });
+      await flush();
+      expect(receivedKeys).toEqual(['app.site_name']);
+
+      await node1.onApplicationShutdown();
+      await node2.onApplicationShutdown();
       await redis.onApplicationShutdown();
     });
 

@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { SeederContext, SeederContract } from '@packages/database/index.js';
+import { moveIdCountersPastSeededRows } from './id-counters.helper.js';
 
 const DEV_SAMPLE_SETTINGS = [
   {
@@ -419,6 +420,8 @@ export class DevelopmentDataSeeder implements SeederContract {
       }
       count++;
     }
+
+    await moveIdCountersPastSeededRows(ctx, ['file_folders', 'files', 'file_usages']);
 
     return count;
   }

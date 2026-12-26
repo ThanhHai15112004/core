@@ -1,5 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
+import { TransactionManager } from '@packages/database/index.js';
 import { ForbiddenAppException, NotFoundAppException } from '@packages/kernel/index.js';
 import { RedisService } from '@packages/redis/index.js';
 import {
@@ -88,7 +89,14 @@ export class UserIdentityBridgeService {
     @Optional()
     @Inject(TokenService)
     private readonly tokenService: TokenService | null = null,
+    @Optional()
+    @Inject(TransactionManager)
+    private readonly transactionManager: TransactionManager | null = null,
   ) {}
+
+  private runInTransaction<T>(work: () => Promise<T>): Promise<T> {
+    return this.transactionManager ? this.transactionManager.runInTransaction(work) : work();
+  }
 
   public async findAuthUserByIdentifier(
     identifier: string,
@@ -182,6 +190,7 @@ export class UserIdentityBridgeService {
       userId,
       channel: 'EMAIL',
       userRepository: this.userRepository,
+      runInTransaction: (work) => this.runInTransaction(work),
       recordStatusHistory: (uid, from, to, r, by) => this.recordStatusHistory(uid, from, to, r, by),
       invalidateIdentityCache: (uid) => this.invalidateIdentityCache(uid),
     });
@@ -192,6 +201,7 @@ export class UserIdentityBridgeService {
       userId,
       channel: 'PHONE',
       userRepository: this.userRepository,
+      runInTransaction: (work) => this.runInTransaction(work),
       recordStatusHistory: (uid, from, to, r, by) => this.recordStatusHistory(uid, from, to, r, by),
       invalidateIdentityCache: (uid) => this.invalidateIdentityCache(uid),
     });
@@ -202,6 +212,7 @@ export class UserIdentityBridgeService {
       userId,
       outcome: 'SUCCESS',
       userRepository: this.userRepository,
+      runInTransaction: (work) => this.runInTransaction(work),
       recordStatusHistory: (uid, from, to, r, by) => this.recordStatusHistory(uid, from, to, r, by),
       invalidateIdentityCache: (uid) => this.invalidateIdentityCache(uid),
     });
@@ -218,6 +229,7 @@ export class UserIdentityBridgeService {
       maxAttempts,
       lockDurationMinutes,
       userRepository: this.userRepository,
+      runInTransaction: (work) => this.runInTransaction(work),
       recordStatusHistory: (uid, from, to, r, by) => this.recordStatusHistory(uid, from, to, r, by),
       invalidateIdentityCache: (uid) => this.invalidateIdentityCache(uid),
     });
@@ -228,6 +240,7 @@ export class UserIdentityBridgeService {
       userId,
       outcome: 'AUTO_UNLOCK',
       userRepository: this.userRepository,
+      runInTransaction: (work) => this.runInTransaction(work),
       recordStatusHistory: (uid, from, to, r, by) => this.recordStatusHistory(uid, from, to, r, by),
       invalidateIdentityCache: (uid) => this.invalidateIdentityCache(uid),
     });

@@ -84,6 +84,7 @@ export const WORKER_FEATURE_MODULE_LOADERS: Readonly<Record<string, FeatureModul
   users: () => import('@modules/users/index.js').then((m) => m.UsersModule),
   sessions: () => import('@modules/sessions/index.js').then((m) => m.SessionsModule),
   credentials: () => import('@modules/credentials/index.js').then((m) => m.CredentialsModule),
+  sequences: () => import('@modules/sequences/index.js').then((m) => m.SequencesModule),
   files: () => import('@modules/files/index.js').then((m) => m.FilesModule),
   notifications: () => import('@modules/notifications/index.js').then((m) => m.NotificationsModule),
   'notification-delivery': () =>

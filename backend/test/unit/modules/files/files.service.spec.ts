@@ -1,12 +1,15 @@
+import { jest } from '@jest/globals';
 import { Readable } from 'node:stream';
 import {
   BadRequestAppException,
   ConflictAppException,
   ForbiddenAppException,
   NotFoundAppException,
+  ServiceUnavailableAppException,
   SettingRegistryService,
 } from '@packages/kernel/index.js';
-import { DATA_SCOPE, DataScopeService } from '@packages/security/index.js';
+import type { CoreConfigService } from '@packages/config/index.js';
+import { DATA_SCOPE, DataScopeService, TokenService } from '@packages/security/index.js';
 import type { BaseStorageProvider } from '@packages/storage/index.js';
 import {
   FILE_CATEGORY,
@@ -25,8 +28,9 @@ import type { FileFoldersRepository } from '@modules/files/repositories/file-fol
 import type { FilePermissionsRepository } from '@modules/files/repositories/file-permissions.repository.js';
 import type { FileUsagesRepository } from '@modules/files/repositories/file-usages.repository.js';
 import type { FilesRepository } from '@modules/files/repositories/files.repository.js';
+import { signTemporaryDownloadToken } from '@modules/files/helpers/file-storage.helper.js';
 
-function createInMemoryFilesHarness() {
+function createInMemoryFilesHarness(jwtAccessSecret = 'jwt-access-secret-for-unit-test') {
   const folders = new Map<number, FileFolderEntity>();
   const files = new Map<number, FileRecordEntity>();
   const usages = new Map<number, FileUsageEntity>();
@@ -249,25 +253,26 @@ function createInMemoryFilesHarness() {
       ),
   } as unknown as FilesRepository;
 
+  type UsageTarget = Pick<
+    FileUsageEntity,
+    'fileId' | 'moduleName' | 'entityType' | 'entityId' | 'fieldName'
+  >;
+  const activeUsages = () => [...usages.values()].filter((u) => !u.deletedAt);
+  const isSameTarget = (a: UsageTarget, b: UsageTarget) =>
+    a.fileId === b.fileId &&
+    a.moduleName === b.moduleName &&
+    a.entityType === b.entityType &&
+    a.entityId === b.entityId &&
+    a.fieldName === b.fieldName;
+
   const usagesRepo = {
-    findById: async (id: number) => usages.get(id) ?? null,
-    findByFileId: async (fileId: number) => [...usages.values()].filter((u) => u.fileId === fileId),
+    findById: async (id: number) => activeUsages().find((u) => u.id === id) ?? null,
+    findByFileId: async (fileId: number) => activeUsages().filter((u) => u.fileId === fileId),
     findByFileIds: async (fileIds: readonly number[]) =>
-      [...usages.values()].filter((u) => fileIds.includes(u.fileId)),
-    findByTarget: async (params: {
-      fileId: number;
-      moduleName: string;
-      entityType: string;
-      entityId: string;
-      fieldName: string;
-    }) =>
-      [...usages.values()].find(
-        (u) =>
-          u.fileId === params.fileId &&
-          u.moduleName === params.moduleName &&
-          u.entityType === params.entityType &&
-          u.entityId === params.entityId &&
-          u.fieldName === params.fieldName,
+      activeUsages().filter((u) => fileIds.includes(u.fileId)),
+    findByTarget: async (target: UsageTarget, options?: { withDeleted: boolean }) =>
+      (options?.withDeleted ? [...usages.values()] : activeUsages()).find((u) =>
+        isSameTarget(u, target),
       ) ?? null,
     findByEntity: async (params: {
       moduleName: string;
@@ -275,7 +280,7 @@ function createInMemoryFilesHarness() {
       entityId: string;
       fieldName?: string;
     }) =>
-      [...usages.values()].filter(
+      activeUsages().filter(
         (u) =>
           u.moduleName === params.moduleName &&
           u.entityType === params.entityType &&
@@ -283,7 +288,7 @@ function createInMemoryFilesHarness() {
           (!params.fieldName || u.fieldName === params.fieldName),
       ),
     countByFileId: async (fileId: number) =>
-      [...usages.values()].filter((u) => u.fileId === fileId).length,
+      activeUsages().filter((u) => u.fileId === fileId).length,
     saveEntity: async (partial: Partial<FileUsageEntity>) => {
       const now = new Date();
       const id = partial.id ?? usageSeq++;
@@ -304,11 +309,16 @@ function createInMemoryFilesHarness() {
         updatedAt: now,
         deletedAt: null,
       } as FileUsageEntity;
+      // Giống khóa duy nhất uq_file_usages_target: tính cả dòng đã xóa mềm
+      if ([...usages.values()].some((u) => u.id !== id && isSameTarget(u, saved))) {
+        throw new ConflictAppException('DUPLICATE_RESOURCE');
+      }
       usages.set(id, saved);
       return saved;
     },
     softDeleteById: async (id: number) => {
-      usages.delete(id);
+      const usage = usages.get(id);
+      if (usage) usage.deletedAt = new Date();
     },
   } as unknown as FileUsagesRepository;
 
@@ -316,10 +326,13 @@ function createInMemoryFilesHarness() {
     findById: async (id: number) => permissions.get(id) ?? null,
     findByFileId: async (fileId: number) =>
       [...permissions.values()].filter((p) => !p.deletedAt && p.fileId === fileId),
-    findByTarget: async (params: { fileId: number; subjectType: number; subjectId: string }) =>
+    findByTarget: async (
+      params: { fileId: number; subjectType: number; subjectId: string },
+      options?: { withDeleted: boolean },
+    ) =>
       [...permissions.values()].find(
         (p) =>
-          !p.deletedAt &&
+          (options?.withDeleted || !p.deletedAt) &&
           p.fileId === params.fileId &&
           p.subjectType === params.subjectType &&
           p.subjectId === params.subjectId,
@@ -359,6 +372,15 @@ function createInMemoryFilesHarness() {
       const now = new Date();
       const id = partial.id ?? permissionSeq++;
       const existing = permissions.get(id);
+      // Giống khóa duy nhất trong database: dòng đã xóa mềm vẫn chiếm chỗ
+      const isDuplicate = [...permissions.values()].some(
+        (p) =>
+          p.id !== id &&
+          p.fileId === partial.fileId &&
+          p.subjectType === partial.subjectType &&
+          p.subjectId === partial.subjectId,
+      );
+      if (isDuplicate) throw new ConflictAppException('DUPLICATE_RESOURCE');
       const saved = {
         id,
         fileId: partial.fileId ?? existing?.fileId ?? 0,
@@ -384,7 +406,8 @@ function createInMemoryFilesHarness() {
       return saved;
     },
     softDeleteById: async (id: number) => {
-      permissions.delete(id);
+      const permission = permissions.get(id);
+      if (permission) permission.deletedAt = new Date();
     },
   } as unknown as FilePermissionsRepository;
 
@@ -446,6 +469,9 @@ function createInMemoryFilesHarness() {
   const validationService = new FileValidationService(settingRegistry);
   const mapper = new FilesMapper();
   const dataScopeService = new DataScopeService();
+  const tokenService = new TokenService({
+    auth: { jwt: { accessSecret: jwtAccessSecret } },
+  } as CoreConfigService);
 
   const usersPublicService = {
     findAuthUserById: async (userId: number) => ({
@@ -480,7 +506,7 @@ function createInMemoryFilesHarness() {
     null,
     null,
     permissionsRepo,
-    null,
+    tokenService,
   );
 
   return {
@@ -680,6 +706,24 @@ describe('FilesService — Phase 6.1 & 6.2 File Management, Folders & Access Con
     expect(trashed.status).toBe(FILE_STATUS.TRASHED);
     expect(trashed.trashedAt).not.toBeNull();
     expect(trashed.purgeAfterAt).not.toBeNull();
+  });
+
+  it('5b. Gỡ file khỏi bản ghi rồi gắn lại: ghi nhận lại được, không báo trùng', async () => {
+    const { service, files } = createInMemoryFilesHarness();
+    const file = await service.uploadSingle({ fileName: 'hop-dong.txt', textContent: 'Hợp đồng' });
+    const comment = {
+      moduleName: 'comments',
+      entityType: 'contract',
+      entityId: 'CT-1',
+      fieldName: 'comment_1',
+    };
+
+    await service.syncEntityFileUsages({ ...comment, fileIds: [file.id] });
+    await service.syncEntityFileUsages({ ...comment, fileIds: [] });
+    expect(files.get(file.id)?.usageCount).toBe(0);
+
+    await service.syncEntityFileUsages({ ...comment, fileIds: [file.id] });
+    expect(files.get(file.id)?.usageCount).toBe(1);
   });
 
   it('6. Thùng rác, Khôi phục file đã xóa và Xóa vĩnh viễn khỏi Storage', async () => {
@@ -967,6 +1011,15 @@ describe('FilesService — Phase 6.1 & 6.2 File Management, Folders & Access Con
     await expect(service.getById(secretDoc.id, auditorActor)).rejects.toThrow(
       ForbiddenAppException,
     );
+
+    // Cấp lại quyền đã thu hồi -> xem được trở lại, ghi chú cũ không bị giữ
+    const grantedAgain = await service.grantPermission(
+      secretDoc.id,
+      { subjectType: FILE_PERMISSION_SUBJECT.ROLE, subjectId: 'auditor', canView: true },
+      ownerActor,
+    );
+    expect(grantedAgain).toMatchObject({ id: grantedPerm.id, canDownload: false, note: null });
+    expect((await service.getById(secretDoc.id, auditorActor)).id).toBe(secretDoc.id);
   });
 
   it('11. [Mục 6.2] Tạo đường dẫn tải tạm thời (Signed Temporary Link) và tự động hết hạn', async () => {
@@ -1003,6 +1056,44 @@ describe('FilesService — Phase 6.1 & 6.2 File Management, Folders & Access Con
         expiresInSeconds: 9_999_999,
       }),
     ).rejects.toThrow(BadRequestAppException);
+  });
+
+  describe('11b. Khoá ký đường dẫn tải tạm thời', () => {
+    // Khoá từng viết cứng trong mã nguồn, ai đọc mã cũng tự ký được link
+    const OLD_HARD_CODED_SECRET = 'core-files-temporary-download-hmac-secret-key';
+
+    const signWithOldSecret = (fileId: number) =>
+      signTemporaryDownloadToken(
+        {
+          typ: 'file_temp_dl',
+          fid: fileId,
+          exp: Math.floor(Date.now() / 1000) + 600,
+          disp: 'attachment',
+          uid: null,
+        },
+        OLD_HARD_CODED_SECRET,
+      );
+
+    it('từ chối link tự ký bằng khoá cố định cũ', async () => {
+      const { service } = createInMemoryFilesHarness();
+      const file = await service.uploadSingle({ fileName: 'mat.txt', textContent: 'Nội dung mật' });
+
+      await expect(service.prepareTemporaryDownload(signWithOldSecret(file.id))).rejects.toThrow(
+        ForbiddenAppException,
+      );
+    });
+
+    it('không tạo và không nhận link khi thiếu khoá JWT', async () => {
+      const { service } = createInMemoryFilesHarness('');
+      const file = await service.uploadSingle({ fileName: 'mat.txt', textContent: 'Nội dung mật' });
+
+      await expect(
+        service.createTemporaryDownloadLink(file.id, { expiresInSeconds: 600 }),
+      ).rejects.toThrow(ServiceUnavailableAppException);
+      await expect(service.prepareTemporaryDownload(signWithOldSecret(file.id))).rejects.toThrow(
+        ServiceUnavailableAppException,
+      );
+    });
   });
 
   it('12. [Mục 6.2] Giới hạn dung lượng lưu trữ theo Người dùng (user_quota_mb) và theo Đơn vị (quota_mb)', async () => {
@@ -1185,7 +1276,7 @@ describe('FilesService — Phase 6.1 & 6.2 File Management, Folders & Access Con
   });
 
   it('14. [Mục 6.3.3] Quét mã độc (EICAR, Script XSS, PDF /JavaScript) và Khu vực chờ kiểm duyệt (PENDING_SCAN -> publish / quarantine)', async () => {
-    const { service } = createInMemoryFilesHarness();
+    const { service, validationService } = createInMemoryFilesHarness();
 
     // 1. Chặn ngay lập tức chuỗi kiểm thử virus tiêu chuẩn EICAR
     const eicarPayload = 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*';
@@ -1225,6 +1316,15 @@ describe('FilesService — Phase 6.1 & 6.2 File Management, Folders & Access Con
 
     // Khi đang ở khu vực chờ PENDING_SCAN, chưa được phép tải xuống hoặc tạo link chia sẻ
     await expect(service.prepareDownload(stagedFile.id)).rejects.toThrow(ForbiddenAppException);
+
+    // Lần quét lại dùng đúng bộ quét của lúc tải lên (có ClamAV nếu đã cấu hình): còn virus thì không công bố
+    jest.spyOn(validationService, 'scanForMalwareAsync').mockResolvedValueOnce({
+      clean: false,
+      threatName: 'Eicar-Test-Signature',
+      scannedAt: new Date().toISOString(),
+    });
+    await expect(service.publishStagedFile(stagedFile.id)).rejects.toThrow(BadRequestAppException);
+    expect((await service.getById(stagedFile.id)).status).toBe(FILE_STATUS.QUARANTINED);
 
     // Duyệt & công bố file từ khu vực chờ sang ACTIVE (publishStagedFile tự động quét lại nội dung vật lý)
     const publishedFile = await service.publishStagedFile(stagedFile.id);

@@ -24,6 +24,7 @@
   "error.downloadPermissionDenied": "You only have permission to view file details, not to download this file",
   "error.permissionNotFound": "File access permission record was not found",
   "error.temporaryLinkExpiredOrInvalid": "Temporary download link is invalid or has expired",
+  "error.temporaryLinkSecretMissing": "The signing key for temporary download links is not configured on the server",
   "error.temporaryLinkTtlExceeded": "Temporary download link expiration exceeds maximum allowed limit ({{maxSeconds}} seconds)",
   "error.usageNotFound": "File usage reference record was not found",
   "error.invalidByteRange": "Requested HTTP byte range header is invalid",

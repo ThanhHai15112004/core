@@ -6,10 +6,7 @@ import { SystemModuleStateEntity } from '../entities/system-module-state.entity.
 
 @Injectable()
 export class SystemModuleStateRepository extends BaseTypeOrmRepository<SystemModuleStateEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(SystemModuleStateEntity, dataSource, transactionManager);
   }
 

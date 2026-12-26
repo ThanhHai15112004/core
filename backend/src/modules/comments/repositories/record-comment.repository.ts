@@ -17,17 +17,20 @@ export interface CreateRecordCommentData {
 
 @Injectable()
 export class RecordCommentRepository extends BaseTypeOrmRepository<RecordCommentEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(RecordCommentEntity, dataSource, transactionManager);
+  }
+
+  /** Tìm bình luận theo id, kể cả bình luận đã xóa mềm. */
+  public async findByIdWithDeleted(id: number): Promise<RecordCommentEntity | null> {
+    return this.repository.findOne({ where: { id }, withDeleted: true });
   }
 
   public async findByRecordOrInstance(params: {
     readonly entityType?: string | undefined;
     readonly entityId?: string | undefined;
     readonly workflowInstanceId?: number | undefined;
+    readonly includeDeleted?: boolean | undefined;
   }): Promise<RecordCommentEntity[]> {
     return this.executeReadOnly((repo) => {
       const qb = repo
@@ -49,6 +52,9 @@ export class RecordCommentRepository extends BaseTypeOrmRepository<RecordComment
         qb.andWhere('c.workflowInstanceId = :workflowInstanceId', {
           workflowInstanceId: Number(params.workflowInstanceId),
         });
+      }
+      if (params.includeDeleted) {
+        qb.withDeleted();
       }
       return qb.getMany();
     });

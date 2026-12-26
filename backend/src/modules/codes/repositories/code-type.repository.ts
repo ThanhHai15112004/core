@@ -5,10 +5,7 @@ import { CodeTypeEntity } from '../entities/code-type.entity.js';
 
 @Injectable()
 export class CodeTypeRepository extends BaseTypeOrmRepository<CodeTypeEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(CodeTypeEntity, dataSource, transactionManager);
   }
 

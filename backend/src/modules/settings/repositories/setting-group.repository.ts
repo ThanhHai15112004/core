@@ -5,10 +5,7 @@ import { SettingGroupEntity } from '../entities/setting-group.entity.js';
 
 @Injectable()
 export class SettingGroupRepository extends BaseTypeOrmRepository<SettingGroupEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(SettingGroupEntity, dataSource, transactionManager);
   }
 

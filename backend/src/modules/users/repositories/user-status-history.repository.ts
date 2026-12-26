@@ -6,10 +6,7 @@ import { UserStatusHistoryEntity } from '../entities/user-status-history.entity.
 
 @Injectable()
 export class UserStatusHistoryRepository extends BaseTypeOrmRepository<UserStatusHistoryEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(UserStatusHistoryEntity, dataSource, transactionManager);
   }
 

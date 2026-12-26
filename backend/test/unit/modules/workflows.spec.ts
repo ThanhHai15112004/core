@@ -17,6 +17,8 @@ import type { WorkflowTransitionEntity } from '../../../src/modules/workflows/en
 import type { WorkflowInstanceEntity } from '../../../src/modules/workflows/entities/workflow-instance.entity.js';
 import type { WorkflowApprovalStepEntity } from '../../../src/modules/approvals/entities/workflow-approval-step.entity.js';
 import type { WorkflowHistoryEntity } from '../../../src/modules/workflows/entities/workflow-history.entity.js';
+import { CommentsService } from '@modules/comments/services/comments.service.js';
+import { createInMemoryCommentStorage } from '../../fixtures/in-memory-comments.fixture.js';
 
 describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
   describe('9.3.3 — evaluateTransitionConditions', () => {
@@ -505,6 +507,17 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
 
       const auditLogService = new AuditLogService();
 
+      const commentStorage = createInMemoryCommentStorage();
+      const commentsService = new CommentsService(
+        commentStorage.commentRepository,
+        commentStorage.historyRepository,
+        commentStorage.transactionManager,
+        usersPublicService as never,
+        notificationsPublicService as never,
+        filesPublicService as never,
+        auditLogService,
+      );
+
       const service = new WorkflowsService(
         definitionRepo as never,
         stateRepo as never,
@@ -519,6 +532,8 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
         null,
         auditLogService,
         filesPublicService as never,
+        null,
+        commentsService,
       );
 
       return {

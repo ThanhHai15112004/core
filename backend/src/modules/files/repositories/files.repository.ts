@@ -28,10 +28,7 @@ export interface FileScopeConstraint {
 
 @Injectable()
 export class FilesRepository extends BaseTypeOrmRepository<FileRecordEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(FileRecordEntity, dataSource, transactionManager);
   }
 

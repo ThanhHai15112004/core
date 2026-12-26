@@ -79,7 +79,7 @@ export class FileValidationService {
     @Inject(SettingRegistryService)
     settingRegistry?: SettingRegistryService | null,
     @Optional()
-    private readonly config?: CoreConfigService | null,
+    private readonly config?: CoreConfigService,
   ) {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
   }

@@ -5,10 +5,7 @@ import { AuthSecuritySettingEntity } from '../entities/auth-security-setting.ent
 
 @Injectable()
 export class AuthSecuritySettingRepository extends BaseTypeOrmRepository<AuthSecuritySettingEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(AuthSecuritySettingEntity, dataSource, transactionManager);
   }
 

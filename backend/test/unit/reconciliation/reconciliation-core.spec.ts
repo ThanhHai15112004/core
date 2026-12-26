@@ -415,6 +415,60 @@ describe('Phase 11.5 — Reconciliation & Data Repair Core', () => {
     expect(exported.buffer.toString('utf8')).toContain('AMOUNT_MISMATCH');
   });
 
+  it('chạy theo lịch: job lỗi được dời sang kỳ sau và không chặn job phía sau', async () => {
+    const { jobRepo, runRepo, discrepancyRepo } = createInMemoryRepos();
+    const registry = new ReconciliationRegistryService();
+    const adapter = new GenericDatasetReconciliationAdapter();
+    registry.registerAdapter(adapter);
+    const jobsService = new ReconciliationJobsService(jobRepo, registry);
+    const runnerService = new ReconciliationRunnerService(
+      jobsService,
+      jobRepo,
+      runRepo,
+      discrepancyRepo,
+      registry,
+      new SettingRegistryService(),
+    );
+    const createDailyJob = (name: string) =>
+      jobsService.createJob({
+        name,
+        adapterCode: RECONCILIATION_ADAPTER_CODES.GENERIC_DATASET,
+        scheduleCron: '0 2 * * *',
+      });
+    const brokenJob = await createDailyJob('Nguồn dữ liệu bị lỗi');
+    const healthyJob = await createDailyJob('Nguồn dữ liệu bình thường');
+    jest.spyOn(adapter, 'fetchData').mockRejectedValueOnce(new Error('source down'));
+
+    const dueAt = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    const firstTick = await runnerService.triggerDueScheduledJobs(dueAt);
+    expect(firstTick).toMatchObject({ checkedJobs: 2, triggeredCount: 1 });
+    expect((await jobsService.getJobById(brokenJob.id)).lastRunAt).toBeNull();
+    expect((await jobsService.getJobById(healthyJob.id)).lastRunAt).not.toBeNull();
+
+    // Lượt quét ngay sau đó không chạy lại job lỗi
+    const brokenNextRun = (await jobsService.getJobById(brokenJob.id)).nextRunAt;
+    expect(new Date(brokenNextRun!).getTime()).toBeGreaterThan(dueAt.getTime());
+  });
+
+  it('không cho đặt lịch đối soát thanh toán vì cần tải lên file sao kê', async () => {
+    const { jobRepo } = createInMemoryRepos();
+    const registry = new ReconciliationRegistryService();
+    registry.registerAdapter(new PaymentsBridgeReconciliationAdapter());
+    const jobsService = new ReconciliationJobsService(jobRepo, registry);
+    const input = {
+      name: 'Đối soát cổng thanh toán',
+      adapterCode: RECONCILIATION_ADAPTER_CODES.PAYMENTS_BRIDGE,
+    };
+
+    await expect(jobsService.createJob({ ...input, scheduleCron: '0 2 * * *' })).rejects.toThrow(
+      'reconciliation.scheduleNeedsUploadedStatement',
+    );
+    const manualJob = await jobsService.createJob(input);
+    await expect(
+      jobsService.updateJob(manualJob.id, { scheduleCron: '0 2 * * *' }),
+    ).rejects.toThrow('reconciliation.scheduleNeedsUploadedStatement');
+  });
+
   it('enforces Dry-Run preview, Maker-Checker approval on sensitive repairs, records before/after, and creates compensating action without losing history', async () => {
     const { stores, discrepancyRepo, repairRepo, executionRepo } = createInMemoryRepos();
     const registry = new ReconciliationRegistryService();

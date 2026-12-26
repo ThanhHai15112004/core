@@ -73,7 +73,7 @@ export class SequencesController {
   })
   public previewSequence(
     @ValidatedBody(previewSequenceSchema) body: PreviewSequenceRequest,
-  ): SequencePreviewResult {
+  ): Promise<SequencePreviewResult> {
     return this.sequencesService.preview(body);
   }
 

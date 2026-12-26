@@ -8,6 +8,7 @@ import {
 import { PERMISSION_STATUS, ROLE_STATUS } from '@modules/roles/contracts/index.js';
 import { USER_STATUS } from '@modules/users/contracts/index.js';
 import { DEFAULT_SYSTEM_NOTIFICATION_TEMPLATES } from '@modules/templates/index.js';
+import { moveIdCountersPastSeededRows } from './id-counters.helper.js';
 
 export const PRIVILEGED_DEFAULT_PASSWORD = '!P@ssw0rd#';
 
@@ -985,7 +986,9 @@ export class IamMasterSeeder implements SeederContract {
       }
       affected++;
 
-      for (const permCode of role.permissions) {
+      // super_admin có toàn quyền: nhận mọi quyền đang có, kể cả quyền của module mới.
+      const permissionCodes = role.code === 'super_admin' ? permIdByCode.keys() : role.permissions;
+      for (const permCode of permissionCodes) {
         const permId = permIdByCode.get(permCode);
         if (!permId) continue;
 
@@ -1269,6 +1272,14 @@ export class IamMasterSeeder implements SeederContract {
         );
       }
     }
+
+    await moveIdCountersPastSeededRows(ctx, [
+      'organization_units',
+      'roles',
+      'users',
+      'auth_security_settings',
+      'audit_logs',
+    ]);
 
     // 7. Seed Default System Notification Templates (Phase 7 — Mục 7.2)
     try {

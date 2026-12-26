@@ -68,7 +68,6 @@ export class FeatureFlagsService
   private historySeq = 0;
   private flagSeq = 100;
   private isPublishingChange = false;
-  private suppressBroadcast = false;
   private dbHydrated = false;
   private unsubscribeCacheInvalidation: (() => void) | null = null;
 
@@ -94,9 +93,12 @@ export class FeatureFlagsService
   ) {
     this.registry = featureFlagRegistry ?? defaultFeatureFlagRegistry;
     this.registry.onFlagChanged(async (evt) => {
-      const skipDbPersist = this.isPublishingChange;
+      if (this.isPublishingChange) {
+        await this.clearEvaluationCache(evt.key);
+        return;
+      }
       await this.invalidateCacheForFlag(evt.key);
-      if (!skipDbPersist && this.flagRepository) {
+      if (this.flagRepository) {
         try {
           const existing = await this.flagRepository.findByKey(evt.key);
           const def = this.registry.getDefinition(evt.key);
@@ -122,40 +124,34 @@ export class FeatureFlagsService
 
   public async onModuleInit(): Promise<void> {
     if (this.cacheInvalidation) {
-      this.unsubscribeCacheInvalidation = this.cacheInvalidation.subscribe(
-        'feature-flags',
-        async (evt) => {
-          this.suppressBroadcast = true;
-          try {
-            if (evt.key) {
-              await this.invalidateCacheForFlag(evt.key);
-            } else {
-              this.evaluationCache.clear();
-              defaultMenuRegistry.invalidateCache();
-            }
-            if (this.flagRepository) {
-              this.dbHydrated = false;
-              const rows = await this.flagRepository.findFiltered().catch(() => []);
-              for (const row of rows) {
-                this.upsertDefinitionSilent(mapFeatureFlagEntityToDefinition(row));
-              }
-              this.dbHydrated = true;
-            }
-          } finally {
-            this.suppressBroadcast = false;
-          }
-        },
+      this.unsubscribeCacheInvalidation = this.cacheInvalidation.subscribe('feature-flags', (evt) =>
+        this.applyChangeFromOtherProcess(evt.key),
       );
     }
 
-    this.suppressBroadcast = true;
     try {
-      await this.syncManifests();
+      await this.syncManifestsWithoutBroadcast();
     } catch {
       // Allow graceful startup before migration/seeding
-    } finally {
-      this.suppressBroadcast = false;
     }
+  }
+
+  /** Tiến trình khác vừa đổi cờ: xóa cache ở đây rồi đọc lại từ database, không phát tin tiếp. */
+  private async applyChangeFromOtherProcess(flagKey?: string): Promise<void> {
+    if (flagKey) {
+      await this.clearEvaluationCache(flagKey);
+    } else {
+      this.evaluationCache.clear();
+    }
+    if (this.flagRepository) {
+      this.dbHydrated = false;
+      const rows = await this.flagRepository.findFiltered().catch(() => []);
+      for (const row of rows) {
+        this.upsertDefinitionSilent(mapFeatureFlagEntityToDefinition(row));
+      }
+      this.dbHydrated = true;
+    }
+    defaultMenuRegistry.invalidateCache();
   }
 
   public onModuleDestroy(): void {
@@ -173,10 +169,20 @@ export class FeatureFlagsService
     return this.registry.getInstalledModules();
   }
 
+  /** Đồng bộ cờ khai báo trong module.manifest.json vào database rồi báo các tiến trình khác. */
   public async syncManifests(
     customFlags?: readonly FeatureFlagManifestItem[],
   ): Promise<SyncFeatureFlagsResult> {
-    return syncManifestFeatureFlagsToDatabaseAndRegistry({
+    const result = await this.syncManifestsWithoutBroadcast(customFlags);
+    this.broadcastChange();
+    return result;
+  }
+
+  /** Đồng bộ cờ khi khởi động: tiến trình nào cũng tự làm nên không cần báo nhau. */
+  private async syncManifestsWithoutBroadcast(
+    customFlags?: readonly FeatureFlagManifestItem[],
+  ): Promise<SyncFeatureFlagsResult> {
+    const result = await syncManifestFeatureFlagsToDatabaseAndRegistry({
       customFlags,
       registry: this.registry,
       flagRepository: this.flagRepository,
@@ -185,6 +191,8 @@ export class FeatureFlagsService
         this.dbHydrated = true;
       },
     });
+    defaultMenuRegistry.invalidateCache();
+    return result;
   }
 
   public async createFeatureFlag(
@@ -733,6 +741,7 @@ export class FeatureFlagsService
         for (const entity of allDbFlags) {
           this.upsertDefinitionSilent(mapFeatureFlagEntityToDefinition(entity));
         }
+        defaultMenuRegistry.invalidateCache();
       } catch {
         // Ignore DB error when table is not yet migrated
       }
@@ -740,9 +749,10 @@ export class FeatureFlagsService
     if (this.registry.listDefinitions().length > 0) {
       return;
     }
-    await this.syncManifests();
+    await this.syncManifestsWithoutBroadcast();
   }
 
+  /** Cập nhật cờ trong RAM mà không lưu database và không báo tiến trình khác. */
   private upsertDefinitionSilent(def: RegisteredFeatureFlagDefinition): void {
     this.isPublishingChange = true;
     try {
@@ -774,7 +784,23 @@ export class FeatureFlagsService
     });
   }
 
+  /** Cờ vừa đổi ở tiến trình này: xóa cache, tính lại menu và báo các tiến trình khác. */
   private async invalidateCacheForFlag(flagKey: string): Promise<void> {
+    await this.clearEvaluationCache(flagKey);
+    defaultMenuRegistry.invalidateCache();
+    this.broadcastChange(flagKey);
+  }
+
+  /** Báo các tiến trình khác đọc lại cờ; không truyền mã nghĩa là đọc lại tất cả. */
+  private broadcastChange(flagKey?: string): void {
+    void this.cacheInvalidation?.publish('feature-flags', {
+      ...(flagKey ? { key: flagKey.trim().toLowerCase() } : {}),
+      action: 'invalidate',
+    });
+  }
+
+  /** Xóa kết quả đã tính của một cờ, cả trong RAM lẫn trong Redis. */
+  private async clearEvaluationCache(flagKey: string): Promise<void> {
     const normalized = flagKey.trim().toLowerCase();
     const prefix = `ff:eval:${normalized}:`;
     const keysToDelete: string[] = [buildFeatureFlagEvaluationCacheKey(normalized)];
@@ -792,13 +818,6 @@ export class FeatureFlagsService
           // Ignore cache error
         }
       }
-    }
-    defaultMenuRegistry.invalidateCache();
-    if (!this.suppressBroadcast && this.cacheInvalidation) {
-      void this.cacheInvalidation.publish('feature-flags', {
-        key: normalized,
-        action: 'invalidate',
-      });
     }
   }
 }

@@ -6,6 +6,7 @@ import {
   defaultSettingRegistry,
   safeJsonParse,
 } from '@packages/kernel/index.js';
+import { TransactionManager } from '@packages/database/index.js';
 import { AuditLogService, type UserIdentity } from '@packages/security/index.js';
 import { FILES_PUBLIC_SERVICE, type IFilesPublicService } from '@modules/files/index.js';
 import {
@@ -59,8 +60,6 @@ interface StoredRecordCommentItem {
 
 @Injectable()
 export class CommentsService implements ICommentsPublicService {
-  private readonly memoryComments = new Map<number, StoredRecordCommentItem>();
-  private nextMemoryId = 1;
   private workflowTimelineProvider:
     | ((params: {
         readonly entityType: string;
@@ -70,12 +69,9 @@ export class CommentsService implements ICommentsPublicService {
     | null = null;
 
   constructor(
-    @Optional()
-    @Inject(RecordCommentRepository)
-    private readonly commentRepository: RecordCommentRepository | null = null,
-    @Optional()
-    @Inject(RecordCommentHistoryRepository)
-    private readonly commentHistoryRepository: RecordCommentHistoryRepository | null = null,
+    private readonly commentRepository: RecordCommentRepository,
+    private readonly commentHistoryRepository: RecordCommentHistoryRepository,
+    private readonly transactionManager: TransactionManager,
     @Optional()
     @Inject(USERS_PUBLIC_SERVICE)
     private readonly usersPublicService: IUsersPublicService | null = null,
@@ -156,6 +152,27 @@ export class CommentsService implements ICommentsPublicService {
       createdAt: (entity.createdAt ? new Date(entity.createdAt) : new Date()).toISOString(),
       updatedAt: (entity.updatedAt ? new Date(entity.updatedAt) : new Date()).toISOString(),
     };
+  }
+
+  /** Bỏ id trùng và id không hợp lệ trong danh sách tệp đính kèm. */
+  private normalizeFileIds(fileIds: readonly number[]): number[] {
+    return [...new Set(fileIds.map(Number).filter((n) => Number.isFinite(n) && n >= 1))];
+  }
+
+  /** Ghi nhận các tệp bình luận đang dùng, để tác vụ dọn tệp không xóa nhầm. */
+  private async saveFileUsages(
+    comment: RecordCommentEntity,
+    fileIds: readonly number[],
+    actor?: UserIdentity,
+  ): Promise<void> {
+    await this.filesPublicService?.syncEntityFileUsages({
+      moduleName: 'comments',
+      entityType: comment.entityType,
+      entityId: comment.entityId,
+      fieldName: `comment_${comment.id}`,
+      fileIds,
+      actorId: actor?.id ?? null,
+    });
   }
 
   private async resolveMentionUserIds(
@@ -288,7 +305,7 @@ export class CommentsService implements ICommentsPublicService {
         mentions,
         attachmentFileIds: item.attachmentFileIds,
         attachments: item.isDeleted ? [] : attachments,
-        editHistories,
+        editHistories: item.isDeleted ? [] : editHistories,
         replies: [],
         isEdited: item.isEdited,
         isDeleted: item.isDeleted,
@@ -325,17 +342,8 @@ export class CommentsService implements ICommentsPublicService {
     const normalizedEntityId = String(input.entityId).trim();
 
     if (input.parentCommentId) {
-      let parent = this.memoryComments.get(Number(input.parentCommentId));
-      if (!parent && this.commentRepository) {
-        const dbParent = await this.commentRepository
-          .findById(Number(input.parentCommentId))
-          .catch(() => null);
-        if (dbParent) {
-          parent = this.entityToStoredItem(dbParent);
-          this.memoryComments.set(parent.id, parent);
-        }
-      }
-      if (!parent || parent.isDeleted) {
+      const parent = await this.commentRepository.findById(Number(input.parentCommentId));
+      if (!parent) {
         throw new NotFoundAppException('comments.parentCommentNotFound', {
           parentCommentId: input.parentCommentId,
         });
@@ -349,41 +357,15 @@ export class CommentsService implements ICommentsPublicService {
       input.content,
       input.mentionedUserIds ?? [],
     );
-    const attachmentFileIds = [
-      ...new Set(
-        (input.attachmentFileIds ?? []).map(Number).filter((n) => Number.isFinite(n) && n >= 1),
-      ),
-    ];
+    const attachmentFileIds = this.normalizeFileIds(input.attachmentFileIds ?? []);
 
     if (attachmentFileIds.length > 0 && this.filesPublicService) {
       await this.filesPublicService.ensureActiveFilesExist(attachmentFileIds);
     }
 
-    let stored: StoredRecordCommentItem | null = null;
-    if (this.commentRepository) {
-      try {
-        const createdEntity = await this.commentRepository.createComment({
-          entityType: normalizedEntityType,
-          entityId: normalizedEntityId,
-          workflowInstanceId: input.workflowInstanceId ?? null,
-          parentCommentId: input.parentCommentId ?? null,
-          content: input.content.trim(),
-          isInternal: Boolean(input.isInternal),
-          authorUserId: actor?.id ?? 1,
-          mentionedUserIdsJson: JSON.stringify(mentionedUserIds),
-          attachmentFileIdsJson: JSON.stringify(attachmentFileIds),
-        });
-        stored = this.entityToStoredItem(createdEntity);
-      } catch {
-        // Fallback to in-memory store when DB is not connected in unit tests
-      }
-    }
-
-    if (!stored) {
-      const nowIso = new Date().toISOString();
-      const id = this.nextMemoryId++;
-      stored = {
-        id,
+    // Lưu bình luận và tệp đính kèm cùng lúc: hoặc lưu được cả hai, hoặc không lưu gì
+    const createdEntity = await this.transactionManager.runInTransaction(async () => {
+      const comment = await this.commentRepository.createComment({
         entityType: normalizedEntityType,
         entityId: normalizedEntityId,
         workflowInstanceId: input.workflowInstanceId ?? null,
@@ -391,32 +373,15 @@ export class CommentsService implements ICommentsPublicService {
         content: input.content.trim(),
         isInternal: Boolean(input.isInternal),
         authorUserId: actor?.id ?? 1,
-        mentionedUserIds,
-        attachmentFileIds,
-        editHistories: [],
-        isEdited: false,
-        isDeleted: false,
-        deletedAt: null,
-        deletedByUserId: null,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-      };
-    }
-
-    this.memoryComments.set(stored.id, stored);
-
-    if (attachmentFileIds.length > 0 && this.filesPublicService) {
-      await this.filesPublicService
-        .syncEntityFileUsages({
-          moduleName: 'comments',
-          entityType: normalizedEntityType,
-          entityId: normalizedEntityId,
-          fieldName: `comment_${stored.id}`,
-          fileIds: attachmentFileIds,
-          actorId: actor?.id ?? null,
-        })
-        .catch(() => undefined);
-    }
+        mentionedUserIdsJson: JSON.stringify(mentionedUserIds),
+        attachmentFileIdsJson: JSON.stringify(attachmentFileIds),
+      });
+      if (attachmentFileIds.length > 0) {
+        await this.saveFileUsages(comment, attachmentFileIds, actor);
+      }
+      return comment;
+    });
+    const stored = this.entityToStoredItem(createdEntity);
 
     if (mentionedUserIds.length > 0 && this.notificationsPublicService) {
       const recipientIds = mentionedUserIds.filter((uid) => Number(uid) !== Number(actor?.id ?? 0));
@@ -472,6 +437,29 @@ export class CommentsService implements ICommentsPublicService {
     return hydrated!;
   }
 
+  /** Đọc bình luận kèm lịch sử chỉnh sửa từ database, bỏ ghi chú nội bộ nếu không được xem. */
+  private async findComments(
+    query: ListRecordCommentsQueryInput,
+    includeInternal: boolean,
+  ): Promise<StoredRecordCommentItem[]> {
+    const comments = await this.commentRepository.findByRecordOrInstance({
+      entityType: query.entityType,
+      entityId: query.entityId,
+      workflowInstanceId: query.workflowInstanceId,
+      includeDeleted: query.includeDeleted,
+    });
+    const visibleComments = comments.filter((c) => includeInternal || !c.isInternal);
+    const histories = await this.commentHistoryRepository.findByCommentIds(
+      visibleComments.map((c) => Number(c.id)),
+    );
+    return visibleComments.map((comment) =>
+      this.entityToStoredItem(
+        comment,
+        histories.filter((h) => Number(h.commentId) === Number(comment.id)),
+      ),
+    );
+  }
+
   public async listComments(
     query: ListRecordCommentsQueryInput,
     actor?: UserIdentity,
@@ -482,60 +470,11 @@ export class CommentsService implements ICommentsPublicService {
         ? query.includeInternal && canSeeInternal
         : canSeeInternal;
 
-    if (this.commentRepository) {
-      try {
-        const dbComments = await this.commentRepository.findByRecordOrInstance({
-          entityType: query.entityType,
-          entityId: query.entityId,
-          workflowInstanceId: query.workflowInstanceId,
-        });
-        const commentIds = dbComments.map((c) => Number(c.id));
-        const dbHistories =
-          commentIds.length > 0 && this.commentHistoryRepository
-            ? await this.commentHistoryRepository.findByCommentIds(commentIds).catch(() => [])
-            : [];
-        const historiesByComment = new Map<number, RecordCommentHistoryEntity[]>();
-        for (const h of dbHistories) {
-          const cid = Number(h.commentId);
-          const list = historiesByComment.get(cid) ?? [];
-          list.push(h);
-          historiesByComment.set(cid, list);
-        }
-        for (const c of dbComments) {
-          const stored = this.entityToStoredItem(c, historiesByComment.get(Number(c.id)) ?? []);
-          this.memoryComments.set(stored.id, stored);
-        }
-      } catch {
-        // Fallback to in-memory store
-      }
-    }
-
-    let filtered = [...this.memoryComments.values()];
-    if (query.entityType) {
-      const normalizedType = query.entityType.trim().toLowerCase();
-      filtered = filtered.filter((c) => c.entityType === normalizedType);
-    }
-    if (query.entityId) {
-      const normalizedId = String(query.entityId).trim();
-      filtered = filtered.filter((c) => c.entityId === normalizedId);
-    }
-    if (query.workflowInstanceId !== undefined) {
-      filtered = filtered.filter(
-        (c) => Number(c.workflowInstanceId) === Number(query.workflowInstanceId),
-      );
-    }
-    if (!includeInternal) {
-      filtered = filtered.filter((c) => !c.isInternal);
-    }
-    if (!query.includeDeleted) {
-      filtered = filtered.filter((c) => !c.isDeleted);
-    }
-
-    return this.hydrateCommentTree(filtered);
+    return this.hydrateCommentTree(await this.findComments(query, includeInternal));
   }
 
   private assertCanModifyOrDeleteComment(
-    target: StoredRecordCommentItem,
+    target: RecordCommentEntity,
     actor?: UserIdentity,
     now?: Date,
   ): void {
@@ -571,107 +510,55 @@ export class CommentsService implements ICommentsPublicService {
     actor?: UserIdentity,
     now?: Date,
   ): Promise<RecordCommentItemView> {
-    let target = this.memoryComments.get(Number(id));
-    let dbEntity: RecordCommentEntity | null = null;
-
-    if (this.commentRepository) {
-      try {
-        dbEntity = await this.commentRepository.findById(Number(id));
-        if (dbEntity) {
-          const dbHistories = this.commentHistoryRepository
-            ? await this.commentHistoryRepository.findByCommentIds([Number(id)]).catch(() => [])
-            : [];
-          target = this.entityToStoredItem(dbEntity, dbHistories);
-          this.memoryComments.set(target.id, target);
-        }
-      } catch {
-        // Fallback to memory
-      }
-    }
-
-    if (!target) {
+    const comment = await this.commentRepository.findByIdWithDeleted(Number(id));
+    if (!comment) {
       throw new NotFoundAppException('comments.commentNotFound', { id });
     }
-    if (target.isDeleted) {
+    if (comment.isDeleted) {
       throw new BadRequestAppException('comments.commentDeletedCannotEdit', [{ id }]);
     }
-    if (target.isInternal && !this.canViewInternalNotes(actor)) {
+    if (comment.isInternal && !this.canViewInternalNotes(actor)) {
       throw new ForbiddenAppException('comments.internalNoteForbidden');
     }
 
-    this.assertCanModifyOrDeleteComment(target, actor, now);
+    this.assertCanModifyOrDeleteComment(comment, actor, now);
 
-    const nowDate = now ?? new Date();
-    const nowIso = nowDate.toISOString();
-
-    if (this.commentHistoryRepository) {
-      try {
-        await this.commentHistoryRepository.createHistory({
-          commentId: target.id,
-          previousContent: target.content,
-          previousAttachmentFileIdsJson: JSON.stringify(target.attachmentFileIds),
-          editedByUserId: actor?.id ?? target.authorUserId ?? 1,
-          editReason: input.editReason ?? null,
-          editedAt: nowDate,
-        });
-      } catch {
-        // Ignore in unit tests without DB
-      }
+    const content = input.content.trim();
+    const mentionedUserIds = await this.resolveMentionUserIds(
+      content,
+      input.mentionedUserIds ?? this.parseNumberList(comment.mentionedUserIdsJson),
+    );
+    const newFileIds = input.attachmentFileIds && this.normalizeFileIds(input.attachmentFileIds);
+    if (newFileIds?.length) {
+      await this.filesPublicService?.ensureActiveFilesExist(newFileIds);
     }
 
-    target.editHistories.push({
-      previousContent: target.content,
-      previousAttachmentFileIds: [...target.attachmentFileIds],
-      editedByUserId: actor?.id ?? target.authorUserId,
-      editedAt: nowIso,
-      editReason: input.editReason ?? null,
+    // Lưu nội dung cũ, tệp đính kèm và nội dung mới cùng lúc: hoặc lưu được hết, hoặc không lưu gì
+    const saved = await this.transactionManager.runInTransaction(async () => {
+      await this.commentHistoryRepository.createHistory({
+        commentId: comment.id,
+        previousContent: comment.content,
+        previousAttachmentFileIdsJson: comment.attachmentFileIdsJson,
+        editedByUserId: actor?.id ?? comment.authorUserId,
+        editReason: input.editReason ?? null,
+        editedAt: now ?? new Date(),
+      });
+      if (newFileIds) {
+        await this.saveFileUsages(comment, newFileIds, actor);
+      }
+      // Chỉ lưu các cột vừa sửa: nếu người khác vừa xóa bình luận này thì nó vẫn bị xóa
+      const changes = {
+        content,
+        mentionedUserIdsJson: JSON.stringify(mentionedUserIds),
+        ...(newFileIds ? { attachmentFileIdsJson: JSON.stringify(newFileIds) } : {}),
+        isEdited: true,
+      };
+      const { updatedAt } = await this.commentRepository.saveEntity({ id: comment.id, ...changes });
+      return { ...comment, ...changes, updatedAt: updatedAt ?? comment.updatedAt };
     });
 
-    target.content = input.content.trim();
-    target.mentionedUserIds = await this.resolveMentionUserIds(
-      target.content,
-      input.mentionedUserIds ?? target.mentionedUserIds,
-    );
-
-    if (input.attachmentFileIds !== undefined) {
-      const nextFileIds = [
-        ...new Set(input.attachmentFileIds.map(Number).filter((n) => Number.isFinite(n) && n >= 1)),
-      ];
-      if (nextFileIds.length > 0 && this.filesPublicService) {
-        await this.filesPublicService.ensureActiveFilesExist(nextFileIds);
-      }
-      if (this.filesPublicService) {
-        await this.filesPublicService
-          .syncEntityFileUsages({
-            moduleName: 'comments',
-            entityType: target.entityType,
-            entityId: target.entityId,
-            fieldName: `comment_${target.id}`,
-            fileIds: nextFileIds,
-            actorId: actor?.id ?? null,
-          })
-          .catch(() => undefined);
-      }
-      target.attachmentFileIds = nextFileIds;
-    }
-
-    target.isEdited = true;
-    target.updatedAt = nowIso;
-
-    if (dbEntity && this.commentRepository) {
-      try {
-        dbEntity.content = target.content;
-        dbEntity.mentionedUserIdsJson = JSON.stringify(target.mentionedUserIds);
-        dbEntity.attachmentFileIdsJson = JSON.stringify(target.attachmentFileIds);
-        dbEntity.isEdited = true;
-        await this.commentRepository.saveEntity(dbEntity);
-      } catch {
-        // Ignore in unit tests without DB
-      }
-    }
-
-    this.memoryComments.set(target.id, target);
-    const [hydrated] = await this.hydrateCommentTree([target]);
+    const histories = await this.commentHistoryRepository.findByCommentIds([Number(id)]);
+    const [hydrated] = await this.hydrateCommentTree([this.entityToStoredItem(saved, histories)]);
     return hydrated!;
   }
 
@@ -680,46 +567,21 @@ export class CommentsService implements ICommentsPublicService {
     actor?: UserIdentity,
     now?: Date,
   ): Promise<RecordCommentItemView & { readonly id: number; readonly deleted: true }> {
-    let target = this.memoryComments.get(Number(id));
-    let dbEntity: RecordCommentEntity | null = null;
-
-    if (this.commentRepository) {
-      try {
-        dbEntity = await this.commentRepository.findById(Number(id));
-        if (dbEntity) {
-          target = this.entityToStoredItem(dbEntity);
-          this.memoryComments.set(target.id, target);
-        }
-      } catch {
-        // Fallback to memory
-      }
-    }
-
-    if (!target) {
+    const comment = await this.commentRepository.findById(Number(id));
+    if (!comment) {
       throw new NotFoundAppException('comments.commentNotFound', { id });
     }
 
-    this.assertCanModifyOrDeleteComment(target, actor, now);
+    this.assertCanModifyOrDeleteComment(comment, actor, now);
 
-    const nowDate = now ?? new Date();
-    target.isDeleted = true;
-    target.deletedAt = nowDate.toISOString();
-    target.deletedByUserId = actor?.id ?? null;
-    target.updatedAt = target.deletedAt;
+    const saved = await this.commentRepository.saveEntity({
+      ...comment,
+      isDeleted: true,
+      deletedAt: now ?? new Date(),
+      deletedByUserId: actor?.id ?? null,
+    });
 
-    if (dbEntity && this.commentRepository) {
-      try {
-        dbEntity.isDeleted = true;
-        dbEntity.deletedAt = nowDate;
-        dbEntity.deletedByUserId = actor?.id ?? null;
-        await this.commentRepository.saveEntity(dbEntity);
-      } catch {
-        // Ignore in unit tests without DB
-      }
-    }
-
-    this.memoryComments.set(target.id, target);
-    const [hydrated] = await this.hydrateCommentTree([target]);
+    const [hydrated] = await this.hydrateCommentTree([this.entityToStoredItem(saved)]);
     return {
       ...hydrated!,
       id: Number(id),
@@ -740,30 +602,14 @@ export class CommentsService implements ICommentsPublicService {
         : canSeeInternal;
     const limit = query.limit ?? 100;
 
-    // Sync from DB if available
-    await this.listComments(
+    const commentRecords = await this.findComments(
       {
         entityType: normalizedEntityType,
         entityId: normalizedEntityId,
         workflowInstanceId: query.workflowInstanceId,
-        includeInternal: true,
-        includeDeleted: true,
       },
-      actor,
-    ).catch(() => []);
-
-    const commentRecords = [...this.memoryComments.values()].filter((c) => {
-      if (c.isDeleted) return false;
-      if (c.entityType !== normalizedEntityType || c.entityId !== normalizedEntityId) return false;
-      if (
-        query.workflowInstanceId !== undefined &&
-        Number(c.workflowInstanceId) !== Number(query.workflowInstanceId)
-      ) {
-        return false;
-      }
-      if (!includeInternal && c.isInternal) return false;
-      return true;
-    });
+      includeInternal,
+    );
 
     const workflowEntries = this.workflowTimelineProvider
       ? await this.workflowTimelineProvider({

@@ -23,10 +23,7 @@ export interface RecordCalendarEventHistoryInput {
 
 @Injectable()
 export class CalendarEventHistoryRepository extends BaseTypeOrmRepository<CalendarEventHistoryEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(CalendarEventHistoryEntity, dataSource, transactionManager);
   }
 

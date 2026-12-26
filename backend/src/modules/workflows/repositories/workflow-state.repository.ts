@@ -17,10 +17,7 @@ export interface UpsertWorkflowStateInput {
 
 @Injectable()
 export class WorkflowStateRepository extends BaseTypeOrmRepository<WorkflowStateEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(WorkflowStateEntity, dataSource, transactionManager);
   }
 
@@ -40,7 +37,7 @@ export class WorkflowStateRepository extends BaseTypeOrmRepository<WorkflowState
     workflowDefinitionId: number,
     inputs: readonly UpsertWorkflowStateInput[],
   ): Promise<WorkflowStateEntity[]> {
-    await this.repository.delete({ workflowDefinitionId: Number(workflowDefinitionId) });
+    await this.deleteExisting({ workflowDefinitionId: Number(workflowDefinitionId) });
     if (inputs.length === 0) return [];
 
     const deduped = new Map<string, UpsertWorkflowStateInput>();

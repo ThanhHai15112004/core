@@ -30,10 +30,7 @@ export interface SearchWorkflowInstancesFilter {
 
 @Injectable()
 export class WorkflowInstanceRepository extends BaseTypeOrmRepository<WorkflowInstanceEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(WorkflowInstanceEntity, dataSource, transactionManager);
   }
 

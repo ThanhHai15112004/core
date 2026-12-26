@@ -29,6 +29,9 @@ export type SequenceBatchAllocator = (params: {
   count: number;
 }) => Promise<number[]>;
 
+/** Đọc quy tắc mới nhất từ database; ném lỗi khi không có quy tắc. */
+export type SequenceRuleLoader = (key: string) => Promise<RegisteredSequenceRuleDefinition>;
+
 export type SequenceCodeExistenceChecker = (params: {
   sequenceKey: string;
   module: string;
@@ -47,17 +50,23 @@ export class SequenceRegistryService {
   private readonly issuedCodes = new Set<string>();
   private readonly scopeLocks = new Map<string, Promise<void>>();
   private readonly listeners = new Set<SequenceRuleChangeListener>();
+  private persistentRuleLoader: SequenceRuleLoader | null = null;
   private persistentAllocator: SequenceBatchAllocator | null = null;
   private persistentExistenceChecker: SequenceCodeExistenceChecker | null = null;
 
   /**
-   * Đăng ký bộ cấp phát bền vững (L2 DB `sequence_counters`) và bộ kiểm tra trùng mã tự động
-   * để mọi lời gọi `sequenceRegistry.nextCode()` đều tự động lưu vào DB và tự nhảy qua mã đã tồn tại.
+   * Đăng ký bộ đọc quy tắc, bộ cấp phát bền vững (L2 DB `sequence_counters`) và bộ kiểm tra trùng mã
+   * để mọi lời gọi `sequenceRegistry.nextCode()` đều dùng quy tắc mới nhất, tự động lưu vào DB
+   * và tự nhảy qua mã đã tồn tại.
    */
   public setPersistentBackend(params: {
+    ruleLoader?: SequenceRuleLoader | null;
     allocator?: SequenceBatchAllocator | null;
     existenceChecker?: SequenceCodeExistenceChecker | null;
   }): void {
+    if (params.ruleLoader !== undefined) {
+      this.persistentRuleLoader = params.ruleLoader;
+    }
     if (params.allocator !== undefined) {
       this.persistentAllocator = params.allocator;
     }
@@ -270,7 +279,9 @@ export class SequenceRegistryService {
     }) => Promise<number[]>,
   ): Promise<SequenceGeneratedResult[]> {
     const normalizedKey = key.trim().toLowerCase();
-    const rule = this.getRule(normalizedKey);
+    const rule = this.persistentRuleLoader
+      ? await this.persistentRuleLoader(normalizedKey)
+      : this.getRule(normalizedKey);
     if (!rule) {
       throw new NotFoundAppException(`Sequence rule '${normalizedKey}' not found`);
     }
@@ -376,23 +387,6 @@ export class SequenceRegistryService {
 
       return acceptedResults;
     });
-  }
-
-  /** Đồng bộ giá trị bộ đếm từ DB vào L1 Registry */
-  public setCounterSnapshot(snapshot: SequenceCounterSnapshot): void {
-    const mapKey = this.buildCounterKey(
-      snapshot.sequenceKey,
-      snapshot.periodKey,
-      snapshot.unitScopeKey,
-    );
-    this.counters.set(mapKey, snapshot);
-  }
-
-  public getCounters(sequenceKey?: string): SequenceCounterSnapshot[] {
-    const items = Array.from(this.counters.values());
-    if (!sequenceKey) return items;
-    const normalized = sequenceKey.trim().toLowerCase();
-    return items.filter((c) => c.sequenceKey === normalized);
   }
 
   public onRuleChanged(listener: SequenceRuleChangeListener): () => void {

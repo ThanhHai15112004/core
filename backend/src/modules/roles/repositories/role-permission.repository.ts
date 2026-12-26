@@ -5,10 +5,7 @@ import { RolePermissionEntity } from '../entities/role-permission.entity.js';
 
 @Injectable()
 export class RolePermissionRepository extends BaseTypeOrmRepository<RolePermissionEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(RolePermissionEntity, dataSource, transactionManager);
   }
 
@@ -30,7 +27,7 @@ export class RolePermissionRepository extends BaseTypeOrmRepository<RolePermissi
   ): Promise<RolePermissionEntity[]> {
     const uniquePermIds = [...new Set(permissionIds.map(Number).filter((n) => n >= 1))];
 
-    await this.repository.delete({ roleId });
+    await this.deleteExisting({ roleId });
 
     if (uniquePermIds.length === 0) {
       return [];

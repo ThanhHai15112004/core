@@ -149,9 +149,9 @@ export class FilesService implements IFilesPublicService {
     @Inject(SequenceRegistryService)
     sequenceRegistry?: SequenceRegistryService | null,
     @Optional()
-    public readonly permissionsRepo?: FilePermissionsRepository | null,
+    public readonly permissionsRepo?: FilePermissionsRepository,
     @Optional()
-    public readonly tokenService?: TokenService | null,
+    public readonly tokenService?: TokenService,
     @Optional()
     public readonly messagePublisher?: BaseMessagePublisherProvider | null,
     @Optional()

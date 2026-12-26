@@ -14,10 +14,7 @@ import type { ListInternalRequestsQuery } from '../requests/internal-requests.re
 
 @Injectable()
 export class InternalRequestRepository extends BaseTypeOrmRepository<InternalRequestEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(InternalRequestEntity, dataSource, transactionManager);
   }
 

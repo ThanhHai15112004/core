@@ -5,10 +5,7 @@ import { FileUsageEntity } from '../entities/file-usage.entity.js';
 
 @Injectable()
 export class FileUsagesRepository extends BaseTypeOrmRepository<FileUsageEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(FileUsageEntity, dataSource, transactionManager);
   }
 
@@ -33,14 +30,17 @@ export class FileUsagesRepository extends BaseTypeOrmRepository<FileUsageEntity>
     );
   }
 
-  /** Tìm một liên kết cụ thể theo bộ khóa mục tiêu */
-  public async findByTarget(params: {
-    fileId: number;
-    moduleName: string;
-    entityType: string;
-    entityId: string;
-    fieldName: string;
-  }): Promise<FileUsageEntity | null> {
+  /** Tìm một liên kết cụ thể theo bộ khóa mục tiêu; `withDeleted` để thấy cả liên kết đã gỡ */
+  public async findByTarget(
+    params: {
+      fileId: number;
+      moduleName: string;
+      entityType: string;
+      entityId: string;
+      fieldName: string;
+    },
+    options?: { withDeleted: boolean },
+  ): Promise<FileUsageEntity | null> {
     return this.executeReadOnly(async (repo) =>
       repo.findOne({
         where: {
@@ -50,6 +50,7 @@ export class FileUsagesRepository extends BaseTypeOrmRepository<FileUsageEntity>
           entityId: params.entityId,
           fieldName: params.fieldName,
         },
+        withDeleted: options?.withDeleted ?? false,
       }),
     );
   }

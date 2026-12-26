@@ -3,6 +3,7 @@ import type { SeederContext, SeederContract } from '@packages/database/index.js'
 import { ORGANIZATION_UNIT_TYPE } from '@modules/organizations/contracts/index.js';
 import { USER_STATUS, type UserStatusCode } from '@modules/users/contracts/index.js';
 import { HCMC_ORGANIZATION_UNITS, STANDARD_IAM_ROLES } from './iam-master.seeder.js';
+import { moveIdCountersPastSeededRows } from './id-counters.helper.js';
 
 export const REGULAR_USER_DEFAULT_PASSWORD = 'Abcd@454647#';
 export const TOTAL_REGULAR_USERS_COUNT = 1000;
@@ -337,6 +338,8 @@ export class IamThousandUsersSeeder implements SeederContract {
         affected++;
       }
     }
+
+    await moveIdCountersPastSeededRows(ctx, ['users']);
 
     // Seed lịch sử thay đổi trạng thái cho các user đang ở trạng thái INACTIVE (2) hoặc LOCKED (3)
     const countRows = (await ctx.manager.query(

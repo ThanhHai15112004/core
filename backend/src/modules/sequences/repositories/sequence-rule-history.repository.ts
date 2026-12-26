@@ -6,10 +6,7 @@ import { SequenceRuleHistoryEntity } from '../entities/sequence-rule-history.ent
 
 @Injectable()
 export class SequenceRuleHistoryRepository extends BaseTypeOrmRepository<SequenceRuleHistoryEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(SequenceRuleHistoryEntity, dataSource, transactionManager);
   }
 

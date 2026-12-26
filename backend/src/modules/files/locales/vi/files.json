@@ -24,6 +24,7 @@
   "error.downloadPermissionDenied": "Bạn chỉ có quyền xem thông tin tệp tin, không có quyền tải xuống tệp tin này",
   "error.permissionNotFound": "Không tìm thấy bản ghi phân quyền truy cập tệp tin",
   "error.temporaryLinkExpiredOrInvalid": "Đường dẫn tải tạm thời không hợp lệ hoặc đã hết hạn",
+  "error.temporaryLinkSecretMissing": "Máy chủ chưa cấu hình khoá ký cho đường dẫn tải tạm thời",
   "error.temporaryLinkTtlExceeded": "Thời hạn đường dẫn tải tạm thời vượt quá giới hạn tối đa cho phép ({{maxSeconds}} giây)",
   "error.usageNotFound": "Không tìm thấy bản ghi liên kết sử dụng tệp tin",
   "error.invalidByteRange": "Phạm vi byte (Range header) yêu cầu không hợp lệ",

@@ -508,6 +508,7 @@ export async function markUserChannelVerified(params: {
   userId: number;
   channel: 'EMAIL' | 'PHONE';
   userRepository: UserRepository;
+  runInTransaction: <T>(work: () => Promise<T>) => Promise<T>;
   recordStatusHistory: (
     userId: number,
     fromStatus: UserStatusCode | null,
@@ -517,7 +518,14 @@ export async function markUserChannelVerified(params: {
   ) => Promise<void>;
   invalidateIdentityCache: (userId: number) => Promise<void>;
 }): Promise<void> {
-  const { userId, channel, userRepository, recordStatusHistory, invalidateIdentityCache } = params;
+  const {
+    userId,
+    channel,
+    userRepository,
+    runInTransaction,
+    recordStatusHistory,
+    invalidateIdentityCache,
+  } = params;
   const user = await userRepository.findByIdWithArchived(userId, false);
   if (!user) {
     throw new NotFoundAppException('users.notFound', { id: userId });
@@ -527,20 +535,27 @@ export async function markUserChannelVerified(params: {
   } else {
     user.phoneVerifiedAt = new Date();
   }
-  if (Number(user.status) === USER_STATUS.INACTIVE) {
-    const prev = parseUserStatus(user.status);
+  const prevStatus = parseUserStatus(user.status);
+  const activated = Number(user.status) === USER_STATUS.INACTIVE;
+  if (activated) {
     user.status = USER_STATUS.ACTIVE;
-    await recordStatusHistory(
-      userId,
-      prev,
-      USER_STATUS.ACTIVE,
-      channel === 'EMAIL'
-        ? 'Activated after email verification'
-        : 'Activated after phone OTP verification',
-      userId,
-    );
   }
-  await userRepository.saveEntity(user);
+
+  // Trạng thái và lịch sử phải cùng được lưu, hoặc cùng không.
+  await runInTransaction(async () => {
+    await userRepository.saveEntity(user);
+    if (activated) {
+      await recordStatusHistory(
+        userId,
+        prevStatus,
+        USER_STATUS.ACTIVE,
+        channel === 'EMAIL'
+          ? 'Activated after email verification'
+          : 'Activated after phone OTP verification',
+        userId,
+      );
+    }
+  });
   await invalidateIdentityCache(userId);
 }
 
@@ -550,6 +565,7 @@ export async function recordUserLoginAttemptState(params: {
   maxAttempts?: number;
   lockDurationMinutes?: number;
   userRepository: UserRepository;
+  runInTransaction: <T>(work: () => Promise<T>) => Promise<T>;
   recordStatusHistory: (
     userId: number,
     fromStatus: UserStatusCode | null,
@@ -565,6 +581,7 @@ export async function recordUserLoginAttemptState(params: {
     maxAttempts = 5,
     lockDurationMinutes = 15,
     userRepository,
+    runInTransaction,
     recordStatusHistory,
     invalidateIdentityCache,
   } = params;
@@ -576,7 +593,18 @@ export async function recordUserLoginAttemptState(params: {
 
   const prevStatus = parseUserStatus(user.status);
 
+  /** Lưu user; nếu vừa đổi trạng thái thì lưu kèm dòng lịch sử, cùng thành công hoặc cùng không. */
+  const saveUser = (statusChangeReason?: string): Promise<void> =>
+    runInTransaction(async () => {
+      await userRepository.saveEntity(user);
+      if (statusChangeReason) {
+        const newStatus = parseUserStatus(user.status);
+        await recordStatusHistory(userId, prevStatus, newStatus, statusChangeReason);
+      }
+    });
+
   if (outcome === 'SUCCESS') {
+    let unlockReason: string | undefined;
     user.failedLoginAttempts = 0;
     user.lastLoginAt = new Date();
     if (
@@ -587,14 +615,9 @@ export async function recordUserLoginAttemptState(params: {
       user.status = USER_STATUS.ACTIVE;
       user.lockedUntil = null;
       user.lockReason = null;
-      await recordStatusHistory(
-        userId,
-        prevStatus,
-        USER_STATUS.ACTIVE,
-        'Auto-unlocked after lock expiration',
-      );
+      unlockReason = 'Auto-unlocked after lock expiration';
     }
-    await userRepository.saveEntity(user);
+    await saveUser(unlockReason);
     await invalidateIdentityCache(userId);
     return { failedAttempts: 0, locked: false, lockedUntil: null };
   }
@@ -603,7 +626,7 @@ export async function recordUserLoginAttemptState(params: {
     if (prevStatus !== USER_STATUS.LOCKED) {
       if (user.failedLoginAttempts > 0) {
         user.failedLoginAttempts = 0;
-        await userRepository.saveEntity(user);
+        await saveUser();
       }
       return { failedAttempts: 0, locked: false, lockedUntil: null };
     }
@@ -611,13 +634,7 @@ export async function recordUserLoginAttemptState(params: {
     user.lockedUntil = null;
     user.lockReason = null;
     user.failedLoginAttempts = 0;
-    await userRepository.saveEntity(user);
-    await recordStatusHistory(
-      userId,
-      prevStatus,
-      USER_STATUS.ACTIVE,
-      'Auto-unlocked after lock expiration',
-    );
+    await saveUser('Auto-unlocked after lock expiration');
     await invalidateIdentityCache(userId);
     return { failedAttempts: 0, locked: false, lockedUntil: null };
   }
@@ -625,19 +642,18 @@ export async function recordUserLoginAttemptState(params: {
   user.failedLoginAttempts = (user.failedLoginAttempts ?? 0) + 1;
   let locked = false;
   let lockedUntil: Date | null = user.lockedUntil ?? null;
+  let lockReason: string | undefined;
 
   if (user.failedLoginAttempts >= maxAttempts) {
     locked = true;
     lockedUntil = new Date(Date.now() + lockDurationMinutes * 60_000);
     user.status = USER_STATUS.LOCKED;
     user.lockedUntil = lockedUntil;
-    user.lockReason = `Locked automatically after ${user.failedLoginAttempts} failed login attempts`;
+    lockReason = `Locked automatically after ${user.failedLoginAttempts} failed login attempts`;
+    user.lockReason = lockReason;
   }
 
-  await userRepository.saveEntity(user);
-  if (locked && prevStatus !== USER_STATUS.LOCKED) {
-    await recordStatusHistory(userId, prevStatus, USER_STATUS.LOCKED, user.lockReason);
-  }
+  await saveUser(prevStatus === USER_STATUS.LOCKED ? undefined : lockReason);
   await invalidateIdentityCache(userId);
 
   return {

@@ -1,5 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
-import type { DataSource, SelectQueryBuilder } from 'typeorm';
+import { DataSource, type SelectQueryBuilder } from 'typeorm';
 import { BaseTypeOrmRepository, TransactionManager } from '@packages/database/index.js';
 import { createPaginatedResult } from '@packages/http/index.js';
 import type { PaginatedResult } from '@packages/kernel/index.js';

@@ -5,10 +5,7 @@ import { FileFolderEntity } from '../entities/file-folder.entity.js';
 
 @Injectable()
 export class FileFoldersRepository extends BaseTypeOrmRepository<FileFolderEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(FileFolderEntity, dataSource, transactionManager);
   }
 

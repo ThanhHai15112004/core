@@ -133,9 +133,7 @@ export class AuditLogService {
 
     if (this.persistencePort) {
       try {
-        const saved = await this.persistencePort.saveRecord(normalizedPayload);
-        this.inMemoryStore.unshift(saved);
-        return saved;
+        return await this.persistencePort.saveRecord(normalizedPayload);
       } catch {
         // Fallback to in-memory store when TypeORM repository metadata is not initialized in test harnesses
       }

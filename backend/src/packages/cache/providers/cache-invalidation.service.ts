@@ -33,13 +33,15 @@ export class CacheInvalidationService implements OnApplicationShutdown {
   private readonly allowInTest: boolean;
 
   constructor(
-    @Optional() private readonly redis?: RedisService | null,
-    @Optional() private readonly config?: CoreConfigService | null,
+    @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly config?: CoreConfigService,
     @Optional() @Inject('CACHE_INVALIDATION_OPTIONS') options?: CacheInvalidationOptions,
   ) {
     this.instanceId =
       config?.app?.instanceId || `${process.pid}-${Math.random().toString(36).slice(2, 8)}`;
     this.allowInTest = Boolean(options?.allowInTest);
+    // Redis có thể kết nối xong sau khi các module đã đăng ký, nên thử lại mỗi khi sẵn sàng
+    this.redis?.client.on('ready', () => void this.ensureSubscriber());
   }
 
   public get channel(): string {
@@ -106,7 +108,7 @@ export class CacheInvalidationService implements OnApplicationShutdown {
   }
 
   private async ensureSubscriber(): Promise<void> {
-    if (this.subscriber || this.subscribing) return;
+    if (this.subscriber || this.subscribing || this.handlers.size === 0) return;
     if (
       !this.redis?.isReady() ||
       (typeof this.redis.isEnabled === 'function' && !this.redis.isEnabled())

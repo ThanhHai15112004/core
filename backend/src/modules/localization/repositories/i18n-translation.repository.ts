@@ -5,10 +5,7 @@ import { I18nTranslationEntity } from '../entities/i18n-translation.entity.js';
 
 @Injectable()
 export class I18nTranslationRepository extends BaseTypeOrmRepository<I18nTranslationEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(I18nTranslationEntity, dataSource, transactionManager);
   }
 

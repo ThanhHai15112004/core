@@ -6,10 +6,7 @@ import { PermissionEntity } from '../entities/permission.entity.js';
 
 @Injectable()
 export class PermissionRepository extends BaseTypeOrmRepository<PermissionEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(PermissionEntity, dataSource, transactionManager);
   }
 

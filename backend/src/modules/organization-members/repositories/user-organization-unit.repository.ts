@@ -69,7 +69,7 @@ export class UserOrganizationUnitRepository extends BaseTypeOrmRepository<UserOr
     userId: number,
     inputs: readonly ReplaceUserOrganizationInput[],
   ): Promise<UserOrganizationUnitEntity[]> {
-    await this.repository.delete({ userId });
+    await this.deleteExisting({ userId });
 
     if (inputs.length === 0) {
       return [];

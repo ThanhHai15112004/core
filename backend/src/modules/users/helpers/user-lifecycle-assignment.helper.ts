@@ -36,6 +36,7 @@ export async function executeUserStatusTransition(params: {
   archiveTimestamp?: Date | null | undefined;
   resetFailedAttempts?: boolean | undefined;
   userRepository: UserRepository;
+  runInTransaction: <T>(work: () => Promise<T>) => Promise<T>;
   ensureAccessUserRecord: (user: UserEntity, actor: UserIdentity, action: string) => Promise<void>;
   recordStatusHistory: (
     userId: number,
@@ -61,6 +62,7 @@ export async function executeUserStatusTransition(params: {
     archiveTimestamp,
     resetFailedAttempts,
     userRepository,
+    runInTransaction,
     ensureAccessUserRecord,
     recordStatusHistory,
     invalidateIdentityCache,
@@ -94,8 +96,11 @@ export async function executeUserStatusTransition(params: {
     user.deletedAt = archiveTimestamp;
   }
 
-  await userRepository.saveEntity(user);
-  await recordStatusHistory(id, prevStatus, toStatus, reason, actorId);
+  // Trạng thái và lịch sử phải cùng được lưu, hoặc cùng không.
+  await runInTransaction(async () => {
+    await userRepository.saveEntity(user);
+    await recordStatusHistory(id, prevStatus, toStatus, reason, actorId);
+  });
   await invalidateIdentityCache(id);
   const updated = await getById(id, true);
 

@@ -5,10 +5,7 @@ import { NotificationPreferenceEntity } from '../entities/notification-preferenc
 
 @Injectable()
 export class NotificationPreferencesRepository extends BaseTypeOrmRepository<NotificationPreferenceEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(NotificationPreferenceEntity, dataSource, transactionManager);
   }
 

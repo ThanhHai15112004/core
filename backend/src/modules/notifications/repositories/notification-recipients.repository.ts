@@ -28,10 +28,7 @@ export interface NotificationDispatchAggregateStats {
 
 @Injectable()
 export class NotificationRecipientsRepository extends BaseTypeOrmRepository<NotificationRecipientEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(NotificationRecipientEntity, dataSource, transactionManager);
   }
 

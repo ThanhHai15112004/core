@@ -15,10 +15,7 @@ export interface CreateCalendarReminderInput {
 
 @Injectable()
 export class CalendarEventReminderRepository extends BaseTypeOrmRepository<CalendarEventReminderEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(CalendarEventReminderEntity, dataSource, transactionManager);
   }
 

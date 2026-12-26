@@ -1,22 +1,32 @@
 import { createHmac } from 'node:crypto';
 import * as http from 'node:http';
 import type * as net from 'node:net';
-import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
-import { DataSource } from 'typeorm';
+import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals';
+import { DataSource, In, Like } from 'typeorm';
 import { CacheInvalidationService } from '@packages/cache/index.js';
 import { CoreConfigService } from '@packages/config/index.js';
-import { DatabaseConnectionService } from '@packages/database/index.js';
+import { DatabaseConnectionService, TransactionManager } from '@packages/database/index.js';
 import { BaseHttpClientProvider } from '@packages/http-client/index.js';
 import {
   CUSTOM_FIELD_DATA_TYPE,
   ExportRegistryService,
+  SequenceRegistryService,
   SettingRegistryService,
   defaultSettingRegistry,
   discoverManifestSettings,
 } from '@packages/kernel/index.js';
 import { JobProgressTrackerService } from '@packages/queue/index.js';
 import { RedisService } from '@packages/redis/index.js';
+import { AuditLogService, TokenService } from '@packages/security/index.js';
 import { HEALTH_SETTING_KEYS } from '@modules/health/index.js';
+import { DATA_SCOPE } from '@modules/roles/index.js';
+import { USER_STATUS } from '@modules/users/index.js';
+import { SampleOrdersModule } from '../../src/apps/cli/templates/crud-module/index.js';
+import { CreateSampleOrdersTable1700000000000 } from '../../src/apps/cli/templates/crud-module/migrations/1700000000000-CreateSampleOrdersTable.js';
+import { AuthService } from '../../src/modules/auth/services/auth.service.js';
+import { RecordCommentEntity } from '../../src/modules/comments/entities/record-comment.entity.js';
+import { CommentsService } from '../../src/modules/comments/services/comments.service.js';
+import { UserCredentialRepository } from '../../src/modules/credentials/repositories/user-credential.repository.js';
 import { CustomFieldValueRepository } from '../../src/modules/custom-fields/repositories/custom-field-value.repository.js';
 import {
   DR_CHECKLIST_STEP_STATUS,
@@ -32,7 +42,23 @@ import type { DrSwitchExecutionEntity } from '../../src/modules/dr-ops/entities/
 import { DrSwitchoverService } from '../../src/modules/dr-ops/services/dr-switchover.service.js';
 import { ExportHistoryRepository } from '../../src/modules/exports/repositories/export-history.repository.js';
 import { ExportsService } from '../../src/modules/exports/services/exports.service.js';
+import { FilesService } from '../../src/modules/files/services/files.service.js';
+import { RoleEntity } from '../../src/modules/roles/entities/role.entity.js';
+import { UserRoleEntity } from '../../src/modules/roles/entities/user-role.entity.js';
+import { RolePermissionRepository } from '../../src/modules/roles/repositories/role-permission.repository.js';
+import { RolesService } from '../../src/modules/roles/services/roles.service.js';
 import { SearchDocumentRepository } from '../../src/modules/search/repositories/search-document.repository.js';
+import { SequenceCounterRepository } from '../../src/modules/sequences/repositories/sequence-counter.repository.js';
+import { SequenceRuleHistoryRepository } from '../../src/modules/sequences/repositories/sequence-rule-history.repository.js';
+import { SequenceRuleRepository } from '../../src/modules/sequences/repositories/sequence-rule.repository.js';
+import { SequencesService } from '../../src/modules/sequences/services/sequences.service.js';
+import { UserEntity } from '../../src/modules/users/entities/user.entity.js';
+import { UserProfileRepository } from '../../src/modules/users/repositories/user-profile.repository.js';
+import { UserStatusHistoryRepository } from '../../src/modules/users/repositories/user-status-history.repository.js';
+import { UsersService } from '../../src/modules/users/services/users.service.js';
+import { WorkflowDefinitionEntity } from '../../src/modules/workflows/entities/workflow-definition.entity.js';
+import { WorkflowTransitionRepository } from '../../src/modules/workflows/repositories/workflow-transition.repository.js';
+import { WorkflowsService } from '../../src/modules/workflows/services/workflows.service.js';
 import { createTestApp, type TestAppContext } from '../concerns/test-app.concern.js';
 import {
   assertSafeTestDatabase,
@@ -67,7 +93,7 @@ describe('Live Integration & API Tests (Real DB + Real Redis — Phase 15.1 & P0
     process.env['NODE_ENV'] = 'test';
     process.env['DB_ENABLED'] = 'true';
 
-    context = await createTestApp({ useRealRedis: true });
+    context = await createTestApp({ useRealRedis: true, extraImports: [SampleOrdersModule] });
     config = context.moduleFixture.get(CoreConfigService);
     dbConnection = context.moduleFixture.get(DatabaseConnectionService);
     dataSource = context.moduleFixture.get(DataSource);
@@ -370,6 +396,472 @@ describe('Live Integration & API Tests (Real DB + Real Redis — Phase 15.1 & P0
     } finally {
       await cfRepo.repository.delete({ entityCode }).catch(() => undefined);
     }
+  });
+
+  it('P1 Live SQL Sequences: many processes share one rule and one counter without duplicate codes', async () => {
+    const ruleRepository = context.moduleFixture.get(SequenceRuleRepository);
+    const counterRepository = context.moduleFixture.get(SequenceCounterRepository);
+    const historyRepository = context.moduleFixture.get(SequenceRuleHistoryRepository);
+    const transactionManager = context.moduleFixture.get(TransactionManager);
+    const startProcess = () => {
+      const registry = new SequenceRegistryService();
+      const service = new SequencesService(
+        ruleRepository,
+        counterRepository,
+        historyRepository,
+        transactionManager,
+        registry,
+      );
+      return { registry, service };
+    };
+    const processes = Array.from({ length: 5 }, startProcess);
+    const [processA, processB] = [processes[0]!, processes[1]!];
+    const key = `live.order_${Date.now()}`;
+    const keyDeclaredInCode = `live.in_code_${Date.now()}`;
+    const in2026 = { at: '2026-10-20T08:00:00.000Z' };
+
+    try {
+      await processA.service.createSequenceRule({ key, name: 'Live order', prefix: 'LIVE' });
+      await ruleRepository.insertIfMissing({ sequenceKey: key, module: 'live', name: 'Ignored' });
+      expect((await processA.service.getSequenceByKey(key)).name).toBe('Live order');
+
+      // Counter written by an older version under a temporary rule id: 3 numbers already issued
+      await counterRepository.allocateRange({
+        sequenceId: 2_000_000_000,
+        sequenceKey: key,
+        periodKey: '2026',
+        organizationUnitId: null,
+        unitScopeKey: 'GLOBAL',
+        startValue: 1,
+        step: 1,
+        count: 3,
+      });
+
+      const generated = await Promise.all(
+        Array.from({ length: 50 }, (_, i) => processes[i % 5]!.registry.nextCode(key, in2026)),
+      );
+      expect(generated.map((g) => g.sequenceNumber).sort((a, b) => a - b)).toEqual(
+        Array.from({ length: 50 }, (_, i) => i + 4),
+      );
+
+      // Taking a code inside a long transaction must not lock the counter until that transaction ends
+      await transactionManager.runInTransaction(async () => {
+        await processA.registry.nextCode(key, in2026);
+        await dataSource.query('SELECT id FROM sequence_counters FOR UPDATE NOWAIT');
+      });
+
+      // Process B uses the new configuration as soon as process A saves it
+      await processA.service.updateSequenceRule(key, { prefix: 'NEW' });
+      expect((await processB.registry.nextCode(key, in2026)).code).toBe('NEW-2026-000055');
+      const listed = await processB.service.listSequences({ module: 'live', q: 'new' });
+      expect(listed.map((rule) => rule.key)).toEqual([key]);
+
+      // Every process uses a rule declared in code for the first time at the same moment
+      const { id: _savedId, ...rule } = processA.registry.getRule(key)!;
+      const firstCodes = await Promise.all(
+        processes.map(({ registry }) => {
+          registry.registerRule({ ...rule, key: keyDeclaredInCode });
+          return registry.nextCode(keyDeclaredInCode, in2026);
+        }),
+      );
+      expect(firstCodes.map((c) => c.sequenceNumber).sort()).toEqual([1, 2, 3, 4, 5]);
+    } finally {
+      const createdRows = { sequenceKey: In([key, keyDeclaredInCode]) };
+      await ruleRepository.repository.delete(createdRows);
+      await counterRepository.repository.delete(createdRows);
+      await historyRepository.repository.delete(createdRows);
+    }
+  });
+
+  it('P1 Live SQL Comments: a comment and its attachments are saved together or not at all', async () => {
+    const commentsService = context.moduleFixture.get(CommentsService);
+    const filesService = context.moduleFixture.get(FilesService);
+    // 128 characters is the longest record id a comment accepts
+    const record = { entityType: 'live_contract', entityId: `CT-${Date.now()}`.padEnd(128, '0') };
+    const file = await filesService.uploadSingle({
+      fileName: 'live-comment.txt',
+      textContent: `Live attachment ${Date.now()}`,
+    });
+    const countUsages = async () => (await filesService.listUsages(file.id)).length;
+
+    try {
+      const comment = await commentsService.createComment({
+        ...record,
+        content: 'First',
+        isInternal: false,
+        attachmentFileIds: [file.id],
+      });
+      expect(await countUsages()).toBe(1);
+
+      // Remove the attachment, then attach the same file again
+      await commentsService.updateComment(comment.id, { content: 'First', attachmentFileIds: [] });
+      expect(await countUsages()).toBe(0);
+      await commentsService.updateComment(comment.id, {
+        content: 'Second',
+        attachmentFileIds: [file.id],
+      });
+      expect(await countUsages()).toBe(1);
+
+      const failure = new Error('cannot save file usages');
+      const syncUsages = jest
+        .spyOn(filesService, 'syncEntityFileUsages')
+        .mockRejectedValue(failure);
+      try {
+        await expect(
+          commentsService.createComment({
+            ...record,
+            content: 'Must not be saved',
+            isInternal: false,
+            attachmentFileIds: [file.id],
+          }),
+        ).rejects.toBe(failure);
+        await expect(
+          commentsService.updateComment(comment.id, {
+            content: 'Must not be saved',
+            attachmentFileIds: [file.id],
+          }),
+        ).rejects.toBe(failure);
+      } finally {
+        syncUsages.mockRestore();
+      }
+      const saved = await commentsService.listComments(record);
+      expect(saved.map((c) => c.content)).toEqual(['Second']);
+      expect(saved[0]?.editHistories).toHaveLength(2);
+
+      await commentsService.deleteComment(comment.id);
+      expect(await commentsService.listComments(record)).toHaveLength(0);
+      const withDeleted = await commentsService.listComments({ ...record, includeDeleted: true });
+      expect(withDeleted.map((c) => [c.isDeleted, c.editHistories.length])).toEqual([[true, 0]]);
+    } finally {
+      await dataSource.getRepository(RecordCommentEntity).delete({ entityId: record.entityId });
+    }
+  });
+
+  it('P1 Live SQL Transactions: when a later step fails, users, roles and workflows keep nothing', async () => {
+    const get = context.moduleFixture.get.bind(context.moduleFixture);
+    const tag = `tx${Date.now()}`;
+    const password = 'Live-Test-Passw0rd!';
+    const newUser = (name: string) => ({
+      username: name,
+      email: `${name}@example.test`,
+      password,
+      firstName: 'An',
+      lastName: 'Live',
+      fullName: 'Live An',
+      status: USER_STATUS.ACTIVE,
+      roleIds: [],
+      organizationUnits: [],
+    });
+    const failure = new Error('a later step fails');
+
+    // Runs a flow whose given step fails, and expects the flow to report that failure
+    const expectToFail = async (step: { mockRestore(): void }, flow: () => Promise<unknown>) => {
+      try {
+        await expect(flow()).rejects.toBe(failure);
+      } finally {
+        step.mockRestore();
+      }
+    };
+
+    const users = dataSource.getRepository(UserEntity);
+    const roles = dataSource.getRepository(RoleEntity);
+    const workflows = dataSource.getRepository(WorkflowDefinitionEntity);
+    try {
+      await expectToFail(
+        jest.spyOn(get(UserStatusHistoryRepository), 'recordTransition').mockRejectedValue(failure),
+        () => get(UsersService).create(newUser(`${tag}_created`)),
+      );
+      await expectToFail(
+        jest.spyOn(get(UserCredentialRepository), 'upsertPasswordHash').mockRejectedValue(failure),
+        () => get(AuthService).register(newUser(`${tag}_registered`)),
+      );
+      await expectToFail(
+        jest
+          .spyOn(get(RolePermissionRepository), 'replacePermissionsForRole')
+          .mockRejectedValue(failure),
+        () =>
+          get(RolesService).create({ code: tag, name: 'Live role', permissions: ['users.create'] }),
+      );
+      await expectToFail(
+        jest
+          .spyOn(get(WorkflowTransitionRepository), 'replaceTransitionsForDefinition')
+          .mockRejectedValue(failure),
+        () =>
+          get(WorkflowsService).createDefinition({
+            code: tag,
+            name: 'Live workflow',
+            targetEntityType: 'general',
+            defaultSlaHours: 24,
+            warningBeforeMinutes: 120,
+          }),
+      );
+      expect({
+        users: await users.countBy({ username: Like(`${tag}%`) }),
+        roles: await roles.countBy({ code: tag }),
+        workflows: await workflows.countBy({ code: tag.toUpperCase() }),
+      }).toEqual({ users: 0, roles: 0, workflows: 0 });
+
+      // An update that fails halfway keeps the old values
+      const user = await get(UsersService).create(newUser(`${tag}_updated`));
+      await expectToFail(
+        jest.spyOn(get(UserProfileRepository), 'upsertByUserId').mockRejectedValue(failure),
+        () => get(UsersService).update(user.id, { email: `${tag}_new@example.test` }),
+      );
+      expect((await get(UsersService).getById(user.id)).email).toBe(user.email);
+
+      // Replacing roles deletes the old ones first: if saving the new ones fails, the old ones stay
+      const role = await get(RolesService).create({ code: tag, name: 'Live role' });
+      await get(RolesService).replaceUserRoles(user.id, [role.id]);
+      const numberTooBigForDatabase = 1e30;
+      await expect(
+        get(RolesService).replaceUserRoles(user.id, [role.id], numberTooBigForDatabase),
+      ).rejects.toThrow();
+      const keptRoles = await get(RolesService).findUserRoleLinksByUserIds([user.id]);
+      expect(keptRoles.map((link) => link.roleId)).toEqual([role.id]);
+      await get(RolesService).replaceUserRoles(user.id, []);
+    } finally {
+      await users.delete({ username: Like(`${tag}%`) });
+      await roles.delete({ code: tag });
+      await workflows.delete({ code: tag.toUpperCase() });
+    }
+  });
+
+  it('P1 Live SQL Roles: many users can receive and change roles at the same time', async () => {
+    const rolesService = context.moduleFixture.get(RolesService);
+    const userRoles = dataSource.getRepository(UserRoleEntity);
+    const code = `par${Date.now()}`;
+    const roleIds: number[] = [];
+    for (const step of [1, 2, 3]) {
+      const role = await rolesService.create({ code: `${code}_${step}`, name: `Live ${step}` });
+      roleIds.push(role.id);
+    }
+    const [lowId, middleId, highId] = roleIds as [number, number, number];
+    // Ids above every existing user, so all requests insert into the same free range of the index
+    const userIds = Array.from({ length: 20 }, (_, index) => 1_900_000_000 + index);
+    const expectAllSaved = async (roleOf: (userId: number) => number) => {
+      await Promise.all(userIds.map((id) => rolesService.replaceUserRoles(id, [roleOf(id)])));
+      const links = await userRoles.find({
+        where: { userId: In(userIds) },
+        order: { userId: 'ASC' },
+      });
+      expect(links.map((link) => link.roleId)).toEqual(userIds.map(roleOf));
+    };
+
+    try {
+      await expectAllSaved(() => middleId);
+      // Neighbours move in opposite directions, so on MySQL they lock each other's range
+      await expectAllSaved((userId) => (userId % 2 === 0 ? highId : lowId));
+    } finally {
+      await userRoles.delete({ userId: In(userIds) });
+      await dataSource.getRepository(RoleEntity).delete(roleIds);
+    }
+  });
+
+  it('P1 Live SQL Users: a refused or half-failed create or update saves nothing, custom fields included', async () => {
+    const usersService = context.moduleFixture.get(UsersService);
+    const customFieldValues = context.moduleFixture.get(CustomFieldValueRepository);
+    const users = dataSource.getRepository(UserEntity);
+    const tag = `uf${Date.now()}`;
+    const newUser = (name: string) => ({
+      username: name,
+      email: `${name}@example.test`,
+      password: 'Live-Test-Passw0rd!',
+      firstName: 'An',
+      lastName: 'Live',
+      fullName: 'Live An',
+      status: USER_STATUS.ACTIVE,
+      roleIds: [],
+      organizationUnits: [],
+      customFields: { employee_level: 'L1' },
+    });
+    const savedLevels = async (userId: number) => {
+      const rows = await customFieldValues.findByEntityAndRecord('users.user', String(userId));
+      return rows.filter((r) => r.fieldKey === 'employee_level').map((r) => r.optionCode);
+    };
+    const failure = new Error('cannot save');
+    let userId = 0;
+
+    try {
+      // This actor only has access to their own record, so they may not create somebody else
+      const limitedActor = {
+        id: 999_999,
+        roles: [],
+        permissions: ['users.create'],
+        dataScope: DATA_SCOPE.SELF,
+      };
+      await expect(
+        usersService.create(newUser(`${tag}_refused`), limitedActor.id, limitedActor),
+      ).rejects.toThrow('security.dataScopeForbidden');
+
+      const upsertValue = jest.spyOn(customFieldValues, 'upsertValue').mockRejectedValue(failure);
+      try {
+        await expect(usersService.create(newUser(`${tag}_no_fields`))).rejects.toBe(failure);
+      } finally {
+        upsertValue.mockRestore();
+      }
+      expect(await users.countBy({ username: Like(`${tag}%`) })).toBe(0);
+
+      const user = await usersService.create(newUser(`${tag}_ok`));
+      userId = user.id;
+      expect(user.customFields).toMatchObject({ employee_level: 'L1' });
+      expect(await savedLevels(userId)).toEqual(['L1']);
+
+      const newValues = {
+        email: `${tag}_new@example.test`,
+        customFields: { employee_level: 'L3' },
+      };
+      for (const step of [
+        jest
+          .spyOn(context.moduleFixture.get(UserProfileRepository), 'upsertByUserId')
+          .mockRejectedValue(failure),
+        jest.spyOn(customFieldValues, 'upsertValue').mockRejectedValue(failure),
+      ]) {
+        try {
+          await expect(usersService.update(userId, newValues)).rejects.toBe(failure);
+        } finally {
+          step.mockRestore();
+        }
+        const unchanged = await usersService.getById(userId);
+        expect(unchanged.email).toBe(user.email);
+        expect(unchanged.customFields).toMatchObject({ employee_level: 'L1' });
+        expect(await savedLevels(userId)).toEqual(['L1']);
+      }
+
+      const updated = await usersService.update(userId, newValues);
+      expect(updated).toMatchObject({
+        email: newValues.email,
+        customFields: { employee_level: 'L3' },
+      });
+      expect(await savedLevels(userId)).toEqual(['L3']);
+    } finally {
+      await users.delete({ username: Like(`${tag}%`) });
+      await customFieldValues.repository.delete({
+        entityCode: 'users.user',
+        recordId: String(userId),
+      });
+    }
+  });
+
+  it('P1 Live Sample CRUD Module: the module copied by module:create works over HTTP on a real table', async () => {
+    const tokenService = context.moduleFixture.get(TokenService);
+    const recordAudit = jest.spyOn(context.moduleFixture.get(AuditLogService), 'record');
+    const signIn = async (permissions: string[]) => {
+      const token = await tokenService.signAccessToken({ sub: 1, roles: [], permissions });
+      return { authorization: `Bearer ${token}` };
+    };
+    const reader = await signIn(['sample-orders.read']);
+    const editor = await signIn(
+      ['read', 'create', 'update', 'delete'].map((action) => `sample-orders.${action}`),
+    );
+    const call = (
+      method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+      path: string,
+      payload?: unknown,
+      headers = editor,
+    ) =>
+      context.injectJson<Record<string, unknown> & Array<Record<string, unknown>>>({
+        method,
+        url: `/sample-orders${path}`,
+        headers,
+        ...(payload === undefined ? {} : { payload }),
+      });
+
+    const migration = new CreateSampleOrdersTable1700000000000();
+    const queryRunner = dataSource.createQueryRunner();
+    try {
+      await migration.up(queryRunner);
+
+      const created = await call('POST', '', { title: ' Bàn phím ' });
+      expect(created.status).toBe(201);
+      expect(created.body.data).toMatchObject({ title: 'Bàn phím', description: null });
+      const id = Number(created.body.data['id']);
+      await call('POST', '', { title: 'Chuột', description: 'Không dây' });
+
+      expect((await call('POST', '', { title: 'Loa' }, reader)).status).toBe(403);
+      expect((await call('POST', '', { title: '' })).status).toBe(400);
+
+      const page = await call('GET', '?limit=1');
+      expect(page.body.data.map((item) => item['title'])).toEqual(['Chuột']);
+      expect(page.body.meta).toMatchObject({ total: 2 });
+      const found = await call('GET', '?search=phím', undefined, reader);
+      expect(found.body.data.map((item) => item['id'])).toEqual([id]);
+
+      const updated = await call('PATCH', `/${id}`, { description: 'Có đèn' });
+      expect(updated.body.data).toMatchObject({ title: 'Bàn phím', description: 'Có đèn' });
+      expect((await call('GET', `/${id}`)).body.data).toMatchObject({ description: 'Có đèn' });
+
+      expect((await call('DELETE', `/${id}`)).body.data).toEqual({ deleted: true, id });
+      const missing = await call('GET', `/${id}`);
+      expect(missing.status).toBe(404);
+      expect(missing.body.error?.message).toBe('Không tìm thấy bản ghi');
+
+      const auditActions = recordAudit.mock.calls
+        .map(([entry]) => entry)
+        .filter((entry) => entry.module === 'sample-orders' && entry.resourceId === id)
+        .map((entry) => entry.action);
+      expect(auditActions).toEqual([
+        'sample-orders.create',
+        'sample-orders.update',
+        'sample-orders.delete',
+      ]);
+    } finally {
+      recordAudit.mockRestore();
+      await migration.down(queryRunner);
+      await queryRunner.release();
+    }
+  });
+
+  it('P1 Live SQL Reconciliation: a job, its run, the difference found and the repair are all saved', async () => {
+    const tokenService = context.moduleFixture.get(TokenService);
+    const signIn = async (userId: number) => {
+      const permissions = [
+        'reconciliation.read',
+        'reconciliation.job.manage',
+        'reconciliation.run.execute',
+        'reconciliation.repair.propose',
+        'reconciliation.repair.approve',
+        'reconciliation.repair.execute',
+      ];
+      const token = await tokenService.signAccessToken({ sub: userId, roles: [], permissions });
+      return { authorization: `Bearer ${token}` };
+    };
+    const [proposer, approver] = [await signIn(1), await signIn(2)];
+    const post = async (path: string, payload: unknown, headers = proposer) => {
+      const response = await context.injectJson<Record<string, unknown>>({
+        method: 'POST',
+        url: `/reconciliation${path}`,
+        headers,
+        payload,
+      });
+      expect(response).toMatchObject({ status: 201 });
+      return response.body.data;
+    };
+
+    const jobCode = `live-${Date.now()}`;
+    const job = await post('/jobs', { jobCode, name: 'Live job', adapterCode: 'generic-dataset' });
+    const run = await post(`/jobs/${String(job['id'])}/run`, {
+      internalRecords: [{ recordKey: 'ORDER-1', status: 'PAID', amount: 250 }],
+      externalRecords: [{ recordKey: 'ORDER-1', status: 'PAID', amount: 100 }],
+    });
+    const differences = await context.injectJson<Array<Record<string, unknown>>>({
+      method: 'GET',
+      url: `/reconciliation/discrepancies?runId=${String(run['id'])}`,
+      headers: proposer,
+    });
+    expect(differences.body.data).toMatchObject([{ recordKey: 'ORDER-1' }]);
+
+    const repair = await post('/repairs', {
+      discrepancyId: differences.body.data[0]?.['id'],
+      handlerCode: 'generic-dataset-repair',
+      payload: { syncFromExternal: true },
+      reason: 'Take the amount from the bank statement',
+    });
+    await post(`/repairs/${String(repair['id'])}/approve`, { note: 'Checked' }, approver);
+    const applied = await post(`/repairs/${String(repair['id'])}/apply`, {});
+    expect(applied).toMatchObject({
+      beforeSnapshot: { amount: 250 },
+      afterSnapshot: { amount: 100 },
+    });
   });
 
   it('P1 Live Cross-Process Redis JobProgressTracker & DB Export Artifact fallback serve downloads across cold RAM', async () => {

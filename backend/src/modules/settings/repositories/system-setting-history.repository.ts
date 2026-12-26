@@ -6,10 +6,7 @@ import { SystemSettingHistoryEntity } from '../entities/system-setting-history.e
 
 @Injectable()
 export class SystemSettingHistoryRepository extends BaseTypeOrmRepository<SystemSettingHistoryEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(SystemSettingHistoryEntity, dataSource, transactionManager);
   }
 

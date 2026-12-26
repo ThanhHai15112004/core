@@ -20,6 +20,7 @@
   "invalidActorForApproval": "Không xác định được danh tính người dùng để đối chiếu tách người đề xuất và người duyệt.",
   "compensationParentInvalid": "Chỉ có thể tạo hành động bù cho yêu cầu sửa đã thực thi hoặc bản ghi không hỗ trợ rollback.",
   "compensationNotSupported": "Handler sửa dữ liệu không hỗ trợ hành động bù (compensation).",
+  "scheduleNeedsUploadedStatement": "Đối soát thanh toán cần tải lên file sao kê nên chỉ chạy thủ công, không đặt lịch tự động được.",
   "paymentsBridgeUnavailable": "Dịch vụ thanh toán (PaymentsPublicService) hiện không khả dụng để đối soát hoặc tạo hoàn tiền bù.",
   "paymentsTransactionMissing": "Không tìm thấy giao dịch thanh toán đích để thực hiện xem trước hoặc hành động bù.",
   "invalidCsvInput": "Dữ liệu CSV đối soát không hợp lệ hoặc thiếu cột khóa đối soát (recordKey / paymentCode)."

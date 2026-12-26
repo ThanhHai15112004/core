@@ -20,7 +20,6 @@ export const DEFAULT_IMAGE_MAX_HEIGHT = 1080;
 export const DEFAULT_IMAGE_QUALITY = 82;
 
 export const DAY_MS = 86_400_000;
-export const FALLBACK_TEMP_LINK_SECRET = 'core-files-temporary-download-hmac-secret-key';
 
 export const DEFAULT_ALLOWED_EXTENSIONS: readonly string[] = [
   'pdf',

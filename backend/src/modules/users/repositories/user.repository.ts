@@ -79,10 +79,7 @@ export interface SearchUsersFilter {
 
 @Injectable()
 export class UserRepository extends BaseTypeOrmRepository<UserEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(UserEntity, dataSource, transactionManager);
   }
 

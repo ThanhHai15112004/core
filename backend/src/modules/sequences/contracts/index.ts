@@ -67,7 +67,7 @@ export interface SyncSequencesResult {
 
 export interface ISequencesPublicService {
   syncManifests(): Promise<SyncSequencesResult>;
-  preview(input: SequencePreviewInput): SequencePreviewResult;
+  preview(input: SequencePreviewInput): Promise<SequencePreviewResult>;
   nextCode(key: string, context?: SequenceGenerateContext): Promise<SequenceGeneratedResult>;
   nextBatch(
     key: string,

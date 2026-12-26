@@ -33,7 +33,10 @@ import { CriticalProcessor } from '@apps/worker/processors/critical/critical.pro
 import { NotificationsProcessor } from '@apps/worker/processors/notifications/notifications.processor.js';
 import { HeavyJobProcessor } from '@apps/worker/processors/heavy/heavy-job.processor.js';
 import { SystemProcessor } from '@apps/worker/processors/system/system.processor.js';
+import { WORKER_FEATURE_MODULE_LOADERS } from '@apps/runtime-module.loaders.js';
 import { WORKER_FEATURE_MODULE_REGISTRY } from '@apps/runtime-module.registry.js';
+import { WorkerModule } from '@apps/worker/worker.module.js';
+import { SequencesModule } from '@modules/sequences/index.js';
 import { ProviderRegistryModule } from '@modules/provider-registry/index.js';
 import { ProviderEntriesService } from '@modules/provider-registry/services/provider-entries.service.js';
 import type { INotificationsPublicService } from '@modules/notifications/contracts/index.js';
@@ -310,7 +313,7 @@ describe('P1 Regression Suite — Queue Routing, Cross-Process Phase 8 State, SQ
     } as unknown as SearchSyncHistoryRepository;
 
     // 1. Register UserSearchService + SearchService (API instance)
-    new UserSearchService(mockUsersService, searchRegistry, null, mockPublisher, null);
+    new UserSearchService(mockUsersService, searchRegistry, undefined, mockPublisher, null);
     const apiSearchService = new SearchService(
       mockDocRepo,
       mockSyncHistoryRepo,
@@ -340,7 +343,7 @@ describe('P1 Regression Suite — Queue Routing, Cross-Process Phase 8 State, SQ
 
     // 4. Separate Worker process with EMPTY RAM executes the queued rebuild job (cross-process historyId=999)
     const workerSearchRegistry = new SearchRegistryService();
-    new UserSearchService(mockUsersService, workerSearchRegistry, null, null, null);
+    new UserSearchService(mockUsersService, workerSearchRegistry, undefined, null, null);
     const workerSearchService = new SearchService(
       mockDocRepo,
       mockSyncHistoryRepo,
@@ -936,6 +939,12 @@ describe('P1 Regression Suite — Queue Routing, Cross-Process Phase 8 State, SQ
     expect(prefixDeletedCount).toBeGreaterThanOrEqual(1);
     expect(l2Store.size).toBe(0);
     expect(reg2.getCacheVersion()).toBeGreaterThan(versionBefore);
+  });
+
+  it('registers SequencesModule in every Worker module list so codes come from the DB counter, not RAM', () => {
+    expect(WORKER_FEATURE_MODULE_REGISTRY['sequences']).toBe(SequencesModule);
+    expect(Object.keys(WORKER_FEATURE_MODULE_LOADERS)).toContain('sequences');
+    expect(Reflect.getMetadata('imports', WorkerModule)).toContain(SequencesModule);
   });
 
   it('P1-7: ProviderRegistryModule is registered in Worker runtime, syncs cross-instance via pub/sub, and retryDueDeliveries respects paused providers', async () => {

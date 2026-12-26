@@ -46,8 +46,8 @@ export class TypeOrmConfigService implements TypeOrmOptionsFactory {
   constructor(
     private readonly configService: CoreConfigService,
     @Optional() @Inject(RUNTIME_IDENTITY) private readonly identity: RuntimeIdentity | null = null,
-    @Optional() private readonly redis: RedisService | null = null,
-    @Optional() metrics: MetricsRegistryService | null = null,
+    @Optional() private readonly redis?: RedisService,
+    @Optional() metrics?: MetricsRegistryService,
   ) {
     this.dbTimeoutsCounter = metrics
       ? metrics.counter(

@@ -6,10 +6,7 @@ import { MenuEntity } from '../entities/menu.entity.js';
 
 @Injectable()
 export class MenuRepository extends BaseTypeOrmRepository<MenuEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(MenuEntity, dataSource, transactionManager);
   }
 

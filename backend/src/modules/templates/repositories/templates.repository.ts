@@ -22,22 +22,26 @@ export interface NotificationTemplateFilterOptions extends RawPaginationInput {
 
 @Injectable()
 export class TemplatesRepository extends BaseTypeOrmRepository<NotificationTemplateEntity> {
-  public readonly templateRepo: Repository<NotificationTemplateEntity>;
-  public readonly templateVersionRepo: Repository<NotificationTemplateVersionEntity>;
-  public readonly templateUsageRepo: Repository<NotificationTemplateUsageEntity>;
   public countDeliveriesByTemplateCode?: (
     templateCode: string,
     channel?: number,
   ) => Promise<number>;
 
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(NotificationTemplateEntity, dataSource, transactionManager);
-    this.templateRepo = dataSource.getRepository(NotificationTemplateEntity);
-    this.templateVersionRepo = dataSource.getRepository(NotificationTemplateVersionEntity);
-    this.templateUsageRepo = dataSource.getRepository(NotificationTemplateUsageEntity);
+  }
+
+  // Lấy qua `this.manager` để cả ba bảng cùng tham gia transaction đang mở
+  public get templateRepo(): Repository<NotificationTemplateEntity> {
+    return this.repository;
+  }
+
+  public get templateVersionRepo(): Repository<NotificationTemplateVersionEntity> {
+    return this.manager.getRepository(NotificationTemplateVersionEntity);
+  }
+
+  public get templateUsageRepo(): Repository<NotificationTemplateUsageEntity> {
+    return this.manager.getRepository(NotificationTemplateUsageEntity);
   }
 
   public async findTemplateById(id: number): Promise<NotificationTemplateEntity | null> {

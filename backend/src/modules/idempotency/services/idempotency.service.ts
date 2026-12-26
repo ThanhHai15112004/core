@@ -49,7 +49,7 @@ export class IdempotencyService
     @Inject(IdempotencyRegistryService)
     idempotencyRegistry?: IdempotencyRegistryService,
     @Optional() settingRegistry?: SettingRegistryService,
-    @Optional() private readonly auditLogService?: AuditLogService | null,
+    @Optional() private readonly auditLogService?: AuditLogService,
   ) {
     this.idempotencyRegistry = idempotencyRegistry ?? defaultIdempotencyRegistry;
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;

@@ -17,7 +17,8 @@ import {
 } from '../../../src/modules/feature-flags/index.js';
 import { I18nManagementService } from '../../../src/modules/localization/index.js';
 import { MenusService } from '../../../src/modules/navigation/index.js';
-import { SequencesService } from '../../../src/modules/sequences/index.js';
+import type { SequencesService } from '../../../src/modules/sequences/index.js';
+import { createInMemorySequencesService } from '../../fixtures/in-memory-sequences.fixture.js';
 import { SETTINGS_AUDIT_META, SettingsService } from '../../../src/modules/settings/index.js';
 
 describe('SettingsModule — 5 Sub-domains & Helpers Unit Tests', () => {
@@ -56,7 +57,7 @@ describe('SettingsModule — 5 Sub-domains & Helpers Unit Tests', () => {
     );
     featureFlagsService = new FeatureFlagsService(null, null, flagRegistry, null, null);
     i18nService = new I18nManagementService(null, null, null, null, null);
-    sequencesService = new SequencesService(null, null, null, sequenceRegistry, null);
+    sequencesService = createInMemorySequencesService(sequenceRegistry);
     menusService = new MenusService(null, menuRegistry, null, null);
   });
 
@@ -185,7 +186,7 @@ describe('SettingsModule — 5 Sub-domains & Helpers Unit Tests', () => {
     expect(created.key).toBe('users.custom_contract_code');
     expect(created.samplePreview).toContain('EMP-');
 
-    const preview = sequencesService.preview({
+    const preview = await sequencesService.preview({
       key: 'users.custom_contract_code',
       prefix: 'NV',
       paddingLength: 4,

@@ -16,6 +16,7 @@ import {
 } from '@packages/kernel/index.js';
 import { RequestContextService } from '@packages/logging/index.js';
 import { QUEUES, type BaseMessagePublisherProvider } from '@packages/messaging/index.js';
+import type { RedisService } from '@packages/redis/index.js';
 import { AuditLogService, type UserIdentity } from '@packages/security/index.js';
 import type { INotificationsPublicService } from '@modules/notifications/contracts/index.js';
 import type { IOutboxTransport, ListOutboxEventsInput } from '@modules/outbox/contracts/index.js';
@@ -602,7 +603,7 @@ describe('Transactional Outbox (Phase 11.2)', () => {
       transport,
       settings,
       undefined,
-      null,
+      undefined,
       mockNotifications,
     );
     const service = new OutboxService(
@@ -692,6 +693,26 @@ describe('Transactional Outbox (Phase 11.2)', () => {
     expect(alert2.alerted).toBe(false);
     expect(alert2.skippedByCooldown).toBe(true);
     expect(notifyDispatch).toHaveBeenCalledTimes(1);
+
+    // Khóa chờ trong Redis có tiền tố riêng, để hệ thống khác dùng chung Redis không chặn mất cảnh báo
+    const setOnce = jest.fn(async (..._args: unknown[]) => 'OK');
+    const redis = {
+      isReady: () => true,
+      key: (...parts: string[]) => ['staging', ...parts].join(':'),
+      client: { set: setOnce },
+    } as unknown as RedisService;
+    const relayWithRedis = new OutboxRelayService(
+      fixture.repo,
+      transport,
+      transport,
+      settings,
+      undefined,
+      redis,
+      mockNotifications,
+    );
+    expect((await relayWithRedis.checkLagAndAlert(baseNow)).alerted).toBe(true);
+    expect(setOnce.mock.calls[0]?.[0]).toBe('staging:outbox:lag-alert:cooldown');
+    notifyDispatch.mockClear();
 
     // 2. Phát lại Dead Letter kèm quyền & Audit Log
     const actor: UserIdentity = {

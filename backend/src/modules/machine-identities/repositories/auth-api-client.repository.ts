@@ -5,10 +5,7 @@ import { AuthApiClientEntity } from '../entities/auth-api-client.entity.js';
 
 @Injectable()
 export class AuthApiClientRepository extends BaseTypeOrmRepository<AuthApiClientEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(AuthApiClientEntity, dataSource, transactionManager);
   }
 

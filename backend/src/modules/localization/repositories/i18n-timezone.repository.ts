@@ -5,10 +5,7 @@ import { I18nTimezoneEntity } from '../entities/i18n-timezone.entity.js';
 
 @Injectable()
 export class I18nTimezoneRepository extends BaseTypeOrmRepository<I18nTimezoneEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(I18nTimezoneEntity, dataSource, transactionManager);
   }
 

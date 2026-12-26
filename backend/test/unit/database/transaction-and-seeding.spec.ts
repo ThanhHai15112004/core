@@ -16,6 +16,8 @@ import {
 } from '@packages/database/index.js';
 import { MasterPermissionSeeder } from '../../../src/database/seeders/master-permission.seeder.js';
 import { DevelopmentDataSeeder } from '../../../src/database/seeders/development.seeder.js';
+import { IamMasterSeeder } from '../../../src/database/seeders/iam-master.seeder.js';
+import { IamThousandUsersSeeder } from '../../../src/database/seeders/iam-thousand-users.seeder.js';
 
 function createMockQueryRunner() {
   const queries: { sql: string; params?: unknown[] | undefined }[] = [];
@@ -288,6 +290,46 @@ describe('TransactionManager, Migration Immutability & DatabaseSeederService (2.
         'MasterPermissionAndSettingsSeeder',
         'DevelopmentSampleDataSeeder',
       ]);
+    });
+
+    it('super_admin được gán mọi quyền đang có, kể cả quyền của module mới', async () => {
+      const mock = createMockQueryRunner();
+      const newPermission = { id: 900, code: 'sample-orders.read' };
+      const manager = {
+        query: async (sql: string, params?: unknown[]) => {
+          await mock.manager.query(sql, params);
+          return sql.startsWith('SELECT id, code FROM permissions') ? [newPermission] : [];
+        },
+      } as unknown as EntityManager;
+
+      await new IamMasterSeeder().run({ manager, driver: 'mysql', environment: 'test' });
+
+      const superAdminRoleId = 1;
+      const granted = mock.queries.filter(({ sql }) =>
+        sql.startsWith('INSERT INTO role_permissions'),
+      );
+      expect(granted.map(({ params }) => params)).toEqual([[superAdminRoleId, newPermission.id]]);
+    });
+
+    it('Postgres: bảng nào được ghi sẵn id thì bộ đếm id cũng được đẩy lên theo', async () => {
+      const mock = createMockQueryRunner();
+      const ctx = { manager: mock.manager, driver: 'postgres', environment: 'test' };
+      for (const seeder of [
+        new IamMasterSeeder(),
+        new IamThousandUsersSeeder(),
+        new DevelopmentDataSeeder(),
+      ]) {
+        mock.queries.length = 0;
+        await seeder.run(ctx);
+        const findTables = (pattern: RegExp) =>
+          new Set(mock.queries.flatMap(({ sql }) => sql.match(pattern)?.[1] ?? []));
+        const tablesWithFixedIds = findTables(/^INSERT INTO (\w+)\s*\(\s*id,/);
+        const tablesWithMovedCounter = findTables(/pg_get_serial_sequence\('(\w+)', 'id'\)/);
+        expect(tablesWithFixedIds.size).toBeGreaterThan(0);
+        expect([...tablesWithMovedCounter]).toEqual(
+          expect.arrayContaining([...tablesWithFixedIds]),
+        );
+      }
     });
 
     it('chặn chạy DevelopmentDataSeeder khi NODE_ENV=production', async () => {

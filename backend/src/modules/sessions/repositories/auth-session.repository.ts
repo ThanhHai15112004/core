@@ -5,10 +5,7 @@ import { AuthSessionEntity } from '../entities/auth-session.entity.js';
 
 @Injectable()
 export class AuthSessionRepository extends BaseTypeOrmRepository<AuthSessionEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(AuthSessionEntity, dataSource, transactionManager);
   }
 

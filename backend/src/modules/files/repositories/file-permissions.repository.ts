@@ -6,10 +6,7 @@ import { FilePermissionEntity } from '../entities/file-permission.entity.js';
 
 @Injectable()
 export class FilePermissionsRepository extends BaseTypeOrmRepository<FilePermissionEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(FilePermissionEntity, dataSource, transactionManager);
   }
 
@@ -24,11 +21,14 @@ export class FilePermissionsRepository extends BaseTypeOrmRepository<FilePermiss
   }
 
   /** Tìm bản ghi phân quyền theo cặp khóa duy nhất (fileId + subjectType + subjectId) */
-  public async findByTarget(params: {
-    readonly fileId: number;
-    readonly subjectType: FilePermissionSubjectCode;
-    readonly subjectId: string;
-  }): Promise<FilePermissionEntity | null> {
+  public async findByTarget(
+    params: {
+      readonly fileId: number;
+      readonly subjectType: FilePermissionSubjectCode;
+      readonly subjectId: string;
+    },
+    options?: { withDeleted: boolean },
+  ): Promise<FilePermissionEntity | null> {
     return this.executeReadOnly(async (repo) =>
       repo.findOne({
         where: {
@@ -36,6 +36,7 @@ export class FilePermissionsRepository extends BaseTypeOrmRepository<FilePermiss
           subjectType: params.subjectType,
           subjectId: params.subjectId,
         },
+        withDeleted: options?.withDeleted ?? false,
       }),
     );
   }

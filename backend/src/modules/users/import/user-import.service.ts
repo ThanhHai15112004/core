@@ -45,10 +45,25 @@ import type {
   BulkImportUsersResultResponse,
 } from '../responses/users.response.js';
 import { USER_IMPORT_TEMPLATE_COLUMNS } from '../export/user-export.formatter.js';
+import {
+  findIdsByCodes,
+  findUnknownCodeIssues,
+  loadImportCodes,
+} from './user-import-codes.helper.js';
 import { USER_IMPORT_COLUMNS, mapExtractedUserImportRow } from './user-import.parser.js';
 
 const DEFAULT_BULK_PASSWORD = 'Abcd@454647#';
 const USERS_IMPORT_PROFILE_CODE = 'users';
+
+/** Gộp mọi lỗi của một dòng thành một mục trong kết quả import (vị trí lấy theo lỗi đầu tiên). */
+function toRowError(
+  identifier: string,
+  rowIssues: readonly ImportCellIssue[],
+): BulkImportUsersErrorItem {
+  const { row, sheetRowNumber, field, column, columnLetter, code, value } = rowIssues[0]!;
+  const message = rowIssues.map((issue) => issue.message).join('; ');
+  return { row, sheetRowNumber, identifier, field, column, columnLetter, code, value, message };
+}
 
 @Injectable()
 export class UserImportService {
@@ -286,12 +301,21 @@ export class UserImportService {
     );
     const existingDuplicates = await this.findExistingUserDuplicates(validRows);
 
+    const codeLookup = await loadImportCodes(
+      validRows,
+      this.rolesPublicService,
+      this.organizationsPublicService,
+    );
+    const unknownCodeIssues = validRows
+      .filter(({ row }) => !existingDuplicates.has(row) || duplicateStrategy === 'UPDATE')
+      .flatMap((validRow) => findUnknownCodeIssues(validRow, codeLookup, mapping.matches));
+
     return buildImportPreviewResult({
       profileCode: USERS_IMPORT_PROFILE_CODE,
       mapping,
       extractedRows,
       validRows,
-      validationIssues: issues,
+      validationIssues: [...issues, ...unknownCodeIssues],
       existingDuplicates,
       duplicateStrategy,
       ...(dto.previewLimit !== undefined ? { previewLimit: dto.previewLimit } : {}),
@@ -481,51 +505,14 @@ export class UserImportService {
       }
       const raw = rawRows[rowNumber - 1];
       const identifier = raw?.email || raw?.username || `row-${rowNumber}`;
-      const firstIssue = rowIssues[0]!;
-      errors.push({
-        row: rowNumber,
-        sheetRowNumber: firstIssue.sheetRowNumber,
-        identifier,
-        field: firstIssue.field,
-        column: firstIssue.column,
-        columnLetter: firstIssue.columnLetter,
-        code: firstIssue.code,
-        value: firstIssue.value,
-        message: rowIssues.map((iss) => iss.message).join('; '),
-      });
+      errors.push(toRowError(identifier, rowIssues));
     }
 
-    // Thu thập toàn bộ roleCodes và organizationCodes để tra cứu 1 lần (tránh N+1 query)
-    const allRoleTokens = [
-      ...new Set(
-        validRows.flatMap((r) => r.data.roleCodes ?? []).map((c) => c.trim().toLowerCase()),
-      ),
-    ];
-    const allOrgTokens = [
-      ...new Set(
-        validRows.flatMap((r) => r.data.organizationCodes ?? []).map((c) => c.trim().toUpperCase()),
-      ),
-    ];
-
-    const [rolesFound, orgsFound] = await Promise.all([
-      allRoleTokens.length > 0 ? this.rolesPublicService.findByCodes(allRoleTokens) : [],
-      allOrgTokens.length > 0 && this.organizationsPublicService
-        ? this.organizationsPublicService.findByCodes(allOrgTokens)
-        : [],
-    ]);
-
-    const roleIdByKey = new Map<string, number>();
-    for (const r of rolesFound) {
-      roleIdByKey.set(r.code.toLowerCase(), Number(r.id));
-      roleIdByKey.set(r.name.toLowerCase(), Number(r.id));
-    }
-
-    const orgIdByKey = new Map<string, number>();
-    for (const o of orgsFound) {
-      orgIdByKey.set(o.code.toUpperCase(), Number(o.id));
-      orgIdByKey.set(o.name.toUpperCase(), Number(o.id));
-    }
-
+    const codeLookup = await loadImportCodes(
+      validRows,
+      this.rolesPublicService,
+      this.organizationsPublicService,
+    );
     const matchByField = new Map(mapping.matches.map((m) => [m.field, m]));
 
     // Tra cứu hàng loạt (Batch IN query) toàn bộ email & username của các dòng hợp lệ 1 lần để chống N+1 query
@@ -545,21 +532,18 @@ export class UserImportService {
 
       const existingUser = existingEmail ?? existingUsername;
 
-      const roleIds = [
-        ...new Set(
-          (validRow.roleCodes ?? [])
-            .map((code) => roleIdByKey.get(code.trim().toLowerCase()))
-            .filter((id): id is number => typeof id === 'number'),
-        ),
-      ];
+      // Dòng sắp được lưu mà có mã vai trò/đơn vị không tồn tại: báo lỗi, không lưu thiếu.
+      if (!existingUser || duplicateStrategy === 'UPDATE') {
+        const unknownCodeIssues = findUnknownCodeIssues(validItem, codeLookup, mapping.matches);
+        if (unknownCodeIssues.length > 0) {
+          historyIssues.push(...unknownCodeIssues);
+          errors.push(toRowError(identifier, unknownCodeIssues));
+          continue;
+        }
+      }
 
-      const matchedOrgIds = [
-        ...new Set(
-          (validRow.organizationCodes ?? [])
-            .map((code) => orgIdByKey.get(code.trim().toUpperCase()))
-            .filter((id): id is number => typeof id === 'number'),
-        ),
-      ];
+      const roleIds = findIdsByCodes(validRow.roleCodes, codeLookup.roleIds);
+      const matchedOrgIds = findIdsByCodes(validRow.organizationCodes, codeLookup.organizationIds);
 
       const organizationUnits = matchedOrgIds.map((organizationUnitId, idx) => ({
         organizationUnitId,

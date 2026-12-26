@@ -14,11 +14,13 @@ import { RequestContextService } from '@packages/logging/index.js';
 import { QUEUES, type MessageEnvelope } from '@packages/messaging/index.js';
 import { MetricsRegistryService } from '@packages/metrics/index.js';
 import { SystemProcessor } from '@apps/worker/processors/system/system.processor.js';
-import { executeCreateUserRecordFlow } from '@modules/users/helpers/user-crud-orchestrator.helper.js';
+import { UsersMapper } from '@modules/users/mappers/users.mapper.js';
+import { UsersService } from '@modules/users/services/users.service.js';
 import { USER_STATUS } from '@modules/users/contracts/index.js';
 import type { UserEntity } from '@modules/users/entities/user.entity.js';
 import type { UserProfileEntity } from '@modules/users/entities/user-profile.entity.js';
-import type { UserResponse } from '@modules/users/responses/users.response.js';
+import type { UserProfileRepository } from '@modules/users/repositories/user-profile.repository.js';
+import type { UserStatusHistoryRepository } from '@modules/users/repositories/user-status-history.repository.js';
 import type { UserRepository } from '@modules/users/repositories/user.repository.js';
 import type { IOrganizationMembersUnitPersistenceContract } from '@modules/organization-members/index.js';
 import type { IRolesPublicService } from '@modules/roles/contracts/index.js';
@@ -101,43 +103,54 @@ describe('Users -> Transactional Outbox -> Worker -> DomainEventBus -> Webhooks 
       };
     });
 
+    let savedUser: UserEntity | null = null;
     const mockUserRepo = {
       findByEmail: async () => null,
       findByUsername: async () => null,
       findByPhoneHash: async () => null,
-      saveEntity: async (data: Partial<UserEntity>) =>
-        ({
-          id: 123,
-          username: data.username ?? 'pilot_user',
-          email: data.email ?? 'pilot@example.com',
-          status: data.status ?? USER_STATUS.ACTIVE,
-          primaryOrganizationUnitId: data.primaryOrganizationUnitId ?? null,
-          version: 1,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        }) as unknown as UserEntity,
+      findByIdWithArchived: async () => savedUser,
+      saveEntity: async (data: Partial<UserEntity>) => {
+        const now = new Date();
+        savedUser = { id: 123, version: 1, createdAt: now, updatedAt: now, ...data } as UserEntity;
+        return savedUser;
+      },
     } as unknown as UserRepository;
 
     const mockUserOrgRepo = {
-      replaceUserOrganizations: async () => undefined,
+      findByUserIds: async () => [],
     } as unknown as IOrganizationMembersUnitPersistenceContract;
 
-    const mockRolesPublic = {
-      findRolesByIds: async () => [],
-      replaceUserRoles: async () => undefined,
-    } as unknown as IRolesPublicService;
-
-    const mockHasher = {
-      hash: async () => 'hashed_secret',
-    } as unknown as PasswordHasherService;
-
-    let persistedFlag = false;
+    const publishDirectly = jest.spyOn(bus, 'publish');
+    const usersService = new UsersService(
+      mockUserRepo,
+      mockUserOrgRepo,
+      new UsersMapper(),
+      { hash: async () => 'hashed_secret' } as unknown as PasswordHasherService,
+      {} as unknown as IRolesPublicService,
+      null,
+      { recordTransition: async () => ({}) } as unknown as UserStatusHistoryRepository,
+      null,
+      txManager,
+      null,
+      {
+        upsertByUserId: async () => ({}) as UserProfileEntity,
+        findByUserIds: async () => [],
+      } as unknown as UserProfileRepository,
+      null,
+      null,
+      null,
+      null,
+      null,
+      undefined,
+      bus,
+      outboxPublisher,
+    );
 
     await RequestContextService.runWith(
       { requestId: 'req-pilot-1', correlationId: 'corr-pilot-1', userId: '9' },
-      async () => {
-        await executeCreateUserRecordFlow({
-          dto: {
+      () =>
+        usersService.create(
+          {
             username: 'pilot_user',
             email: 'pilot@example.com',
             password: 'StrongPassword123!',
@@ -146,69 +159,13 @@ describe('Users -> Transactional Outbox -> Worker -> DomainEventBus -> Webhooks 
             roleIds: [],
             organizationUnits: [],
           },
-          actorId: 9,
-          userRepository: mockUserRepo,
-          userOrgRepository: mockUserOrgRepo,
-          orgHistoryRepository: null,
-          passwordHasher: mockHasher,
-          rolesPublicService: mockRolesPublic,
-          organizationsPublicService: null,
-          transactionManager: txManager,
-          auditLogService: null,
-          encryptPhone: () => null,
-          upsertUserProfile: async () => ({}) as UserProfileEntity,
-          recordStatusHistory: async () => undefined,
-          saveUserPasswordHash: async () => undefined,
-          getById: async (uid) =>
-            ({
-              id: uid,
-              username: 'pilot_user',
-              email: 'pilot@example.com',
-              phone: null,
-              firstName: 'Pilot',
-              lastName: 'Nguyen',
-              fullName: 'Nguyen Pilot',
-              avatarUrl: null,
-              dateOfBirth: null,
-              gender: null,
-              genderName: null,
-              identityNumber: null,
-              address: null,
-              city: null,
-              country: null,
-              bio: null,
-              preferredLocale: 'vi',
-              preferredTimezone: 'Asia/Ho_Chi_Minh',
-              status: USER_STATUS.ACTIVE,
-              statusName: 'ACTIVE',
-              mfaEnabled: false,
-              primaryOrganizationUnitId: null,
-              managerId: null,
-              temporaryManagerId: null,
-              temporaryManagerFrom: null,
-              temporaryManagerUntil: null,
-              lockedUntil: null,
-              lockReason: null,
-              lastLoginAt: null,
-              archivedAt: null,
-              version: 1,
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-              roles: [],
-              organizationUnits: [],
-            }) as unknown as UserResponse,
-          syncUserSearchDocumentSafe: async () => undefined,
-          outboxPublisher,
-          onOutboxPersisted: (persisted) => {
-            persistedFlag = persisted;
-          },
-        });
-      },
+          9,
+        ),
     );
 
     // 1. Xác nhận ghi Outbox diễn ra NGAY BÊN TRONG DB transaction và đã commit
     expect(inTxWhenEnqueued).toBe(true);
-    expect(persistedFlag).toBe(true);
+    expect(publishDirectly).not.toHaveBeenCalled(); // đã vào Outbox thì không phát trực tiếp lần nữa
     expect(committedOutbox).toHaveLength(1);
     const outboxEvent = committedOutbox[0]!;
     expect(outboxEvent.type).toBe('UserCreated');

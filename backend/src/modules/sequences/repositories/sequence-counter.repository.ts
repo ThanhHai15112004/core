@@ -1,15 +1,17 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
-import { BaseTypeOrmRepository, TransactionManager } from '@packages/database/index.js';
+import { BaseTypeOrmRepository } from '@packages/database/index.js';
 import { SequenceCounterEntity } from '../entities/sequence-counter.entity.js';
 
 @Injectable()
 export class SequenceCounterRepository extends BaseTypeOrmRepository<SequenceCounterEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
-    super(SequenceCounterEntity, dataSource, transactionManager);
+  /**
+   * Cố ý không nhận TransactionManager: bộ đếm luôn chạy ngoài transaction của nơi gọi, để một
+   * transaction dài không khóa bộ đếm của cả hệ thống. Nếu nơi gọi hoàn tác thì số đã cấp bị
+   * bỏ trống chứ không dùng lại.
+   */
+  constructor(dataSource: DataSource) {
+    super(SequenceCounterEntity, dataSource);
   }
 
   public async findBySequenceKey(sequenceKey: string): Promise<SequenceCounterEntity[]> {
@@ -18,6 +20,20 @@ export class SequenceCounterRepository extends BaseTypeOrmRepository<SequenceCou
       repo.find({
         where: { sequenceKey: normalized },
         order: { periodKey: 'DESC', unitScopeKey: 'ASC' },
+      }),
+    );
+  }
+
+  /** Tìm bộ đếm đang dùng của một quy tắc; nếu dữ liệu cũ có nhiều dòng thì lấy số lớn nhất. */
+  public async findCurrentCounter(
+    sequenceKey: string,
+    periodKey: string,
+    unitScopeKey: string,
+  ): Promise<SequenceCounterEntity | null> {
+    return this.executeReadOnly(async (repo) =>
+      repo.findOne({
+        where: { sequenceKey, periodKey, unitScopeKey },
+        order: { currentValue: 'DESC' },
       }),
     );
   }
@@ -32,8 +48,8 @@ export class SequenceCounterRepository extends BaseTypeOrmRepository<SequenceCou
 
   /**
    * 5.5.4: Cấp phát nguyên tử (Atomic Allocation) một dải `count` số thứ tự liên tiếp
-   * bên trong Database Transaction / Upsert để đảm bảo 100% không bao giờ trùng mã
-   * khi nhiều request hoặc nhiều instance gọi đồng thời.
+   * bằng đúng một câu lệnh Upsert, nên nhiều request hoặc nhiều instance gọi đồng thời
+   * cũng không trùng mã.
    */
   public async allocateRange(params: {
     sequenceId: number;
@@ -106,31 +122,11 @@ export class SequenceCounterRepository extends BaseTypeOrmRepository<SequenceCou
           totalIncrement,
           firstBatchLastVal,
         ],
-      )) as
-        | { affectedRows?: number; insertId?: number | string }
-        | Array<{ current_value?: string | number }>;
+      )) as { affectedRows: number; insertId: number | string };
 
-      const lockedRows = (await manager.query(
-        `SELECT id, current_value FROM sequence_counters
-         WHERE sequence_id = ? AND period_key = ? AND unit_scope_key = ?
-         FOR UPDATE`,
-        [params.sequenceId, params.periodKey, params.unitScopeKey],
-      )) as Array<{ id?: number; current_value?: string | number }> | undefined;
-
-      let endVal = firstBatchLastVal;
-      if (Array.isArray(lockedRows) && lockedRows[0]?.current_value !== undefined) {
-        endVal = Number(lockedRows[0].current_value);
-      } else if (
-        upsertResult &&
-        !Array.isArray(upsertResult) &&
-        typeof upsertResult === 'object' &&
-        upsertResult.affectedRows === 2 &&
-        upsertResult.insertId !== undefined &&
-        Number(upsertResult.insertId) > 0
-      ) {
-        endVal = Number(upsertResult.insertId);
-      }
-
+      // affectedRows = 2 nghĩa là bộ đếm đã có: MySQL trả số mới qua LAST_INSERT_ID() ở trên
+      const endVal =
+        upsertResult.affectedRows === 2 ? Number(upsertResult.insertId) : firstBatchLastVal;
       const startOfBatch = endVal - (safeCount - 1) * safeStep;
       const numbers: number[] = [];
       for (let i = 0; i < safeCount; i++) {
@@ -139,17 +135,10 @@ export class SequenceCounterRepository extends BaseTypeOrmRepository<SequenceCou
       return numbers;
     };
 
-    const runOnce = async (): Promise<number[]> => {
-      if (this.transactionManager) {
-        return this.transactionManager.runInTransaction((manager) => executeAtomic(manager));
-      }
-      return executeAtomic(this.manager);
-    };
-
     const maxAttempts = 3;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        return await runOnce();
+        return await executeAtomic(this.manager);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         const isTransientConcurrencyError =
@@ -163,7 +152,7 @@ export class SequenceCounterRepository extends BaseTypeOrmRepository<SequenceCou
       }
     }
 
-    return runOnce();
+    return executeAtomic(this.manager);
   }
 
   /**

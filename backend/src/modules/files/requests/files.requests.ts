@@ -220,7 +220,7 @@ export interface UpdateFileMetadataRequest {
 export const attachFileUsageSchema = z.object({
   moduleName: z.string().trim().min(1).max(100),
   entityType: z.string().trim().min(1).max(100),
-  entityId: z.union([z.string().trim().min(1).max(100), z.number().int().min(1)]),
+  entityId: z.union([z.string().trim().min(1).max(128), z.number().int().min(1)]),
   fieldName: z.string().trim().min(1).max(100).default('default'),
   note: z.string().trim().max(255).nullable().optional(),
 });

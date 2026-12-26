@@ -1,8 +1,10 @@
+import { jest } from '@jest/globals';
 import {
   ConflictAppException,
   ForbiddenAppException,
   defaultSettingRegistry,
 } from '@packages/kernel/index.js';
+import type { TransactionManager } from '@packages/database/index.js';
 import { AuditLogService } from '@packages/security/index.js';
 import { DATA_SCOPE, PERMISSION_STATUS, ROLE_STATUS, RolesService } from '@modules/roles/index.js';
 import { RolesMapper } from '@modules/roles/mappers/roles.mapper.js';
@@ -28,6 +30,7 @@ import type { PermissionRepository } from '@modules/permissions/repositories/per
 import type { RoleRepository } from '@modules/roles/repositories/role.repository.js';
 import type { RolePermissionRepository } from '@modules/roles/repositories/role-permission.repository.js';
 import type { UserRoleRepository } from '@modules/roles/repositories/user-role.repository.js';
+import { RoleMutationService } from '@modules/roles/services/role-mutation.service.js';
 
 function createMockRole(overrides: Partial<RoleEntity> & { id: number; code: string }): RoleEntity {
   const now = new Date('2026-01-01T00:00:00.000Z');
@@ -287,6 +290,43 @@ describe('Roles Module — Helpers & RolesService Unit Suite', () => {
       // 5. Can delete custom role with 0 assigned users
       const deleted = await service.remove(cloned.id);
       expect(deleted).toEqual({ deleted: true, id: cloned.id });
+    });
+
+    it('không ghi nhật ký "đã tạo", "đã sao chép", "đã sửa" khi transaction bị hủy lúc commit', async () => {
+      const role = createMockRole({ id: 5, code: 'staff' });
+      const auditLogService = new AuditLogService();
+      const record = jest.spyOn(auditLogService, 'record');
+      const commitError = new Error('commit failed');
+      const service = new RoleMutationService(
+        {
+          findByCode: async () => null,
+          findById: async () => role,
+          saveEntity: async (entity: Partial<RoleEntity>) => ({ ...role, ...entity }),
+        } as unknown as RoleRepository,
+        { replacePermissionsForRole: async () => [] } as unknown as RolePermissionRepository,
+        new RolesMapper(),
+        {
+          runInTransaction: async (work: () => Promise<unknown>) => {
+            await work();
+            throw commitError;
+          },
+        } as unknown as TransactionManager,
+        null,
+        auditLogService,
+      );
+      const noPermissions = async () => [];
+      const emptyMap = async () => new Map();
+
+      await expect(service.create({ code: 'new_role', name: 'New' }, noPermissions)).rejects.toBe(
+        commitError,
+      );
+      await expect(service.clone(5, { code: 'copy', name: 'Copy' }, emptyMap)).rejects.toBe(
+        commitError,
+      );
+      await expect(
+        service.update(5, { name: 'Renamed' }, emptyMap, emptyMap, noPermissions),
+      ).rejects.toBe(commitError);
+      expect(record).not.toHaveBeenCalled();
     });
 
     it('supports bounded-context PermissionsService, AuditService and RolesService user-role assignment ownership', async () => {

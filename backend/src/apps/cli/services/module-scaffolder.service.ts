@@ -16,6 +16,9 @@ export interface ScaffoldingResult {
   createdFiles: string[];
 }
 
+/** Mốc thời gian trong tên migration của module mẫu, được thay bằng lúc tạo module. */
+const SAMPLE_MIGRATION_TIME = '1700000000000';
+
 @Injectable()
 export class ModuleScaffolderService {
   private readonly logger = new Logger(ModuleScaffolderService.name);
@@ -44,7 +47,7 @@ export class ModuleScaffolderService {
   public async scaffold(options: ScaffoldingOptions): Promise<ScaffoldingResult> {
     const type = options.type ?? 'project';
     const withDb = Boolean(options.withDb);
-    const { kebab, camel, pascal, constant, title } = this.formatNames(options.name);
+    const { kebab, pascal, constant, title } = this.formatNames(options.name);
 
     if (!kebab) {
       throw new Error('Invalid module name. Please provide a valid alphanumeric name.');
@@ -95,8 +98,10 @@ export class ModuleScaffolderService {
         tier: type === 'core' ? 'core' : 'standard',
       },
       entryModule: `${pascal}Module`,
-      dependencies: withDb ? ['database'] : [],
-      permissions: [`${kebab}.read`, `${kebab}.manage`],
+      dependencies: withDb ? ['database', 'security', 'i18n'] : [],
+      permissions: withDb
+        ? ['read', 'create', 'update', 'delete'].map((action) => `${kebab}.${action}`)
+        : [],
       events: {
         published: [],
         subscribed: [],
@@ -108,159 +113,30 @@ export class ModuleScaffolderService {
     };
     await writeFile('module.manifest.json', JSON.stringify(manifestJson, null, 2));
 
-    // 2. routes/<name>.routes.ts
-    const routesContent = `
-export const ${constant}_ROUTES = {
-  PREFIX: '${kebab}',
-  ROOT: '/',
-  BY_ID: '/:id',
-  buildByIdPath: (id: string | number) => \`/${kebab}/\${id}\`,
-} as const;
-`;
-    await writeFile(`routes/${kebab}.routes.ts`, routesContent);
-
-    // 3. requests/create-<name>.request.ts
-    const requestContent = `
-export class Create${pascal}Request {
-  public title!: string;
-  public description?: string;
-}
-`;
-    await writeFile(`requests/create-${kebab}.request.ts`, requestContent);
-
-    // 4. responses/<name>.response.ts
-    const responseContent = `
-export interface ${pascal}Response {
-  id: number;
-  title: string;
-  description?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-`;
-    await writeFile(`responses/${kebab}.response.ts`, responseContent);
-
-    // 5. contracts/index.ts
-    const contractContent = `
-export interface I${pascal}PublicService {
-  exists(id: number): Promise<boolean>;
-}
-
-export const ${constant}_PUBLIC_SERVICE = Symbol('${constant}_PUBLIC_SERVICE');
-`;
-    await writeFile('contracts/index.ts', contractContent);
-
-    // 6. locales
-    await writeFile(
-      `locales/vi/${kebab}.json`,
-      JSON.stringify({ title: title, created: 'Tạo thành công' }, null, 2),
+    // 2. Mã nguồn: chép module mẫu và đổi tên
+    const templateDir = path.join(
+      this.manifestService.getBackendRoot(),
+      'src/apps/cli/templates',
+      withDb ? 'crud-module' : 'empty-module',
     );
-    await writeFile(
-      `locales/en/${kebab}.json`,
-      JSON.stringify({ title: title, created: 'Created successfully' }, null, 2),
-    );
+    const migrationTime = String(Date.now());
+    const renameSample = (text: string) =>
+      text
+        .replaceAll('sample-orders', kebab)
+        .replaceAll('sample_orders', kebab.replaceAll('-', '_'))
+        .replaceAll('SampleOrders', pascal)
+        .replaceAll('SAMPLE_ORDERS', constant)
+        .replaceAll(SAMPLE_MIGRATION_TIME, migrationTime);
 
-    // 7. services/<name>.service.ts
-    const serviceContent = `
-import { Injectable, Logger } from '@nestjs/common';
-import type { Create${pascal}Request } from '../requests/create-${kebab}.request.js';
-import type { ${pascal}Response } from '../responses/${kebab}.response.js';
-import type { I${pascal}PublicService } from '../contracts/index.js';
-
-@Injectable()
-export class ${pascal}Service implements I${pascal}PublicService {
-  private readonly logger = new Logger(${pascal}Service.name);
-
-  public async create(dto: Create${pascal}Request): Promise<${pascal}Response> {
-    this.logger.log(\`Creating new ${kebab}: \${dto.title}\`);
-    return {
-      id: 1,
-      title: dto.title,
-      description: dto.description,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-  }
-
-  public async findById(id: number): Promise<${pascal}Response | null> {
-    return {
-      id,
-      title: \`Sample \${id}\`,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-  }
-
-  public async exists(id: number): Promise<boolean> {
-    const item = await this.findById(id);
-    return item !== null;
-  }
-}
-`;
-    await writeFile(`services/${kebab}.service.ts`, serviceContent);
-
-    // 8. controllers/<name>.controller.ts
-    const controllerContent = `
-import { Controller, Get, Post, Body, Param } from '@nestjs/common';
-import { ${constant}_ROUTES } from '../routes/${kebab}.routes.js';
-import { ${pascal}Service } from '../services/${kebab}.service.js';
-import { Create${pascal}Request } from '../requests/create-${kebab}.request.js';
-
-@Controller(${constant}_ROUTES.PREFIX)
-export class ${pascal}Controller {
-  constructor(private readonly ${camel}Service: ${pascal}Service) {}
-
-  @Post(${constant}_ROUTES.ROOT)
-  public async create(@Body() body: Create${pascal}Request) {
-    return this.${camel}Service.create(body);
-  }
-
-  @Get(${constant}_ROUTES.BY_ID)
-  public async getById(@Param('id') id: string) {
-    return this.${camel}Service.findById(Number(id));
-  }
-}
-`;
-    await writeFile(`controllers/${kebab}.controller.ts`, controllerContent);
-
-    // 9. If withDb: entities, repositories, and mappers
-    if (withDb) {
-      await this.scaffoldDatabaseLayer({ kebab, pascal, title, writeFile });
+    const entries = await fs.readdir(templateDir, { recursive: true, withFileTypes: true });
+    for (const entry of entries.filter((item) => item.isFile())) {
+      const samplePath = path.join(entry.parentPath, entry.name);
+      const relativePath = path.relative(templateDir, samplePath).replaceAll('\\', '/');
+      await writeFile(
+        renameSample(relativePath),
+        renameSample(await fs.readFile(samplePath, 'utf8')),
+      );
     }
-
-    // 10. <name>.module.ts
-    const moduleContent = `
-import { Module } from '@nestjs/common';
-import { ${pascal}Controller } from './controllers/${kebab}.controller.js';
-import { ${pascal}Service } from './services/${kebab}.service.js';
-import { ${constant}_PUBLIC_SERVICE } from './contracts/index.js';
-${withDb ? `import { ${pascal}Repository } from './repositories/${kebab}.repository.js';\nimport { ${pascal}Mapper } from './mappers/${kebab}.mapper.js';\n` : ''}
-@Module({
-  controllers: [${pascal}Controller],
-  providers: [
-    ${pascal}Service,
-    {
-      provide: ${constant}_PUBLIC_SERVICE,
-      useExisting: ${pascal}Service,
-    },
-    ${withDb ? `${pascal}Repository,\n    ${pascal}Mapper,` : ''}
-  ],
-  exports: [${pascal}Service, ${constant}_PUBLIC_SERVICE],
-})
-export class ${pascal}Module {}
-`;
-    await writeFile(`${kebab}.module.ts`, moduleContent);
-
-    // 11. index.ts
-    const indexContent = `
-export * from './contracts/index.js';
-export * from './routes/${kebab}.routes.js';
-export * from './requests/create-${kebab}.request.js';
-export * from './responses/${kebab}.response.js';
-export * from './services/${kebab}.service.js';
-export * from './${kebab}.module.js';
-`;
-    await writeFile('index.ts', indexContent);
 
     this.logger.log(`Module ${kebab} scaffolded successfully at ${targetDir}`);
 
@@ -269,76 +145,5 @@ export * from './${kebab}.module.js';
       targetDirectory: targetDir,
       createdFiles,
     };
-  }
-
-  private async scaffoldDatabaseLayer(params: {
-    kebab: string;
-    pascal: string;
-    title: string;
-    writeFile: (relativePath: string, content: string) => Promise<void>;
-  }): Promise<void> {
-    const { kebab, pascal, title, writeFile } = params;
-    const entityContent = `
-import { Entity, Column, Index } from 'typeorm';
-import { TypeOrmBaseEntity } from '@packages/database/index.js';
-
-/**
- * Thực thể dữ liệu của module ${title}.
- * Gợi ý: Đổi sang kế thừa \`VersionedTypeOrmEntity\` nếu bảng chứa dữ liệu nhạy cảm cần Optimistic Locking.
- */
-@Entity('${kebab.replace(/-/g, '_')}')
-export class ${pascal}Entity extends TypeOrmBaseEntity {
-  @Index({ unique: true })
-  @Column({ type: 'varchar', length: 255 })
-  public title!: string;
-
-  @Column({ type: 'text', nullable: true })
-  public description?: string;
-}
-`;
-    await writeFile(`entities/${kebab}.entity.ts`, entityContent);
-
-    const repoContent = `
-import { Injectable, Optional } from '@nestjs/common';
-import { DataSource } from 'typeorm';
-import { BaseTypeOrmRepository, TransactionManager } from '@packages/database/index.js';
-import { ${pascal}Entity } from '../entities/${kebab}.entity.js';
-
-@Injectable()
-export class ${pascal}Repository extends BaseTypeOrmRepository<${pascal}Entity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
-    super(${pascal}Entity, dataSource, transactionManager);
-  }
-}
-`;
-    await writeFile(`repositories/${kebab}.repository.ts`, repoContent);
-
-    const mapperContent = `
-import { Injectable } from '@nestjs/common';
-import type { EntityMapperContract } from '@packages/database/index.js';
-import type { ${pascal}Entity } from '../entities/${kebab}.entity.js';
-import type { ${pascal}Response } from '../responses/${kebab}.response.js';
-
-@Injectable()
-export class ${pascal}Mapper implements EntityMapperContract<${pascal}Entity, ${pascal}Response> {
-  public toResponse(entity: ${pascal}Entity): ${pascal}Response {
-    return {
-      id: entity.id,
-      title: entity.title,
-      ...(entity.description !== undefined ? { description: entity.description } : {}),
-      createdAt: entity.createdAt.toISOString(),
-      updatedAt: entity.updatedAt.toISOString(),
-    };
-  }
-
-  public toResponseList(entities: ${pascal}Entity[]): ${pascal}Response[] {
-    return entities.map((item) => this.toResponse(item));
-  }
-}
-`;
-    await writeFile(`mappers/${kebab}.mapper.ts`, mapperContent);
   }
 }

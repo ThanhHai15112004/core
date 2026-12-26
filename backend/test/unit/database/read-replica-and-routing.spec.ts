@@ -423,7 +423,7 @@ describe('13.3 Primary & Read Replica: Config, Routing, Read-After-Write, Fallba
 
       // Kiểm tra UserRepository.searchPaginatedReadOnly tích hợp intent='report' + fallback
       const mockUsersResult = { items: [], total: 0 };
-      const userRepo = new UserRepository(harness.ds, null);
+      const userRepo = new UserRepository(harness.ds);
       jest.spyOn(userRepo, 'searchPaginated').mockImplementation(async (_filter, repoOverride) => {
         if (repoOverride && harness.state.replicaFailError) {
           await repoOverride.findOne({ where: { id: 1 } } as never);

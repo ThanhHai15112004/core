@@ -5,10 +5,7 @@ import { UserRoleEntity } from '../entities/user-role.entity.js';
 
 @Injectable()
 export class UserRoleRepository extends BaseTypeOrmRepository<UserRoleEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(UserRoleEntity, dataSource, transactionManager);
   }
 
@@ -54,7 +51,7 @@ export class UserRoleRepository extends BaseTypeOrmRepository<UserRoleEntity> {
   ): Promise<UserRoleEntity[]> {
     const uniqueRoleIds = [...new Set(roleIds.map(Number).filter((n) => n >= 1))];
 
-    await this.repository.delete({ userId });
+    await this.deleteExisting({ userId });
 
     if (uniqueRoleIds.length === 0) {
       return [];

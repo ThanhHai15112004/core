@@ -88,7 +88,6 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
   private settingSeq = 100;
   private scopeSeq = 100;
   private isPublishingChange = false;
-  private suppressBroadcast = false;
   private unsubscribeCacheInvalidation: (() => void) | null = null;
 
   constructor(
@@ -126,14 +125,12 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     this.registry = settingRegistry ?? defaultSettingRegistry;
     this.encryptionService = fieldEncryptionService ?? defaultFieldEncryptionService;
     this.registry.onSettingChanged(async (evt) => {
-      const skipDbPersist = this.isPublishingChange;
+      if (this.isPublishingChange) {
+        await this.clearSettingCache(evt.key);
+        return;
+      }
       await this.invalidateSettingCacheForKey(evt.key);
-      if (
-        !skipDbPersist &&
-        evt.environment === 'ALL' &&
-        evt.organizationUnitId === null &&
-        this.settingRepository
-      ) {
+      if (evt.environment === 'ALL' && evt.organizationUnitId === null && this.settingRepository) {
         try {
           const existing = await this.settingRepository.findByKey(evt.key);
           if (existing) {
@@ -171,33 +168,27 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
 
   public async onModuleInit(): Promise<void> {
     if (this.cacheInvalidation) {
-      this.unsubscribeCacheInvalidation = this.cacheInvalidation.subscribe(
-        'settings',
-        async (evt) => {
-          this.suppressBroadcast = true;
-          try {
-            if (evt.key) {
-              await this.invalidateSettingCacheForKey(evt.key);
-            } else {
-              await this.invalidateAllSettingCache();
-            }
-            if (this.settingRepository) {
-              await this.hydrateRegistryFromDbSafe();
-            }
-          } finally {
-            this.suppressBroadcast = false;
-          }
-        },
+      this.unsubscribeCacheInvalidation = this.cacheInvalidation.subscribe('settings', (evt) =>
+        this.applyChangeFromOtherProcess(evt.key),
       );
     }
 
-    this.suppressBroadcast = true;
     try {
-      await this.syncManifests();
+      await this.syncManifestsWithoutBroadcast();
     } catch {
       // Safe fallback to L1 memory when DB tables are not yet initialized in isolated unit tests
-    } finally {
-      this.suppressBroadcast = false;
+    }
+  }
+
+  /** Tiến trình khác vừa đổi cấu hình: xóa cache ở đây rồi đọc lại từ database, không phát tin tiếp. */
+  private async applyChangeFromOtherProcess(settingKey?: string): Promise<void> {
+    if (settingKey) {
+      await this.clearSettingCache(settingKey);
+    } else {
+      await this.clearAllSettingCache();
+    }
+    if (this.settingRepository) {
+      await this.hydrateRegistryFromDbSafe();
     }
   }
 
@@ -211,6 +202,13 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
    * từ `module.manifest.json` của tất cả các module vào Database và L1/L2 Cache (Mục 5.1.1 & 5.1.2).
    */
   public async syncManifests(): Promise<SyncSettingsResult> {
+    const result = await this.syncManifestsWithoutBroadcast();
+    void this.cacheInvalidation?.publish('settings', { action: 'invalidate_all' });
+    return result;
+  }
+
+  /** Đồng bộ cấu hình khi khởi động: tiến trình nào cũng tự làm nên không cần báo nhau. */
+  private async syncManifestsWithoutBroadcast(): Promise<SyncSettingsResult> {
     const discovered = discoverManifestSettings();
     const syncedModules = new Set<string>();
     let totalGroups = 0;
@@ -241,7 +239,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     }
 
     await this.hydrateRegistryFromDbSafe();
-    await this.invalidateAllSettingCache();
+    await this.clearAllSettingCache();
 
     return {
       syncedModules: [...syncedModules].sort(),
@@ -904,7 +902,17 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     return `settings:resolved:${environment}:${unitId ?? 0}:${settingKey}`;
   }
 
+  /** Cấu hình vừa đổi ở tiến trình này: xóa cache rồi báo các tiến trình khác. */
   private async invalidateSettingCacheForKey(settingKey: string): Promise<void> {
+    await this.clearSettingCache(settingKey);
+    void this.cacheInvalidation?.publish('settings', {
+      key: settingKey.trim().toLowerCase(),
+      action: 'invalidate',
+    });
+  }
+
+  /** Xóa giá trị đã tính của một cấu hình, cả trong RAM lẫn trong Redis. */
+  private async clearSettingCache(settingKey: string): Promise<void> {
     const normKey = settingKey.trim().toLowerCase();
     const keysToDelete = new Set<string>([
       this.buildCacheKey(normKey, 'ALL', null),
@@ -924,21 +932,16 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
         await this.cacheProvider.delete(k);
       }
     }
-    if (!this.suppressBroadcast && this.cacheInvalidation) {
-      void this.cacheInvalidation.publish('settings', { key: normKey, action: 'invalidate' });
-    }
   }
 
-  private async invalidateAllSettingCache(): Promise<void> {
+  /** Xóa giá trị đã tính của mọi cấu hình, cả trong RAM lẫn trong Redis. */
+  private async clearAllSettingCache(): Promise<void> {
     const keys = [...this.resolvedCache.keys()];
     this.resolvedCache.clear();
     if (this.cacheProvider) {
       for (const k of keys) {
         await this.cacheProvider.delete(k);
       }
-    }
-    if (!this.suppressBroadcast && this.cacheInvalidation) {
-      void this.cacheInvalidation.publish('settings', { action: 'invalidate_all' });
     }
   }
 
@@ -1020,7 +1023,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
       scopeRepository: this.scopeRepository,
       registry: this.registry,
       decryptIfNeeded: (raw, isEnc) => this.decryptIfNeeded(raw, isEnc),
-      invalidateSettingCacheForKey: (k) => this.invalidateSettingCacheForKey(k),
+      invalidateSettingCacheForKey: (k) => this.clearSettingCache(k),
       publishSettingChanged: (evt) => this.publishSettingChanged(evt),
     });
   }

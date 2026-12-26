@@ -5,10 +5,7 @@ import { FeatureFlagEntity } from '../entities/feature-flag.entity.js';
 
 @Injectable()
 export class FeatureFlagRepository extends BaseTypeOrmRepository<FeatureFlagEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(FeatureFlagEntity, dataSource, transactionManager);
   }
 

@@ -14,10 +14,7 @@ export interface CreateRecordCommentHistoryData {
 
 @Injectable()
 export class RecordCommentHistoryRepository extends BaseTypeOrmRepository<RecordCommentHistoryEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(RecordCommentHistoryEntity, dataSource, transactionManager);
   }
 

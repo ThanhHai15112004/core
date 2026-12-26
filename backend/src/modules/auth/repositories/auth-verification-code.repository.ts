@@ -9,10 +9,7 @@ import {
 
 @Injectable()
 export class AuthVerificationCodeRepository extends BaseTypeOrmRepository<AuthVerificationCodeEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(AuthVerificationCodeEntity, dataSource, transactionManager);
   }
 

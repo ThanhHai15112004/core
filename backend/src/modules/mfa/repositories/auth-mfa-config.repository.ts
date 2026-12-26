@@ -5,10 +5,7 @@ import { AuthMfaConfigEntity } from '../entities/auth-mfa-config.entity.js';
 
 @Injectable()
 export class AuthMfaConfigRepository extends BaseTypeOrmRepository<AuthMfaConfigEntity> {
-  constructor(
-    dataSource: DataSource,
-    @Optional() transactionManager: TransactionManager | null = null,
-  ) {
+  constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
     super(AuthMfaConfigEntity, dataSource, transactionManager);
   }
 

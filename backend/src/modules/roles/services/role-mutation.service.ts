@@ -127,37 +127,35 @@ export class RoleMutationService {
         );
       }
 
-      const response = this.mapper.toResponse(savedRole, resolvedPerms, 0);
-      await this.auditLogService?.record({
-        module: ROLES_AUDIT_META.MODULE,
-        feature: ROLES_AUDIT_META.FEATURE_ROLE_MANAGEMENT,
-        action: ROLES_AUDIT_META.ACTION_CREATED,
-        resourceType: ROLES_AUDIT_META.RESOURCE_ROLE,
-        resourceId: response.id,
-        afterData: response,
-      });
-      await this.platformSecurityService?.recordSecurityEvent({
-        eventType: 'PERMISSION_CHANGED',
-        module: ROLES_AUDIT_META.MODULE,
-        feature: ROLES_AUDIT_META.FEATURE_ROLE_MANAGEMENT,
-        action: ROLES_AUDIT_META.ACTION_CREATED,
-        resourceType: ROLES_AUDIT_META.RESOURCE_ROLE,
-        resourceId: response.id,
-        reason: `Created role ${response.code}`,
-        afterData: response,
-        persistToAuditLog: false,
-      });
-      return response;
+      return this.mapper.toResponse(savedRole, resolvedPerms, 0);
     };
 
-    if (this.transactionManager) {
-      const result = await this.transactionManager.runInTransaction(work);
-      defaultMenuRegistry.invalidateCache();
-      return result;
-    }
-    const result = await work();
+    const response = this.transactionManager
+      ? await this.transactionManager.runInTransaction(work)
+      : await work();
+
+    // Ghi nhật ký sau khi đã lưu xong, để không ghi "đã xong" cho một thay đổi bị hủy lúc commit
+    await this.auditLogService?.record({
+      module: ROLES_AUDIT_META.MODULE,
+      feature: ROLES_AUDIT_META.FEATURE_ROLE_MANAGEMENT,
+      action: ROLES_AUDIT_META.ACTION_CREATED,
+      resourceType: ROLES_AUDIT_META.RESOURCE_ROLE,
+      resourceId: response.id,
+      afterData: response,
+    });
+    await this.platformSecurityService?.recordSecurityEvent({
+      eventType: 'PERMISSION_CHANGED',
+      module: ROLES_AUDIT_META.MODULE,
+      feature: ROLES_AUDIT_META.FEATURE_ROLE_MANAGEMENT,
+      action: ROLES_AUDIT_META.ACTION_CREATED,
+      resourceType: ROLES_AUDIT_META.RESOURCE_ROLE,
+      resourceId: response.id,
+      reason: `Created role ${response.code}`,
+      afterData: response,
+      persistToAuditLog: false,
+    });
     defaultMenuRegistry.invalidateCache();
-    return result;
+    return response;
   }
 
   public async clone(
@@ -221,41 +219,39 @@ export class RoleMutationService {
         );
       }
 
-      const response = this.mapper.toResponse(savedRole, sourcePerms, 0);
-      await this.auditLogService?.record({
-        module: ROLES_AUDIT_META.MODULE,
-        feature: ROLES_AUDIT_META.FEATURE_ROLE_MANAGEMENT,
-        action: ROLES_AUDIT_META.ACTION_CLONED,
-        resourceType: ROLES_AUDIT_META.RESOURCE_ROLE,
-        resourceId: response.id,
-        beforeData: {
-          sourceRoleId: Number(sourceRole.id),
-          sourceRoleCode: sourceRole.code,
-        },
-        afterData: response,
-      });
-      await this.platformSecurityService?.recordSecurityEvent({
-        eventType: 'PERMISSION_CHANGED',
-        module: ROLES_AUDIT_META.MODULE,
-        feature: ROLES_AUDIT_META.FEATURE_ROLE_MANAGEMENT,
-        action: ROLES_AUDIT_META.ACTION_CLONED,
-        resourceType: ROLES_AUDIT_META.RESOURCE_ROLE,
-        resourceId: response.id,
-        reason: `Cloned role ${response.code} from ${sourceRole.code}`,
-        afterData: response,
-        persistToAuditLog: false,
-      });
-      return response;
+      return this.mapper.toResponse(savedRole, sourcePerms, 0);
     };
 
-    if (this.transactionManager) {
-      const result = await this.transactionManager.runInTransaction(work);
-      defaultMenuRegistry.invalidateCache();
-      return result;
-    }
-    const result = await work();
+    const response = this.transactionManager
+      ? await this.transactionManager.runInTransaction(work)
+      : await work();
+
+    // Ghi nhật ký sau khi đã lưu xong, để không ghi "đã xong" cho một thay đổi bị hủy lúc commit
+    await this.auditLogService?.record({
+      module: ROLES_AUDIT_META.MODULE,
+      feature: ROLES_AUDIT_META.FEATURE_ROLE_MANAGEMENT,
+      action: ROLES_AUDIT_META.ACTION_CLONED,
+      resourceType: ROLES_AUDIT_META.RESOURCE_ROLE,
+      resourceId: response.id,
+      beforeData: {
+        sourceRoleId: Number(sourceRole.id),
+        sourceRoleCode: sourceRole.code,
+      },
+      afterData: response,
+    });
+    await this.platformSecurityService?.recordSecurityEvent({
+      eventType: 'PERMISSION_CHANGED',
+      module: ROLES_AUDIT_META.MODULE,
+      feature: ROLES_AUDIT_META.FEATURE_ROLE_MANAGEMENT,
+      action: ROLES_AUDIT_META.ACTION_CLONED,
+      resourceType: ROLES_AUDIT_META.RESOURCE_ROLE,
+      resourceId: response.id,
+      reason: `Cloned role ${response.code} from ${sourceRole.code}`,
+      afterData: response,
+      persistToAuditLog: false,
+    });
     defaultMenuRegistry.invalidateCache();
-    return result;
+    return response;
   }
 
   public async update(
@@ -279,14 +275,17 @@ export class RoleMutationService {
       throw new ForbiddenAppException('roles.cannotDeactivateSystemRole', [{ code: role.code }]);
     }
 
-    const work = async (): Promise<RoleResponse> => {
+    const permissionsChanged = dto.permissionIds !== undefined || dto.permissions !== undefined;
+    const dataScopeChanged = dto.dataScope !== undefined;
+
+    const work = async (): Promise<{ before: RoleResponse; after: RoleResponse }> => {
       const [beforePermsMap, countsMap] = await Promise.all([
         loadPermissionsMapFn([Number(role.id)]),
         loadUserCountsMapFn([Number(role.id)]),
       ]);
       const beforePerms = beforePermsMap.get(Number(role.id)) ?? [];
       const userCount = countsMap.get(Number(role.id)) ?? 0;
-      const beforeSnapshot = this.mapper.toResponse(role, beforePerms, userCount);
+      const before = this.mapper.toResponse(role, beforePerms, userCount);
 
       if (dto.name !== undefined) {
         role.name = dto.name.trim();
@@ -301,92 +300,59 @@ export class RoleMutationService {
         role.status = parseRoleStatus(dto.status);
       }
 
-      if (dto.permissionIds !== undefined || dto.permissions !== undefined) {
-        const resolvedPerms = await resolveInputPermissionsFn(dto.permissionIds, dto.permissions);
-        if (dto.dataScope !== undefined) {
-          assertDataScopeAllAllowedForRole({
-            roleCode: role.code,
-            dataScope: role.dataScope,
-            permissionCodes: resolvedPerms.map((p) => p.code),
-            isSystem: role.isSystem,
-            settingRegistry: this.settingRegistry,
-          });
-        }
-        const saved = await this.roleRepository.saveEntity(role);
-        await this.rolePermissionRepository.replacePermissionsForRole(
-          Number(saved.id),
-          resolvedPerms.map((p) => Number(p.id)),
-        );
-        const updatedResponse = this.mapper.toResponse(saved, resolvedPerms, userCount);
-        await this.auditLogService?.record({
-          module: ROLES_AUDIT_META.MODULE,
-          feature: ROLES_AUDIT_META.FEATURE_ROLE_MANAGEMENT,
-          action: ROLES_AUDIT_META.ACTION_UPDATED,
-          resourceType: ROLES_AUDIT_META.RESOURCE_ROLE,
-          resourceId: updatedResponse.id,
-          beforeData: beforeSnapshot,
-          afterData: updatedResponse,
-        });
-        await this.platformSecurityService?.recordSecurityEvent({
-          eventType: 'PERMISSION_CHANGED',
-          module: ROLES_AUDIT_META.MODULE,
-          feature: ROLES_AUDIT_META.FEATURE_ROLE_MANAGEMENT,
-          action: ROLES_AUDIT_META.ACTION_UPDATED,
-          resourceType: ROLES_AUDIT_META.RESOURCE_ROLE,
-          resourceId: updatedResponse.id,
-          reason: `Updated role ${updatedResponse.code} permissions/scope`,
-          beforeData: beforeSnapshot,
-          afterData: updatedResponse,
-          persistToAuditLog: false,
-        });
-        return updatedResponse;
-      }
-
-      if (dto.dataScope !== undefined) {
+      const nextPerms = permissionsChanged
+        ? await resolveInputPermissionsFn(dto.permissionIds, dto.permissions)
+        : beforePerms;
+      if (dataScopeChanged) {
         assertDataScopeAllAllowedForRole({
           roleCode: role.code,
           dataScope: role.dataScope,
-          permissionCodes: beforePerms.map((p) => p.code),
+          permissionCodes: nextPerms.map((p) => p.code),
           isSystem: role.isSystem,
           settingRegistry: this.settingRegistry,
         });
       }
+
       const saved = await this.roleRepository.saveEntity(role);
-      const updatedResponse = this.mapper.toResponse(saved, beforePerms, userCount);
-      await this.auditLogService?.record({
+      if (permissionsChanged) {
+        await this.rolePermissionRepository.replacePermissionsForRole(
+          Number(saved.id),
+          nextPerms.map((p) => Number(p.id)),
+        );
+      }
+      return { before, after: this.mapper.toResponse(saved, nextPerms, userCount) };
+    };
+
+    const { before, after } = this.transactionManager
+      ? await this.transactionManager.runInTransaction(work)
+      : await work();
+
+    // Ghi nhật ký sau khi đã lưu xong, để không ghi "đã xong" cho một thay đổi bị hủy lúc commit
+    await this.auditLogService?.record({
+      module: ROLES_AUDIT_META.MODULE,
+      feature: ROLES_AUDIT_META.FEATURE_ROLE_MANAGEMENT,
+      action: ROLES_AUDIT_META.ACTION_UPDATED,
+      resourceType: ROLES_AUDIT_META.RESOURCE_ROLE,
+      resourceId: after.id,
+      beforeData: before,
+      afterData: after,
+    });
+    if (permissionsChanged || dataScopeChanged) {
+      await this.platformSecurityService?.recordSecurityEvent({
+        eventType: 'PERMISSION_CHANGED',
         module: ROLES_AUDIT_META.MODULE,
         feature: ROLES_AUDIT_META.FEATURE_ROLE_MANAGEMENT,
         action: ROLES_AUDIT_META.ACTION_UPDATED,
         resourceType: ROLES_AUDIT_META.RESOURCE_ROLE,
-        resourceId: updatedResponse.id,
-        beforeData: beforeSnapshot,
-        afterData: updatedResponse,
+        resourceId: after.id,
+        reason: `Updated role ${after.code} ${permissionsChanged ? 'permissions/scope' : 'data scope'}`,
+        beforeData: before,
+        afterData: after,
+        persistToAuditLog: false,
       });
-      if (dto.dataScope !== undefined) {
-        await this.platformSecurityService?.recordSecurityEvent({
-          eventType: 'PERMISSION_CHANGED',
-          module: ROLES_AUDIT_META.MODULE,
-          feature: ROLES_AUDIT_META.FEATURE_ROLE_MANAGEMENT,
-          action: ROLES_AUDIT_META.ACTION_UPDATED,
-          resourceType: ROLES_AUDIT_META.RESOURCE_ROLE,
-          resourceId: updatedResponse.id,
-          reason: `Updated role ${updatedResponse.code} data scope`,
-          beforeData: beforeSnapshot,
-          afterData: updatedResponse,
-          persistToAuditLog: false,
-        });
-      }
-      return updatedResponse;
-    };
-
-    if (this.transactionManager) {
-      const result = await this.transactionManager.runInTransaction(work);
-      defaultMenuRegistry.invalidateCache();
-      return result;
     }
-    const result = await work();
     defaultMenuRegistry.invalidateCache();
-    return result;
+    return after;
   }
 
   public async setPermissions(
