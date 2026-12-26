@@ -40,7 +40,12 @@ export class IdempotencyController {
 
   /** Thống kê tỷ lệ request/event bị trùng theo 4 luồng và 20 client/nguồn gửi lặp nhiều nhất */
   @Get(IDEMPOTENCY_ROUTES.METRICS)
-  @RequireAnyPermission('idempotency.read', 'idempotency.manage', 'settings.read', 'settings.manage')
+  @RequireAnyPermission(
+    'idempotency.read',
+    'idempotency.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({
     summary:
       'Thống kê tỷ lệ request/event bị trùng theo 4 luồng và danh sách client/nguồn gửi lặp bất thường',
@@ -53,7 +58,12 @@ export class IdempotencyController {
 
   /** Danh sách khóa chống xử lý trùng, lọc theo luồng, trạng thái, chỉ khóa bị gửi trùng hoặc bị xung đột dữ liệu */
   @Get(IDEMPOTENCY_ROUTES.RECORDS)
-  @RequireAnyPermission('idempotency.read', 'idempotency.manage', 'settings.read', 'settings.manage')
+  @RequireAnyPermission(
+    'idempotency.read',
+    'idempotency.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({
     summary:
       'Danh sách bản ghi khóa chống xử lý trùng (phân trang, lọc theo luồng API/JOB/WEBHOOK/EVENT, trạng thái, lượt trùng/xung đột)',
@@ -66,7 +76,12 @@ export class IdempotencyController {
 
   /** Chi tiết một khóa chống xử lý trùng: dấu vân tay dữ liệu, hạn giữ, kết quả đã lưu và số lần bị gửi trùng */
   @Get(IDEMPOTENCY_ROUTES.RECORD_BY_ID)
-  @RequireAnyPermission('idempotency.read', 'idempotency.manage', 'settings.read', 'settings.manage')
+  @RequireAnyPermission(
+    'idempotency.read',
+    'idempotency.manage',
+    'settings.read',
+    'settings.manage',
+  )
   @ApiDoc({
     summary:
       'Chi tiết một bản ghi khóa Idempotency gồm fingerprint, TTL, phản hồi replay và lượt trùng',

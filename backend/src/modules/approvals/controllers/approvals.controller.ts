@@ -53,7 +53,12 @@ export class ApprovalsController {
 
   /** Tạo quy tắc ủy quyền phê duyệt có thời gian và phạm vi */
   @Post(APPROVALS_ROUTES.DELEGATIONS)
-  @RequireAnyPermission('approvals.delegate', 'approvals.manage', 'workflows.execute', 'workflows.manage')
+  @RequireAnyPermission(
+    'approvals.delegate',
+    'approvals.manage',
+    'workflows.execute',
+    'workflows.manage',
+  )
   @ApiDoc({
     summary: 'Tạo quy tắc ủy quyền phê duyệt có thời gian và phạm vi (Mục 9.4.7)',
     status: HTTP_STATUS_CODE.CREATED,
@@ -69,7 +74,12 @@ export class ApprovalsController {
   /** Thu hồi quy tắc ủy quyền phê duyệt */
   @Delete(APPROVALS_ROUTES.DELEGATION_BY_ID)
   @HttpCode(HttpStatus.OK)
-  @RequireAnyPermission('approvals.delegate', 'approvals.manage', 'workflows.execute', 'workflows.manage')
+  @RequireAnyPermission(
+    'approvals.delegate',
+    'approvals.manage',
+    'workflows.execute',
+    'workflows.manage',
+  )
   @ApiDoc({
     summary: 'Thu hồi quy tắc ủy quyền phê duyệt (Mục 9.4.7)',
   })
@@ -83,7 +93,12 @@ export class ApprovalsController {
   /** Thu hồi quy tắc ủy quyền phê duyệt qua POST */
   @Post(APPROVALS_ROUTES.DELEGATION_REVOKE)
   @HttpCode(HttpStatus.OK)
-  @RequireAnyPermission('approvals.delegate', 'approvals.manage', 'workflows.execute', 'workflows.manage')
+  @RequireAnyPermission(
+    'approvals.delegate',
+    'approvals.manage',
+    'workflows.execute',
+    'workflows.manage',
+  )
   @ApiDoc({
     summary: 'Thu hồi quy tắc ủy quyền phê duyệt qua POST (Mục 9.4.7)',
   })
@@ -128,7 +143,12 @@ export class ApprovalsController {
   /** Ủy quyền trực tiếp bước phê duyệt đang chờ của một hồ sơ sang người dùng khác */
   @Post(APPROVALS_ROUTES.INSTANCE_DELEGATE)
   @HttpCode(HttpStatus.OK)
-  @RequireAnyPermission('approvals.delegate', 'approvals.manage', 'workflows.execute', 'workflows.manage')
+  @RequireAnyPermission(
+    'approvals.delegate',
+    'approvals.manage',
+    'workflows.execute',
+    'workflows.manage',
+  )
   @ApiDoc({
     summary:
       'Ủy quyền trực tiếp bước phê duyệt đang chờ của một hồ sơ sang người dùng khác (Mục 9.4.7)',
