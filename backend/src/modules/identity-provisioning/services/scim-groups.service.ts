@@ -70,6 +70,7 @@ export class ScimGroupsService {
     this.domainEventBus = domainEventBus ?? defaultDomainEventBus;
   }
 
+  /** Chặn với lỗi 403 nếu client SCIM thiếu quyền cần dùng; client không khai báo quyền thì được hết */
   private assertScope(client: ScimClientEntity, requiredScope: string): void {
     const scopes = safeJsonParseStringArray(client.scopesJson);
     if (scopes.length === 0 || scopes.includes('*') || scopes.includes(requiredScope)) {
@@ -83,6 +84,7 @@ export class ScimGroupsService {
     );
   }
 
+  /** Cho biết khi sửa nhóm có bắt buộc gửi số phiên bản (If-Match) không, theo client hoặc cấu hình chung */
   private isIfMatchRequired(client: ScimClientEntity): boolean {
     return (
       Boolean(client.requireIfMatch) ||
@@ -90,6 +92,7 @@ export class ScimGroupsService {
     );
   }
 
+  /** Chặn ghi đè nhầm bản mới: số phiên bản gửi lên lệch thì báo lỗi 412, bắt buộc mà thiếu thì 428 */
   private assertIfMatchVersion(
     client: ScimClientEntity,
     currentVersion: number,
@@ -118,6 +121,7 @@ export class ScimGroupsService {
     }
   }
 
+  /** Lấy thành viên của một nhóm SCIM kèm họ tên để hiển thị */
   private async hydrateMembersForGroup(
     groupId: number,
   ): Promise<Array<{ readonly userId: number; readonly display?: string | undefined }>> {
@@ -133,6 +137,7 @@ export class ScimGroupsService {
     return result;
   }
 
+  /** Lọc bỏ id trùng, id sai và người dùng không tồn tại khỏi danh sách thành viên */
   private async filterValidMemberIds(memberUserIds: readonly number[]): Promise<number[]> {
     const unique = Array.from(
       new Set(memberUserIds.filter((id) => Number.isInteger(id) && id > 0)),
@@ -148,6 +153,7 @@ export class ScimGroupsService {
     return valid.sort((a, b) => a - b);
   }
 
+  /** Gán lại vai trò cho từng người dùng bị ảnh hưởng khi nhóm SCIM thay đổi */
   private async syncRolesForUsers(
     client: ScimClientEntity,
     userIds: readonly number[],
@@ -159,6 +165,7 @@ export class ScimGroupsService {
     }
   }
 
+  /** Trả danh sách nhóm theo chuẩn SCIM, có lọc và phân trang, đồng thời ghi nhật ký đồng bộ */
   public async listGroups(
     client: ScimClientEntity,
     query: ScimListQuery,
@@ -221,6 +228,7 @@ export class ScimGroupsService {
     }
   }
 
+  /** Trả một nhóm theo chuẩn SCIM kèm thành viên; không có hoặc thuộc client khác thì báo lỗi 404 */
   public async getGroup(
     client: ScimClientEntity,
     rawId: string,
@@ -265,6 +273,7 @@ export class ScimGroupsService {
     }
   }
 
+  /** Tạo nhóm từ SCIM và gán vai trò cho thành viên; đã có y hệt thì trả nhóm cũ, khác thì báo lỗi 409 */
   public async createGroup(
     client: ScimClientEntity,
     rawBody: unknown,
@@ -390,6 +399,7 @@ export class ScimGroupsService {
     }
   }
 
+  /** Thay toàn bộ thành viên của nhóm SCIM (không gửi thì nhóm rỗng); tên và mã ngoài không gửi thì giữ nguyên */
   public async replaceGroup(
     client: ScimClientEntity,
     rawId: string,
@@ -445,6 +455,7 @@ export class ScimGroupsService {
     }
   }
 
+  /** Sửa một phần nhóm SCIM: đổi tên hoặc thêm bớt thành viên theo từng thao tác gửi lên */
   public async patchGroup(
     client: ScimClientEntity,
     rawId: string,
@@ -506,6 +517,7 @@ export class ScimGroupsService {
     }
   }
 
+  /** Xóa mềm nhóm SCIM, xóa thành viên và gán lại vai trò cho những người từng ở trong nhóm */
   public async deleteGroup(
     client: ScimClientEntity,
     rawId: string,
@@ -576,6 +588,7 @@ export class ScimGroupsService {
     }
   }
 
+  /** Lưu thay đổi của nhóm, tăng phiên bản, gán lại vai trò; không đổi gì thì bỏ qua, trùng tên thì báo lỗi */
   private async commitGroupMutation(params: {
     readonly client: ScimClientEntity;
     readonly group: ScimGroupEntity;
@@ -679,6 +692,7 @@ export class ScimGroupsService {
     return { resource, idempotencyHit: false, created: false };
   }
 
+  /** Phát sự kiện nhóm SCIM vừa đồng bộ cho module khác; phát lỗi thì bỏ qua */
   private async publishGroupSyncedEvent(
     client: ScimClientEntity,
     group: ScimGroupEntity,
@@ -704,6 +718,7 @@ export class ScimGroupsService {
       .catch(() => undefined);
   }
 
+  /** Ghi nhật ký đồng bộ cho thao tác nhóm bị lỗi, tách riêng lỗi xung đột và lỗi khác */
   private async recordErrorLog(
     clientId: number,
     operation: string,

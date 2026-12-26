@@ -66,6 +66,7 @@ export class PrivilegedGrantsService {
     private readonly featureFlagRegistry: FeatureFlagRegistryService = defaultFeatureFlagRegistry,
   ) {}
 
+  /** Lấy tên, email và trạng thái của nhiều người dùng để hiển thị kèm lượt cấp quyền */
   private async hydrateUsersMap(
     userIds: readonly number[],
   ): Promise<Map<number, BasicUserSummaryLike>> {
@@ -328,6 +329,7 @@ export class PrivilegedGrantsService {
     return mapGrantEntityToView(saved, targetUser);
   }
 
+  /** Từ chối yêu cầu cấp quyền tạm và lưu lý do; báo lỗi nếu không còn chờ duyệt hoặc tự xử lý cho mình */
   public async rejectGrant(
     grantId: number,
     dto: GrantDecisionRequest,
@@ -384,6 +386,7 @@ export class PrivilegedGrantsService {
     return mapGrantEntityToView(saved, userMap.get(Number(saved.userId)));
   }
 
+  /** Thu hồi lượt cấp quyền đang hoạt động, lưu người thu hồi và lý do; trạng thái khác thì báo lỗi */
   public async revokeGrant(
     grantId: number,
     dto: GrantDecisionRequest,
@@ -439,6 +442,7 @@ export class PrivilegedGrantsService {
     return mapGrantEntityToView(saved, userMap.get(Number(saved.userId)));
   }
 
+  /** Hủy yêu cầu cấp quyền còn chờ duyệt; người ngoài không có quyền quản trị thì bị từ chối */
   public async cancelGrant(grantId: number, actor: UserIdentity): Promise<PrivilegedGrantView> {
     const grant = await this.grantRepository.findById(grantId);
     if (!grant) {
@@ -471,6 +475,7 @@ export class PrivilegedGrantsService {
     return mapGrantEntityToView(saved, userMap.get(Number(saved.userId)));
   }
 
+  /** Lấy danh sách phân trang lượt cấp quyền tạm, lọc theo người dùng, trạng thái, loại và mã quyền */
   public async listGrants(
     query: ListPrivilegedGrantsQuery,
   ): Promise<PaginatedResult<PrivilegedGrantView>> {

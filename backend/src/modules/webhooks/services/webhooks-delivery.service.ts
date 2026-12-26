@@ -115,10 +115,12 @@ export class WebhooksDeliveryService {
     this.encryptionService = encryptionService ?? defaultFieldEncryptionService;
   }
 
+  /** Thay cách tra DNS bằng bản giả khi chạy test */
   public setDnsLookupForTesting(fn?: WebhookDnsLookupFn): void {
     this.dnsLookupOverride = fn;
   }
 
+  /** Lấy danh sách lượt gửi webhook có phân trang, kèm tên và URL nơi nhận */
   public async listDeliveries(
     query: ListWebhookDeliveriesQuery,
   ): Promise<PaginatedResult<WebhookDeliveryView>> {
@@ -151,6 +153,7 @@ export class WebhooksDeliveryService {
     );
   }
 
+  /** Xem chi tiết một lượt gửi webhook kèm từng lần thử; không có thì báo lỗi */
   public async getDeliveryById(id: number): Promise<WebhookDeliveryView> {
     const delivery = await this.deliveryRepo.findByIdSafe(Number(id));
     if (!delivery) {
@@ -163,6 +166,7 @@ export class WebhooksDeliveryService {
     return WebhooksResponseMapper.toDeliveryView(delivery, { endpoint, attempts });
   }
 
+  /** Tìm các nơi đăng ký nhận sự kiện này, tạo một lượt gửi cho mỗi nơi và đưa vào hàng đợi */
   public async dispatchEvent(
     input: DispatchWebhookEventInput,
   ): Promise<DispatchWebhookEventResult> {
@@ -219,6 +223,7 @@ export class WebhooksDeliveryService {
     };
   }
 
+  /** Gửi thử một sự kiện tới địa chỉ nhận webhook, chỉ thử một lần; địa chỉ đang tắt thì báo lỗi */
   public async sendTestEvent(
     endpointId: number,
     input: SendWebhookTestEventRequest,
@@ -280,6 +285,7 @@ export class WebhooksDeliveryService {
     return WebhooksResponseMapper.toDeliveryView(refreshed, { endpoint });
   }
 
+  /** Gửi lại một lượt webhook cũ bằng lượt gửi mới; lượt cũ còn đang chờ gửi thì báo lỗi */
   public async replayDelivery(
     deliveryId: number,
     input: ReplayWebhookDeliveryRequest,
@@ -369,6 +375,7 @@ export class WebhooksDeliveryService {
     return WebhooksResponseMapper.toDeliveryView(refreshed, { endpoint });
   }
 
+  /** Worker gửi một webhook: ký nội dung, gọi URL, lưu kết quả; lỗi tạm thời thì báo để job thử lại */
   public async processQueuedDelivery(
     payload: QueuedWebhookDeliveryJobPayload,
     context?: ProcessQueuedWebhookDeliveryContext,
@@ -655,6 +662,7 @@ export class WebhooksDeliveryService {
     }
   }
 
+  /** Phân loại lỗi gửi webhook và cho biết có nên thử lại không (hết giờ, mất mạng, 5xx thì có) */
   private classifyFailure(err: unknown, maxSnippetLength: number): FailureClassification {
     if (err instanceof HttpStatusError) {
       const status = err.status ?? 0;
@@ -713,6 +721,7 @@ export class WebhooksDeliveryService {
     };
   }
 
+  /** Cộng số lần gửi hỏng liên tiếp; chạm ngưỡng thì tự tắt nơi nhận và báo quản trị viên */
   private async handleFinalFailureOnEndpoint(
     endpoint: WebhookEndpointEntity,
     delivery: WebhookDeliveryEntity,
@@ -789,6 +798,7 @@ export class WebhooksDeliveryService {
     );
   }
 
+  /** Báo cho quản trị viên khi một nơi nhận webhook bị tự tắt; gửi báo lỗi thì chỉ ghi log */
   private async notifyAdminsEndpointDisabled(
     endpoint: WebhookEndpointEntity,
     delivery: WebhookDeliveryEntity,
@@ -837,6 +847,7 @@ export class WebhooksDeliveryService {
     }
   }
 
+  /** Lưu một lượt gửi webhook mới ở trạng thái chờ gửi */
   private async createDeliveryRecord(params: {
     readonly endpointId: number;
     readonly eventName: string;
@@ -869,6 +880,7 @@ export class WebhooksDeliveryService {
     });
   }
 
+  /** Đưa lượt gửi webhook vào hàng đợi; không đưa được thì đánh dấu hỏng và trả false */
   private async enqueueDeliveryJob(
     delivery: WebhookDeliveryEntity,
     endpoint: WebhookEndpointEntity,
@@ -917,6 +929,7 @@ export class WebhooksDeliveryService {
     }
   }
 
+  /** Lưu kết quả một lần thử gửi webhook: header đã che, mã phản hồi, thời gian, lỗi */
   private async recordAttempt(params: {
     readonly delivery: WebhookDeliveryEntity;
     readonly endpoint: WebhookEndpointEntity;

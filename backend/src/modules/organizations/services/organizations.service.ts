@@ -140,6 +140,7 @@ export class OrganizationsService implements IOrganizationsPublicService {
     });
   }
 
+  /** Đọc số cấp tối đa của cây đơn vị từ cấu hình */
   private get maxHierarchyDepth(): number {
     return this.settingRegistry.getNumber(
       ORGANIZATION_SETTING_KEYS.MAX_DEPTH,
@@ -148,6 +149,7 @@ export class OrganizationsService implements IOrganizationsPublicService {
     );
   }
 
+  /** Đọc cấu hình: phạm vi dữ liệu có tính cả đơn vị ngừng hoạt động hay không */
   private get includeInactiveInScope(): boolean {
     return this.settingRegistry.getBoolean(
       ORGANIZATION_SETTING_KEYS.INCLUDE_INACTIVE_IN_SCOPE,

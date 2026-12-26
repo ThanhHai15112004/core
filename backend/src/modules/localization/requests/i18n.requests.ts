@@ -7,6 +7,7 @@ const i18nStatusSchema = z.union([
   z.literal(I18N_ITEM_STATUS.INACTIVE),
 ]);
 
+/** Kiểm tra tên múi giờ có hợp lệ theo chuẩn quốc tế IANA hay không */
 const validateIanaTzString = (tz: string): boolean => {
   try {
     Intl.DateTimeFormat(undefined, { timeZone: tz.trim() });

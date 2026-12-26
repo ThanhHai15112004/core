@@ -14,10 +14,12 @@ export class DataClassificationRepository extends BaseTypeOrmRepository<DataClas
     super(DataClassificationEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tạo đối tượng phân loại dữ liệu trong bộ nhớ, chưa lưu DB */
   public create(data: DeepPartial<DataClassificationEntity>): DataClassificationEntity {
     return this.repository.create(data);
   }
 
+  /** Tìm phân loại dữ liệu theo mã loại dữ liệu, không phân biệt hoa thường */
   public async findByCode(dataTypeCode: string): Promise<DataClassificationEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({
@@ -25,11 +27,13 @@ export class DataClassificationRepository extends BaseTypeOrmRepository<DataClas
     });
   }
 
+  /** Lấy mọi phân loại dữ liệu, kể cả đang tắt; chưa nối DB thì trả về rỗng */
   public async findAll(): Promise<DataClassificationEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({ order: { id: 'ASC' } });
   }
 
+  /** Lấy các phân loại dữ liệu đang bật */
   public async findAllEnabled(): Promise<DataClassificationEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -38,6 +42,7 @@ export class DataClassificationRepository extends BaseTypeOrmRepository<DataClas
     });
   }
 
+  /** Tìm phân loại dữ liệu theo mức độ, module, trạng thái và từ khóa, có phân trang */
   public async paginateFiltered(filter: {
     readonly classificationLevel?: DataClassificationLevel | undefined;
     readonly moduleName?: string | undefined;

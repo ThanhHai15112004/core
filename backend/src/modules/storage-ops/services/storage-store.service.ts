@@ -18,6 +18,7 @@ export class StorageStoreService {
     this.keys = storageKeys(redis);
   }
 
+  /** Trả về kết nối Redis dùng để đọc ghi dữ liệu giám sát kho file */
   public get client() {
     return this.redis.client;
   }

@@ -9,6 +9,7 @@ import type {
 } from '../types/backup-ops.types.js';
 
 export class BackupOpsResponseMapper {
+  /** Đổi chính sách sao lưu trong DB sang dạng trả về cho API */
   public static toPolicyView(entity: BackupPolicyEntity): BackupPolicyView {
     return {
       id: Number(entity.id),
@@ -34,6 +35,7 @@ export class BackupOpsResponseMapper {
     };
   }
 
+  /** Đổi bản ghi sao lưu trong DB sang dạng trả về cho API */
   public static toRecordView(entity: BackupRecordEntity): BackupRecordView {
     return {
       id: Number(entity.id),
@@ -72,6 +74,7 @@ export class BackupOpsResponseMapper {
     };
   }
 
+  /** Đổi bản ghi lịch sử khôi phục trong DB sang dạng trả về cho API */
   public static toRestoreHistoryView(entity: BackupRestoreHistoryEntity): BackupRestoreHistoryView {
     return {
       id: Number(entity.id),

@@ -28,10 +28,12 @@ export class CalendarEventParticipantRepository extends BaseTypeOrmRepository<Ca
     super(CalendarEventParticipantEntity, dataSource, transactionManager);
   }
 
+  /** Tìm một người tham gia sự kiện theo ID */
   public override async findById(id: number): Promise<CalendarEventParticipantEntity | null> {
     return this.executeReadOnly((repo) => repo.findOne({ where: { id: Number(id) } }));
   }
 
+  /** Lấy danh sách người và đơn vị tham gia một sự kiện */
   public async findByEventId(calendarEventId: number): Promise<CalendarEventParticipantEntity[]> {
     return this.executeReadOnly((repo) =>
       repo.find({
@@ -41,6 +43,7 @@ export class CalendarEventParticipantRepository extends BaseTypeOrmRepository<Ca
     );
   }
 
+  /** Lấy người và đơn vị tham gia của nhiều sự kiện trong một lần truy vấn */
   public async findByEventIds(
     calendarEventIds: readonly number[],
   ): Promise<CalendarEventParticipantEntity[]> {
@@ -54,6 +57,7 @@ export class CalendarEventParticipantRepository extends BaseTypeOrmRepository<Ca
     );
   }
 
+  /** Thay toàn bộ người tham gia sự kiện: xóa hết danh sách cũ rồi lưu danh sách mới */
   public async replaceParticipantsForEvent(
     calendarEventId: number,
     items: readonly UpsertCalendarParticipantInput[],
@@ -87,6 +91,7 @@ export class CalendarEventParticipantRepository extends BaseTypeOrmRepository<Ca
     return this.repository.save(entities);
   }
 
+  /** Xóa hẳn một người tham gia khỏi sự kiện */
   public async deleteById(id: number): Promise<void> {
     await this.repository.delete({ id: Number(id) });
   }

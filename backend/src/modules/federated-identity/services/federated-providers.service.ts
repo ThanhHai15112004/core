@@ -50,6 +50,7 @@ import { FederatedStageError } from './federated-jwks.service.js';
 import { OAuthProviderRegistryService } from './oauth-provider-registry.service.js';
 import { OidcDiscoveryService } from './oidc-discovery.service.js';
 
+/** Che khóa bí mật, chỉ để lại 4 ký tự cuối cho quản trị nhận ra */
 function buildSecretHint(secret: string): string {
   const clean = secret.trim();
   if (!clean) return '****';
@@ -79,11 +80,13 @@ export class FederatedProvidersService implements OnModuleDestroy {
     this.registerHealthProbe();
   }
 
+  /** Khi tắt ứng dụng: gỡ phần kiểm tra sức khỏe nhà cung cấp đăng nhập */
   public onModuleDestroy(): void {
     this.unregisterProbe?.();
     this.unregisterProbe = null;
   }
 
+  /** Đăng ký cách kiểm tra sức khỏe cho mọi nhà cung cấp đăng nhập bằng cách thử kết nối */
   private registerHealthProbe(): void {
     this.unregisterProbe = this.kernelProviderRegistry.registerHealthProbe(
       PROVIDER_TYPE.IDENTITY,
@@ -107,10 +110,12 @@ export class FederatedProvidersService implements OnModuleDestroy {
     );
   }
 
+  /** Liệt kê các kiểu nhà cung cấp đăng nhập được hỗ trợ */
   public listDrivers(): FederatedDriverMetadata[] {
     return this.providerRegistry.listDrivers();
   }
 
+  /** Trả về chính sách đăng nhập ngoài đang áp dụng kèm tên cài đặt để quản trị chỉnh sửa */
   public getPolicy(): FederatedPolicyView {
     return {
       runtimeConfig: resolveFederatedRuntimeConfig(this.settingRegistry),
@@ -126,6 +131,7 @@ export class FederatedProvidersService implements OnModuleDestroy {
     };
   }
 
+  /** Lấy các nhà cung cấp hiện trên trang đăng nhập, bỏ cái cấu hình chưa đủ */
   public async listPublicProviders(): Promise<PublicFederatedProviderView[]> {
     const enabled = await this.providerRepo.findEnabledPublicProviders();
     return enabled
@@ -148,24 +154,28 @@ export class FederatedProvidersService implements OnModuleDestroy {
       .map((item) => FederatedIdentityResponseMapper.toPublicProviderView(item));
   }
 
+  /** Tìm nhà cung cấp đăng nhập theo mã; không có thì trả về null */
   public async findByCodeOrNull(
     providerCode: string,
   ): Promise<FederatedIdentityProviderEntity | null> {
     return this.providerRepo.findByCode(providerCode.trim().toLowerCase());
   }
 
+  /** Liệt kê tất cả nhà cung cấp đăng nhập kèm chính sách đang áp dụng cho từng cái */
   public async listProviders(): Promise<FederatedProviderView[]> {
     const runtimeConfig = resolveFederatedRuntimeConfig(this.settingRegistry);
     const items = await this.providerRepo.listAll();
     return items.map((item) => FederatedIdentityResponseMapper.toProviderView(item, runtimeConfig));
   }
 
+  /** Lấy chi tiết một nhà cung cấp đăng nhập cho trang quản trị; không có thì báo lỗi 404 */
   public async getProviderByCode(providerCode: string): Promise<FederatedProviderView> {
     const entity = await this.getProviderEntityOrThrow(providerCode);
     const runtimeConfig = resolveFederatedRuntimeConfig(this.settingRegistry);
     return FederatedIdentityResponseMapper.toProviderView(entity, runtimeConfig);
   }
 
+  /** Tìm bản ghi nhà cung cấp đăng nhập theo mã; không có thì báo lỗi 404 */
   public async getProviderEntityOrThrow(
     providerCode: string,
   ): Promise<FederatedIdentityProviderEntity> {
@@ -178,6 +188,7 @@ export class FederatedProvidersService implements OnModuleDestroy {
     return entity;
   }
 
+  /** Lấy cấu hình nhà cung cấp để gọi ra ngoài, đã giải mã khóa bí mật; chỉ dùng nội bộ */
   public resolveAdapterConfig(entity: FederatedIdentityProviderEntity): OAuthAdapterResolvedConfig {
     const clientSecret = entity.clientSecretEncrypted
       ? this.encryptionService.decrypt(entity.clientSecretEncrypted)
@@ -198,6 +209,7 @@ export class FederatedProvidersService implements OnModuleDestroy {
     };
   }
 
+  /** Lưu cấu hình nhà cung cấp, mã hóa khóa bí mật; đã xóa mềm trước đó thì khôi phục lại */
   public async upsertProvider(
     rawProviderCode: string,
     input: UpsertFederatedProviderRequest,
@@ -430,6 +442,7 @@ export class FederatedProvidersService implements OnModuleDestroy {
     return view;
   }
 
+  /** Tắt rồi xóa mềm nhà cung cấp đăng nhập, có ghi nhật ký kiểm toán */
   public async deleteProvider(
     rawProviderCode: string,
     actor?: UserIdentity,
@@ -460,6 +473,7 @@ export class FederatedProvidersService implements OnModuleDestroy {
     return { deleted: true, providerCode: existing.providerCode };
   }
 
+  /** Thử kết nối tới nhà cung cấp đăng nhập bằng cấu hình đang lưu */
   public async testProviderConnection(
     rawProviderCode: string,
   ): Promise<TestProviderConnectionResult> {
@@ -473,6 +487,7 @@ export class FederatedProvidersService implements OnModuleDestroy {
     });
   }
 
+  /** Hỏi nhà cung cấp OIDC lấy các địa chỉ đăng nhập để kiểm tra, không lưu; lỗi thì trả trong kết quả */
   public async discoverProviderConfiguration(
     rawProviderCode: string,
   ): Promise<OidcDiscoveryTestResult> {

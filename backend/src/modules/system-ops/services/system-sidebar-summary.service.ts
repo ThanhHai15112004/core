@@ -54,10 +54,12 @@ export class SystemSidebarSummaryService {
     @Optional() private readonly logsOps?: LogsOpsService,
   ) {}
 
+  /** Xóa cache số liệu trên thanh menu bên của trang quản trị */
   public clearCache(): void {
     this.summaryCache.clear();
   }
 
+  /** Lấy số liệu cảnh báo cho thanh menu bên, có cache ngắn; có thể yêu cầu bỏ qua cache */
   public async getSummary(options: SidebarSummaryOptions = {}): Promise<SidebarSummaryResponseDto> {
     const timeoutMs = options.timeoutMs ?? SOURCE_CALL_TIMEOUT_MS;
     return this.summaryCache.getOrLoad('summary', () => this.collectSummary(timeoutMs), {
@@ -65,6 +67,7 @@ export class SystemSidebarSummaryService {
     });
   }
 
+  /** Chạy một hàm lấy số liệu với giới hạn thời gian; quá giờ hoặc lỗi thì trả null, không ném lỗi */
   private async safeCall<T>(
     fn: (() => Promise<T> | T) | undefined,
     timeoutMs: number,
@@ -88,6 +91,7 @@ export class SystemSidebarSummaryService {
     }
   }
 
+  /** Hỏi cùng lúc mọi nguồn số liệu cho thanh menu bên; nguồn nào chậm hoặc lỗi thì để null */
   private async collectSummary(timeoutMs: number): Promise<SidebarSummaryResponseDto> {
     const [
       secretsList,

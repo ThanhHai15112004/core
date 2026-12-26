@@ -25,10 +25,12 @@ export class ScimSyncLogRepository extends BaseTypeOrmRepository<ScimSyncLogEnti
     super(ScimSyncLogEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tạo đối tượng nhật ký đồng bộ SCIM từ dữ liệu truyền vào, chưa lưu xuống database */
   public create(data: DeepPartial<ScimSyncLogEntity>): ScimSyncLogEntity {
     return this.repository.create(data);
   }
 
+  /** Lấy nhật ký đồng bộ SCIM có lọc, tìm kiếm và phân trang, mới nhất trước */
   public async listPaginated(
     filter: ListScimSyncLogsFilter,
   ): Promise<PaginatedResult<ScimSyncLogEntity>> {

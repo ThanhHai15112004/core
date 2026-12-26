@@ -23,6 +23,7 @@ export class WorkflowTransitionRepository extends BaseTypeOrmRepository<Workflow
     super(WorkflowTransitionEntity, dataSource, transactionManager);
   }
 
+  /** Lấy các bước chuyển của một hoặc nhiều mẫu quy trình, đúng thứ tự hiển thị */
   public async findByDefinitionIds(
     definitionIds: readonly number[],
   ): Promise<WorkflowTransitionEntity[]> {
@@ -35,6 +36,7 @@ export class WorkflowTransitionRepository extends BaseTypeOrmRepository<Workflow
     );
   }
 
+  /** Xóa hết bước chuyển cũ của mẫu quy trình rồi lưu danh sách mới */
   public async replaceTransitionsForDefinition(
     workflowDefinitionId: number,
     inputs: readonly UpsertWorkflowTransitionInput[],

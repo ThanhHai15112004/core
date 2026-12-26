@@ -70,11 +70,13 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     this.registerRegistryDatabaseHooks();
   }
 
+  /** Khi khởi động: nối kho trường tùy chỉnh với DB rồi nạp định nghĩa, giá trị và lịch sử lên RAM */
   public async onModuleInit(): Promise<void> {
     this.registerRegistryDatabaseHooks();
     await this.syncFromDatabaseToRegistry();
   }
 
+  /** Đăng ký cho kho trường tùy chỉnh trong RAM cách lưu giá trị xuống DB và cách lọc bản ghi bằng SQL */
   private registerRegistryDatabaseHooks(): void {
     if (!this.valueRepo) return;
 
@@ -102,6 +104,7 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     }
   }
 
+  /** Lưu các giá trị trường tùy chỉnh xuống DB, mã hóa những giá trị thuộc trường cần bảo mật */
   private async persistRecordValuesToDb(records: readonly CustomFieldValueRecord[]): Promise<void> {
     if (!this.valueRepo || records.length === 0) return;
     for (const item of records) {
@@ -117,6 +120,7 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     }
   }
 
+  /** Nạp giá trị trường tùy chỉnh của các bản ghi từ DB lên RAM trước khi đọc; DB lỗi thì bỏ qua */
   private async hydrateRecordValuesFromDbIfNeeded(
     entityCode: string,
     recordIds: readonly (string | number)[],
@@ -138,6 +142,7 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     }
   }
 
+  /** Nạp định nghĩa, lựa chọn, giá trị và 500 dòng lịch sử trường tùy chỉnh từ DB lên RAM */
   public async syncFromDatabaseToRegistry(): Promise<void> {
     this.registry.syncFromManifests();
     if (!this.definitionRepo) return;
@@ -193,6 +198,7 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     return this.registry.listExtensibleEntities();
   }
 
+  /** Liệt kê các loại đối tượng cho phép thêm trường tùy chỉnh, kèm số trường của từng loại */
   public listRegisteredEntitiesWithSummary(): ExtensibleEntityResponse[] {
     const entities = this.registry.listExtensibleEntities();
     const allDefinitions = this.registry.listFieldDefinitions();
@@ -210,6 +216,7 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     });
   }
 
+  /** Tìm định nghĩa trường tùy chỉnh theo bộ lọc và từ khóa, có phân trang; đọc từ RAM */
   public async listDefinitionsPaginated(
     query: ListCustomFieldDefinitionsQuery,
   ): Promise<PaginatedResult<CustomFieldDefinitionResponse>> {
@@ -246,6 +253,7 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     return createPaginatedResult(paged, total, page, limit);
   }
 
+  /** Lấy định nghĩa một trường tùy chỉnh theo id; không có thì báo lỗi không tìm thấy */
   public async getDefinitionById(id: number | string): Promise<CustomFieldDefinitionResponse> {
     const record = this.registry.getFieldDefinitionById(Number(id));
     if (!record) {
@@ -372,6 +380,7 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     });
   }
 
+  /** Lấy giá trị trường tùy chỉnh của nhiều bản ghi cùng lúc, chỉ gồm trường người gọi được xem */
   public async getBatchRecordValuesForApi(
     entityCode: string,
     recordIds: readonly (string | number)[],
@@ -389,6 +398,7 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     });
   }
 
+  /** Lấy giá trị trường tùy chỉnh của một bản ghi cho màn hình chi tiết, chỉ gồm trường người gọi được xem */
   public async getRecordValuesResponse(
     entityCode: string,
     recordId: string | number,
@@ -417,6 +427,7 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     return this.registry.filterRecordIdsByCustomFieldsAsync(params);
   }
 
+  /** Tìm id các bản ghi khớp điều kiện lọc theo trường tùy chỉnh, kèm tổng số và bộ lọc đã dùng */
   public async filterRecordsEndpoint(
     payload: FilterRecordsByCustomFieldsRequest,
     actor?: CustomFieldActorContext,
@@ -449,6 +460,7 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     return this.registry.listFieldHistories(params);
   }
 
+  /** Xem lịch sử sửa trường tùy chỉnh theo bộ lọc, có phân trang; chỉ xét tối đa 200 dòng đang giữ trong RAM */
   public async listHistoriesPaginated(
     query: ListCustomFieldHistoriesQuery,
   ): Promise<PaginatedResult<CustomFieldHistoryResponse>> {
@@ -468,6 +480,7 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     return createPaginatedResult(paged, total, page, limit);
   }
 
+  /** Lưu định nghĩa trường tùy chỉnh và danh sách lựa chọn xuống DB; danh sách rỗng thì giữ lựa chọn cũ */
   private async persistDefinitionAndOptions(record: CustomFieldDefinitionRecord): Promise<void> {
     if (!this.definitionRepo) return;
     const savedDef = await this.definitionRepo.upsertDefinition(
@@ -489,6 +502,7 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     }
   }
 
+  /** Lưu một dòng lịch sử sửa trường tùy chỉnh xuống DB, gồm dữ liệu trước và sau khi sửa */
   private async persistHistoryRecord(history: CustomFieldHistoryRecord): Promise<void> {
     if (!this.historyRepo) return;
     await this.historyRepo.recordHistory({

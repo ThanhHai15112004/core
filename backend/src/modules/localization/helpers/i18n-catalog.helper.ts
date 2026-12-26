@@ -31,6 +31,7 @@ import type { I18nLocaleRepository } from '../repositories/i18n-locale.repositor
 import type { I18nTimezoneRepository } from '../repositories/i18n-timezone.repository.js';
 import type { I18nTranslationRepository } from '../repositories/i18n-translation.repository.js';
 
+/** Nạp các bản dịch có sẵn trong code vào bộ nhớ RAM; khóa nào đã có thì giữ nguyên */
 export function seedInMemoryTranslationsFromStaticDictionaries(
   translationMap: Map<string, RegisteredTranslationItem>,
   nextTranslationId: () => number,
@@ -58,6 +59,7 @@ export function seedInMemoryTranslationsFromStaticDictionaries(
   }
 }
 
+/** Đổi bản ghi ngôn ngữ trong database sang dạng dùng trong bộ nhớ, điền sẵn giá trị còn thiếu */
 export function mapLocaleEntityToMetadata(entity: I18nLocaleEntity): RegisteredLocaleMetadata {
   return {
     id: Number(entity.id),
@@ -80,6 +82,7 @@ export function mapLocaleEntityToMetadata(entity: I18nLocaleEntity): RegisteredL
   };
 }
 
+/** Đổi bản ghi múi giờ trong database sang dạng dùng trong bộ nhớ, kèm tên theo từng ngôn ngữ */
 export function mapTimezoneEntityToMetadata(
   entity: I18nTimezoneEntity,
 ): RegisteredTimezoneMetadata {
@@ -101,6 +104,7 @@ export function mapTimezoneEntityToMetadata(
   };
 }
 
+/** Đổi bản ghi bản dịch trong database sang dạng dùng trong bộ nhớ, chuẩn hóa mã ngôn ngữ và khóa */
 export function mapTranslationEntityToItem(
   entity: I18nTranslationEntity,
 ): RegisteredTranslationItem {
@@ -118,6 +122,7 @@ export function mapTranslationEntityToItem(
   };
 }
 
+/** Đổi thông tin ngôn ngữ trong bộ nhớ sang dạng trả về cho API, kèm tên trạng thái */
 export function mapLocaleMetadataToSummary(
   meta: RegisteredLocaleMetadata,
   fallbackId = 1,
@@ -144,6 +149,7 @@ export function mapLocaleMetadataToSummary(
   };
 }
 
+/** Đổi thông tin múi giờ trong bộ nhớ sang dạng trả về cho API, kèm tên trạng thái */
 export function mapTimezoneMetadataToSummary(
   meta: RegisteredTimezoneMetadata,
   fallbackId = 1,
@@ -166,6 +172,7 @@ export function mapTimezoneMetadataToSummary(
   };
 }
 
+/** Đổi một bản dịch trong bộ nhớ sang dạng trả về cho API, kèm tên trạng thái */
 export function mapTranslationItemToSummary(
   item: RegisteredTranslationItem,
   fallbackId = 1,
@@ -185,6 +192,7 @@ export function mapTranslationItemToSummary(
   };
 }
 
+/** Nạp ngôn ngữ, múi giờ và bản dịch từ database vào RAM; đọc lỗi thì giữ dữ liệu đang có, không ném lỗi */
 export async function hydrateI18nCatalogFromDatabase(params: {
   localeRepository?: I18nLocaleRepository | null | undefined;
   timezoneRepository?: I18nTimezoneRepository | null | undefined;
@@ -249,6 +257,7 @@ export async function hydrateI18nCatalogFromDatabase(params: {
   }
 }
 
+/** Bổ sung ngôn ngữ, múi giờ, bản dịch chuẩn còn thiếu vào database rồi nạp lại lên RAM */
 export async function syncI18nDatabaseCatalog(params: {
   localeRepository?: I18nLocaleRepository | null | undefined;
   timezoneRepository?: I18nTimezoneRepository | null | undefined;

@@ -42,15 +42,18 @@ export class ApprovalsService implements IApprovalsPublicService {
     private readonly stepRepository: WorkflowApprovalStepRepository | null = null,
   ) {}
 
+  /** Nhận bộ xử lý từ module workflows để xem, duyệt và ủy quyền các bước của hồ sơ */
   public registerInstanceApprovalCoordinator(coordinator: InstanceApprovalCoordinator): void {
     this.instanceCoordinator = coordinator;
   }
 
+  /** Lấy các bước phê duyệt của một hồ sơ; chưa có kho dữ liệu thì trả danh sách rỗng */
   public async findByInstanceId(workflowInstanceId: number): Promise<WorkflowApprovalStepRecord[]> {
     if (!this.stepRepository) return [];
     return this.stepRepository.findByInstanceId(workflowInstanceId);
   }
 
+  /** Lấy các bước phê duyệt của nhiều hồ sơ cùng lúc; chưa có kho dữ liệu thì trả danh sách rỗng */
   public async findByInstanceIds(
     instanceIds: readonly number[],
   ): Promise<WorkflowApprovalStepRecord[]> {
@@ -58,6 +61,7 @@ export class ApprovalsService implements IApprovalsPublicService {
     return this.stepRepository.findByInstanceIds(instanceIds);
   }
 
+  /** Lưu các bước phê duyệt mới của hồ sơ; chưa có kho dữ liệu thì không lưu gì */
   public async createSteps(
     inputs: readonly CreateWorkflowApprovalStepInput[],
   ): Promise<WorkflowApprovalStepRecord[]> {
@@ -65,11 +69,13 @@ export class ApprovalsService implements IApprovalsPublicService {
     return this.stepRepository.createSteps(inputs);
   }
 
+  /** Lưu thay đổi của một bước phê duyệt; chưa có kho dữ liệu thì trả lại nguyên bước đó */
   public async saveEntity(step: WorkflowApprovalStepRecord): Promise<WorkflowApprovalStepRecord> {
     if (!this.stepRepository) return step;
     return this.stepRepository.saveEntity(step as WorkflowApprovalStepEntity);
   }
 
+  /** Tạo ủy quyền phê duyệt trong một khoảng thời gian và báo người nhận; không cho tự ủy quyền cho mình */
   public async createDelegation(
     input: CreateApprovalDelegationRuleInput,
     actor?: UserIdentity,
@@ -134,6 +140,7 @@ export class ApprovalsService implements IApprovalsPublicService {
     return this.mapDelegationEntity(saved);
   }
 
+  /** Liệt kê các ủy quyền phê duyệt; có thể chỉ lấy ủy quyền đang bật và còn trong thời hạn */
   public async listDelegations(query?: {
     readonly fromUserId?: number | undefined;
     readonly toUserId?: number | undefined;
@@ -162,6 +169,7 @@ export class ApprovalsService implements IApprovalsPublicService {
       .map((entity) => this.mapDelegationEntity(entity));
   }
 
+  /** Tắt một ủy quyền phê duyệt; chỉ người đã ủy quyền hoặc quản trị viên được làm */
   public async revokeDelegation(
     ruleId: number,
     actor?: UserIdentity,
@@ -182,6 +190,7 @@ export class ApprovalsService implements IApprovalsPublicService {
     return { revoked: true, id: Number(entity.id) };
   }
 
+  /** Tìm ủy quyền đang hiệu lực của người duyệt, khớp quy trình, loại hồ sơ và đơn vị; không có thì trả null */
   public async findActiveDelegationForApprover(params: {
     readonly fromUserId: number;
     readonly workflowCode?: string | null | undefined;
@@ -236,6 +245,7 @@ export class ApprovalsService implements IApprovalsPublicService {
     return null;
   }
 
+  /** Lấy trạng thái hồ sơ và các bước phê duyệt của nó; báo lỗi nếu module workflows chưa đăng ký */
   public async getInstanceSteps(
     instanceId: number,
     actor?: UserIdentity,
@@ -246,6 +256,7 @@ export class ApprovalsService implements IApprovalsPublicService {
     return this.instanceCoordinator.getInstanceSteps(instanceId, actor);
   }
 
+  /** Ghi quyết định duyệt, từ chối hoặc trả lại hồ sơ; báo lỗi nếu module workflows chưa đăng ký */
   public async decideInstanceStep(
     instanceId: number,
     input: DecideApprovalStepInput,
@@ -257,6 +268,7 @@ export class ApprovalsService implements IApprovalsPublicService {
     return this.instanceCoordinator.decideStep(instanceId, input, actor);
   }
 
+  /** Chuyển một bước phê duyệt cho người khác duyệt thay; báo lỗi nếu module workflows chưa đăng ký */
   public async delegateInstanceStep(
     instanceId: number,
     input: DelegateApprovalStepInput,
@@ -268,6 +280,7 @@ export class ApprovalsService implements IApprovalsPublicService {
     return this.instanceCoordinator.delegateStep(instanceId, input, actor);
   }
 
+  /** Đổi bản ghi ủy quyền trong DB sang dạng trả về cho API */
   private mapDelegationEntity(
     entity: WorkflowApprovalDelegationEntity,
   ): ApprovalDelegationRuleView {

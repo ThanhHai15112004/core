@@ -45,10 +45,12 @@ export interface DrLiveCutoverEvidence {
 
 const fallbackHttpClient = new BaseHttpClientProvider();
 
+/** Chọn bộ gọi HTTP được truyền vào, không có thì dùng bộ mặc định */
 function resolveHttpClient(httpClient?: HttpClientContract | null): HttpClientContract {
   return httpClient ?? fallbackHttpClient;
 }
 
+/** Kiểm tra địa chỉ có đúng dạng http hoặc https; sai thì báo lỗi, dừng chuyển hệ thống */
 function validateHttpUrl(rawUrl: string, fieldLabel: string): URL {
   let parsed: URL;
   try {
@@ -228,6 +230,7 @@ export async function dispatchSignedSwitchWebhook(
   }
 }
 
+/** Tra tên miền đang trỏ về đâu sau khi đổi DNS; tên miền nội bộ hoặc tra lỗi thì trả về rỗng */
 async function resolvePostSwitchDnsRecords(
   recordName: string,
   recordType: DrConfig['dns']['recordType'],

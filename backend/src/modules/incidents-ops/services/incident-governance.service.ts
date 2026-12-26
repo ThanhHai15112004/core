@@ -70,6 +70,7 @@ export class IncidentGovernanceService {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
   }
 
+  /** Lấy chính sách của các mức độ sự cố; database chưa có thì trả bộ mặc định P1–P4 */
   public async listSeverityPolicies(): Promise<IncidentSeverityPolicyView[]> {
     const rows = await this.policyRepo.listAll();
     if (rows.length > 0) {
@@ -89,6 +90,7 @@ export class IncidentGovernanceService {
     }));
   }
 
+  /** Sửa hạn phản hồi, hạn xử lý và cách tự leo thang của một mức độ sự cố; không có mức đó thì báo lỗi */
   public async updateSeverityPolicy(
     severity: IncidentSeverity,
     input: UpdateSeverityPolicyRequest,
@@ -112,6 +114,7 @@ export class IncidentGovernanceService {
     return IncidentsOpsResponseMapper.toPolicyView(saved);
   }
 
+  /** Lấy danh sách sổ tay xử lý sự cố (runbook) theo bộ lọc, có phân trang */
   public async listRunbooks(
     filter: ListRunbooksFilter,
   ): Promise<PaginatedResult<IncidentRunbookView>> {
@@ -122,12 +125,14 @@ export class IncidentGovernanceService {
     };
   }
 
+  /** Lấy một sổ tay xử lý sự cố theo id; không có thì báo lỗi */
   public async getRunbookById(id: number): Promise<IncidentRunbookView> {
     const entity = await this.runbookRepo.findByIdSafe(id);
     if (!entity) throw new IncidentRunbookNotFoundException(id);
     return IncidentsOpsResponseMapper.toRunbookView(entity);
   }
 
+  /** Tạo sổ tay xử lý sự cố gồm các bước chẩn đoán, khắc phục, kiểm chứng; trùng mã thì báo lỗi */
   public async createRunbook(
     input: CreateRunbookRequest,
     actorUserId?: number,
@@ -157,6 +162,7 @@ export class IncidentGovernanceService {
     return IncidentsOpsResponseMapper.toRunbookView(saved);
   }
 
+  /** Sửa sổ tay xử lý sự cố, chỉ đổi các trường được gửi lên; không tìm thấy thì báo lỗi */
   public async updateRunbook(
     id: number,
     input: UpdateRunbookRequest,
@@ -183,6 +189,7 @@ export class IncidentGovernanceService {
     return IncidentsOpsResponseMapper.toRunbookView(saved);
   }
 
+  /** Xóa mềm một sổ tay xử lý sự cố; không tìm thấy thì báo lỗi */
   public async deleteRunbook(id: number): Promise<{ deleted: true; id: number }> {
     const entity = await this.runbookRepo.findByIdSafe(id);
     if (!entity) throw new IncidentRunbookNotFoundException(id);
@@ -191,6 +198,7 @@ export class IncidentGovernanceService {
     return { deleted: true, id };
   }
 
+  /** Lấy danh sách phân công ai phụ trách từng loại cảnh báo, theo bộ lọc và có phân trang */
   public async listOwnerMappings(
     filter: ListOwnerMappingsFilter,
   ): Promise<PaginatedResult<AlertOwnerMappingView>> {
@@ -201,6 +209,7 @@ export class IncidentGovernanceService {
     };
   }
 
+  /** Phân công người phụ trách cho một mã cảnh báo; thiếu người, trùng mã hoặc sai runbook thì báo lỗi */
   public async createOwnerMapping(
     input: CreateOwnerMappingRequest,
     actorUserId?: number,
@@ -238,6 +247,7 @@ export class IncidentGovernanceService {
     return IncidentsOpsResponseMapper.toOwnerMappingView(saved);
   }
 
+  /** Sửa phân công người phụ trách cảnh báo, chỉ đổi trường được gửi lên; runbook không tồn tại thì báo lỗi */
   public async updateOwnerMapping(
     id: number,
     input: UpdateOwnerMappingRequest,
@@ -277,6 +287,7 @@ export class IncidentGovernanceService {
     return IncidentsOpsResponseMapper.toOwnerMappingView(saved);
   }
 
+  /** Xóa mềm một phân công người phụ trách cảnh báo; không tìm thấy thì báo lỗi */
   public async deleteOwnerMapping(id: number): Promise<{ deleted: true; id: number }> {
     const entity = await this.ownerMappingRepo.findByIdSafe(id);
     if (!entity) throw new AlertOwnerMappingNotFoundException(id);

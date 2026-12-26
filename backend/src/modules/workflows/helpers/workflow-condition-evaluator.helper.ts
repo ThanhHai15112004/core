@@ -13,26 +13,31 @@ import type {
   WorkflowTransitionConditions,
 } from '../types/workflows.types.js';
 
+/** Đọc điều kiện của bước chuyển từ JSON; trống hoặc sai dạng thì coi như không có điều kiện */
 export function parseTransitionConditions(raw?: string | null): WorkflowTransitionConditions {
   const parsed = safeJsonParse<WorkflowTransitionConditions>(raw, {});
   return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
 }
 
+/** Đọc danh sách việc kèm theo bước chuyển từ JSON; trống hoặc sai dạng thì trả danh sách rỗng */
 export function parseTransitionActions(raw?: string | null): WorkflowTransitionActionConfig[] {
   const parsed = safeJsonParse<WorkflowTransitionActionConfig[]>(raw, []);
   return Array.isArray(parsed) ? parsed : [];
 }
 
+/** Đọc cấu hình phê duyệt của một trạng thái từ JSON; trống hoặc sai dạng thì trả null */
 export function parseStateApprovalConfig(raw?: string | null): WorkflowStateApprovalConfig | null {
   if (!raw || !raw.trim()) return null;
   const parsed = safeJsonParse<WorkflowStateApprovalConfig>(raw, null);
   return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
 }
 
+/** Đọc dữ liệu kèm theo của hồ sơ quy trình từ JSON; trống hoặc sai dạng thì trả rỗng */
 export function parseInstanceContextData(raw?: string | null): Record<string, unknown> {
   return safeJsonParseObject<Record<string, unknown>>(raw, {});
 }
 
+/** Lấy giá trị theo đường dẫn có dấu chấm như `order.total`; không tìm thấy thì trả undefined */
 function getNestedFieldValue(data: Record<string, unknown>, fieldPath: string): unknown {
   const parts = fieldPath
     .split('.')
@@ -48,6 +53,7 @@ function getNestedFieldValue(data: Record<string, unknown>, fieldPath: string): 
   return current;
 }
 
+/** So một trường dữ liệu với điều kiện đã đặt, không đạt thì kèm lý do; phép so lạ thì cho qua */
 export function evaluateSingleFieldRule(
   rule: WorkflowFieldConditionRule,
   contextData: Record<string, unknown>,
@@ -138,6 +144,7 @@ export function evaluateSingleFieldRule(
   }
 }
 
+/** Kiểm tra có được chuyển trạng thái không (quyền, vai trò, dữ liệu) và liệt kê lý do bị chặn */
 export function evaluateTransitionConditions(params: {
   transition: WorkflowTransitionEntity;
   instance: WorkflowInstanceEntity;
@@ -250,6 +257,7 @@ export function evaluateTransitionConditions(params: {
   };
 }
 
+/** Liệt kê các bước chuyển từ trạng thái hiện tại, kèm được phép hay không và lý do bị chặn */
 export function computeAvailableTransitions(params: {
   transitions: readonly WorkflowTransitionEntity[];
   instance: WorkflowInstanceEntity;
@@ -283,6 +291,7 @@ export function computeAvailableTransitions(params: {
   });
 }
 
+/** Tính hạn xử lý khi hồ sơ vào một trạng thái; trạng thái kết thúc thì không có hạn */
 export function resolveStateSlaDueDate(params: {
   targetState: WorkflowStateEntity | undefined;
   defaultSlaHours: number;

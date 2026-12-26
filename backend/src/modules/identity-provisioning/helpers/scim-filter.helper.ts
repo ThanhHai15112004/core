@@ -12,6 +12,7 @@ export interface ScimFilterClause {
 const CLAUSE_REGEX =
   /^([a-zA-Z0-9_.="-]+(?:\[[^\]]+\][a-zA-Z0-9_.-]*)?)\s+(eq|co|sw|pr)(?:\s+(?:"((?:[^"\\]|\\.)*)"|(true|false|\d+(?:\.\d+)?)))?$/i;
 
+/** Đưa tên thuộc tính trong bộ lọc SCIM về một dạng chung, ví dụ emails[...].value thành emails.value */
 function normalizeScimAttributePath(rawAttr: string): string {
   const cleaned = rawAttr.trim().toLowerCase();
   if (cleaned.startsWith('emails[') && cleaned.endsWith('.value')) {
@@ -80,6 +81,7 @@ export function parseScimFilter(filter?: string | null): ScimFilterClause[] {
   return clauses;
 }
 
+/** So giá trị với một điều kiện lọc SCIM (bằng, chứa, bắt đầu bằng, có giá trị), không phân biệt hoa thường */
 function matchScalarValues(
   candidates: readonly (string | boolean | undefined)[],
   clause: ScimFilterClause,
@@ -105,6 +107,7 @@ function matchScalarValues(
   });
 }
 
+/** Kiểm tra người dùng có thỏa mọi điều kiện lọc SCIM không; lọc theo thuộc tính lạ thì luôn là không thỏa */
 export function matchesScimUserFilter(
   user: ScimUserResource,
   clauses: readonly ScimFilterClause[],
@@ -155,6 +158,7 @@ export function matchesScimUserFilter(
   return true;
 }
 
+/** Kiểm tra nhóm có thỏa mọi điều kiện lọc SCIM (id, mã ngoài, tên hiển thị) không */
 export function matchesScimGroupFilter(
   group: ScimGroupResource,
   clauses: readonly ScimFilterClause[],

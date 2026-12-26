@@ -44,6 +44,7 @@ import {
 export class OrganizationMembersController {
   constructor(private readonly organizationMembersService: OrganizationMembersService) {}
 
+  /** Lấy danh sách thành viên có phân trang, lọc theo đơn vị, người quản lý, trạng thái và từ khóa */
   @Get()
   @RequirePermissions('organization-members.read')
   @ApiDoc({
@@ -58,6 +59,7 @@ export class OrganizationMembersController {
     return this.organizationMembersService.listMembersPaginated(query, actor);
   }
 
+  /** Xem chi tiết hồ sơ thành viên đơn vị, lịch sử điều chuyển và tổng quan cấp dưới */
   @Get(ORGANIZATION_MEMBERS_ROUTES.BY_USER_ID)
   @RequirePermissions('organization-members.read')
   @ApiDoc({
@@ -72,6 +74,7 @@ export class OrganizationMembersController {
     return this.organizationMembersService.getMemberDetail(userId, actor);
   }
 
+  /** Gán người dùng vào một hoặc nhiều đơn vị, kèm đơn vị chính/phụ, chức vụ và thời hạn bắt đầu/kết thúc */
   @Put(ORGANIZATION_MEMBERS_ROUTES.MEMBERSHIPS)
   @RequirePermissions('organization-members.manage')
   @ApiDoc({
@@ -88,6 +91,7 @@ export class OrganizationMembersController {
     return this.organizationMembersService.assignMemberships(userId, body, actor?.id, actor);
   }
 
+  /** Điều chuyển thành viên từ đơn vị hiện tại sang đơn vị khác và lưu lịch sử thay đổi đơn vị */
   @Post(ORGANIZATION_MEMBERS_ROUTES.TRANSFER)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('organization-members.manage')
@@ -104,6 +108,7 @@ export class OrganizationMembersController {
     return this.organizationMembersService.transferMemberUnit(userId, body, actor?.id, actor);
   }
 
+  /** Thiết lập người quản lý trực tiếp (có thể khác cây tổ chức) và người quản lý tạm thời có thời hạn */
   @Patch(ORGANIZATION_MEMBERS_ROUTES.MANAGERS)
   @RequirePermissions('organization-members.manage')
   @ApiDoc({
@@ -120,6 +125,7 @@ export class OrganizationMembersController {
     return this.organizationMembersService.updateMemberManagers(userId, body, actor?.id, actor);
   }
 
+  /** Xem lịch sử tham gia, cập nhật, điều chuyển và kết thúc đơn vị của thành viên */
   @Get(ORGANIZATION_MEMBERS_ROUTES.HISTORY)
   @RequirePermissions('organization-members.read')
   @ApiDoc({
@@ -134,6 +140,7 @@ export class OrganizationMembersController {
     return this.organizationMembersService.getMemberHistory(userId, actor);
   }
 
+  /** Tra cứu danh sách cấp dưới (trực tiếp, tạm thời, gián tiếp) và chuỗi phê duyệt phục vụ Data Scope & Approval */
   @Get(ORGANIZATION_MEMBERS_ROUTES.SUBORDINATES)
   @RequirePermissions('organization-members.read')
   @ApiDoc({

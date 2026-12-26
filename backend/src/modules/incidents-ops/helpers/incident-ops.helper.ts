@@ -26,6 +26,7 @@ import type {
 const VALID_SEVERITY_SET = new Set<string>(ALL_INCIDENT_SEVERITIES);
 const VALID_SIEM_DRIVER_SET = new Set<string>(ALL_SIEM_DRIVERS);
 
+/** Đọc cấu hình sự cố và SIEM: người phụ trách mặc định, thời gian gộp cảnh báo, nơi gửi, token */
 export function resolveIncidentsRuntimeConfig(
   settingRegistry: SettingRegistryService = defaultSettingRegistry,
 ): IncidentsRuntimeConfig {
@@ -78,6 +79,7 @@ export function resolveIncidentsRuntimeConfig(
   };
 }
 
+/** Cấp mã sự cố theo số thứ tự; bộ cấp số lỗi thì dùng mã ngẫu nhiên INC-… */
 export async function allocateIncidentCode(
   sequenceRegistry: SequenceRegistryService | undefined,
 ): Promise<string> {
@@ -132,6 +134,7 @@ export function buildIncidentFingerprint(input: IngestIncidentAlertInput): strin
   return parts.join('|').slice(0, 191);
 }
 
+/** Tính hạn phải phản hồi sự cố theo mức độ, tính từ lần đầu phát hiện */
 export function computeSlaDueAt(
   firstSeenAt: Date,
   severity: IncidentSeverity,
@@ -141,6 +144,7 @@ export function computeSlaDueAt(
   return new Date(firstSeenAt.getTime() + Math.max(1, minutes) * 60_000);
 }
 
+/** Thêm một dòng vào lịch sử diễn biến sự cố, chỉ giữ 100 dòng gần nhất */
 export function appendIncidentTimeline(
   existingJson: string | null | undefined,
   entry: IncidentTimelineEntry,
@@ -151,6 +155,7 @@ export function appendIncidentTimeline(
   return JSON.stringify(next);
 }
 
+/** Kiểm tra địa chỉ SIEM có phải link http hoặc https hợp lệ không */
 export function isValidSiemEndpointUrl(url: string): boolean {
   try {
     const parsed = new URL(url.trim());
@@ -160,6 +165,7 @@ export function isValidSiemEndpointUrl(url: string): boolean {
   }
 }
 
+/** Bỏ tài khoản và tham số khỏi địa chỉ SIEM trước khi hiển thị, tránh lộ khóa */
 export function maskSiemEndpoint(url: string): string | null {
   const trimmed = url.trim();
   if (!trimmed) return null;
@@ -171,6 +177,7 @@ export function maskSiemEndpoint(url: string): string | null {
   }
 }
 
+/** Tạo request gửi cảnh báo theo đúng định dạng của Splunk, Elastic hoặc webhook JSON thường */
 export function formatSiemDispatchRequest(params: {
   driver: SiemDriver;
   endpoint: string;

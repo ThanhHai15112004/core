@@ -94,10 +94,12 @@ export class UserIdentityBridgeService {
     private readonly transactionManager: TransactionManager | null = null,
   ) {}
 
+  /** Chạy công việc trong một transaction; không có trình quản lý transaction thì chạy thẳng */
   private runInTransaction<T>(work: () => Promise<T>): Promise<T> {
     return this.transactionManager ? this.transactionManager.runInTransaction(work) : work();
   }
 
+  /** Tìm tài khoản để đăng nhập theo email, username hoặc số điện thoại; không có thì trả null */
   public async findAuthUserByIdentifier(
     identifier: string,
   ): Promise<UserAuthCredentialsView | null> {
@@ -117,6 +119,7 @@ export class UserIdentityBridgeService {
     return this.toAuthCredentialsView(user);
   }
 
+  /** Lấy thông tin đăng nhập (mật khẩu đã băm, trạng thái khóa) theo id, kể cả người đã lưu trữ */
   public async findAuthCredentialsByUserId(
     userId: number,
   ): Promise<UserAuthCredentialsView | null> {
@@ -125,6 +128,7 @@ export class UserIdentityBridgeService {
     return this.toAuthCredentialsView(user);
   }
 
+  /** Gộp user, hồ sơ và mật khẩu đã băm thành dữ liệu cho phần đăng nhập dùng */
   public async toAuthCredentialsView(user: UserEntity): Promise<UserAuthCredentialsView> {
     return buildUserAuthCredentialsView({
       user,
@@ -134,6 +138,7 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Lấy danh tính người dùng kèm vai trò, quyền, đơn vị, phạm vi dữ liệu; đã lưu trữ thì trả null */
   public async findAuthUserById(userId: number): Promise<UserAuthIdentityView | null> {
     return buildUserAuthIdentityView({
       userId,
@@ -145,6 +150,7 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Lấy ngôn ngữ và múi giờ của người dùng; chưa chọn thì dùng mặc định của hệ thống */
   public async getUserPreferences(userId: number): Promise<UserPreferencesView> {
     return resolveUserPreferencesView({
       userId,
@@ -153,6 +159,7 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Lưu ngôn ngữ và múi giờ người dùng chọn, có ghi nhật ký kiểm toán; giá trị sai thì báo lỗi */
   public async updateUserPreferences(
     userId: number,
     input: UpdateUserPreferencesInput,
@@ -170,6 +177,7 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Tạo tài khoản khi khách tự đăng ký; trùng email, username hoặc số điện thoại thì báo lỗi */
   public async registerSelfUser(input: SelfRegisterUserInput): Promise<UserAuthIdentityView> {
     return executeSelfRegisterUser({
       input,
@@ -185,6 +193,7 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Đánh dấu email đã xác minh; tài khoản chưa hoạt động thì kích hoạt luôn */
   public async markEmailVerified(userId: number): Promise<void> {
     await markUserChannelVerified({
       userId,
@@ -196,6 +205,7 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Đánh dấu số điện thoại đã xác minh; tài khoản chưa hoạt động thì kích hoạt luôn */
   public async markPhoneVerified(userId: number): Promise<void> {
     await markUserChannelVerified({
       userId,
@@ -207,6 +217,7 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Ghi nhận đăng nhập đúng: đưa số lần sai về 0, lưu giờ đăng nhập, mở khóa nếu đã hết hạn khóa */
   public async recordLoginSuccess(userId: number): Promise<void> {
     await recordUserLoginAttemptState({
       userId,
@@ -218,6 +229,7 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Cộng thêm một lần đăng nhập sai; đủ số lần cho phép thì khóa tạm (mặc định 5 lần, khóa 15 phút) */
   public async recordLoginFailure(
     userId: number,
     maxAttempts = 5,
@@ -235,6 +247,7 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Mở khóa tài khoản và đưa số lần sai về 0; nơi gọi phải tự kiểm tra đã hết hạn khóa chưa */
   public async autoUnlockExpiredLock(userId: number): Promise<void> {
     await recordUserLoginAttemptState({
       userId,
@@ -246,6 +259,7 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Lưu mật khẩu mới (đã băm) và xóa cache danh tính; không có người dùng thì báo lỗi */
   public async updatePasswordHash(
     userId: number,
     newPasswordHash: string,
@@ -261,6 +275,7 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Lấy mật khẩu đã băm và lịch sử mật khẩu của một người; chưa có nơi lưu thì trả null */
   public async getUserCredential(userId: number): Promise<UserCredentialRecordView | null> {
     const uid = Number(userId);
     const credentialStore = this.passwordHasher?.getCredentialStoreAdapter?.();
@@ -268,6 +283,7 @@ export class UserIdentityBridgeService {
     return credentialStore.getByUserId(uid);
   }
 
+  /** Lấy thông tin mật khẩu của nhiều người dùng một lượt, trả về theo từng id */
   public async findCredentialsByUserIds(
     userIds: readonly number[],
   ): Promise<ReadonlyMap<number, UserCredentialRecordView>> {
@@ -291,6 +307,7 @@ export class UserIdentityBridgeService {
     return result;
   }
 
+  /** Lưu mật khẩu đã băm kèm thời điểm đổi; chưa có nơi lưu mật khẩu thì bỏ qua, không báo lỗi */
   public async saveUserPasswordHash(
     userId: number,
     passwordHash: string,
@@ -313,6 +330,7 @@ export class UserIdentityBridgeService {
     }
   }
 
+  /** Kiểm tra token xác thực lại; bắt buộc mà thiếu token, hoặc token sai hay hết hạn, thì báo lỗi 403 */
   public async verifySensitiveActionStepUp(
     actorId?: number,
     stepUpToken?: string,
@@ -334,6 +352,7 @@ export class UserIdentityBridgeService {
     }
   }
 
+  /** Bật hoặc tắt xác thực hai lớp cho người dùng rồi xóa cache danh tính */
   public async setMfaEnabled(userId: number, enabled: boolean): Promise<void> {
     const user = await this.userRepository.findByIdWithArchived(userId, false);
     if (!user) throw new NotFoundAppException('users.notFound', { id: userId });
@@ -342,6 +361,7 @@ export class UserIdentityBridgeService {
     await this.invalidateIdentityCache(userId);
   }
 
+  /** Lưu hồ sơ người dùng (họ tên, địa chỉ…): chưa có thì tạo, có rồi thì sửa */
   public async upsertUserProfile(
     userId: number,
     data: Partial<UserProfileEntity>,
@@ -350,11 +370,13 @@ export class UserIdentityBridgeService {
     return await this.userProfileRepository.upsertByUserId(userId, data);
   }
 
+  /** Lấy hồ sơ của nhiều người dùng một lượt theo danh sách id */
   public async findProfilesByUserIds(userIds: readonly number[]): Promise<UserProfileEntity[]> {
     if (!this.userProfileRepository) throw new Error('UserProfileRepository is not initialized');
     return await this.userProfileRepository.findByUserIds(userIds);
   }
 
+  /** Lấy hồ sơ một người dùng; thiếu họ tên thì dùng username, thiếu ngôn ngữ thì dùng mặc định */
   public async getUserProfile(userId: number, user?: UserEntity): Promise<UserProfileView> {
     return resolveUserProfileView({
       userId,
@@ -363,17 +385,20 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Mã hóa số điện thoại trước khi lưu; chưa cấu hình bộ mã hóa thì giữ nguyên số */
   public encryptPhone(phone?: string | null): string | null {
     if (!phone || !phone.trim()) return null;
     const trimmed = phone.trim();
     return this.fieldEncryption ? this.fieldEncryption.encrypt(trimmed) : trimmed;
   }
 
+  /** Giải mã số điện thoại đã lưu để hiển thị hoặc gửi tin; không có số thì trả null */
   public decryptPhone(phone?: string | null): string | null {
     if (!phone) return null;
     return this.fieldEncryption ? this.fieldEncryption.decrypt(phone) : phone;
   }
 
+  /** Lưu một dòng lịch sử đổi trạng thái tài khoản: từ đâu, sang đâu, lý do, ai đổi */
   public async recordStatusHistory(
     userId: number,
     fromStatus: UserStatusCode | null,
@@ -392,6 +417,7 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Đếm số người dùng chưa lưu trữ đang giữ từng vai trò */
   public async countUsersByRoleIds(roleIds: readonly number[]): Promise<Map<number, number>> {
     return countActiveUsersByRoleIds({
       roleIds,
@@ -400,6 +426,7 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Liệt kê người dùng chưa lưu trữ đang giữ một vai trò, kèm họ tên và ngày được gán */
   public async listUsersByRoleId(roleId: number): Promise<RoleAssignedUserSummary[]> {
     return listActiveUsersByRoleId({
       roleId,
@@ -409,10 +436,12 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Lọc lấy id của người đang hoạt động, bỏ người bị khóa, bị ngưng hoặc đã lưu trữ */
   public async findActiveUserIdsByIds(userIds: readonly number[]): Promise<number[]> {
     return filterActiveUserIds(this.userRepository, userIds);
   }
 
+  /** Lấy id những người đang hoạt động có ít nhất một trong các vai trò đã cho */
   public async findActiveUserIdsByRoleIds(roleIds: readonly number[]): Promise<number[]> {
     return resolveActiveUserIdsByRoleIds({
       roleIds,
@@ -421,6 +450,7 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Lấy id những người đang hoạt động thuộc một trong các đơn vị đã cho */
   public async findActiveUserIdsByOrganizationUnitIds(
     unitIds: readonly number[],
   ): Promise<number[]> {
@@ -431,6 +461,7 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Lấy email, số điện thoại, ngôn ngữ, múi giờ của nhiều người để gửi thông báo */
   public async findUserContactsByIds(
     userIds: readonly number[],
   ): Promise<UserNotificationContactView[]> {
@@ -442,6 +473,7 @@ export class UserIdentityBridgeService {
     });
   }
 
+  /** Xóa cache danh tính của người dùng trong Redis; Redis lỗi hoặc chưa sẵn sàng thì bỏ qua */
   public async invalidateIdentityCache(userId: number): Promise<void> {
     if (!this.redis?.isReady()) return;
     await this.redis.client.del(`${USER_IDENTITY_CACHE_PREFIX}${userId}`).catch(() => undefined);

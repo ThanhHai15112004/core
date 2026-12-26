@@ -10,10 +10,12 @@ export class UserCredentialRepository extends BaseTypeOrmRepository<UserCredenti
     super(UserCredentialEntity, dataSource, transactionManager);
   }
 
+  /** Tìm bản ghi mật khẩu (đã băm) của một người dùng; không có thì trả về null */
   public async findByUserId(userId: number): Promise<UserCredentialEntity | null> {
     return this.repository.findOne({ where: { userId: Number(userId) } });
   }
 
+  /** Lấy bản ghi mật khẩu (đã băm) của nhiều người dùng trong một lần truy vấn */
   public async findByUserIds(userIds: readonly number[]): Promise<UserCredentialEntity[]> {
     if (userIds.length === 0) return [];
     const normalizedIds = [...new Set(userIds.map((id) => Number(id)))];
@@ -24,6 +26,7 @@ export class UserCredentialRepository extends BaseTypeOrmRepository<UserCredenti
     });
   }
 
+  /** Lưu mật khẩu mới (đã băm) và cất mật khẩu cũ vào lịch sử, mặc định giữ 10 cái, nhiều nhất 20 */
   public async upsertPasswordHash(
     userId: number,
     passwordHash: string,

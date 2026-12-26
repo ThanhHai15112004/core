@@ -25,11 +25,13 @@ export class InboundWebhookEventRepository extends BaseTypeOrmRepository<Inbound
     super(InboundWebhookEventEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm sự kiện webhook theo id; database chưa sẵn sàng thì trả null thay vì báo lỗi */
   public async findByIdSafe(id: number): Promise<InboundWebhookEventEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Tìm sự kiện webhook theo nguồn gửi và mã sự kiện của họ, để biết đã nhận trước đó chưa */
   public async findByProviderAndExternalEventId(
     providerCode: string,
     externalEventId: string,
@@ -43,6 +45,7 @@ export class InboundWebhookEventRepository extends BaseTypeOrmRepository<Inbound
     });
   }
 
+  /** Lấy danh sách sự kiện webhook có lọc, tìm kiếm và phân trang, mới nhất trước */
   public async listPaginated(
     filter: ListInboundWebhookEventsFilter,
   ): Promise<PaginatedResult<InboundWebhookEventEntity>> {

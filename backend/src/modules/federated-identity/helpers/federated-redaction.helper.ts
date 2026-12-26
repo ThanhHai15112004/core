@@ -39,6 +39,7 @@ const EXTRA_OAUTH_SENSITIVE_KEYS = new Set([
   'relay_state',
 ]);
 
+/** Đưa tên trường về chữ thường, bỏ ký tự lạ để so với danh sách trường nhạy cảm */
 function normalizeKey(key: string): string {
   return key
     .trim()
@@ -46,6 +47,7 @@ function normalizeKey(key: string): string {
     .replace(/[^a-z0-9_]/g, '');
 }
 
+/** Che nội dung SAML và dữ liệu nhạy cảm trong thông báo lỗi, rồi cắt ngắn trước khi lưu */
 export function sanitizeFederatedErrorMessage(
   raw: string | null | undefined,
   maxLength = 500,
@@ -63,6 +65,7 @@ export function sanitizeFederatedErrorMessage(
   return redacted.length <= maxLength ? redacted : `${redacted.slice(0, maxLength)}…`;
 }
 
+/** Che mã, token, khóa và thông tin nhạy cảm trong dữ liệu đăng nhập trước khi ghi nhật ký */
 export function redactFederatedMetadata(
   input: Record<string, unknown> | null | undefined,
   depth = 0,

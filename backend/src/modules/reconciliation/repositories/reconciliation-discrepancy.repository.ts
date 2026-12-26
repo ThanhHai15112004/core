@@ -18,15 +18,18 @@ export class ReconciliationDiscrepancyRepository extends BaseTypeOrmRepository<R
     super(ReconciliationDiscrepancyEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Kiểm tra database đã sẵn sàng hoặc đang trong transaction để đọc/ghi các chênh lệch đối soát */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm một chênh lệch đối soát theo id; không có hoặc chưa kết nối database thì trả null */
   public async findByIdSafe(id: number): Promise<ReconciliationDiscrepancyEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Lấy danh sách phân trang chênh lệch đối soát theo bộ lọc, mức nghiêm trọng cao lên trước */
   public async listPaginated(
     filter: ListDiscrepanciesQuery,
   ): Promise<PaginatedResult<ReconciliationDiscrepancyEntity>> {
@@ -47,6 +50,7 @@ export class ReconciliationDiscrepancyRepository extends BaseTypeOrmRepository<R
     return createPaginatedResult(result.items, result.nullableTotal, result.page, result.limit);
   }
 
+  /** Lấy toàn bộ chênh lệch đối soát để lập báo cáo, lọc được theo phiên chạy hoặc job, không phân trang */
   public async listForReport(
     filter: DiscrepancyReportQuery,
   ): Promise<ReconciliationDiscrepancyEntity[]> {
@@ -62,6 +66,7 @@ export class ReconciliationDiscrepancyRepository extends BaseTypeOrmRepository<R
     return qb.getMany();
   }
 
+  /** Lấy chênh lệch đối soát theo bộ lọc để xuất file, mặc định tối đa 5000 dòng */
   public async listForExport(
     filter: Partial<ListDiscrepanciesQuery>,
     maxRows = 5000,
@@ -73,6 +78,7 @@ export class ReconciliationDiscrepancyRepository extends BaseTypeOrmRepository<R
     return qb.getMany();
   }
 
+  /** Thêm điều kiện lọc chênh lệch: phiên chạy, job, loại, mức nghiêm trọng, trạng thái, người xử lý, từ khóa */
   private applyFilter(
     qb: SelectQueryBuilder<ReconciliationDiscrepancyEntity>,
     filter: Partial<ListDiscrepanciesQuery>,

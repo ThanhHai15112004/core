@@ -247,6 +247,7 @@ export const DEFAULT_SYSTEM_TEMPLATE_USAGES: readonly NotificationTemplateUsageS
   },
 ];
 
+/** Đổi tên định dạng tài liệu nhập vào sang PDF, TXT, MARKDOWN hoặc HTML; định dạng lạ thì coi là HTML */
 export function normalizeDocumentFormat(
   raw?: string | null,
 ): NotificationDocumentFormatName | null {
@@ -259,6 +260,7 @@ export function normalizeDocumentFormat(
   return NOTIFICATION_DOCUMENT_FORMAT.HTML;
 }
 
+/** Xác định mẫu thuộc loại tài liệu, email hay thông báo; chỉ mẫu tài liệu mới có định dạng file */
 export function resolveTemplateTypeAndFormat(params: {
   channel: NotificationChannelCode;
   templateType?: string | null | undefined;
@@ -297,6 +299,7 @@ export function resolveTemplateTypeAndFormat(params: {
   };
 }
 
+/** Đổi các ký tự đặc biệt của HTML để dữ liệu chèn vào không chạy thành mã lệnh */
 function escapeHtml(raw: string): string {
   return raw
     .replace(/&/g, '&amp;')
@@ -306,6 +309,7 @@ function escapeHtml(raw: string): string {
     .replace(/'/g, '&#39;');
 }
 
+/** Lấy giá trị nằm sâu trong dữ liệu theo đường dẫn dạng user.name; không có thì trả undefined */
 function resolveNestedValue(variables: Record<string, unknown>, path: string): unknown {
   const parts = path
     .split('.')
@@ -321,6 +325,7 @@ function resolveNestedValue(variables: Record<string, unknown>, path: string): u
   return current;
 }
 
+/** Tìm tên các biến dạng {{ten_bien}} có trong nội dung mẫu, không lặp lại */
 export function extractTemplateVariables(templateText: string | null | undefined): string[] {
   if (!templateText) return [];
   const found = new Set<string>();
@@ -335,6 +340,7 @@ export function extractTemplateVariables(templateText: string | null | undefined
   return [...found];
 }
 
+/** Thay các biến {{ten_bien}} trong mẫu bằng dữ liệu thật; thiếu thì dùng giá trị dự phòng hoặc ghi nhận là thiếu */
 export function interpolateTemplateString(
   template: string | null | undefined,
   variables: Record<string, unknown>,
@@ -388,6 +394,7 @@ export interface RenderedNotificationTemplateResult {
   readonly missingVariables: string[];
 }
 
+/** Điền dữ liệu vào tiêu đề, nội dung và bản HTML của mẫu, kèm danh sách biến còn thiếu */
 export function renderNotificationTemplateContent(params: {
   subjectTemplate?: string | null | undefined;
   bodyTemplate: string;
@@ -447,6 +454,7 @@ export function renderNotificationTemplateContent(params: {
   };
 }
 
+/** Tạo file tài liệu hoàn chỉnh từ mẫu: tên file, loại file, dung lượng và nội dung dạng base64 */
 export function buildRenderedDocumentPayload(params: {
   templateId: number | null;
   templateCode: string;

@@ -11,6 +11,7 @@ export class SequenceRuleRepository extends BaseTypeOrmRepository<SequenceRuleEn
     super(SequenceRuleEntity, dataSource, transactionManager);
   }
 
+  /** Tìm quy tắc sinh mã theo khóa, không phân biệt chữ hoa thường */
   public async findByKey(sequenceKey: string): Promise<SequenceRuleEntity | null> {
     const normalized = sequenceKey.trim().toLowerCase();
     return this.executeReadOnly(async (repo) =>
@@ -32,6 +33,7 @@ export class SequenceRuleRepository extends BaseTypeOrmRepository<SequenceRuleEn
     this.markWrite();
   }
 
+  /** Tìm quy tắc sinh mã theo module, kiểu đặt lại số, trạng thái hoặc từ khóa trong mã, tên, tiền tố */
   public async findFiltered(params?: {
     module?: string | undefined;
     resetPolicy?: number | undefined;

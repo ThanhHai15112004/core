@@ -31,15 +31,18 @@ export class AlertEventRepository extends BaseTypeOrmRepository<AlertEventEntity
     super(AlertEventEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Kiểm tra database đã kết nối chưa để biết có đọc, ghi cảnh báo được không */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm một cảnh báo đã phát sinh theo id; database chưa sẵn sàng thì trả về null */
   public async findByIdSafe(id: number): Promise<AlertEventEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Lấy các cảnh báo chưa xử lý xong, mới nhất trước; database chưa sẵn sàng thì trả về rỗng */
   public async listOpenEvents(): Promise<AlertEventEntity[]> {
     if (!this.isDatabaseReady()) return [];
     return this.repository.find({
@@ -48,6 +51,7 @@ export class AlertEventRepository extends BaseTypeOrmRepository<AlertEventEntity
     });
   }
 
+  /** Đếm cảnh báo chưa xử lý xong theo từng mức độ; database chưa sẵn sàng thì trả về toàn số 0 */
   public async countActiveBySeverity(): Promise<{
     total: number;
     critical: number;
@@ -84,6 +88,7 @@ export class AlertEventRepository extends BaseTypeOrmRepository<AlertEventEntity
     };
   }
 
+  /** Lấy danh sách cảnh báo đã phát sinh theo bộ lọc và từ khóa, có phân trang, mới nhất trước */
   public async listPaginated(
     filter: ListAlertEventsFilter,
   ): Promise<PaginatedResult<AlertEventEntity>> {

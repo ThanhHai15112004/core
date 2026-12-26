@@ -30,6 +30,7 @@ const EXTRA_PAYMENT_SENSITIVE_KEYS = new Set([
   'x_sandbox_signature',
 ]);
 
+/** Đổi tên trường về chữ thường, bỏ ký tự lạ để so với danh sách trường nhạy cảm */
 function normalizeSensitiveKey(key: string): string {
   return key
     .trim()
@@ -37,6 +38,7 @@ function normalizeSensitiveKey(key: string): string {
     .replace(/[^a-z0-9_]/g, '');
 }
 
+/** Che khóa bí mật, chỉ để lộ vài ký tự đầu và cuối để nhận ra */
 export function maskSecretHint(secret: string): string {
   const clean = secret.trim();
   if (!clean) return '••••';
@@ -44,6 +46,7 @@ export function maskSecretHint(secret: string): string {
   return `${clean.slice(0, 4)}••••${clean.slice(-2)}`;
 }
 
+/** Che khóa bí mật, mật khẩu, token, chữ ký và số thẻ trong nội dung thanh toán trước khi lưu */
 export function redactPaymentObject(
   input: Record<string, unknown> | null | undefined,
   depth = 0,
@@ -76,6 +79,7 @@ export function redactPaymentObject(
   return out;
 }
 
+/** Che các header nhạy cảm (đăng nhập, cookie, token) của thông báo thanh toán trước khi lưu */
 export function redactPaymentHeaders(
   headers: Record<string, unknown> | null | undefined,
 ): Record<string, string> {
@@ -99,6 +103,7 @@ export function redactPaymentHeaders(
   return out;
 }
 
+/** Che dữ liệu nhạy cảm rồi đổi nội dung thanh toán thành chuỗi JSON để lưu; quá dài thì cắt bớt */
 export function serializeRedactedPaymentPayload(
   payload: Record<string, unknown> | null | undefined,
   maxBytes: number,
@@ -116,6 +121,7 @@ export function serializeRedactedPaymentPayload(
   return JSON.stringify(truncatedWrapper);
 }
 
+/** Che dữ liệu nhạy cảm và cắt ngắn thông báo lỗi thanh toán, trống thì trả về null */
 export function sanitizePaymentErrorMessage(
   raw: string | null | undefined,
   maxLength = 450,

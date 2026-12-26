@@ -65,6 +65,7 @@ import type {
   RefundPaymentResult,
 } from '../types/payments.types.js';
 
+/** Đọc khóa chống gửi trùng (Idempotency-Key) từ header của request, không có thì bỏ trống */
 function readHeaderIdempotencyKey(req?: FastifyRequest): string | undefined {
   const raw = req?.headers?.['idempotency-key'] ?? req?.headers?.['x-idempotency-key'];
   const val = Array.isArray(raw) ? raw[0] : raw;
@@ -80,6 +81,7 @@ function readHeaderIdempotencyKey(req?: FastifyRequest): string | undefined {
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
+  /** Danh sách Driver cổng thanh toán được hệ thống hỗ trợ */
   @Get(PAYMENTS_ROUTES.DRIVERS)
   @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Danh sách Driver cổng thanh toán được hệ thống hỗ trợ' })
@@ -87,6 +89,7 @@ export class PaymentsController {
     return this.paymentsService.listDrivers();
   }
 
+  /** Danh sách cấu hình cổng thanh toán (phân trang & lọc) */
   @Get(PAYMENTS_ROUTES.PROVIDERS)
   @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Danh sách cấu hình cổng thanh toán (phân trang & lọc)' })
@@ -96,6 +99,7 @@ export class PaymentsController {
     return this.paymentsService.listProvidersPaginated(query);
   }
 
+  /** Chi tiết một cổng thanh toán */
   @Get(PAYMENTS_ROUTES.PROVIDER_BY_ID)
   @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Chi tiết một cổng thanh toán' })
@@ -105,6 +109,7 @@ export class PaymentsController {
     return this.paymentsService.getProviderById(params.id);
   }
 
+  /** Tạo cấu hình cổng thanh toán mới */
   @Post(PAYMENTS_ROUTES.PROVIDERS)
   @RequireAnyPermission('payments.manage', 'settings.manage')
   @ApiDoc({ summary: 'Tạo cấu hình cổng thanh toán mới' })
@@ -115,6 +120,7 @@ export class PaymentsController {
     return this.paymentsService.createProvider(body, actor);
   }
 
+  /** Cập nhật cấu hình cổng thanh toán */
   @Patch(PAYMENTS_ROUTES.PROVIDER_BY_ID)
   @RequireAnyPermission('payments.manage', 'settings.manage')
   @ApiDoc({ summary: 'Cập nhật cấu hình cổng thanh toán' })
@@ -126,6 +132,7 @@ export class PaymentsController {
     return this.paymentsService.updateProvider(params.id, body, actor);
   }
 
+  /** Xóa mềm cấu hình cổng thanh toán */
   @Delete(PAYMENTS_ROUTES.PROVIDER_BY_ID)
   @RequireAnyPermission('payments.manage', 'settings.manage')
   @ApiDoc({ summary: 'Xóa mềm cấu hình cổng thanh toán' })
@@ -136,6 +143,7 @@ export class PaymentsController {
     return this.paymentsService.deleteProvider(params.id, actor);
   }
 
+  /** Khởi tạo yêu cầu thanh toán dùng chung (hỗ trợ Idempotency-Key chống trùng) */
   @Post(PAYMENTS_ROUTES.TRANSACTIONS)
   @RequireAnyPermission('payments.create', 'payments.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
@@ -150,6 +158,7 @@ export class PaymentsController {
     return this.paymentsService.createPayment(body, actor, readHeaderIdempotencyKey(req));
   }
 
+  /** Danh sách giao dịch thanh toán (phân trang & lọc) */
   @Get(PAYMENTS_ROUTES.TRANSACTIONS)
   @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Danh sách giao dịch thanh toán (phân trang & lọc)' })
@@ -159,6 +168,7 @@ export class PaymentsController {
     return this.paymentsService.listTransactions(query);
   }
 
+  /** Chi tiết giao dịch thanh toán kèm lịch sử hoàn tiền và callback */
   @Get(PAYMENTS_ROUTES.TRANSACTION_BY_ID)
   @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Chi tiết giao dịch thanh toán kèm lịch sử hoàn tiền và callback' })
@@ -168,6 +178,7 @@ export class PaymentsController {
     return this.paymentsService.getTransactionById(params.id);
   }
 
+  /** Tạo yêu cầu hoàn tiền toàn phần hoặc một phần (Idempotency-Key) */
   @Post(PAYMENTS_ROUTES.TRANSACTION_REFUNDS)
   @RequireAnyPermission('payments.refund', 'payments.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
@@ -188,6 +199,7 @@ export class PaymentsController {
     );
   }
 
+  /** Giả lập callback có ký HMAC cho giao dịch Sandbox để kiểm thử xác minh & trạng thái */
   @Post(PAYMENTS_ROUTES.TRANSACTION_SIMULATE_CALLBACK)
   @RequireAnyPermission('payments.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
@@ -202,6 +214,7 @@ export class PaymentsController {
     return this.paymentsService.simulateSandboxCallback(params.id, body, actor);
   }
 
+  /** Danh sách lịch sử hoàn tiền (phân trang & lọc) */
   @Get(PAYMENTS_ROUTES.REFUNDS)
   @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Danh sách lịch sử hoàn tiền (phân trang & lọc)' })
@@ -211,6 +224,7 @@ export class PaymentsController {
     return this.paymentsService.listRefunds(query);
   }
 
+  /** Danh sách lịch sử Callback thanh toán đã che dữ liệu nhạy cảm */
   @Get(PAYMENTS_ROUTES.CALLBACKS)
   @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Danh sách lịch sử Callback thanh toán đã che dữ liệu nhạy cảm' })
@@ -220,6 +234,7 @@ export class PaymentsController {
     return this.paymentsService.listCallbacks(query);
   }
 
+  /** Chi tiết một bản ghi Callback thanh toán */
   @Get('callback-logs/:id')
   @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Chi tiết một bản ghi Callback thanh toán' })
@@ -229,6 +244,7 @@ export class PaymentsController {
     return this.paymentsService.getCallbackById(params.id);
   }
 
+  /** Chạy phiên đối soát thanh toán 2 chiều (Live Query hoặc Statement JSON/CSV) */
   @Post(PAYMENTS_ROUTES.RECONCILIATION_RUN)
   @RequireAnyPermission('payments.reconcile', 'payments.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
@@ -242,6 +258,7 @@ export class PaymentsController {
     return this.paymentsService.runReconciliation(body, actor);
   }
 
+  /** Danh sách các phiên đối soát thanh toán */
   @Get(PAYMENTS_ROUTES.RECONCILIATIONS)
   @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Danh sách các phiên đối soát thanh toán' })
@@ -251,6 +268,7 @@ export class PaymentsController {
     return this.paymentsService.listReconciliations(query);
   }
 
+  /** Chi tiết phiên đối soát kèm từng dòng so sánh Nội bộ vs Provider */
   @Get(PAYMENTS_ROUTES.RECONCILIATION_BY_ID)
   @RequireAnyPermission('payments.read', 'payments.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Chi tiết phiên đối soát kèm từng dòng so sánh Nội bộ vs Provider' })
@@ -261,6 +279,7 @@ export class PaymentsController {
     return this.paymentsService.getReconciliationDetail(params.id, query);
   }
 
+  /** Xử lý sai lệch đối soát (SYNC_FROM_PROVIDER, MARK_RESOLVED hoặc IGNORE) */
   @Post(PAYMENTS_ROUTES.RECONCILIATION_RESOLVE_ITEM)
   @RequireAnyPermission('payments.reconcile', 'payments.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)

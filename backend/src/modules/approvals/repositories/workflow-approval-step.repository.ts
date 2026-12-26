@@ -16,6 +16,7 @@ export class WorkflowApprovalStepRepository extends BaseTypeOrmRepository<Workfl
     super(WorkflowApprovalStepEntity, dataSource, transactionManager);
   }
 
+  /** Lấy các bước phê duyệt của một hồ sơ quy trình, xếp theo thứ tự bước */
   public async findByInstanceId(workflowInstanceId: number): Promise<WorkflowApprovalStepEntity[]> {
     return this.executeReadOnly((repo) =>
       repo.find({
@@ -25,6 +26,7 @@ export class WorkflowApprovalStepRepository extends BaseTypeOrmRepository<Workfl
     );
   }
 
+  /** Lấy các bước phê duyệt của nhiều hồ sơ quy trình trong một lần truy vấn */
   public async findByInstanceIds(
     instanceIds: readonly number[],
   ): Promise<WorkflowApprovalStepEntity[]> {
@@ -37,6 +39,7 @@ export class WorkflowApprovalStepRepository extends BaseTypeOrmRepository<Workfl
     );
   }
 
+  /** Lưu một loạt bước phê duyệt mới, mặc định ở trạng thái chờ duyệt */
   public async createSteps(
     inputs: readonly CreateWorkflowApprovalStepInput[],
   ): Promise<WorkflowApprovalStepEntity[]> {

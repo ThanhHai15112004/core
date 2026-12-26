@@ -37,12 +37,14 @@ import type {
   ScimRequestMeta,
 } from '../types/identity-provisioning.types.js';
 
+/** Lấy giá trị đầu tiên của một header, bỏ khoảng trắng; trống thì trả null */
 function headerValue(raw?: string | string[]): string | null {
   if (!raw) return null;
   const val = Array.isArray(raw) ? raw[0] : raw;
   return val?.trim() || null;
 }
 
+/** Suy ra địa chỉ gốc của API SCIM từ request, ưu tiên tên miền do proxy chuyển tới */
 function resolveScimBaseUrl(req: ScimAuthenticatedRequest): string {
   const rawUrl = req.url ?? '/api/v1/scim/v2';
   const pathOnly = rawUrl.split('?')[0] ?? '/api/v1/scim/v2';
@@ -53,6 +55,7 @@ function resolveScimBaseUrl(req: ScimAuthenticatedRequest): string {
   return host ? `${proto}://${host}${prefix}` : prefix;
 }
 
+/** Gom thông tin request SCIM (IP, mã request, đường dẫn, địa chỉ gốc) để ghi log và tạo link */
 function buildMeta(req: ScimAuthenticatedRequest): ScimRequestMeta {
   return {
     ipAddress: normalizeCallerIp(req.ip ?? null),
@@ -64,6 +67,7 @@ function buildMeta(req: ScimAuthenticatedRequest): ScimRequestMeta {
   };
 }
 
+/** Lấy hệ thống SCIM đã xác thực từ request; chưa xác thực thì báo lỗi 401 */
 function requireAuthenticatedClient(req: ScimAuthenticatedRequest) {
   if (!req.scimClient) {
     throw new ScimProtocolException(401, 'Missing authenticated SCIM client');
@@ -85,6 +89,7 @@ export class ScimProtocolController {
     private readonly scimGroupsService: ScimGroupsService,
   ) {}
 
+  /** Cho hệ thống ngoài biết máy chủ SCIM này hỗ trợ những tính năng nào */
   @Get(SCIM_PROTOCOL_ROUTES.SERVICE_PROVIDER_CONFIG)
   @ApiDoc({ summary: 'SCIM 2.0 ServiceProviderConfig' })
   public getServiceProviderConfig(
@@ -97,6 +102,7 @@ export class ScimProtocolController {
       .send(buildScimServiceProviderConfig(resolveScimBaseUrl(req)));
   }
 
+  /** Liệt kê các loại dữ liệu SCIM hỗ trợ: người dùng và nhóm */
   @Get(SCIM_PROTOCOL_ROUTES.RESOURCE_TYPES)
   @ApiDoc({ summary: 'SCIM 2.0 ResourceTypes' })
   public getResourceTypes(@Req() req: ScimAuthenticatedRequest, @Res() reply: FastifyReply): void {
@@ -106,6 +112,7 @@ export class ScimProtocolController {
       .send(buildScimResourceTypes(resolveScimBaseUrl(req)));
   }
 
+  /** Trả về mô tả các trường dữ liệu của người dùng và nhóm theo chuẩn SCIM */
   @Get(SCIM_PROTOCOL_ROUTES.SCHEMAS)
   @ApiDoc({ summary: 'SCIM 2.0 Schemas' })
   public getSchemas(@Req() req: ScimAuthenticatedRequest, @Res() reply: FastifyReply): void {
@@ -115,6 +122,7 @@ export class ScimProtocolController {
       .send(buildScimSchemas(resolveScimBaseUrl(req)));
   }
 
+  /** Tìm kiếm & liệt kê người dùng qua SCIM 2.0 Users */
   @Get(SCIM_PROTOCOL_ROUTES.USERS)
   @ApiDoc({ summary: 'Tìm kiếm & liệt kê người dùng qua SCIM 2.0 Users' })
   public async listUsers(
@@ -128,6 +136,7 @@ export class ScimProtocolController {
     void reply.status(HttpStatus.OK).header('Content-Type', SCIM_CONTENT_TYPE).send(result);
   }
 
+  /** Tạo người dùng qua SCIM 2.0; gửi lại y hệt thì trả bản cũ, trùng External ID mà khác dữ liệu thì báo lỗi */
   @Post(SCIM_PROTOCOL_ROUTES.USERS)
   @ApiDoc({ summary: 'Tạo người dùng mới qua SCIM 2.0 (Idempotent theo External ID)' })
   public async createUser(
@@ -148,6 +157,7 @@ export class ScimProtocolController {
     void builder.send(outcome.resource);
   }
 
+  /** Lấy chi tiết người dùng SCIM 2.0 theo ID */
   @Get(SCIM_PROTOCOL_ROUTES.USER_BY_ID)
   @ApiDoc({ summary: 'Lấy chi tiết người dùng SCIM 2.0 theo ID' })
   public async getUser(
@@ -164,6 +174,7 @@ export class ScimProtocolController {
       .send(resource);
   }
 
+  /** Cập nhật toàn bộ người dùng SCIM 2.0 (hỗ trợ ETag / If-Match) */
   @Put(SCIM_PROTOCOL_ROUTES.USER_BY_ID)
   @ApiDoc({ summary: 'Cập nhật toàn bộ người dùng SCIM 2.0 (hỗ trợ ETag / If-Match)' })
   public async replaceUser(
@@ -187,6 +198,7 @@ export class ScimProtocolController {
       .send(outcome.resource);
   }
 
+  /** Cập nhật từng phần / khóa / mở khóa người dùng qua SCIM 2.0 PATCH */
   @Patch(SCIM_PROTOCOL_ROUTES.USER_BY_ID)
   @ApiDoc({ summary: 'Cập nhật từng phần / khóa / mở khóa người dùng qua SCIM 2.0 PATCH' })
   public async patchUser(
@@ -211,6 +223,7 @@ export class ScimProtocolController {
       .send(outcome.resource);
   }
 
+  /** Ngừng cung cấp người dùng qua SCIM 2.0: khóa hoặc ngưng tài khoản theo cấu hình client, thu hồi mọi phiên */
   @Delete(SCIM_PROTOCOL_ROUTES.USER_BY_ID)
   @ApiDoc({
     summary: 'Ngừng cung cấp người dùng qua SCIM 2.0 (khóa tài khoản & thu hồi toàn bộ phiên)',
@@ -225,6 +238,7 @@ export class ScimProtocolController {
     void reply.status(HttpStatus.NO_CONTENT).send();
   }
 
+  /** Tìm kiếm & liệt kê nhóm SCIM 2.0 */
   @Get(SCIM_PROTOCOL_ROUTES.GROUPS)
   @ApiDoc({ summary: 'Tìm kiếm & liệt kê nhóm SCIM 2.0' })
   public async listGroups(
@@ -238,6 +252,7 @@ export class ScimProtocolController {
     void reply.status(HttpStatus.OK).header('Content-Type', SCIM_CONTENT_TYPE).send(result);
   }
 
+  /** Tạo nhóm SCIM 2.0, thêm thành viên và gán vai trò ghép với nhóm, chỉ gồm vai trò client được phép cấp */
   @Post(SCIM_PROTOCOL_ROUTES.GROUPS)
   @ApiDoc({ summary: 'Tạo nhóm SCIM 2.0 và đồng bộ thành viên/vai trò theo allowlist' })
   public async createGroup(
@@ -258,6 +273,7 @@ export class ScimProtocolController {
     void builder.send(outcome.resource);
   }
 
+  /** Lấy chi tiết nhóm SCIM 2.0 theo ID */
   @Get(SCIM_PROTOCOL_ROUTES.GROUP_BY_ID)
   @ApiDoc({ summary: 'Lấy chi tiết nhóm SCIM 2.0 theo ID' })
   public async getGroup(
@@ -274,6 +290,7 @@ export class ScimProtocolController {
       .send(resource);
   }
 
+  /** Cập nhật toàn bộ nhóm & danh sách thành viên SCIM 2.0 */
   @Put(SCIM_PROTOCOL_ROUTES.GROUP_BY_ID)
   @ApiDoc({ summary: 'Cập nhật toàn bộ nhóm & danh sách thành viên SCIM 2.0' })
   public async replaceGroup(
@@ -297,6 +314,7 @@ export class ScimProtocolController {
       .send(outcome.resource);
   }
 
+  /** Cập nhật từng phần nhóm SCIM 2.0: đổi tên, mã ngoài, thêm, thay hoặc gỡ thành viên */
   @Patch(SCIM_PROTOCOL_ROUTES.GROUP_BY_ID)
   @ApiDoc({ summary: 'Cập nhật thành viên nhóm SCIM 2.0 (PATCH add/replace/remove)' })
   public async patchGroup(
@@ -321,6 +339,7 @@ export class ScimProtocolController {
       .send(outcome.resource);
   }
 
+  /** Xóa nhóm SCIM 2.0 và gỡ vai trò tương ứng của thành viên */
   @Delete(SCIM_PROTOCOL_ROUTES.GROUP_BY_ID)
   @ApiDoc({ summary: 'Xóa nhóm SCIM 2.0 và gỡ vai trò tương ứng của thành viên' })
   public async deleteGroup(

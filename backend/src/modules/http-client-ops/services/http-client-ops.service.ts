@@ -101,6 +101,7 @@ export class HttpClientOpsService implements OnModuleDestroy {
     });
   }
 
+  /** Ngừng nghe sự kiện bão gọi lại (retry storm) khi ứng dụng tắt */
   public onModuleDestroy(): void {
     this.unsubscribeRetryStorm();
   }
@@ -449,6 +450,7 @@ export class HttpClientOpsService implements OnModuleDestroy {
     };
   }
 
+  /** Lấy câu thông báo theo ngôn ngữ; thiếu bản dịch thì dùng câu mặc định truyền vào */
   private t(key: string, params: Record<string, string | number>, fallback: string): string {
     if (!this.i18n) return fallback;
     const msg = this.i18n.t(key, params);

@@ -14,6 +14,7 @@ export class SequenceCounterRepository extends BaseTypeOrmRepository<SequenceCou
     super(SequenceCounterEntity, dataSource);
   }
 
+  /** Lấy các bộ đếm của một quy tắc sinh mã, kỳ mới nhất trước */
   public async findBySequenceKey(sequenceKey: string): Promise<SequenceCounterEntity[]> {
     const normalized = sequenceKey.trim().toLowerCase();
     return this.executeReadOnly(async (repo) =>
@@ -38,6 +39,7 @@ export class SequenceCounterRepository extends BaseTypeOrmRepository<SequenceCou
     );
   }
 
+  /** Lấy toàn bộ bộ đếm của mọi quy tắc sinh mã */
   public async findAllCounters(): Promise<SequenceCounterEntity[]> {
     return this.executeReadOnly(async (repo) =>
       repo.find({

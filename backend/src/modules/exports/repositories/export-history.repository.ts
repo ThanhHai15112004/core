@@ -12,21 +12,25 @@ export class ExportHistoryRepository extends BaseTypeOrmRepository<ExportHistory
     super(ExportHistoryEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm lịch sử xuất file theo id; database chưa kết nối thì trả về null */
   public override async findById(id: number): Promise<ExportHistoryEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Tìm lịch sử xuất file theo token tải về */
   public async findByToken(token: string): Promise<ExportHistoryEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { downloadToken: token.trim() } });
   }
 
+  /** Tìm lịch sử xuất file theo mã job chạy nền */
   public async findByJobId(jobId: string): Promise<ExportHistoryEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { jobId: jobId.trim() } });
   }
 
+  /** Lưu một dòng lịch sử xuất file mới; database chưa kết nối thì trả về null */
   public async createRecord(
     payload: Partial<ExportHistoryEntity>,
   ): Promise<ExportHistoryEntity | null> {
@@ -34,6 +38,7 @@ export class ExportHistoryRepository extends BaseTypeOrmRepository<ExportHistory
     return this.saveEntity(payload);
   }
 
+  /** Cập nhật một dòng lịch sử xuất file; không tìm thấy thì trả về null */
   public async updateById(
     id: number,
     patch: Partial<ExportHistoryEntity>,
@@ -48,12 +53,14 @@ export class ExportHistoryRepository extends BaseTypeOrmRepository<ExportHistory
     });
   }
 
+  /** Xóa hẳn một dòng lịch sử xuất file, trả về true nếu có xóa */
   public async deleteById(id: number): Promise<boolean> {
     if (!this.dataSource?.isInitialized) return false;
     const res = await this.repository.delete({ id });
     return (res.affected ?? 0) > 0;
   }
 
+  /** Đánh dấu hết hạn các file xuất đã quá hạn, xóa link tải và nội dung file, trả về số dòng */
   public async markExpiredByNow(now: Date = new Date()): Promise<number> {
     if (!this.dataSource?.isInitialized) return 0;
     const res = await this.repository
@@ -71,6 +78,7 @@ export class ExportHistoryRepository extends BaseTypeOrmRepository<ExportHistory
     return res.affected ?? 0;
   }
 
+  /** Liệt kê lịch sử xuất file theo bộ lọc, mới nhất trước, tối đa 200 dòng */
   public async listFiltered(filter?: {
     readonly profileCode?: string | undefined;
     readonly module?: string | undefined;

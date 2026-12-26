@@ -51,6 +51,7 @@ export class ExportsService implements IExportsPublicService {
     this.governanceHooks = governanceHooks ?? defaultDataGovernanceHookRegistry;
   }
 
+  /** Để trống, không làm gì: mỗi module đã tự đăng ký phần xuất dữ liệu của mình */
   private ensureDefaultExecutorsRegistered(): void {
     // Executors are registered declaratively by each module via ExportRegistryService
   }
@@ -238,6 +239,7 @@ export class ExportsService implements IExportsPublicService {
     return response;
   }
 
+  /** Ghi sự kiện bảo mật khi có người xuất dữ liệu; bỏ qua module users, lỗi thì không chặn việc xuất */
   private async recordExportSecurityEvent(
     moduleName: string,
     profileCode: string,
@@ -271,6 +273,7 @@ export class ExportsService implements IExportsPublicService {
     }
   }
 
+  /** Báo lỗi 403 nếu thiếu cả quyền xuất chung lẫn quyền của loại xuất này; không rõ người dùng thì cho qua */
   private assertProfilePermission(requiredPermission?: string, actor?: UserIdentity): void {
     if (!requiredPermission || !actor || !Array.isArray(actor.permissions)) {
       return;
@@ -695,6 +698,7 @@ export class ExportsService implements IExportsPublicService {
     }
   }
 
+  /** Đổi dòng lịch sử xuất file trong database sang dạng trả cho API */
   private mapEntityToRecord(entity: ExportHistoryEntity): ExportHistoryRecord {
     const filters = safeJsonParseObject<Record<string, unknown>>(entity.filtersJson);
     return {

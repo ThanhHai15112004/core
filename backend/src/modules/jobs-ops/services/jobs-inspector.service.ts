@@ -44,9 +44,11 @@ const MINUTE = 60_000;
 const LOG_LIMIT = 50;
 const RESULT_MAX_BYTES = 4096;
 
+/** Đổi mốc thời gian dạng số sang chuỗi ngày giờ ISO; không có giá trị thì trả về null */
 const iso = (t: number | null | undefined) =>
   t === null || t === undefined ? null : new Date(t).toISOString();
 
+/** Tính dung lượng (byte) của dữ liệu khi đổi sang JSON; dữ liệu không đổi được thì trả về 0 */
 const byteLength = (v: unknown) => {
   try {
     return Buffer.byteLength(JSON.stringify(v) ?? '', 'utf8');
@@ -55,9 +57,11 @@ const byteLength = (v: unknown) => {
   }
 };
 
+/** Bỏ tên loại lỗi lặp lại ở đầu thông báo lỗi để hiển thị gọn hơn */
 const stripType = (message: string, type: string | null) =>
   type && message.startsWith(`${type}: `) ? message.slice(type.length + 2) : message;
 
+/** Rút gọn id dài còn 8 ký tự đầu để hiển thị; không có id thì trả về dấu hỏi */
 const shortId = (id: string | null) => (id ? (id.length > 12 ? id.slice(0, 8) : id) : '?');
 
 export interface JobInspectorBaselines {
@@ -77,10 +81,12 @@ export class JobsInspectorService {
     private readonly i18n: CoreI18nService,
   ) {}
 
+  /** Lấy phần cấu hình dành cho màn hình theo dõi job */
   private get cfg() {
     return this.config.jobs;
   }
 
+  /** Liệt kê các vấn đề của job cần chú ý: thiếu worker, job treo, lỗi nhiều, chờ lâu, tồn đọng tăng… */
   public problems(ctx: {
     qs: QueueInfo[] | null;
     stalled: JobRowDto[] | null;
@@ -239,6 +245,7 @@ export class JobsInspectorService {
     return out;
   }
 
+  /** Gom mọi thông tin của một job cho trang chi tiết: thời gian, các lần chạy, lỗi, log, thao tác được phép */
   public async buildJobDetail(params: {
     raw: JobDetailRaw;
     now: number;
@@ -385,6 +392,7 @@ export class JobsInspectorService {
     };
   }
 
+  /** Cho biết job được phép chạy lại, hủy, xóa, xem dữ liệu hay không, kèm lý do nếu bị chặn */
   public actions(
     j: JobRecord,
     cancellable: boolean,
@@ -434,6 +442,7 @@ export class JobsInspectorService {
     };
   }
 
+  /** Tìm log của worker liên quan đến job: tìm theo id job trước, không có thì theo mã liên kết (correlationId) */
   public async relatedLogs(
     j: JobRecord,
   ): Promise<{ logs: JobDetailDto['logs']; by: JobDetailDto['logsMatchedBy'] }> {
@@ -454,6 +463,7 @@ export class JobsInspectorService {
       : { logs: [], by: null };
   }
 
+  /** Dựng danh sách từng lần chạy của job (kết quả, thời gian, lỗi) từ lịch sử; thiếu lịch sử thì suy từ job */
   public attempts(raw: JobDetailRaw): AttemptDto[] {
     const j = raw.record;
     const map = new Map<number, AttemptDto>();
@@ -550,6 +560,7 @@ export class JobsInspectorService {
     return list;
   }
 
+  /** Dựng dòng thời gian của job từ lúc tạo, vào hàng đợi, chạy, thử lại đến khi kết thúc */
   public lifecycle(raw: JobDetailRaw, now: number): LifecycleStepDto[] {
     const j = raw.record;
     const step = (
@@ -626,6 +637,7 @@ export class JobsInspectorService {
     return steps.sort((a, b) => (a.at && b.at ? Date.parse(a.at) - Date.parse(b.at) : 0));
   }
 
+  /** Đổi sự kiện của job sang dạng trả về cho giao diện, kèm câu mô tả theo ngôn ngữ người xem */
   public eventDto(e: JobEventRecord): JobEventDto {
     return {
       id: e.id,
@@ -648,21 +660,25 @@ export class JobsInspectorService {
     };
   }
 
+  /** Lấy các sự kiện của job trong khoảng thời gian đã chọn; không đọc được thì trả về danh sách rỗng */
   public async getEvents(range: JobsRange): Promise<JobEventDto[]> {
     const from = Date.now() - WORKER_RANGES[range] * MINUTE;
     const events = await this.jobs.events().catch(() => [] as JobEventRecord[]);
     return events.filter((e) => e.at >= from).map((e) => this.eventDto(e));
   }
 
+  /** Lấy lịch sử các thao tác quản trị trên job; không đọc được thì trả về danh sách rỗng */
   public async getOperations(): Promise<JobOperationDto[]> {
     const ops = await this.jobs.operations().catch(() => [] as JobOperationRecord[]);
     return ops.map((o) => this.operationDto(o));
   }
 
+  /** Đổi một thao tác quản trị trên job sang dạng trả về cho giao diện, bỏ thời lượng chạy */
   public operationDto({ durationMs: _durationMs, ...o }: JobOperationRecord): JobOperationDto {
     return { ...o, at: new Date(o.at).toISOString() };
   }
 
+  /** Liệt kê cấu hình job đang áp dụng: hàng đợi, số lần thử lại, thời gian lưu, ngưỡng cảnh báo, thao tác */
   public async getConfig(): Promise<JobsConfigDto> {
     const info = this.queues.provider.info();
     const d = this.queues.provider.defaults();

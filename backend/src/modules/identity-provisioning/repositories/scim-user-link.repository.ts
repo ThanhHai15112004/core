@@ -22,10 +22,12 @@ export class ScimUserLinkRepository extends BaseTypeOrmRepository<ScimUserLinkEn
     super(ScimUserLinkEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tạo đối tượng liên kết giữa người dùng và client SCIM, chưa lưu xuống database */
   public create(data: DeepPartial<ScimUserLinkEntity>): ScimUserLinkEntity {
     return this.repository.create(data);
   }
 
+  /** Tìm liên kết người dùng theo mã do hệ thống bên ngoài đặt, trong phạm vi một client */
   public async findByClientAndExternalId(
     clientId: number,
     externalId: string,
@@ -36,6 +38,7 @@ export class ScimUserLinkRepository extends BaseTypeOrmRepository<ScimUserLinkEn
     });
   }
 
+  /** Tìm liên kết SCIM của một người dùng nội bộ với một client; chưa liên kết thì trả null */
   public async findByClientAndUserId(
     clientId: number,
     userId: number,
@@ -46,6 +49,7 @@ export class ScimUserLinkRepository extends BaseTypeOrmRepository<ScimUserLinkEn
     });
   }
 
+  /** Lấy mọi liên kết người dùng của một client SCIM, theo thứ tự id */
   public async findByClient(clientId: number): Promise<ScimUserLinkEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -54,6 +58,7 @@ export class ScimUserLinkRepository extends BaseTypeOrmRepository<ScimUserLinkEn
     });
   }
 
+  /** Lấy danh sách liên kết người dùng SCIM có phân trang, lọc theo client, trạng thái và từ khóa */
   public async listPaginated(
     filter: ListScimUserLinksFilter,
   ): Promise<PaginatedResult<ScimUserLinkEntity>> {

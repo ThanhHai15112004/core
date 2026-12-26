@@ -3,6 +3,7 @@ import { DataSource, LessThan } from 'typeorm';
 import { BaseTypeOrmRepository, TransactionManager } from '@packages/database/index.js';
 import { FederatedSamlAssertionReplayEntity } from '../entities/federated-saml-assertion-replay.entity.js';
 
+/** Nhận biết lỗi trùng dữ liệu của PostgreSQL, MySQL hoặc SQLite */
 function isUniqueConstraintError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   const record = err as {
@@ -83,6 +84,7 @@ export class FederatedSamlAssertionReplayRepository extends BaseTypeOrmRepositor
     }
   }
 
+  /** Xóa dấu vết phản hồi SAML đã dùng khi hết hạn, trả về số dòng đã xóa */
   public async purgeExpired(before: Date = new Date()): Promise<number> {
     if (!this.dataSource?.isInitialized) return 0;
     const res = await this.repository.delete({

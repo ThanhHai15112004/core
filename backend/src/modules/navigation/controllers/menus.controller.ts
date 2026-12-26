@@ -47,6 +47,7 @@ const menuCodeParamSchema = z.object({
 export class MenusController {
   constructor(private readonly menusService: MenusService) {}
 
+  /** Trả về cây menu người dùng hiện tại được xem, lọc theo quyền, trạng thái bật/tắt, module đã cài và vị trí */
   @Get(NAVIGATION_ROUTES.TREE)
   @ApiDoc({
     summary:
@@ -66,6 +67,7 @@ export class MenusController {
     });
   }
 
+  /** Đồng bộ menu mặc định từ module.manifest.json vào database; giữ phần Admin đã chỉnh, trừ menu cha bị gắn lại */
   @Post(NAVIGATION_ROUTES.SYNC)
   @HttpCode(HttpStatus.OK)
   @RequireAnyPermission('navigation.manage', 'settings.manage')
@@ -79,6 +81,7 @@ export class MenusController {
     return this.menusService.syncManifests();
   }
 
+  /** Sắp xếp lại thứ tự hiển thị (numOrder) và nút cha (parent) hàng loạt cho cây menu */
   @Post(NAVIGATION_ROUTES.REORDER)
   @HttpCode(HttpStatus.OK)
   @RequireAnyPermission('navigation.manage', 'settings.manage')
@@ -94,6 +97,7 @@ export class MenusController {
     return this.menusService.reorderMenus(body, actor);
   }
 
+  /** Làm mới toàn bộ cache cây menu (L1 in-memory & L2 Redis) ngay lập tức */
   @Post(NAVIGATION_ROUTES.INVALIDATE_CACHE)
   @HttpCode(HttpStatus.OK)
   @RequireAnyPermission('navigation.manage', 'settings.manage')
@@ -106,6 +110,7 @@ export class MenusController {
     return this.menusService.invalidateCache();
   }
 
+  /** Liệt kê danh sách tất cả mục menu theo vị trí, trạng thái bật/tắt, loại mục, nút cha và từ khóa */
   @Get()
   @RequireAnyPermission('navigation.read', 'settings.read')
   @ApiDoc({
@@ -119,6 +124,7 @@ export class MenusController {
     return this.menusService.listMenus(query);
   }
 
+  /** Tạo mới mục menu điều hướng với cấu hình phân cấp, quyền truy cập và vị trí hiển thị */
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @RequireAnyPermission('navigation.manage', 'settings.manage')
@@ -134,6 +140,7 @@ export class MenusController {
     return this.menusService.createMenu(body, actor);
   }
 
+  /** Xem chi tiết cấu hình một mục menu theo mã code */
   @Get(NAVIGATION_ROUTES.DETAIL)
   @RequireAnyPermission('navigation.read', 'settings.read')
   @ApiDoc({
@@ -146,6 +153,7 @@ export class MenusController {
     return this.menusService.getMenuByCode(params.code);
   }
 
+  /** Cập nhật cấu hình mục menu và tự động tính toán lại cấp độ phân cấp (level) */
   @Put(NAVIGATION_ROUTES.DETAIL)
   @RequireAnyPermission('navigation.manage', 'settings.manage')
   @ApiDoc({
@@ -160,6 +168,7 @@ export class MenusController {
     return this.menusService.updateMenu(params.code, body, actor);
   }
 
+  /** Bật/Tắt nhanh trạng thái hiển thị của mục menu (1 = ACTIVE, 0 = INACTIVE) mà không cần xóa dữ liệu */
   @Patch(NAVIGATION_ROUTES.TOGGLE)
   @RequireAnyPermission('navigation.manage', 'settings.manage')
   @ApiDoc({
@@ -175,6 +184,7 @@ export class MenusController {
     return this.menusService.toggleMenu(params.code, body, actor);
   }
 
+  /** Xóa mềm mục menu (chặn xóa nếu còn mục menu con trực tiếp) */
   @Delete(NAVIGATION_ROUTES.DETAIL)
   @RequireAnyPermission('navigation.manage', 'settings.manage')
   @ApiDoc({

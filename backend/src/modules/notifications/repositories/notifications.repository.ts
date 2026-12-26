@@ -23,6 +23,7 @@ export class NotificationsRepository extends BaseTypeOrmRepository<NotificationE
     super(NotificationEntity, dataSource, transactionManager);
   }
 
+  /** Lấy nhiều thông báo theo danh sách ID, bỏ qua ID không hợp lệ */
   public async findByIds(ids: readonly number[]): Promise<NotificationEntity[]> {
     const uniqueIds = [...new Set(ids.map(Number).filter((n) => Number.isFinite(n) && n >= 1))];
     if (uniqueIds.length === 0) return [];
@@ -34,6 +35,7 @@ export class NotificationsRepository extends BaseTypeOrmRepository<NotificationE
     );
   }
 
+  /** Lấy lịch sử gửi thông báo có lọc và phân trang, lần gửi mới nhất trước */
   public async findPaginatedDispatches(
     options: NotificationDispatchFilterOptions,
   ): Promise<PaginatedQueryBuilderResult<NotificationEntity>> {

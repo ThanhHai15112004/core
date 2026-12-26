@@ -91,6 +91,7 @@ export class ComplianceService implements ICompliancePublicService {
     this.eventBus = eventBus ?? defaultDomainEventBus;
   }
 
+  /** Tính số liệu trang tổng quan tuân thủ: tỷ lệ đạt, việc quá hạn, rủi ro nhà cung cấp và 20 việc gấp nhất */
   public async getOverview(now: Date = new Date()): Promise<ComplianceOverviewView> {
     const cfg = resolveComplianceRuntimeConfig(this.settingRegistry, this.featureFlagRegistry);
     assertComplianceEnabled(cfg);
@@ -209,6 +210,7 @@ export class ComplianceService implements ICompliancePublicService {
     };
   }
 
+  /** Quét việc sắp hoặc đã đến hạn, báo người phụ trách và đánh dấu bằng chứng hết hạn; chạy thử thì chỉ liệt kê */
   public async runReviewReminderSweep(options?: {
     readonly dryRun?: boolean | undefined;
     readonly now?: Date | undefined;
@@ -330,14 +332,17 @@ export class ComplianceService implements ICompliancePublicService {
     };
   }
 
+  /** Tìm yêu cầu kiểm soát tuân thủ theo bộ lọc, có phân trang */
   public listControls(query: ListControlsQuery): Promise<PaginatedResult<ComplianceControlView>> {
     return this.controlService.listControls(query);
   }
 
+  /** Lấy chi tiết một yêu cầu kiểm soát theo id; không có thì báo lỗi */
   public getControlById(id: number): Promise<ComplianceControlView> {
     return this.controlService.getControlById(id);
   }
 
+  /** Tạo yêu cầu kiểm soát tuân thủ mới; trùng mã thì báo lỗi */
   public createControl(
     dto: CreateControlRequest,
     actor?: UserIdentity,
@@ -345,6 +350,7 @@ export class ComplianceService implements ICompliancePublicService {
     return this.controlService.createControl(dto, actor);
   }
 
+  /** Sửa một yêu cầu kiểm soát theo id; không có hoặc trùng mã thì báo lỗi */
   public updateControl(
     id: number,
     dto: UpdateControlRequest,
@@ -353,6 +359,7 @@ export class ComplianceService implements ICompliancePublicService {
     return this.controlService.updateControl(id, dto, actor);
   }
 
+  /** Xóa mềm một yêu cầu kiểm soát; không có thì báo lỗi */
   public deleteControl(
     id: number,
     actor?: UserIdentity,
@@ -360,6 +367,7 @@ export class ComplianceService implements ICompliancePublicService {
     return this.controlService.deleteControl(id, actor);
   }
 
+  /** Ghi kết quả một lần kiểm tra yêu cầu kiểm soát và dời hạn kiểm tra kế tiếp */
   public recordControlCheck(
     controlId: number,
     dto: RecordControlCheckRequest,
@@ -368,18 +376,21 @@ export class ComplianceService implements ICompliancePublicService {
     return this.controlService.recordCheck(controlId, dto, actor);
   }
 
+  /** Tìm lịch sử các lần kiểm tra tuân thủ theo bộ lọc, có phân trang */
   public listCheckHistories(
     query: ListCheckHistoriesQuery,
   ): Promise<PaginatedResult<ComplianceCheckHistoryView>> {
     return this.controlService.listCheckHistories(query);
   }
 
+  /** Tìm bằng chứng tuân thủ theo bộ lọc như loại, trạng thái, nhà cung cấp; có phân trang */
   public listEvidences(
     query: ListEvidencesQuery,
   ): Promise<PaginatedResult<ComplianceEvidenceView>> {
     return this.evidenceService.listEvidences(query);
   }
 
+  /** Thêm bằng chứng cho một yêu cầu kiểm soát; thiếu thông tin theo loại thì báo lỗi */
   public createEvidence(
     dto: CreateEvidenceRequest,
     actor: UserIdentity,
@@ -387,6 +398,7 @@ export class ComplianceService implements ICompliancePublicService {
     return this.evidenceService.createEvidence(dto, actor);
   }
 
+  /** Xóa mềm một bằng chứng và gỡ liên kết với file đính kèm */
   public deleteEvidence(
     id: number,
     actor?: UserIdentity,
@@ -394,14 +406,17 @@ export class ComplianceService implements ICompliancePublicService {
     return this.evidenceService.deleteEvidence(id, actor);
   }
 
+  /** Tìm nhà cung cấp theo bộ lọc, có phân trang */
   public listVendors(query: ListVendorsQuery): Promise<PaginatedResult<ComplianceVendorView>> {
     return this.vendorService.listVendors(query);
   }
 
+  /** Lấy chi tiết một nhà cung cấp theo id; không có thì báo lỗi */
   public getVendorById(id: number): Promise<ComplianceVendorView> {
     return this.vendorService.getVendorById(id);
   }
 
+  /** Tạo nhà cung cấp mới; trùng mã thì báo lỗi */
   public createVendor(
     dto: CreateVendorRequest,
     actor?: UserIdentity,
@@ -409,6 +424,7 @@ export class ComplianceService implements ICompliancePublicService {
     return this.vendorService.createVendor(dto, actor);
   }
 
+  /** Sửa một nhà cung cấp theo id; không có hoặc trùng mã thì báo lỗi */
   public updateVendor(
     id: number,
     dto: UpdateVendorRequest,
@@ -417,6 +433,7 @@ export class ComplianceService implements ICompliancePublicService {
     return this.vendorService.updateVendor(id, dto, actor);
   }
 
+  /** Xóa mềm một nhà cung cấp; không có thì báo lỗi */
   public deleteVendor(
     id: number,
     actor?: UserIdentity,
@@ -424,10 +441,12 @@ export class ComplianceService implements ICompliancePublicService {
     return this.vendorService.deleteVendor(id, actor);
   }
 
+  /** Lấy các bản đánh giá dữ liệu của một nhà cung cấp */
   public listVendorDataAssessments(vendorId: number): Promise<VendorDataAssessmentView[]> {
     return this.vendorService.listVendorDataAssessments(vendorId);
   }
 
+  /** Tạo bản đánh giá dữ liệu gửi cho nhà cung cấp: loại dữ liệu, nơi lưu, mức rủi ro */
   public createVendorDataAssessment(
     vendorId: number,
     dto: CreateVendorDataAssessmentRequest,
@@ -436,6 +455,7 @@ export class ComplianceService implements ICompliancePublicService {
     return this.vendorService.createVendorDataAssessment(vendorId, dto, actor);
   }
 
+  /** Sửa một bản đánh giá dữ liệu nhà cung cấp theo id; không có thì báo lỗi */
   public updateVendorDataAssessment(
     id: number,
     dto: UpdateVendorDataAssessmentRequest,
@@ -444,6 +464,7 @@ export class ComplianceService implements ICompliancePublicService {
     return this.vendorService.updateVendorDataAssessment(id, dto, actor);
   }
 
+  /** Xóa mềm một bản đánh giá dữ liệu nhà cung cấp */
   public deleteVendorDataAssessment(
     id: number,
     actor?: UserIdentity,
@@ -451,6 +472,7 @@ export class ComplianceService implements ICompliancePublicService {
     return this.vendorService.deleteVendorDataAssessment(id, actor);
   }
 
+  /** Lấy báo cáo tuân thủ tổng hợp để xem trên màn hình, không xuất file */
   public getSummaryReport(
     query: ComplianceReportQuery,
     actor?: UserIdentity,
@@ -458,6 +480,7 @@ export class ComplianceService implements ICompliancePublicService {
     return this.reportService.getComplianceSummaryReport(query, actor);
   }
 
+  /** Lập báo cáo tuân thủ theo định dạng yêu cầu; xuất file thì trả kèm link tải tạm */
   public generateReport(
     dto: GenerateComplianceReportRequest,
     actor?: UserIdentity,
@@ -465,10 +488,12 @@ export class ComplianceService implements ICompliancePublicService {
     return this.reportService.generateComplianceReport(dto, actor);
   }
 
+  /** Lấy nội dung file báo cáo tuân thủ theo token tải tạm */
   public downloadReportArtifact(token: string): ComplianceReportDownloadView {
     return this.reportService.downloadReportArtifact(token);
   }
 
+  /** Gom mọi việc sắp hoặc đã quá hạn (kiểm tra, rà soát, hợp đồng, bằng chứng), gấp nhất đứng trước */
   private collectDueItems(
     controls: readonly ComplianceControlView[],
     vendors: readonly ComplianceVendorView[],

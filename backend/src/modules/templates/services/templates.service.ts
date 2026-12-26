@@ -51,6 +51,7 @@ export class TemplatesService implements ITemplatesPublicService {
     @Optional() private readonly auditLogService?: AuditLogService,
   ) {}
 
+  /** Lấy danh sách mẫu có phân trang, kèm bản nháp mới nhất và nơi đang dùng từng mẫu */
   public async listTemplates(
     query: ListNotificationTemplatesQuery,
   ): Promise<PaginatedResult<NotificationTemplateItemResponse>> {
@@ -75,6 +76,7 @@ export class TemplatesService implements ITemplatesPublicService {
     return createPaginatedResult(items, paginated.total, paginated.page, paginated.limit);
   }
 
+  /** Tạo hoặc sửa mẫu; mẫu đang dùng thì chỉ tạo bản nháp, trừ khi yêu cầu áp dụng ngay */
   public async upsertTemplate(
     input: UpsertNotificationTemplateRequest,
     actor?: UserIdentity,
@@ -88,6 +90,7 @@ export class TemplatesService implements ITemplatesPublicService {
     });
   }
 
+  /** Xóa mẫu nội dung; mẫu hệ thống hoặc đang có module dùng thì báo lỗi */
   public async deleteTemplate(
     id: number,
     actor?: UserIdentity,
@@ -100,6 +103,7 @@ export class TemplatesService implements ITemplatesPublicService {
     });
   }
 
+  /** Xem thử mẫu với dữ liệu mẫu và báo các biến còn thiếu, không gửi đi đâu */
   public async previewTemplate(
     input: PreviewNotificationTemplateRequest,
   ): Promise<NotificationTemplatePreviewResponse> {
@@ -110,6 +114,7 @@ export class TemplatesService implements ITemplatesPublicService {
     });
   }
 
+  /** Tạo file tài liệu từ mẫu và dữ liệu truyền vào, có ghi nhật ký kiểm toán */
   public async renderDocumentFromTemplate(
     input: RenderDocumentFromTemplateRequest,
     actor?: UserIdentity,
@@ -122,6 +127,7 @@ export class TemplatesService implements ITemplatesPublicService {
     });
   }
 
+  /** Xem các phiên bản của một mẫu; không tìm thấy mẫu thì báo lỗi */
   public async listTemplateVersions(
     templateId: number,
   ): Promise<NotificationTemplateVersionItemResponse[]> {
@@ -132,6 +138,7 @@ export class TemplatesService implements ITemplatesPublicService {
     });
   }
 
+  /** Tạo phiên bản nháp mới cho mẫu, không đụng bản đang dùng trừ khi yêu cầu áp dụng ngay */
   public async createTemplateVersion(
     templateId: number,
     input: CreateNotificationTemplateVersionRequest,
@@ -147,6 +154,7 @@ export class TemplatesService implements ITemplatesPublicService {
     });
   }
 
+  /** Đưa một phiên bản mẫu vào sử dụng thay cho bản hiện tại */
   public async publishTemplateVersion(
     templateId: number,
     input: PublishNotificationTemplateVersionRequest,
@@ -162,6 +170,7 @@ export class TemplatesService implements ITemplatesPublicService {
     });
   }
 
+  /** Đưa mẫu quay về một phiên bản cũ */
   public async rollbackTemplateVersion(
     templateId: number,
     input: RollbackNotificationTemplateVersionRequest,
@@ -177,6 +186,7 @@ export class TemplatesService implements ITemplatesPublicService {
     });
   }
 
+  /** Xem những module, tính năng nào đang dùng mẫu này */
   public async listTemplateUsages(
     templateId: number,
   ): Promise<NotificationTemplateUsageItemResponse[]> {
@@ -187,6 +197,7 @@ export class TemplatesService implements ITemplatesPublicService {
     });
   }
 
+  /** Ghi nhận một module đang dùng mẫu, để mẫu không bị xóa nhầm */
   public async registerTemplateUsage(
     templateId: number,
     input: RegisterNotificationTemplateUsageRequest,
@@ -202,6 +213,7 @@ export class TemplatesService implements ITemplatesPublicService {
     });
   }
 
+  /** Gỡ ghi nhận module đang dùng mẫu, theo id của dòng ghi nhận */
   public async unregisterTemplateUsage(
     usageId: number,
     actor?: UserIdentity,
@@ -214,6 +226,7 @@ export class TemplatesService implements ITemplatesPublicService {
     });
   }
 
+  /** Tìm nội dung mẫu để gửi: lấy trong database trước, không có thì dùng mẫu có sẵn của hệ thống */
   public async resolveTemplateByCode(
     code: string,
     channel: NotificationChannelCode,
@@ -260,6 +273,7 @@ export class TemplatesService implements ITemplatesPublicService {
     return null;
   }
 
+  /** Ghi nhật ký kiểm toán cho thao tác trên mẫu; ghi lỗi thì bỏ qua để không chặn thao tác */
   private async recordAudit(
     actor: UserIdentity | undefined,
     action: string,

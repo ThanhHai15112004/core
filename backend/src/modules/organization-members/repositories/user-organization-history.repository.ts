@@ -12,6 +12,7 @@ export class UserOrganizationHistoryRepository extends BaseTypeOrmRepository<Use
     super(UserOrganizationHistoryEntity, dataSource, transactionManager);
   }
 
+  /** Lưu nhiều dòng lịch sử thay đổi đơn vị của người dùng, ghi lần lượt từng dòng */
   public async recordHistories(
     inputs: readonly RecordUserOrganizationHistoryInput[],
   ): Promise<UserOrganizationHistoryEntity[]> {
@@ -35,6 +36,7 @@ export class UserOrganizationHistoryRepository extends BaseTypeOrmRepository<Use
     return results;
   }
 
+  /** Lấy lịch sử thay đổi đơn vị của một người dùng, mới nhất trước */
   public async findByUserId(userId: number): Promise<UserOrganizationHistoryEntity[]> {
     return this.executeReadOnly((repo) =>
       repo.find({

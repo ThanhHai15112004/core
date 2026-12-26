@@ -12,6 +12,7 @@ export class ScimGroupMemberRepository extends BaseTypeOrmRepository<ScimGroupMe
     super(ScimGroupMemberEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Lấy danh sách thành viên của một nhóm SCIM */
   public async findByGroupId(scimGroupId: number): Promise<ScimGroupMemberEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -20,6 +21,7 @@ export class ScimGroupMemberRepository extends BaseTypeOrmRepository<ScimGroupMe
     });
   }
 
+  /** Lấy thành viên của nhiều nhóm SCIM trong một lần truy vấn */
   public async findByGroupIds(scimGroupIds: readonly number[]): Promise<ScimGroupMemberEntity[]> {
     if (!this.dataSource?.isInitialized || scimGroupIds.length === 0) return [];
     return this.repository.find({
@@ -28,6 +30,7 @@ export class ScimGroupMemberRepository extends BaseTypeOrmRepository<ScimGroupMe
     });
   }
 
+  /** Tìm các nhóm mà một người dùng đang tham gia trong một client SCIM */
   public async findByClientAndUserId(
     clientId: number,
     userId: number,
@@ -39,6 +42,7 @@ export class ScimGroupMemberRepository extends BaseTypeOrmRepository<ScimGroupMe
     });
   }
 
+  /** Lấy toàn bộ thành viên nhóm của một client SCIM */
   public async findByClient(clientId: number): Promise<ScimGroupMemberEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -47,6 +51,7 @@ export class ScimGroupMemberRepository extends BaseTypeOrmRepository<ScimGroupMe
     });
   }
 
+  /** Thay toàn bộ thành viên nhóm bằng danh sách mới; trả về các id đã lưu, bỏ id sai và trùng */
   public async replaceGroupMembers(
     clientId: number,
     scimGroupId: number,
@@ -71,6 +76,7 @@ export class ScimGroupMemberRepository extends BaseTypeOrmRepository<ScimGroupMe
     return normalized;
   }
 
+  /** Gỡ người dùng khỏi mọi nhóm của một client SCIM, trả về id các nhóm bị ảnh hưởng */
   public async removeUserFromClientGroups(clientId: number, userId: number): Promise<number[]> {
     if (!this.dataSource?.isInitialized) return [];
     const existing = await this.findByClientAndUserId(clientId, userId);
@@ -80,6 +86,7 @@ export class ScimGroupMemberRepository extends BaseTypeOrmRepository<ScimGroupMe
     return affectedGroupIds;
   }
 
+  /** Xóa hẳn mọi thành viên của một nhóm SCIM */
   public async deleteByGroupId(scimGroupId: number): Promise<void> {
     if (!this.dataSource?.isInitialized) return;
     await this.repository.delete({ scimGroupId });

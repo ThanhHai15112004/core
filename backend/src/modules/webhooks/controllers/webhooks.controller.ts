@@ -44,6 +44,7 @@ import type {
 export class WebhooksController {
   constructor(private readonly webhooksService: WebhooksService) {}
 
+  /** Danh mục sự kiện hệ thống có sẵn từ Module Manifests */
   @Get(WEBHOOKS_ROUTES.EVENTS)
   @RequireAnyPermission('webhooks.read', 'webhooks.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Danh mục sự kiện hệ thống có sẵn từ Module Manifests' })
@@ -51,6 +52,7 @@ export class WebhooksController {
     return this.webhooksService.listEventCatalog();
   }
 
+  /** Danh sách Webhook Endpoints (phân trang & lọc) */
   @Get(WEBHOOKS_ROUTES.ENDPOINTS)
   @RequireAnyPermission('webhooks.read', 'webhooks.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Danh sách Webhook Endpoints (phân trang & lọc)' })
@@ -60,6 +62,7 @@ export class WebhooksController {
     return this.webhooksService.listEndpoints(query);
   }
 
+  /** Chi tiết một Webhook Endpoint */
   @Get(WEBHOOKS_ROUTES.ENDPOINT_BY_ID)
   @RequireAnyPermission('webhooks.read', 'webhooks.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Chi tiết một Webhook Endpoint' })
@@ -69,6 +72,7 @@ export class WebhooksController {
     return this.webhooksService.getEndpointById(params.id);
   }
 
+  /** Tạo Webhook Endpoint mới (kiểm tra SSRF, trả signingSecret một lần) */
   @Post(WEBHOOKS_ROUTES.ENDPOINTS)
   @RequireAnyPermission('webhooks.manage', 'settings.manage')
   @ApiDoc({ summary: 'Tạo Webhook Endpoint mới (kiểm tra SSRF, trả signingSecret một lần)' })
@@ -79,6 +83,7 @@ export class WebhooksController {
     return this.webhooksService.createEndpoint(body, actor);
   }
 
+  /** Cập nhật cấu hình Webhook Endpoint */
   @Patch(WEBHOOKS_ROUTES.ENDPOINT_BY_ID)
   @RequireAnyPermission('webhooks.manage', 'settings.manage')
   @ApiDoc({ summary: 'Cập nhật cấu hình Webhook Endpoint' })
@@ -90,6 +95,7 @@ export class WebhooksController {
     return this.webhooksService.updateEndpoint(params.id, body, actor);
   }
 
+  /** Xóa mềm Webhook Endpoint */
   @Delete(WEBHOOKS_ROUTES.ENDPOINT_BY_ID)
   @RequireAnyPermission('webhooks.manage', 'settings.manage')
   @ApiDoc({ summary: 'Xóa mềm Webhook Endpoint' })
@@ -100,6 +106,7 @@ export class WebhooksController {
     return this.webhooksService.deleteEndpoint(params.id, actor);
   }
 
+  /** Xoay khóa ký HMAC-SHA256 cho Webhook Endpoint (trả secret mới một lần) */
   @Post(WEBHOOKS_ROUTES.ENDPOINT_ROTATE_SECRET)
   @RequireAnyPermission('webhooks.secret.rotate', 'webhooks.manage', 'settings.manage')
   @ApiDoc({ summary: 'Xoay khóa ký HMAC-SHA256 cho Webhook Endpoint (trả secret mới một lần)' })
@@ -110,6 +117,7 @@ export class WebhooksController {
     return this.webhooksService.rotateSecret(params.id, actor);
   }
 
+  /** Mở khóa hoặc kích hoạt lại Endpoint đang PAUSED / AUTO_DISABLED */
   @Post(WEBHOOKS_ROUTES.ENDPOINT_REACTIVATE)
   @RequireAnyPermission('webhooks.manage', 'settings.manage')
   @ApiDoc({ summary: 'Mở khóa hoặc kích hoạt lại Endpoint đang PAUSED / AUTO_DISABLED' })
@@ -121,6 +129,7 @@ export class WebhooksController {
     return this.webhooksService.reactivateEndpoint(params.id, body, actor);
   }
 
+  /** Gửi sự kiện kiểm thử qua Queue tới Webhook Endpoint */
   @Post(WEBHOOKS_ROUTES.ENDPOINT_TEST)
   @RequireAnyPermission('webhooks.manage', 'settings.manage')
   @ApiDoc({ summary: 'Gửi sự kiện kiểm thử qua Queue tới Webhook Endpoint' })
@@ -132,6 +141,7 @@ export class WebhooksController {
     return this.webhooksService.sendTestEvent(params.id, body, actor);
   }
 
+  /** Danh sách lịch sử gửi Webhook (Deliveries) */
   @Get(WEBHOOKS_ROUTES.DELIVERIES)
   @RequireAnyPermission('webhooks.read', 'webhooks.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Danh sách lịch sử gửi Webhook (Deliveries)' })
@@ -141,6 +151,7 @@ export class WebhooksController {
     return this.webhooksService.listDeliveries(query);
   }
 
+  /** Chi tiết một lần gửi Webhook kèm danh sách từng Attempt */
   @Get(WEBHOOKS_ROUTES.DELIVERY_BY_ID)
   @RequireAnyPermission('webhooks.read', 'webhooks.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Chi tiết một lần gửi Webhook kèm danh sách từng Attempt' })
@@ -150,6 +161,7 @@ export class WebhooksController {
     return this.webhooksService.getDeliveryById(params.id);
   }
 
+  /** Gửi lại thủ công (Manual Replay) một Webhook Delivery kèm Audit Log */
   @Post(WEBHOOKS_ROUTES.DELIVERY_REPLAY)
   @RequireAnyPermission('webhooks.replay', 'webhooks.manage', 'settings.manage')
   @ApiDoc({ summary: 'Gửi lại thủ công (Manual Replay) một Webhook Delivery kèm Audit Log' })

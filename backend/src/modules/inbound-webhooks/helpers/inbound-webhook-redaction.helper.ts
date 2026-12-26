@@ -50,10 +50,12 @@ const PHONE_FIELD_KEYS = new Set([
 const EMAIL_VALUE_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_REDACTION_DEPTH = 20;
 
+/** Viết thường tên trường và bỏ dấu gạch để so tên, ví dụ card_number thành cardnumber */
 function normalizeKeyName(key: string): string {
   return key.trim().toLowerCase().replace(/[-_]/g, '');
 }
 
+/** Che giá trị các header nhạy cảm (đăng nhập, cookie, chữ ký, token) trước khi lưu */
 export function redactInboundHeaders(
   headers: Readonly<Record<string, string>>,
   extraSensitiveHeaderNames: readonly string[] = [],
@@ -74,6 +76,7 @@ export function redactInboundHeaders(
   return redacted;
 }
 
+/** Che trường nhạy cảm ở mọi cấp trong dữ liệu webhook, và che email, số điện thoại nếu cấu hình bật */
 function applyCustomRedactionAndPii(
   input: unknown,
   options: {
@@ -142,6 +145,7 @@ export interface RedactedPayloadResult {
   readonly truncated: boolean;
 }
 
+/** Che dữ liệu nhạy cảm của webhook rồi đổi thành JSON để lưu; quá dung lượng thì chỉ lưu phần đầu */
 export function redactAndSerializeInboundPayload(
   payload: unknown,
   options: {

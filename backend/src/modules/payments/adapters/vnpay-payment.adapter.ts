@@ -49,6 +49,7 @@ export class VnPayPaymentAdapter implements IPaymentProviderAdapter {
     this.httpClient = httpClient ?? new BaseHttpClientProvider();
   }
 
+  /** Trả về thông tin cổng VNPay: tên, tiền tệ hỗ trợ và các ô cấu hình cần điền */
   public getMetadata(): PaymentDriverMetadata {
     return {
       driverCode: this.driverCode,
@@ -62,6 +63,7 @@ export class VnPayPaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Tạo link thanh toán VNPay đã ký để chuyển khách sang trả tiền; chỉ nhận VND */
   public async createPayment(
     params: AdapterCreatePaymentParams,
   ): Promise<AdapterCreatePaymentResult> {
@@ -118,6 +120,7 @@ export class VnPayPaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Kiểm tra chữ ký thông báo từ VNPay rồi đọc trạng thái, số tiền; sai chữ ký thì từ chối */
   public async verifyCallback(
     params: AdapterVerifyCallbackParams,
   ): Promise<VerifiedPaymentCallback> {
@@ -212,6 +215,7 @@ export class VnPayPaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Gửi yêu cầu hoàn tiền toàn phần hoặc một phần sang VNPay, trả về kết quả hoàn */
   public async refund(params: AdapterRefundParams): Promise<AdapterRefundResult> {
     const tmnCode = this.requireConfigString(params.config.config['tmnCode'], 'tmnCode');
     const hashSecret = this.requireConfigString(params.config.secrets['hashSecret'], 'hashSecret');
@@ -287,6 +291,7 @@ export class VnPayPaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Hỏi VNPay trạng thái thật của giao dịch để đối soát; không có giao dịch thì trả về null */
   public async queryTransaction(
     params: AdapterQueryTransactionParams,
   ): Promise<ProviderTransactionSnapshot | null> {
@@ -371,6 +376,7 @@ export class VnPayPaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Gom các tham số vnp_ từ đường dẫn và nội dung VNPay gửi về; trùng thì lấy theo nội dung */
   private extractVnPayParams(params: AdapterVerifyCallbackParams): Record<string, string> {
     const out: Record<string, string> = {};
     const collect = (obj: Record<string, unknown>) => {
@@ -393,6 +399,7 @@ export class VnPayPaymentAdapter implements IPaymentProviderAdapter {
     return out;
   }
 
+  /** Lấy một ô cấu hình VNPay bắt buộc; để trống thì báo lỗi thiếu cấu hình */
   private requireConfigString(val: unknown, field: string): string {
     if (typeof val === 'string' && val.trim()) {
       return val.trim();

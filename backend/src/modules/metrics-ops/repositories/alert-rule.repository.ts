@@ -24,20 +24,24 @@ export class AlertRuleRepository extends BaseTypeOrmRepository<AlertRuleEntity> 
     super(AlertRuleEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Kiểm tra database đã kết nối chưa để biết có đọc, ghi quy tắc cảnh báo được không */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm quy tắc cảnh báo theo id; database chưa sẵn sàng thì trả về null */
   public async findByIdSafe(id: number): Promise<AlertRuleEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Tìm quy tắc cảnh báo theo mã; database chưa sẵn sàng thì trả về null */
   public async findByCode(code: string): Promise<AlertRuleEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { code } });
   }
 
+  /** Lấy các quy tắc cảnh báo đang bật; database chưa sẵn sàng thì trả về rỗng */
   public async listEnabled(): Promise<AlertRuleEntity[]> {
     if (!this.isDatabaseReady()) return [];
     return this.repository.find({
@@ -46,6 +50,7 @@ export class AlertRuleRepository extends BaseTypeOrmRepository<AlertRuleEntity> 
     });
   }
 
+  /** Lấy danh sách quy tắc cảnh báo theo bộ lọc và từ khóa, có phân trang, quy tắc hệ thống lên đầu */
   public async listPaginated(
     filter: ListAlertRulesFilter,
   ): Promise<PaginatedResult<AlertRuleEntity>> {

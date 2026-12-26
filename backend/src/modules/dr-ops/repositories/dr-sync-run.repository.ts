@@ -22,10 +22,12 @@ export class DrSyncRunRepository extends BaseTypeOrmRepository<DrSyncRunEntity> 
     super(DrSyncRunEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Kiểm tra DB đã sẵn sàng để đọc ghi lịch sử đồng bộ sang site dự phòng chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm lần đồng bộ sang site dự phòng gần nhất; chưa có thì trả về null */
   public async findLatest(profileCode = 'DEFAULT'): Promise<DrSyncRunEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({
@@ -34,6 +36,7 @@ export class DrSyncRunRepository extends BaseTypeOrmRepository<DrSyncRunEntity> 
     });
   }
 
+  /** Tìm các lần đồng bộ sang site dự phòng theo phạm vi và trạng thái, có phân trang */
   public async listPaginated(
     filter: ListDrSyncRunsFilter,
   ): Promise<PaginatedResult<DrSyncRunEntity>> {

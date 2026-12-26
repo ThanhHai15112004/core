@@ -16,11 +16,13 @@ export interface ResolvedAutoscalingConfig {
   readonly overriddenKeys: readonly string[];
 }
 
+/** Bỏ phần lẻ và ép số vào khoảng min–max; không phải số hợp lệ thì lấy min */
 function clampInt(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
   return Math.max(min, Math.min(max, Math.trunc(value)));
 }
 
+/** Kiểm tra một cài đặt đã được chỉnh tay hay vẫn đang dùng giá trị mặc định */
 function isExplicitSettingOverride(
   registry: SettingRegistryService,
   key: string,
@@ -34,6 +36,7 @@ function isExplicitSettingOverride(
   return resolved.value !== resolved.defaultValue;
 }
 
+/** Đọc cài đặt dạng số: đã chỉnh tay thì lấy giá trị đó, không thì lấy từ biến môi trường, luôn ép vào min–max */
 function readDynamicNumber(
   registry: SettingRegistryService,
   key: string,
@@ -55,6 +58,7 @@ function readDynamicNumber(
   return clampInt(envFallback, min, max);
 }
 
+/** Đọc cài đặt dạng bật/tắt: đã chỉnh tay thì lấy giá trị đó, không thì lấy từ biến môi trường */
 function readDynamicBoolean(
   registry: SettingRegistryService,
   key: string,

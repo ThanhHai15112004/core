@@ -26,6 +26,7 @@ export class RecordCommentRepository extends BaseTypeOrmRepository<RecordComment
     return this.repository.findOne({ where: { id }, withDeleted: true });
   }
 
+  /** Lấy bình luận của một bản ghi hoặc hồ sơ quy trình, cũ nhất trước; có thể kèm cả bình luận đã xóa */
   public async findByRecordOrInstance(params: {
     readonly entityType?: string | undefined;
     readonly entityId?: string | undefined;
@@ -60,6 +61,7 @@ export class RecordCommentRepository extends BaseTypeOrmRepository<RecordComment
     });
   }
 
+  /** Lưu một bình luận mới vào bản ghi */
   public async createComment(data: CreateRecordCommentData): Promise<RecordCommentEntity> {
     const entity = this.repository.create({
       entityType: data.entityType.trim().toLowerCase(),

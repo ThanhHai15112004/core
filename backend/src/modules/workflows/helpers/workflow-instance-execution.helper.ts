@@ -44,6 +44,7 @@ import {
 } from './workflow-condition-evaluator.helper.js';
 import type { WorkflowApprovalDelegationRule } from '../types/workflows.types.js';
 
+/** Mở hồ sơ quy trình cho một bản ghi, báo người duyệt nếu trạng thái đầu cần duyệt; không có mẫu đang dùng thì báo lỗi */
 export async function executeStartWorkflowForEntity(params: {
   input: StartWorkflowPublicInput;
   actor?: UserIdentity | undefined;
@@ -169,6 +170,7 @@ export async function executeStartWorkflowForEntity(params: {
   return getInstanceById(instanceId, actor);
 }
 
+/** Chuyển hồ sơ sang trạng thái khác, tính lại hạn, tạo bước duyệt mới; không đủ điều kiện thì báo lỗi */
 export async function executeWorkflowStateTransition(params: {
   id: number;
   dto: ExecuteWorkflowTransitionRequest;
@@ -335,6 +337,7 @@ export async function executeWorkflowStateTransition(params: {
   return getInstanceById(Number(instance.id), actor);
 }
 
+/** Lưu quyết định duyệt, từ chối hoặc trả lại; hết bước chờ duyệt thì tự chuyển trạng thái hồ sơ */
 export async function executeDecideWorkflowApproval(params: {
   id: number;
   dto: DecideWorkflowApprovalRequest;
@@ -630,6 +633,7 @@ export async function executeDecideWorkflowApproval(params: {
   return getInstanceById(Number(instance.id), actor);
 }
 
+/** Giao bước đang chờ duyệt cho người khác; chỉ người duyệt bước đó hoặc quản trị viên làm được */
 export async function executeDelegateWorkflowApproval(params: {
   id: number;
   dto: DelegateWorkflowApprovalRequest;
@@ -766,6 +770,7 @@ export async function executeDelegateWorkflowApproval(params: {
   return getInstanceById(Number(instance.id), actor);
 }
 
+/** Hủy hồ sơ đang chạy và các bước chờ duyệt; chỉ người khởi tạo hoặc người có quyền hủy làm được */
 export async function executeCancelWorkflowInstance(params: {
   id: number;
   dto: CancelWorkflowInstanceRequest;

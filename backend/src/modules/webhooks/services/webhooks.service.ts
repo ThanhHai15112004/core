@@ -32,20 +32,24 @@ export class WebhooksService implements IWebhooksPublicService {
     private readonly deliveryService: WebhooksDeliveryService,
   ) {}
 
+  /** Liệt kê các sự kiện hệ thống có thể đăng ký nhận qua webhook */
   public listEventCatalog(): WebhookEventCatalogItem[] {
     return this.endpointsService.listEventCatalog();
   }
 
+  /** Lấy danh sách địa chỉ nhận webhook có phân trang, lọc theo trạng thái và từ khóa */
   public async listEndpoints(
     query: ListWebhookEndpointsQuery,
   ): Promise<PaginatedResult<WebhookEndpointView>> {
     return this.endpointsService.listEndpoints(query);
   }
 
+  /** Xem chi tiết một địa chỉ nhận webhook; không có thì báo lỗi */
   public async getEndpointById(id: number): Promise<WebhookEndpointView> {
     return this.endpointsService.getEndpointById(id);
   }
 
+  /** Thêm địa chỉ nhận webhook và trả khóa ký đầy đủ một lần; URL mạng nội bộ thì báo lỗi */
   public async createEndpoint(
     input: CreateWebhookEndpointRequest,
     actor?: UserIdentity,
@@ -53,6 +57,7 @@ export class WebhooksService implements IWebhooksPublicService {
     return this.endpointsService.createEndpoint(input, actor);
   }
 
+  /** Sửa địa chỉ nhận webhook; bật lại thì xóa số lần lỗi, URL mạng nội bộ thì báo lỗi */
   public async updateEndpoint(
     id: number,
     input: UpdateWebhookEndpointRequest,
@@ -61,6 +66,7 @@ export class WebhooksService implements IWebhooksPublicService {
     return this.endpointsService.updateEndpoint(id, input, actor);
   }
 
+  /** Xóa mềm một địa chỉ nhận webhook và ghi nhật ký kiểm toán */
   public async deleteEndpoint(
     id: number,
     actor?: UserIdentity,
@@ -68,6 +74,7 @@ export class WebhooksService implements IWebhooksPublicService {
     return this.endpointsService.deleteEndpoint(id, actor);
   }
 
+  /** Tạo khóa ký mới thay khóa cũ và trả khóa đầy đủ một lần; khóa cũ hết dùng ngay */
   public async rotateSecret(
     id: number,
     actor?: UserIdentity,
@@ -75,6 +82,7 @@ export class WebhooksService implements IWebhooksPublicService {
     return this.endpointsService.rotateSecret(id, actor);
   }
 
+  /** Bật lại địa chỉ nhận webhook đang tắt và xóa số lần lỗi; đang bật sẵn thì báo lỗi */
   public async reactivateEndpoint(
     id: number,
     input: ReactivateWebhookEndpointRequest,
@@ -83,16 +91,19 @@ export class WebhooksService implements IWebhooksPublicService {
     return this.endpointsService.reactivateEndpoint(id, input, actor);
   }
 
+  /** Lấy danh sách lượt gửi webhook có phân trang, kèm tên và URL nơi nhận */
   public async listDeliveries(
     query: ListWebhookDeliveriesQuery,
   ): Promise<PaginatedResult<WebhookDeliveryView>> {
     return this.deliveryService.listDeliveries(query);
   }
 
+  /** Xem chi tiết một lượt gửi webhook kèm từng lần thử; không có thì báo lỗi */
   public async getDeliveryById(id: number): Promise<WebhookDeliveryView> {
     return this.deliveryService.getDeliveryById(id);
   }
 
+  /** Gửi thử một sự kiện tới địa chỉ nhận webhook, chỉ thử một lần; địa chỉ đang tắt thì báo lỗi */
   public async sendTestEvent(
     endpointId: number,
     input: SendWebhookTestEventRequest,
@@ -101,6 +112,7 @@ export class WebhooksService implements IWebhooksPublicService {
     return this.deliveryService.sendTestEvent(endpointId, input, actor);
   }
 
+  /** Gửi lại một lượt webhook cũ bằng lượt gửi mới; lượt cũ còn đang chờ gửi thì báo lỗi */
   public async replayDelivery(
     deliveryId: number,
     input: ReplayWebhookDeliveryRequest,
@@ -109,12 +121,14 @@ export class WebhooksService implements IWebhooksPublicService {
     return this.deliveryService.replayDelivery(deliveryId, input, actor);
   }
 
+  /** Tìm các nơi đăng ký nhận sự kiện này, tạo một lượt gửi cho mỗi nơi và đưa vào hàng đợi */
   public async dispatchEvent(
     input: DispatchWebhookEventInput,
   ): Promise<DispatchWebhookEventResult> {
     return this.deliveryService.dispatchEvent(input);
   }
 
+  /** Worker gửi một webhook: ký nội dung, gọi URL, lưu kết quả; lỗi tạm thời thì báo để job thử lại */
   public async processQueuedDelivery(
     payload: QueuedWebhookDeliveryJobPayload,
     context?: ProcessQueuedWebhookDeliveryContext,

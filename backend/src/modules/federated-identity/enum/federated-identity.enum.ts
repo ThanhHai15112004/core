@@ -8,6 +8,7 @@ export type FederatedProviderStatusCode =
 
 export type FederatedProviderStatusName = 'ACTIVE' | 'INACTIVE';
 
+/** Đổi mã trạng thái nhà cung cấp đăng nhập sang chữ ACTIVE hoặc INACTIVE */
 export function getFederatedProviderStatusName(code: number): FederatedProviderStatusName {
   return Number(code) === FEDERATED_PROVIDER_STATUS.ACTIVE ? 'ACTIVE' : 'INACTIVE';
 }

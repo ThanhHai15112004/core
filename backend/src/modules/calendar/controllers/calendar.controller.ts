@@ -68,6 +68,7 @@ import { CalendarService } from '../services/calendar.service.js';
 export class CalendarController {
   constructor(private readonly calendarService: CalendarService) {}
 
+  /** Danh sách sự kiện lịch phân trang theo bộ lọc và Data Scope */
   @Get(CALENDAR_ROUTES.EVENTS)
   @RequirePermissions('calendar.read')
   @ApiDoc({
@@ -81,6 +82,7 @@ export class CalendarController {
     return this.calendarService.listEventsPaginated(query, actor);
   }
 
+  /** Liệt kê từng buổi diễn ra trong khoảng thời gian đã chọn, gồm cả sự kiện một lần và sự kiện lặp lại */
   @Get(CALENDAR_ROUTES.OCCURRENCES)
   @RequirePermissions('calendar.read')
   @ApiDoc({
@@ -95,6 +97,7 @@ export class CalendarController {
     return this.calendarService.listOccurrencesInRange(query, actor);
   }
 
+  /** Xem chi tiết sự kiện lịch kèm người tham gia, chu kỳ lặp, nhắc lịch, phân quyền và lịch sử thay đổi */
   @Get(CALENDAR_ROUTES.EVENT_BY_ID)
   @RequirePermissions('calendar.read')
   @ApiDoc({
@@ -109,6 +112,7 @@ export class CalendarController {
     return this.calendarService.getEventById(id, actor);
   }
 
+  /** Kiểm tra quyền xem và sửa lịch theo Owner, Participant hoặc Manager */
   @Get(CALENDAR_ROUTES.EVENT_ACCESS)
   @RequirePermissions('calendar.read')
   @ApiDoc({
@@ -122,6 +126,7 @@ export class CalendarController {
     return this.calendarService.evaluateAccess(id, actor);
   }
 
+  /** Tạo sự kiện lịch mới: thời gian, người tham gia, chu kỳ lặp và nhắc lịch */
   @Post(CALENDAR_ROUTES.EVENTS)
   @RequirePermissions('calendar.create')
   @ApiDoc({
@@ -137,6 +142,7 @@ export class CalendarController {
     return this.calendarService.createEvent(body, actor);
   }
 
+  /** Cập nhật sự kiện lịch; chỉ chủ sự kiện, người tham gia có quyền sửa hoặc quản lý được làm; tự ghi lịch sử thay đổi */
   @Put(CALENDAR_ROUTES.EVENT_BY_ID)
   @RequirePermissions('calendar.update')
   @ApiDoc({
@@ -152,6 +158,7 @@ export class CalendarController {
     return this.calendarService.updateEvent(id, body, actor);
   }
 
+  /** Thêm hoặc cập nhật người tham gia sự kiện, có thể là từng người dùng hoặc cả đơn vị */
   @Post(CALENDAR_ROUTES.EVENT_PARTICIPANTS)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('calendar.update')
@@ -168,6 +175,7 @@ export class CalendarController {
     return this.calendarService.addOrUpdateParticipants(id, body, actor);
   }
 
+  /** Xóa một người tham gia hoặc đơn vị khỏi sự kiện lịch */
   @Delete(CALENDAR_ROUTES.EVENT_PARTICIPANT_BY_ID)
   @RequirePermissions('calendar.update')
   @ApiDoc({
@@ -182,6 +190,7 @@ export class CalendarController {
     return this.calendarService.removeParticipant(id, participantId, actor);
   }
 
+  /** Người tham gia trả lời lời mời: đồng ý, từ chối hoặc chưa chắc */
   @Post(CALENDAR_ROUTES.EVENT_RSVP)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('calendar.read')
@@ -198,6 +207,7 @@ export class CalendarController {
     return this.calendarService.updateParticipantRsvp(id, body, actor);
   }
 
+  /** Hủy sự kiện lịch kèm lý do, thu hồi nhắc lịch chờ và đồng bộ hủy sang lịch ngoài */
   @Post(CALENDAR_ROUTES.EVENT_CANCEL)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('calendar.update')
@@ -214,6 +224,7 @@ export class CalendarController {
     return this.calendarService.cancelEvent(id, body, actor);
   }
 
+  /** Kiểm tra trùng lịch theo người tham gia (User / Đơn vị) hoặc tài nguyên / phòng họp */
   @Post(CALENDAR_ROUTES.CONFLICTS_CHECK)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('calendar.read')
@@ -228,6 +239,7 @@ export class CalendarController {
     return this.calendarService.checkConflicts(body);
   }
 
+  /** Danh sách các lịch nhắc của sự kiện */
   @Get(CALENDAR_ROUTES.EVENT_REMINDERS)
   @RequirePermissions('calendar.read')
   @ApiDoc({
@@ -241,6 +253,7 @@ export class CalendarController {
     return this.calendarService.listEventReminders(id, actor);
   }
 
+  /** Quét và gửi nhắc lịch đến hạn qua Notification & Scheduler */
   @Post(CALENDAR_ROUTES.REMINDERS_SCAN)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('calendar.manage')
@@ -254,6 +267,7 @@ export class CalendarController {
     return this.calendarService.scanAndDispatchReminders(body);
   }
 
+  /** Liệt kê trạng thái kết nối của các lịch ngoài hệ thống: Google Calendar và Microsoft Calendar */
   @Get(CALENDAR_ROUTES.INTEGRATION_PROVIDERS)
   @RequirePermissions('calendar.read')
   @ApiDoc({
@@ -265,6 +279,7 @@ export class CalendarController {
     return this.calendarService.listIntegrationProviders(actor?.organizationUnitIds?.[0] ?? null);
   }
 
+  /** Đồng bộ sự kiện lịch lên Google Calendar hoặc Microsoft Outlook Calendar qua Adapter tùy chọn */
   @Post(CALENDAR_ROUTES.EVENT_SYNC_EXTERNAL)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('calendar.sync')
@@ -281,6 +296,7 @@ export class CalendarController {
     return this.calendarService.syncEventWithExternalProviders(id, body, actor);
   }
 
+  /** Đồng bộ chiều về từ Google Calendar / Microsoft Calendar và ghi lịch sử với nguồn GOOGLE_SYNC / MICROSOFT_SYNC */
   @Post(CALENDAR_ROUTES.INTEGRATION_INBOUND_SYNC)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('calendar.sync')
@@ -297,6 +313,7 @@ export class CalendarController {
     return this.calendarService.handleInboundExternalSync(provider, body, actor);
   }
 
+  /** Tra cứu lịch sử thay đổi sự kiện, kèm nguồn thay đổi như giao diện web, API, tác vụ tự động, Google, Microsoft */
   @Get(CALENDAR_ROUTES.EVENT_HISTORIES)
   @RequirePermissions('calendar.read')
   @ApiDoc({

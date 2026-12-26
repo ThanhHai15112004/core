@@ -12,21 +12,25 @@ export class ReportHistoryRepository extends BaseTypeOrmRepository<ReportHistory
     super(ReportHistoryEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm một lần chạy báo cáo theo id; không có hoặc chưa kết nối database thì trả null */
   public override async findById(id: number): Promise<ReportHistoryEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Tìm lần chạy báo cáo theo token tải file; không có thì trả null */
   public async findByToken(token: string): Promise<ReportHistoryEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { downloadToken: token.trim() } });
   }
 
+  /** Tìm lần chạy báo cáo theo mã job chạy nền; không có thì trả null */
   public async findByJobId(jobId: string): Promise<ReportHistoryEntity | null> {
     if (!this.dataSource?.isInitialized || !jobId.trim()) return null;
     return this.repository.findOne({ where: { jobId: jobId.trim() } });
   }
 
+  /** Đánh dấu hết hạn và gỡ link tải các báo cáo đã quá hạn, trả về số dòng đã đổi */
   public async markExpiredByNow(now: Date = new Date()): Promise<number> {
     if (!this.dataSource?.isInitialized) return 0;
     const res = await this.repository
@@ -43,6 +47,7 @@ export class ReportHistoryRepository extends BaseTypeOrmRepository<ReportHistory
     return res.affected ?? 0;
   }
 
+  /** Thêm một dòng lịch sử chạy báo cáo; chưa kết nối database thì trả null */
   public async createRecord(
     payload: Partial<ReportHistoryEntity>,
   ): Promise<ReportHistoryEntity | null> {
@@ -50,6 +55,7 @@ export class ReportHistoryRepository extends BaseTypeOrmRepository<ReportHistory
     return this.saveEntity(payload);
   }
 
+  /** Cập nhật một dòng lịch sử chạy báo cáo, giữ nguyên các trường không gửi; không tìm thấy thì trả null */
   public async updateById(
     id: number,
     patch: Partial<ReportHistoryEntity>,
@@ -64,12 +70,14 @@ export class ReportHistoryRepository extends BaseTypeOrmRepository<ReportHistory
     });
   }
 
+  /** Xóa hẳn một dòng lịch sử chạy báo cáo, trả về có xóa được hay không */
   public async deleteById(id: number): Promise<boolean> {
     if (!this.dataSource?.isInitialized) return false;
     const res = await this.repository.delete({ id });
     return (res.affected ?? 0) > 0;
   }
 
+  /** Lấy lịch sử chạy báo cáo theo bộ lọc, mới nhất trước, tối đa 200 dòng */
   public async listFiltered(filter?: {
     readonly module?: string | undefined;
     readonly reportCode?: string | undefined;

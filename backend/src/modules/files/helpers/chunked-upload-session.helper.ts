@@ -45,6 +45,7 @@ export interface ActiveChunkedUploadSession {
 
 const CHUNK_SESSION_CACHE_PREFIX = 'files:chunk-session:';
 
+/** Tạo tên file tạm cho từng mảnh khi tải file lớn lên */
 function partStorageKey(tempPrefix: string, chunkIndex: number): string {
   return `${tempPrefix}.part.${String(chunkIndex).padStart(6, '0')}`;
 }
@@ -62,14 +63,17 @@ export class ChunkedUploadSessionManager {
 
   constructor(private readonly cacheProvider?: BaseCacheProvider | null) {}
 
+  /** Tạo khóa cache để lưu một phiên tải file theo mảnh */
   private cacheKey(uploadId: string): string {
     return `${CHUNK_SESSION_CACHE_PREFIX}${uploadId}`;
   }
 
+  /** Trả về thời gian giữ một phiên tải file theo mảnh, tính bằng giây */
   private getSessionTtlSec(): number {
     return Math.max(60, Math.ceil(DEFAULT_CHUNK_SESSION_TTL_MS / 1000));
   }
 
+  /** Đọc phiên tải file từ cache; cache lỗi hoặc không có thì tìm trong RAM, không thấy trả về null */
   private async readSession(uploadId: string): Promise<ActiveChunkedUploadSession | null> {
     if (this.cacheProvider) {
       const cached = await this.cacheProvider
@@ -80,6 +84,7 @@ export class ChunkedUploadSessionManager {
     return this.fallbackSessions.get(uploadId) ?? null;
   }
 
+  /** Lưu phiên tải file vào cache chung cho mọi server; không có cache thì chỉ giữ trong RAM */
   public async saveSession(session: ActiveChunkedUploadSession): Promise<void> {
     if (this.cacheProvider) {
       await this.cacheProvider.set(
@@ -92,6 +97,7 @@ export class ChunkedUploadSessionManager {
     this.fallbackSessions.set(session.uploadId, session);
   }
 
+  /** Xóa phiên tải file khỏi cache và RAM, không đụng tới các mảnh đã tải lên */
   private async deleteSession(uploadId: string): Promise<void> {
     this.fallbackSessions.delete(uploadId);
     if (this.cacheProvider) {
@@ -99,6 +105,7 @@ export class ChunkedUploadSessionManager {
     }
   }
 
+  /** Dọn các phiên tải file hết hạn và mảnh tạm của chúng; chỉ dọn phiên giữ trong RAM */
   public async cleanupExpired(storage: StorageContract, nowMs = Date.now()): Promise<void> {
     for (const [id, session] of this.fallbackSessions.entries()) {
       if (session.expiresAtMs <= nowMs) {
@@ -108,6 +115,7 @@ export class ChunkedUploadSessionManager {
     }
   }
 
+  /** Mở phiên tải file theo mảnh, tính cỡ mảnh và số mảnh cần gửi */
   public async createSession(params: {
     storagePrefix: string;
     input: InitChunkedUploadRequest;
@@ -170,6 +178,7 @@ export class ChunkedUploadSessionManager {
     return session;
   }
 
+  /** Lấy phiên tải file đang mở; hết hạn hoặc của người khác thì báo lỗi 404 */
   public async getActiveSession(
     uploadId: string,
     actorUserId?: number | null,
@@ -190,6 +199,7 @@ export class ChunkedUploadSessionManager {
     return session;
   }
 
+  /** Đọc dữ liệu của một mảnh file; mảnh trống hoặc quá 16 MB thì báo lỗi */
   public decodeChunkPayload(
     input: { contentBase64?: string | undefined; chunkBuffer?: Buffer | undefined },
     fileName: string,
@@ -208,6 +218,7 @@ export class ChunkedUploadSessionManager {
     return buf;
   }
 
+  /** Lưu một mảnh file theo đúng thứ tự; gửi lại mảnh vừa xong thì bỏ qua, vượt dung lượng thì hủy phiên */
   public async appendChunkToStorage(
     session: ActiveChunkedUploadSession,
     chunkIndex: number,
@@ -257,6 +268,7 @@ export class ChunkedUploadSessionManager {
     return session.receivedBytes;
   }
 
+  /** Ghép các mảnh thành file hoàn chỉnh, trả về mã SHA-256 và dung lượng */
   public async finalizeToStorageKey(
     session: ActiveChunkedUploadSession,
     targetStorageKey: string,
@@ -298,6 +310,7 @@ export class ChunkedUploadSessionManager {
     return { checksumSha256, sizeBytes: combined.length };
   }
 
+  /** Hủy phiên tải file và xóa các mảnh đã tải lên */
   public async abortSession(
     uploadId: string,
     storage: StorageContract,
@@ -309,6 +322,7 @@ export class ChunkedUploadSessionManager {
     await this.cleanupStorageArtifacts(session, storage);
   }
 
+  /** Xóa các mảnh tạm của một phiên tải file trong kho lưu trữ; lỗi thì bỏ qua */
   private async cleanupStorageArtifacts(
     session: ActiveChunkedUploadSession,
     storage: StorageContract,
@@ -329,6 +343,7 @@ export class ChunkedUploadSessionManager {
     }
   }
 
+  /** Đọc lại file trong kho lưu trữ để tính mã SHA-256 và dung lượng */
   private async computeStorageObjectHash(
     storage: StorageContract,
     storageKey: string,

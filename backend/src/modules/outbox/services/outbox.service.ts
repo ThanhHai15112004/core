@@ -79,6 +79,7 @@ export class OutboxService implements IOutboxPublicService, OnModuleInit, OnModu
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
   }
 
+  /** Khi khởi động, đăng ký nơi ghi sự kiện outbox và nơi cung cấp số liệu của nó */
   public onModuleInit(): void {
     this.unregisterWriter = this.outboxPublisher.registerWriter((event, options) =>
       this.enqueueEvent(event, options),
@@ -86,6 +87,7 @@ export class OutboxService implements IOutboxPublicService, OnModuleInit, OnModu
     this.unregisterMetrics = this.outboxPublisher.registerMetricsProvider(() => this.getMetrics());
   }
 
+  /** Gỡ các đăng ký ghi sự kiện và số liệu outbox khi ứng dụng tắt */
   public onModuleDestroy(): void {
     this.unregisterWriter?.();
     this.unregisterWriter = null;
@@ -93,6 +95,7 @@ export class OutboxService implements IOutboxPublicService, OnModuleInit, OnModu
     this.unregisterMetrics = null;
   }
 
+  /** Lưu sự kiện vào bảng outbox để worker gửi sau; database chưa sẵn sàng thì không lưu */
   public async enqueueEvent<TPayload extends Record<string, unknown> = Record<string, unknown>>(
     input: CreateDomainEventInput<TPayload> | DomainEvent<TPayload>,
     options?: EnqueueOutboxEventOptions,
@@ -193,6 +196,7 @@ export class OutboxService implements IOutboxPublicService, OnModuleInit, OnModu
     };
   }
 
+  /** Lấy danh sách sự kiện outbox có lọc và phân trang để hiển thị */
   public async listEvents(query: ListOutboxEventsInput): Promise<PaginatedResult<OutboxEventView>> {
     const paged = await this.outboxRepo.listPaginated(query);
     return createPaginatedResult(
@@ -203,6 +207,7 @@ export class OutboxService implements IOutboxPublicService, OnModuleInit, OnModu
     );
   }
 
+  /** Lấy chi tiết một sự kiện outbox kèm nội dung gửi; không tìm thấy thì báo lỗi */
   public async getEventById(id: number): Promise<OutboxEventDetailView> {
     const entity = await this.outboxRepo.findByIdSafe(Number(id));
     if (!entity) {
@@ -211,6 +216,7 @@ export class OutboxService implements IOutboxPublicService, OnModuleInit, OnModu
     return OutboxResponseMapper.toEventDetailView(entity);
   }
 
+  /** Đếm sự kiện outbox đang chờ, đang gửi, hỏng và cho biết có bị trễ không */
   public async getMetrics(now?: Date): Promise<OutboxMetricsSnapshot> {
     return this.relayService.getMetrics(now);
   }
@@ -292,6 +298,7 @@ export class OutboxService implements IOutboxPublicService, OnModuleInit, OnModu
     return OutboxResponseMapper.toEventDetailView(saved);
   }
 
+  /** Gửi lại nhiều sự kiện outbox; cái nào lỗi thì ghi lại rồi làm tiếp cái sau */
   public async replayBatch(
     input: ReplayOutboxBatchInput,
     actor?: UserIdentity,
@@ -323,12 +330,14 @@ export class OutboxService implements IOutboxPublicService, OnModuleInit, OnModu
     };
   }
 
+  /** Gửi ngay một lô sự kiện outbox đang chờ, trả về số thành công và số hỏng */
   public async processPendingBatch(
     options?: OutboxDispatchBatchOptions,
   ): Promise<OutboxDispatchBatchResult> {
     return this.relayService.processBatch(options);
   }
 
+  /** Kiểm tra sự kiện outbox có bị ùn hoặc trễ quá ngưỡng không, nếu có thì gửi cảnh báo quản trị */
   public async checkLagAndAlert(now?: Date): Promise<OutboxLagAlertCheckResult> {
     return this.relayService.checkLagAndAlert(now);
   }

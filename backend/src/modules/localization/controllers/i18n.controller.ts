@@ -55,6 +55,7 @@ const timezoneCodeParamSchema = z.object({
 export class I18nController {
   constructor(private readonly i18nManagementService: I18nManagementService) {}
 
+  /** Bổ sung ngôn ngữ, múi giờ và bản dịch chuẩn còn thiếu vào database, bản ghi đã có thì giữ nguyên */
   @Post(LOCALIZATION_ROUTES.SYNC)
   @HttpCode(HttpStatus.OK)
   @RequireAnyPermission('localization.manage', 'settings.manage')
@@ -68,6 +69,7 @@ export class I18nController {
     return this.i18nManagementService.syncDatabaseCatalog();
   }
 
+  /** Danh sách ngôn ngữ hỗ trợ trong Database kèm định dạng ngày, số và tiền tệ */
   @Public()
   @Get(LOCALIZATION_ROUTES.LOCALES)
   @ApiDoc({
@@ -80,6 +82,7 @@ export class I18nController {
     return this.i18nManagementService.listLocales(query);
   }
 
+  /** Thêm ngôn ngữ mới vào Database kèm cấu hình định dạng ngày, số, tiền tệ */
   @Post(LOCALIZATION_ROUTES.LOCALES)
   @HttpCode(HttpStatus.CREATED)
   @RequireAnyPermission('localization.manage', 'settings.manage')
@@ -95,6 +98,7 @@ export class I18nController {
     return this.i18nManagementService.createLocale(body, actor);
   }
 
+  /** Cập nhật thông tin ngôn ngữ, định dạng ngày/số/tiền tệ, bật/tắt hoặc đặt làm ngôn ngữ mặc định */
   @Patch(LOCALIZATION_ROUTES.LOCALE_DETAIL)
   @RequireAnyPermission('localization.manage', 'settings.manage')
   @ApiDoc({
@@ -110,6 +114,7 @@ export class I18nController {
     return this.i18nManagementService.updateLocale(params.code, body, actor);
   }
 
+  /** Danh sách khung giờ / múi giờ lưu trong Database phục vụ chọn múi giờ, lịch và báo cáo */
   @Public()
   @Get(LOCALIZATION_ROUTES.TIMEZONES)
   @ApiDoc({
@@ -123,6 +128,7 @@ export class I18nController {
     return this.i18nManagementService.listTimezones(query);
   }
 
+  /** Thêm mới khung giờ / múi giờ IANA vào Database */
   @Post(LOCALIZATION_ROUTES.TIMEZONES)
   @HttpCode(HttpStatus.CREATED)
   @RequireAnyPermission('localization.manage', 'settings.manage')
@@ -138,6 +144,7 @@ export class I18nController {
     return this.i18nManagementService.createTimezone(body, actor);
   }
 
+  /** Cập nhật khung giờ / múi giờ trong Database hoặc đặt làm múi giờ mặc định */
   @Patch(LOCALIZATION_ROUTES.TIMEZONE_DETAIL)
   @RequireAnyPermission('localization.manage', 'settings.manage')
   @ApiDoc({
@@ -152,6 +159,7 @@ export class I18nController {
     return this.i18nManagementService.updateTimezone(params.code, body, actor);
   }
 
+  /** Tra cứu từ điển bản dịch & thông báo lỗi đa ngôn ngữ trong Database */
   @Get(LOCALIZATION_ROUTES.TRANSLATIONS)
   @RequireAnyPermission('localization.read', 'settings.read')
   @ApiDoc({
@@ -164,6 +172,7 @@ export class I18nController {
     return this.i18nManagementService.listTranslations(query);
   }
 
+  /** Thêm mới hoặc cập nhật câu thông báo đa ngôn ngữ trong Database và làm mới tức thì bộ dịch API */
   @Put(LOCALIZATION_ROUTES.TRANSLATIONS)
   @RequireAnyPermission('localization.manage', 'settings.manage')
   @ApiDoc({

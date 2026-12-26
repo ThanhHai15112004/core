@@ -13,15 +13,18 @@ export class IncidentSeverityPolicyRepository extends BaseTypeOrmRepository<Inci
     super(IncidentSeverityPolicyEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Cho biết database đã sẵn sàng để đọc ghi chính sách mức độ sự cố hay chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Lấy chính sách của mọi mức độ sự cố, xếp theo mức độ */
   public async listAll(): Promise<IncidentSeverityPolicyEntity[]> {
     if (!this.isDatabaseReady()) return [];
     return this.repository.find({ order: { severity: 'ASC' } });
   }
 
+  /** Tìm chính sách của một mức độ sự cố; chưa có thì trả null */
   public async findBySeverity(
     severity: IncidentSeverity,
   ): Promise<IncidentSeverityPolicyEntity | null> {

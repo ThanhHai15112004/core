@@ -21,6 +21,7 @@ import type {
   PublicFederatedProviderView,
 } from '../types/federated-identity.types.js';
 
+/** Đổi ngày sang chuỗi chuẩn ISO; trống hoặc sai thì trả về null */
 function toIsoOrNull(val: Date | string | null | undefined): string | null {
   if (!val) return null;
   if (val instanceof Date) return Number.isNaN(val.getTime()) ? null : val.toISOString();
@@ -29,6 +30,7 @@ function toIsoOrNull(val: Date | string | null | undefined): string | null {
 }
 
 export class FederatedIdentityResponseMapper {
+  /** Đổi nhà cung cấp sang thông tin công khai cho trang đăng nhập: mã, kiểu, tên, mô tả và mã tenant */
   public static toPublicProviderView(
     entity: FederatedIdentityProviderEntity,
   ): PublicFederatedProviderView {
@@ -41,6 +43,7 @@ export class FederatedIdentityResponseMapper {
     };
   }
 
+  /** Đổi nhà cung cấp sang dạng cho trang quản trị; khóa bí mật chỉ hiện 4 ký tự cuối, không trả ra đầy đủ */
   public static toProviderView(
     entity: FederatedIdentityProviderEntity,
     runtimeConfig: FederatedRuntimeConfig,
@@ -107,6 +110,7 @@ export class FederatedIdentityResponseMapper {
     };
   }
 
+  /** Đổi tài khoản ngoài đã liên kết trong database sang dạng trả cho API */
   public static toIdentityView(entity: FederatedIdentityEntity): FederatedIdentityView {
     return {
       id: Number(entity.id),
@@ -126,6 +130,7 @@ export class FederatedIdentityResponseMapper {
     };
   }
 
+  /** Đổi dòng nhật ký đăng nhập bên ngoài trong database sang dạng trả cho API */
   public static toAuthEventView(entity: FederatedAuthEventEntity): FederatedAuthEventView {
     return {
       id: Number(entity.id),

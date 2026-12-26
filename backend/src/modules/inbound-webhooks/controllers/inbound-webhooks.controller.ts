@@ -44,6 +44,7 @@ import type {
 export class InboundWebhooksController {
   constructor(private readonly inboundWebhooksService: InboundWebhooksService) {}
 
+  /** Danh sách Inbound Webhook Providers (phân trang & lọc) */
   @Get(INBOUND_WEBHOOKS_ROUTES.PROVIDERS)
   @RequireAnyPermission(
     'inbound-webhooks.read',
@@ -59,6 +60,7 @@ export class InboundWebhooksController {
     return this.inboundWebhooksService.listProviders(query);
   }
 
+  /** Chi tiết một Inbound Webhook Provider */
   @Get(INBOUND_WEBHOOKS_ROUTES.PROVIDER_BY_ID)
   @RequireAnyPermission(
     'inbound-webhooks.read',
@@ -73,6 +75,7 @@ export class InboundWebhooksController {
     return this.inboundWebhooksService.getProviderById(params.id);
   }
 
+  /** Tạo Inbound Webhook Provider mới (trả signingSecret một lần) */
   @Post(INBOUND_WEBHOOKS_ROUTES.PROVIDERS)
   @RequireAnyPermission('inbound-webhooks.manage', 'settings.manage')
   @ApiDoc({ summary: 'Tạo Inbound Webhook Provider mới (trả signingSecret một lần)' })
@@ -84,6 +87,7 @@ export class InboundWebhooksController {
     return this.inboundWebhooksService.createProvider(body, actor);
   }
 
+  /** Cập nhật cấu hình Inbound Webhook Provider */
   @Patch(INBOUND_WEBHOOKS_ROUTES.PROVIDER_BY_ID)
   @RequireAnyPermission('inbound-webhooks.manage', 'settings.manage')
   @ApiDoc({ summary: 'Cập nhật cấu hình Inbound Webhook Provider' })
@@ -96,6 +100,7 @@ export class InboundWebhooksController {
     return this.inboundWebhooksService.updateProvider(params.id, body, actor);
   }
 
+  /** Xóa mềm Inbound Webhook Provider */
   @Delete(INBOUND_WEBHOOKS_ROUTES.PROVIDER_BY_ID)
   @RequireAnyPermission('inbound-webhooks.manage', 'settings.manage')
   @ApiDoc({ summary: 'Xóa mềm Inbound Webhook Provider' })
@@ -106,6 +111,7 @@ export class InboundWebhooksController {
     return this.inboundWebhooksService.deleteProvider(params.id, actor);
   }
 
+  /** Xoay khóa bí mật xác thực cho Inbound Webhook Provider (trả secret mới một lần) */
   @Post(INBOUND_WEBHOOKS_ROUTES.PROVIDER_ROTATE_SECRET)
   @RequireAnyPermission(
     'inbound-webhooks.secret.rotate',
@@ -124,6 +130,7 @@ export class InboundWebhooksController {
     return this.inboundWebhooksService.rotateSecret(params.id, body, actor);
   }
 
+  /** Giả lập một Webhook có ký hợp lệ gửi vào Provider để kiểm thử luồng xử lý */
   @Post(INBOUND_WEBHOOKS_ROUTES.PROVIDER_SIMULATE)
   @RequireAnyPermission('inbound-webhooks.manage', 'settings.manage')
   @ApiDoc({ summary: 'Giả lập một Webhook có ký hợp lệ gửi vào Provider để kiểm thử luồng xử lý' })
@@ -136,6 +143,7 @@ export class InboundWebhooksController {
     return this.inboundWebhooksService.simulateProviderWebhook(params.id, body, actor);
   }
 
+  /** Danh sách sự kiện Inbound Webhook đã tiếp nhận/từ chối (phân trang & lọc) */
   @Get(INBOUND_WEBHOOKS_ROUTES.EVENTS)
   @RequireAnyPermission(
     'inbound-webhooks.read',
@@ -151,6 +159,7 @@ export class InboundWebhooksController {
     return this.inboundWebhooksService.listEvents(query);
   }
 
+  /** Chi tiết một sự kiện Inbound Webhook kèm lịch sử Attempts xử lý */
   @Get(INBOUND_WEBHOOKS_ROUTES.EVENT_BY_ID)
   @RequireAnyPermission(
     'inbound-webhooks.read',
@@ -165,6 +174,7 @@ export class InboundWebhooksController {
     return this.inboundWebhooksService.getEventById(params.id);
   }
 
+  /** Đẩy xử lý lại (Reprocess) một sự kiện Inbound Webhook bị lỗi FAILED kèm Audit Log */
   @Post(INBOUND_WEBHOOKS_ROUTES.EVENT_REPROCESS)
   @RequireAnyPermission('inbound-webhooks.replay', 'inbound-webhooks.manage', 'settings.manage')
   @ApiDoc({

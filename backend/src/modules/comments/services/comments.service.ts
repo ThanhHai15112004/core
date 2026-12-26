@@ -86,6 +86,7 @@ export class CommentsService implements ICommentsPublicService {
     private readonly auditLogService: AuditLogService | null = null,
   ) {}
 
+  /** Nhận hàm từ module workflows để lấy thêm các bước quy trình cho dòng thời gian của bản ghi */
   public registerWorkflowTimelineEntriesProvider(
     provider: (params: {
       readonly entityType: string;
@@ -96,6 +97,7 @@ export class CommentsService implements ICommentsPublicService {
     this.workflowTimelineProvider = provider;
   }
 
+  /** Kiểm tra người dùng có được xem ghi chú nội bộ không; không có người dùng thì coi là được xem */
   private canViewInternalNotes(actor?: UserIdentity): boolean {
     if (!actor) return true;
     if (actor.roles?.includes('super_admin')) return true;
@@ -108,12 +110,14 @@ export class CommentsService implements ICommentsPublicService {
     );
   }
 
+  /** Đọc danh sách ID dạng JSON đã lưu, bỏ các giá trị không phải số dương */
   private parseNumberList(raw?: string | null): number[] {
     const parsed = safeJsonParse<unknown[]>(raw, []);
     if (!Array.isArray(parsed)) return [];
     return parsed.map(Number).filter((n) => Number.isFinite(n) && n >= 1);
   }
 
+  /** Đổi bình luận trong DB cùng lịch sử sửa sang dạng dùng trong service */
   private entityToStoredItem(
     entity: RecordCommentEntity,
     histories: readonly RecordCommentHistoryEntity[] = [],
@@ -175,6 +179,7 @@ export class CommentsService implements ICommentsPublicService {
     });
   }
 
+  /** Tìm những người được nhắc tên (@) trong bình luận và gộp với danh sách chọn sẵn, bỏ trùng */
   private async resolveMentionUserIds(
     content: string,
     explicitUserIds: readonly number[],
@@ -212,6 +217,7 @@ export class CommentsService implements ICommentsPublicService {
     return [...ids];
   }
 
+  /** Ghép tên người viết, file đính kèm và xếp câu trả lời dưới bình luận gốc; ẩn nội dung đã xóa */
   private async hydrateCommentTree(
     items: readonly StoredRecordCommentItem[],
   ): Promise<RecordCommentItemView[]> {
@@ -330,6 +336,7 @@ export class CommentsService implements ICommentsPublicService {
     return roots;
   }
 
+  /** Thêm bình luận hoặc ghi chú nội bộ, báo cho người được nhắc tên và ghi nhật ký kiểm toán */
   public async createComment(
     input: CreateRecordCommentInput,
     actor?: UserIdentity,
@@ -460,6 +467,7 @@ export class CommentsService implements ICommentsPublicService {
     );
   }
 
+  /** Liệt kê bình luận của bản ghi; ghi chú nội bộ chỉ hiện với người có quyền xem */
   public async listComments(
     query: ListRecordCommentsQueryInput,
     actor?: UserIdentity,
@@ -473,6 +481,7 @@ export class CommentsService implements ICommentsPublicService {
     return this.hydrateCommentTree(await this.findComments(query, includeInternal));
   }
 
+  /** Chỉ cho người viết sửa hoặc xóa trong thời hạn cài đặt (mặc định 60 phút); quản trị viên không bị chặn */
   private assertCanModifyOrDeleteComment(
     target: RecordCommentEntity,
     actor?: UserIdentity,
@@ -504,6 +513,7 @@ export class CommentsService implements ICommentsPublicService {
     }
   }
 
+  /** Sửa bình luận và giữ lại nội dung cũ trong lịch sử; bình luận đã xóa thì báo lỗi */
   public async updateComment(
     id: number,
     input: UpdateRecordCommentInput,
@@ -562,6 +572,7 @@ export class CommentsService implements ICommentsPublicService {
     return hydrated!;
   }
 
+  /** Xóa mềm bình luận: đánh dấu đã xóa và ghi người xóa, dữ liệu vẫn còn trong DB */
   public async deleteComment(
     id: number,
     actor?: UserIdentity,
@@ -589,6 +600,7 @@ export class CommentsService implements ICommentsPublicService {
     };
   }
 
+  /** Gộp bình luận, bước quy trình và nhật ký kiểm toán của bản ghi thành một dòng thời gian */
   public async getRecordTimeline(
     query: GetRecordActivityTimelineQueryInput,
     actor?: UserIdentity,

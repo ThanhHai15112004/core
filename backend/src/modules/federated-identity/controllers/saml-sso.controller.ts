@@ -25,6 +25,7 @@ import type {
   SamlMetadataImportResult,
 } from '../types/federated-identity.types.js';
 
+/** Lấy địa chỉ IP và trình duyệt của người gọi API đăng nhập SAML */
 function extractRequestMeta(req?: FastifyRequest): {
   readonly ipAddress: string | null;
   readonly userAgent: string | null;
@@ -36,6 +37,7 @@ function extractRequestMeta(req?: FastifyRequest): {
   };
 }
 
+/** Chọn cách trả lời sau khi đăng nhập SAML: gửi từ form thì chuyển trang, còn lại trả JSON */
 function resolveDefaultAcsMode(req?: FastifyRequest): 'redirect' | 'json' {
   const contentType = String(req?.headers?.['content-type'] ?? '').toLowerCase();
   if (contentType.includes('application/x-www-form-urlencoded')) {
@@ -53,6 +55,7 @@ function resolveDefaultAcsMode(req?: FastifyRequest): 'redirect' | 'json' {
 export class SamlSsoController {
   constructor(private readonly samlSsoService: SamlSsoService) {}
 
+  /** Xuất tài liệu Service Provider (SP) SAML 2.0 Metadata XML */
   @Public()
   @Get(FEDERATED_IDENTITY_ROUTES.SAML_METADATA)
   @ApiDoc({ summary: 'Xuất tài liệu Service Provider (SP) SAML 2.0 Metadata XML' })
@@ -64,6 +67,7 @@ export class SamlSsoController {
     reply.header('Content-Type', 'application/samlmetadata+xml; charset=utf-8').send(xml);
   }
 
+  /** Nhập metadata của nhà cung cấp SAML từ XML hoặc URL; mặc định giữ chứng chỉ cũ thêm một thời gian chuyển tiếp */
   @Post(FEDERATED_IDENTITY_ROUTES.SAML_METADATA_IMPORT)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('federated-identity.manage')
@@ -79,6 +83,7 @@ export class SamlSsoController {
     return this.samlSsoService.importIdpMetadata(params.providerCode, body, actor);
   }
 
+  /** Nhận phản hồi đăng nhập SAML (ACS), kiểm tra rồi chuyển trang kèm mã dùng một lần hoặc trả kết quả JSON */
   @Public()
   @Post(FEDERATED_IDENTITY_ROUTES.SAML_ACS)
   @ApiDoc({
@@ -115,6 +120,7 @@ export class SamlSsoController {
     });
   }
 
+  /** Đổi samlCode dùng một lần từ ACS redirect lấy phiên đăng nhập hoặc liên kết */
   @Public()
   @Post(FEDERATED_IDENTITY_ROUTES.SAML_EXCHANGE)
   @HttpCode(HttpStatus.OK)

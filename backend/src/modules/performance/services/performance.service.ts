@@ -111,10 +111,12 @@ export class PerformanceService {
     private readonly database: DatabaseConnectionService,
   ) {}
 
+  /** Cho biết hệ thống đã cấu hình Prometheus để đo hiệu năng hay chưa */
   public get telemetryConfigured(): boolean {
     return this.prom.configured;
   }
 
+  /** Lấy các ngưỡng cảnh báo điểm nghẽn hiệu năng từ cấu hình */
   private get rules() {
     return this.config.performance.rules;
   }

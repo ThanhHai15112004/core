@@ -124,17 +124,20 @@ export class ProviderHealthTelemetryService implements OnModuleInit, OnModuleDes
     }
   }
 
+  /** Khi khởi động, đăng ký nhận số liệu mỗi lần hệ thống gọi nhà cung cấp */
   public onModuleInit(): void {
     this.unregisterSink = this.kernelRegistry.registerInvocationSink((input) =>
       this.recordInvocationObservation(input),
     );
   }
 
+  /** Khi tắt ứng dụng, ngừng nhận số liệu các lần gọi nhà cung cấp */
   public onModuleDestroy(): void {
     this.unregisterSink?.();
     this.unregisterSink = null;
   }
 
+  /** Thử kết nối một nhà cung cấp, lưu kết quả và cập nhật sức khỏe; chậm nhiều lần liên tiếp thì coi là sập */
   public async checkProviderHealth(
     id: number,
     options?: {
@@ -228,6 +231,7 @@ export class ProviderHealthTelemetryService implements OnModuleInit, OnModuleDes
     return ProviderRegistryResponseMapper.toHealthCheckView(savedCheck);
   }
 
+  /** Kiểm tra sức khỏe lần lượt mọi nhà cung cấp chưa bị tắt, có thể chỉ kiểm tra một loại */
   public async checkAllProvidersHealth(
     input: RunHealthCheckAllRequest = {},
     actor?: UserIdentity,
@@ -251,6 +255,7 @@ export class ProviderHealthTelemetryService implements OnModuleInit, OnModuleDes
     return results;
   }
 
+  /** Lấy danh sách phân trang các lần kiểm tra sức khỏe của một nhà cung cấp; không tìm thấy thì báo lỗi */
   public async listHealthChecks(
     providerId: number,
     query: Partial<ListProviderHealthChecksQuery> = {},
@@ -268,6 +273,7 @@ export class ProviderHealthTelemetryService implements OnModuleInit, OnModuleDes
     );
   }
 
+  /** Ghi tay một lượt gọi nhà cung cấp (thành công/lỗi, độ trễ) vào số liệu theo dõi */
   public async recordManualObservation(
     providerId: number,
     input: RecordProviderObservationRequest,
@@ -285,6 +291,7 @@ export class ProviderHealthTelemetryService implements OnModuleInit, OnModuleDes
     return { recorded: true, providerId: Number(entry.id) };
   }
 
+  /** Cộng dồn số liệu mỗi lần gọi nhà cung cấp; đủ 3 lượt thì tự cập nhật tình trạng sức khỏe */
   public async recordInvocationObservation(input: RecordProviderInvocationInput): Promise<void> {
     const entry = await this.resolveMatchingEntry(input);
     if (!entry) return;
@@ -378,6 +385,7 @@ export class ProviderHealthTelemetryService implements OnModuleInit, OnModuleDes
     }
   }
 
+  /** Tổng hợp màn hình theo dõi nhà cung cấp: trạng thái, sức khỏe, tỷ lệ lỗi, độ trễ theo từng loại */
   public async getDashboard(query?: {
     readonly providerType?: ProviderTypeName | undefined;
     readonly windowMinutes?: number | undefined;
@@ -534,6 +542,7 @@ export class ProviderHealthTelemetryService implements OnModuleInit, OnModuleDes
     };
   }
 
+  /** Gộp số liệu nhiều khung giờ thành một bản tóm tắt: số lượt gọi, tỷ lệ lỗi, độ trễ */
   private aggregateBuckets(
     buckets: readonly ProviderMetricBucketEntity[],
   ): ProviderTelemetrySummaryView {
@@ -627,6 +636,7 @@ export class ProviderHealthTelemetryService implements OnModuleInit, OnModuleDes
     };
   }
 
+  /** Chọn cách thử sức khỏe nhà cung cấp: cách đăng ký riêng, gọi URL thăm dò, hoặc kiểm tra cấu hình */
   private async executeProbeForEntry(
     entry: ProviderRegistryEntryEntity,
     runtimeConfig: ProviderRegistryRuntimeConfig,
@@ -687,6 +697,7 @@ export class ProviderHealthTelemetryService implements OnModuleInit, OnModuleDes
     return this.executeBuiltInReadinessProbe(entry);
   }
 
+  /** Gọi URL thăm dò của nhà cung cấp để biết còn sống không; lỗi hoặc quá giờ thì trả kết quả, không ném lỗi */
   private async executeHttpHealthProbe(
     entry: ProviderRegistryEntryEntity,
     rawUrl: string,
@@ -775,6 +786,7 @@ export class ProviderHealthTelemetryService implements OnModuleInit, OnModuleDes
     }
   }
 
+  /** Kiểm tra nhà cung cấp chỉ dựa vào cấu hình: có bị tắt hay thiếu khóa bí mật không, không gọi ra ngoài */
   private async executeBuiltInReadinessProbe(
     entry: ProviderRegistryEntryEntity,
   ): Promise<ProviderHealthProbeResult> {
@@ -811,6 +823,7 @@ export class ProviderHealthTelemetryService implements OnModuleInit, OnModuleDes
     };
   }
 
+  /** Tìm nhà cung cấp ứng với một lượt gọi theo mã, rồi loại kết nối, không khớp thì lấy nhà cung cấp chính */
   private async resolveMatchingEntry(
     input: RecordProviderInvocationInput,
   ): Promise<ProviderRegistryEntryEntity | null> {
@@ -837,6 +850,7 @@ export class ProviderHealthTelemetryService implements OnModuleInit, OnModuleDes
     return candidates.find((e) => e.isPrimary) ?? candidates[0] ?? null;
   }
 
+  /** Đổi kết quả thử kết nối dạng chữ sang mã số sức khỏe; giá trị lạ coi là sập */
   private mapProbeStatusToCode(
     status: ProviderHealthProbeResult['status'],
   ): ProviderHealthStatusCode {

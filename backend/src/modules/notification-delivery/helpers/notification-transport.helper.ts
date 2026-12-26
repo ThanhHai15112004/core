@@ -49,10 +49,12 @@ interface SmtpResponse {
   readonly raw: string;
 }
 
+/** Bỏ ký tự xuống dòng trong tiêu đề email để tránh bị chèn thêm nội dung trái phép */
 function sanitizeHeaderValue(value: string): string {
   return value.replace(/[\r\n]+/g, ' ').trim();
 }
 
+/** Mã hóa tiêu đề email có dấu theo chuẩn để hiển thị đúng; chỉ có chữ không dấu thì giữ nguyên */
 function encodeRfc2047Header(value: string): string {
   const clean = sanitizeHeaderValue(value);
   if (/^[\x20-\x7E]*$/.test(clean)) {
@@ -61,10 +63,12 @@ function encodeRfc2047Header(value: string): string {
   return `=?UTF-8?B?${Buffer.from(clean, 'utf8').toString('base64')}?=`;
 }
 
+/** Chuẩn hóa xuống dòng và dấu chấm đầu dòng để máy chủ SMTP không hiểu nhầm là hết email */
 function dotStuffSmtpBody(rawMessage: string): string {
   return rawMessage.replace(/\r?\n/g, '\r\n').replace(/(^|\r\n)\./g, '$1..');
 }
 
+/** Ghép người gửi, người nhận, tiêu đề và nội dung thành một email hoàn chỉnh, kèm bản HTML nếu có */
 function buildMimeMessage(options: SmtpSendOptions, messageId: string): string {
   const fromEmail = sanitizeHeaderValue(options.fromAddress);
   const fromHeader = options.fromName?.trim()
@@ -132,12 +136,14 @@ class SmtpLineSession {
     this.attachListeners(socket);
   }
 
+  /** Bắt đầu nghe dữ liệu, lỗi và tín hiệu đóng của kết nối tới máy chủ email */
   private attachListeners(sock: net.Socket | tls.TLSSocket): void {
     sock.on('data', this.onData);
     sock.on('error', this.onError);
     sock.on('close', this.onClose);
   }
 
+  /** Ngừng nghe dữ liệu, lỗi và tín hiệu đóng của kết nối tới máy chủ email */
   private detachListeners(sock: net.Socket | tls.TLSSocket): void {
     sock.off('data', this.onData);
     sock.off('error', this.onError);
@@ -191,6 +197,7 @@ class SmtpLineSession {
     }
   };
 
+  /** Hủy việc đang chờ máy chủ email trả lời, gồm cả bộ đếm hết giờ */
   private clearPending(): void {
     if (this.pendingTimer) {
       clearTimeout(this.pendingTimer);
@@ -200,6 +207,7 @@ class SmtpLineSession {
     this.pendingReject = null;
   }
 
+  /** Chờ câu trả lời tiếp theo từ máy chủ email; quá thời gian hoặc mất kết nối thì báo lỗi */
   public readResponse(): Promise<SmtpResponse> {
     const queued = this.bufferedResponses.shift();
     if (queued) {
@@ -221,11 +229,13 @@ class SmtpLineSession {
     });
   }
 
+  /** Gửi một lệnh tới máy chủ email rồi chờ câu trả lời */
   public async command(line: string): Promise<SmtpResponse> {
     await this.writeRaw(`${line}\r\n`);
     return this.readResponse();
   }
 
+  /** Gửi dữ liệu thô tới máy chủ email; kết nối đã đóng thì báo lỗi */
   public writeRaw(payload: string): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       if (this.closed || this.socket.destroyed) {
@@ -239,6 +249,7 @@ class SmtpLineSession {
     });
   }
 
+  /** Chuyển kết nối tới máy chủ email sang dạng mã hóa TLS; quá thời gian thì báo lỗi */
   public async upgradeToTls(host: string, rejectUnauthorized: boolean): Promise<void> {
     const previous = this.socket;
     this.detachListeners(previous);
@@ -274,6 +285,7 @@ class SmtpLineSession {
     this.attachListeners(tlsSocket);
   }
 
+  /** Đóng kết nối tới máy chủ email, bỏ qua lỗi khi đóng */
   public close(): void {
     this.clearPending();
     try {
@@ -285,6 +297,7 @@ class SmtpLineSession {
   }
 }
 
+/** Mở kết nối tới máy chủ email, có hoặc không mã hóa; quá thời gian thì báo lỗi */
 async function openSmtpSocket(
   host: string,
   port: number,
@@ -326,6 +339,7 @@ async function openSmtpSocket(
   });
 }
 
+/** Phân loại lỗi máy chủ email trả về: gửi quá nhanh, lỗi tạm thời hay hỏng hẳn; địa chỉ sai thì chặn gửi tiếp */
 function classifySmtpFailure(code: number, message: string): TransportSendOutcome {
   if (code === 429 || /rate.?limit|too many/i.test(message)) {
     return {
@@ -541,6 +555,7 @@ interface SimpleHttpResult {
   readonly text: string;
 }
 
+/** Gọi API của nhà cung cấp gửi tin, không tự thử lại; mã lỗi HTTP được trả về thay vì ném lỗi */
 async function sendHttpWithClient(
   httpClient: HttpClientContract | null | undefined,
   service: string,
@@ -581,6 +596,7 @@ async function sendHttpWithClient(
   }
 }
 
+/** Phân loại lỗi API gửi tin: gửi quá nhanh, lỗi tạm thời hay hỏng hẳn; địa chỉ nhận hỏng thì chặn gửi tiếp */
 function classifyHttpError(
   status: number,
   bodyText: string,
@@ -634,6 +650,7 @@ function classifyHttpError(
   };
 }
 
+/** Gửi email qua API nhà cung cấp (SendGrid, Resend hoặc API chung); lỗi mạng thì trả về kết quả thất bại */
 export async function sendEmailViaHttpApi(options: {
   providerCode: string;
   apiUrl: string;
@@ -740,6 +757,7 @@ export async function sendEmailViaHttpApi(options: {
   }
 }
 
+/** Gửi SMS qua Twilio hoặc API nhà cung cấp khác; thiếu cấu hình hay lỗi mạng thì trả về kết quả thất bại */
 export async function sendSmsViaHttpApi(options: {
   providerCode: string;
   apiUrl: string;
@@ -855,6 +873,7 @@ export async function sendSmsViaHttpApi(options: {
   }
 }
 
+/** Đổi dữ liệu sang chuỗi base64 dùng được trong đường dẫn, để tạo chữ ký cho thông báo đẩy web */
 function toBase64Url(input: Buffer | string): string {
   return Buffer.from(input)
     .toString('base64')
@@ -863,6 +882,7 @@ function toBase64Url(input: Buffer | string): string {
     .replace(/=+$/g, '');
 }
 
+/** Tạo chữ ký chứng minh máy chủ được quyền gửi thông báo đẩy web, hạn 12 giờ; khóa sai thì trả về null */
 function buildVapidAuthorizationHeader(
   endpointUrl: string,
   subject: string,
@@ -888,6 +908,7 @@ function buildVapidAuthorizationHeader(
   }
 }
 
+/** Gửi thông báo đẩy qua trình duyệt web, Firebase hoặc webhook, tùy cấu hình; lỗi thì trả về kết quả thất bại */
 export async function sendPushViaHttpApi(options: {
   providerCode: string;
   deviceToken: string;
@@ -1068,6 +1089,7 @@ export async function sendPushViaHttpApi(options: {
   }
 }
 
+/** Kiểm tra một địa chỉ dịch vụ còn phản hồi không và mất bao lâu; mã HTTP dưới 500 coi là còn hoạt động */
 export async function probeHttpEndpoint(
   url: string,
   timeoutMs: number,

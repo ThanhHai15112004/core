@@ -91,14 +91,17 @@ export class IncidentLifecycleService {
     this.eventBus = eventBus ?? defaultDomainEventBus;
   }
 
+  /** Xóa số liệu tổng quan sự cố đang giữ trong RAM để lần xem sau tính lại từ đầu */
   public clearOverviewCache(): void {
     this.overviewCache.clear();
   }
 
+  /** Lấy số liệu tổng quan sự cố cho màn hình quản trị, giữ trong RAM 10 giây rồi mới tính lại */
   public getOverview(): Promise<IncidentsOverviewView> {
     return this.overviewCache.getOrLoad('overview', () => this.computeOverview());
   }
 
+  /** Tính số liệu tổng quan: thống kê sự cố và số lần gửi SIEM trong 24 giờ, địa chỉ SIEM được che bớt */
   private async computeOverview(): Promise<IncidentsOverviewView> {
     const config = resolveIncidentsRuntimeConfig(this.settingRegistry);
     const [stats, siem24h] = await Promise.all([
@@ -118,6 +121,7 @@ export class IncidentLifecycleService {
     };
   }
 
+  /** Lấy danh sách sự cố theo bộ lọc, có phân trang */
   public async listIncidents(filter: ListIncidentsFilter): Promise<PaginatedResult<IncidentView>> {
     const page = await this.incidentRepo.listPaginated(filter);
     return {
@@ -126,11 +130,13 @@ export class IncidentLifecycleService {
     };
   }
 
+  /** Lấy các sự cố bị cảnh báo lặp lại nhiều lần nhất, mặc định 20 sự cố */
   public async listRepeatedAlerts(limit = 20): Promise<IncidentView[]> {
     const items = await this.incidentRepo.listRepeatedTop(limit);
     return items.map((item) => IncidentsOpsResponseMapper.toIncidentView(item));
   }
 
+  /** Lấy chi tiết một sự cố kèm sổ tay xử lý và báo cáo sau sự cố; không tìm thấy thì báo lỗi */
   public async getIncidentDetail(id: number): Promise<IncidentDetailView> {
     const entity = await this.incidentRepo.findByIdSafe(id);
     if (!entity) throw new IncidentNotFoundException(id);
@@ -143,6 +149,7 @@ export class IncidentLifecycleService {
     return IncidentsOpsResponseMapper.toIncidentDetailView(entity, runbook, postmortem);
   }
 
+  /** Tạo sự cố do người dùng nhập tay; nếu trùng sự cố đang mở gần đây thì gộp vào sự cố đó */
   public async createManualIncident(
     input: CreateIncidentRequest,
     actorUserId?: number,
@@ -248,6 +255,7 @@ export class IncidentLifecycleService {
     return { incident: view, deduplicated: false };
   }
 
+  /** Xác nhận đã tiếp nhận sự cố, đánh dấu trễ hạn nếu quá SLA; sự cố đã xử lý xong hoặc đã đóng thì báo lỗi */
   public async acknowledge(
     id: number,
     input?: { note?: string | undefined; actorUserId?: number | undefined },
@@ -281,6 +289,7 @@ export class IncidentLifecycleService {
     return view;
   }
 
+  /** Ghi nhận sự cố đã được khắc phục tạm kèm cách làm; sự cố đã xử lý xong hoặc đã đóng thì báo lỗi */
   public async mitigate(
     id: number,
     input: { mitigationSummary: string; actorUserId?: number | undefined },
@@ -312,6 +321,7 @@ export class IncidentLifecycleService {
     return view;
   }
 
+  /** Đánh dấu sự cố đã xử lý xong và tính thời gian khôi phục; bắt buộc có nguyên nhân gốc và cách khắc phục */
   public async resolve(
     id: number,
     input: {
@@ -363,6 +373,7 @@ export class IncidentLifecycleService {
     return view;
   }
 
+  /** Đóng hẳn một sự cố; chỉ đóng được khi sự cố đã xử lý xong, ngược lại báo lỗi */
   public async close(
     id: number,
     input?: { note?: string | undefined; actorUserId?: number | undefined },
@@ -387,6 +398,7 @@ export class IncidentLifecycleService {
     return IncidentsOpsResponseMapper.toIncidentView(saved);
   }
 
+  /** Chuyển sự cố sang người phụ trách khác và ghi lại vào dòng thời gian của sự cố */
   public async assignOwner(
     id: number,
     input: { ownerUserId: number; note?: string | undefined; actorUserId?: number | undefined },
@@ -408,6 +420,7 @@ export class IncidentLifecycleService {
     return IncidentsOpsResponseMapper.toIncidentView(saved);
   }
 
+  /** Lấy danh sách báo cáo sau sự cố theo bộ lọc, có phân trang */
   public async listPostmortems(
     filter: ListPostmortemsFilter,
   ): Promise<PaginatedResult<IncidentPostmortemView>> {
@@ -418,12 +431,14 @@ export class IncidentLifecycleService {
     };
   }
 
+  /** Lấy báo cáo sau sự cố của một sự cố; chưa có báo cáo thì báo lỗi */
   public async getPostmortem(incidentId: number): Promise<IncidentPostmortemView> {
     const pm = await this.postmortemRepo.findByIncidentId(incidentId);
     if (!pm) throw new IncidentPostmortemNotFoundException(incidentId);
     return IncidentsOpsResponseMapper.toPostmortemView(pm);
   }
 
+  /** Tạo hoặc sửa báo cáo sau sự cố kèm việc cần làm để phòng ngừa; báo cáo mới ở trạng thái nháp */
   public async upsertPostmortem(
     incidentId: number,
     input: UpsertPostmortemRequest,
@@ -461,6 +476,7 @@ export class IncidentLifecycleService {
     return IncidentsOpsResponseMapper.toPostmortemView(saved);
   }
 
+  /** Công bố báo cáo sau sự cố và phát sự kiện cho module khác; phát sự kiện lỗi vẫn coi là thành công */
   public async publishPostmortem(
     incidentId: number,
     actorUserId?: number,
@@ -492,6 +508,7 @@ export class IncidentLifecycleService {
     return view;
   }
 
+  /** Báo cho người phụ trách sự cố, mức P1 báo cả người dự phòng; gửi lỗi chỉ ghi log, không ném lỗi */
   private async notifyIncidentOwner(
     incident: IncidentView,
     backupOwnerUserId: number | null,
@@ -529,6 +546,7 @@ export class IncidentLifecycleService {
     }
   }
 
+  /** Phát sự kiện về sự cố cho các module khác biết; phát lỗi thì bỏ qua, không ném lỗi */
   private async publishIncidentEvent(
     eventType: string,
     incident: IncidentView,

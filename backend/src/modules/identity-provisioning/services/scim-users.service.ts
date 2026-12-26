@@ -62,6 +62,7 @@ export interface ScimUserMutationOutcome {
   readonly created: boolean;
 }
 
+/** Tách họ tên thành hai phần: từ cuối là lastName, phần còn lại là firstName; chỉ một từ thì dùng cho cả hai */
 function splitFallbackNameParts(
   fullName: string,
   username: string,
@@ -84,6 +85,7 @@ function splitFallbackNameParts(
   return { firstName, lastName, fullName: cleanFull };
 }
 
+/** Tạo mật khẩu ngẫu nhiên đủ mạnh cho tài khoản do SCIM tạo ra */
 function generateProvisioningPassword(): string {
   return `Scim!${randomBytes(20).toString('base64url')}1aA`;
 }
@@ -113,6 +115,7 @@ export class ScimUsersService {
     this.domainEventBus = domainEventBus ?? defaultDomainEventBus;
   }
 
+  /** Chặn với lỗi 403 nếu client thiếu quyền thao tác người dùng; không khai báo quyền thì được hết */
   private assertScope(client: ScimClientEntity, requiredScope: string): void {
     const scopes = safeJsonParseStringArray(client.scopesJson);
     if (scopes.length === 0 || scopes.includes('*') || scopes.includes(requiredScope)) {
@@ -126,6 +129,7 @@ export class ScimUsersService {
     );
   }
 
+  /** Lấy dịch vụ người dùng để SCIM tạo và sửa tài khoản; dịch vụ không có thì báo lỗi 500 */
   private assertUsersPort(): IUsersPublicService {
     if (!this.usersPublicService) {
       throw new ScimProtocolException(500, 'Users public service is unavailable');
@@ -133,6 +137,7 @@ export class ScimUsersService {
     return this.usersPublicService;
   }
 
+  /** Cho biết khi sửa người dùng có bắt buộc gửi số phiên bản (If-Match) không, theo client hoặc cấu hình chung */
   private isIfMatchRequired(client: ScimClientEntity): boolean {
     return (
       Boolean(client.requireIfMatch) ||
@@ -140,6 +145,7 @@ export class ScimUsersService {
     );
   }
 
+  /** Chặn ghi đè nhầm người dùng: số phiên bản lệch thì báo lỗi 412, bắt buộc mà thiếu thì báo lỗi 428 */
   private assertIfMatchVersion(
     client: ScimClientEntity,
     currentVersion: number,
@@ -168,6 +174,7 @@ export class ScimUsersService {
     }
   }
 
+  /** Lấy các nhóm SCIM mà một người dùng đang tham gia trong client đó */
   private async loadUserGroups(clientId: number, userId: number): Promise<ScimGroupEntity[]> {
     const memberships = await this.groupMemberRepository.findByClientAndUserId(clientId, userId);
     if (memberships.length === 0) return [];
@@ -176,6 +183,7 @@ export class ScimUsersService {
     return allGroups.filter((g) => groupIdSet.has(Number(g.id)));
   }
 
+  /** Trả danh sách người dùng theo chuẩn SCIM, có lọc và phân trang, đồng thời ghi nhật ký đồng bộ */
   public async listUsers(
     client: ScimClientEntity,
     query: ScimListQuery,
@@ -247,6 +255,7 @@ export class ScimUsersService {
     }
   }
 
+  /** Trả một người dùng theo chuẩn SCIM; chưa liên kết với client này thì báo lỗi 404 */
   public async getUser(
     client: ScimClientEntity,
     rawId: string,
@@ -299,6 +308,7 @@ export class ScimUsersService {
     }
   }
 
+  /** Tạo tài khoản từ SCIM hoặc liên kết tài khoản sẵn có trùng email hay tên đăng nhập; gửi trùng y hệt thì trả bản cũ */
   public async createUser(
     client: ScimClientEntity,
     rawBody: unknown,
@@ -527,6 +537,7 @@ export class ScimUsersService {
     }
   }
 
+  /** Cập nhật người dùng theo dữ liệu SCIM; trường không gửi thì giữ cũ, riêng họ tên đầy đủ được ghép lại từ tên và họ */
   public async replaceUser(
     client: ScimClientEntity,
     rawId: string,
@@ -597,6 +608,7 @@ export class ScimUsersService {
     }
   }
 
+  /** Sửa một phần thông tin người dùng theo từng thao tác PATCH của SCIM */
   public async patchUser(
     client: ScimClientEntity,
     rawId: string,
@@ -670,6 +682,7 @@ export class ScimUsersService {
     }
   }
 
+  /** Ngưng tài khoản do SCIM yêu cầu xóa: khóa, đăng xuất, gỡ khỏi nhóm; không xóa dữ liệu người dùng */
   public async deleteUser(
     client: ScimClientEntity,
     rawId: string,
@@ -734,6 +747,7 @@ export class ScimUsersService {
     }
   }
 
+  /** Khóa hoặc ngưng tài khoản theo cấu hình client, đồng thời đăng xuất khỏi mọi thiết bị */
   public async applyDeprovisionToUser(
     client: ScimClientEntity,
     userId: number,
@@ -797,6 +811,7 @@ export class ScimUsersService {
     return updatedUser;
   }
 
+  /** Lưu thay đổi người dùng, tự khóa hoặc mở lại tài khoản khi đổi active; không đổi gì thì bỏ qua */
   private async commitUserMutation(params: {
     readonly client: ScimClientEntity;
     readonly link: ScimUserLinkEntity;
@@ -948,6 +963,7 @@ export class ScimUsersService {
     return { resource, idempotencyHit: false, created: false };
   }
 
+  /** Phát sự kiện về người dùng SCIM cho module khác; phát lỗi thì bỏ qua */
   private async publishScimEvent(
     dotName: string,
     type: string,
@@ -969,6 +985,7 @@ export class ScimUsersService {
       .catch(() => undefined);
   }
 
+  /** Ghi nhật ký đồng bộ cho thao tác người dùng bị lỗi, tách riêng lỗi xung đột và lỗi khác */
   private async recordErrorLog(
     clientId: number,
     operation: string,

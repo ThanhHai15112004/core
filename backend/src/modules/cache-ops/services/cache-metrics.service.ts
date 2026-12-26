@@ -100,6 +100,7 @@ export class CacheMetricsService implements OnModuleDestroy {
       : null;
   }
 
+  /** Ngừng theo dõi thời gian chạy lệnh Redis khi module tắt */
   public onModuleDestroy(): void {
     this.unsubscribeLatency?.();
   }

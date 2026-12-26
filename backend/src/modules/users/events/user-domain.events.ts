@@ -38,6 +38,7 @@ export interface UserUpdatedEventPayload extends Record<string, unknown> {
   readonly changedFields: readonly string[];
 }
 
+/** Soạn sự kiện báo có người dùng mới: tài khoản, trạng thái, đơn vị và vai trò */
 export function buildUserCreatedEventInput(
   user: Pick<UserResponse, 'id' | 'username' | 'status' | 'primaryOrganizationUnitId'> & {
     readonly roles?:
@@ -70,6 +71,7 @@ export function buildUserCreatedEventInput(
   };
 }
 
+/** Soạn sự kiện báo thông tin người dùng đã đổi, kèm tên các trường bị sửa */
 export function buildUserUpdatedEventInput(
   user: Pick<UserResponse, 'id' | 'username' | 'status'>,
   changedFields: readonly string[],
@@ -92,6 +94,7 @@ export function buildUserUpdatedEventInput(
   };
 }
 
+/** Tạo sự kiện hoàn chỉnh báo có người dùng mới, sẵn sàng để phát đi */
 export function createUserCreatedEvent(
   user: Pick<UserResponse, 'id' | 'username' | 'status' | 'primaryOrganizationUnitId' | 'roles'>,
   actorId?: number | null,

@@ -7,6 +7,7 @@ import { UserOrganizationUnitEntity } from '../entities/user-organization-unit.e
 export type { ReplaceUserOrganizationInput };
 export type UserOrganizationInputItem = ReplaceUserOrganizationInput;
 
+/** Đổi chuỗi hoặc ngày nhập vào thành ngày; trống hoặc sai định dạng thì trả về null */
 function parseOptionalDate(val?: Date | string | null): Date | null {
   if (!val) return null;
   if (val instanceof Date) {
@@ -22,6 +23,7 @@ export class UserOrganizationUnitRepository extends BaseTypeOrmRepository<UserOr
     super(UserOrganizationUnitEntity, dataSource, transactionManager);
   }
 
+  /** Lấy các đơn vị được gán của nhiều người dùng, đơn vị chính đứng trước */
   public async findByUserIds(userIds: readonly number[]): Promise<UserOrganizationUnitEntity[]> {
     if (userIds.length === 0) return [];
     return this.executeReadOnly((repo) =>
@@ -32,6 +34,7 @@ export class UserOrganizationUnitRepository extends BaseTypeOrmRepository<UserOr
     );
   }
 
+  /** Tìm ID người dùng thuộc các đơn vị, chỉ tính người còn trong thời hạn được gán */
   public async findUserIdsByOrganizationUnitIds(
     organizationUnitIds: readonly number[],
   ): Promise<number[]> {
@@ -51,6 +54,7 @@ export class UserOrganizationUnitRepository extends BaseTypeOrmRepository<UserOr
     return [...new Set(activeRows.map((r) => Number(r.userId)))];
   }
 
+  /** Đếm số lượt gán đơn vị có chức danh trùng danh sách, không phân biệt hoa thường */
   public async countByPositionTitles(candidates: readonly string[]): Promise<number> {
     const normalized = [
       ...new Set(candidates.map((c) => c.trim().toLowerCase()).filter((c) => c.length > 0)),
@@ -65,6 +69,7 @@ export class UserOrganizationUnitRepository extends BaseTypeOrmRepository<UserOr
     );
   }
 
+  /** Xóa các đơn vị cũ của người dùng rồi lưu danh sách mới; chưa chọn đơn vị chính thì lấy cái đầu */
   public async replaceUserOrganizations(
     userId: number,
     inputs: readonly ReplaceUserOrganizationInput[],

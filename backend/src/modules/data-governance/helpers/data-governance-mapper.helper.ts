@@ -19,11 +19,13 @@ import type {
   UserConsentView,
 } from '../types/data-governance.types.js';
 
+/** Đổi ngày giờ sang chuỗi ISO; để trống thì trả về null */
 function toIso(d: Date | string | null | undefined): string | null {
   if (!d) return null;
   return d instanceof Date ? d.toISOString() : new Date(d).toISOString();
 }
 
+/** Đổi dòng phân loại dữ liệu từ DB sang dữ liệu trả về API */
 export function mapClassificationToView(entity: DataClassificationEntity): DataClassificationView {
   return {
     id: entity.id,
@@ -43,6 +45,7 @@ export function mapClassificationToView(entity: DataClassificationEntity): DataC
   };
 }
 
+/** Đổi quy tắc che trường nhạy cảm từ DB sang dữ liệu trả về API */
 export function mapSensitiveFieldToView(entity: DataSensitiveFieldEntity): SensitiveFieldView {
   return {
     id: entity.id,
@@ -61,6 +64,7 @@ export function mapSensitiveFieldToView(entity: DataSensitiveFieldEntity): Sensi
   };
 }
 
+/** Đổi yêu cầu dữ liệu cá nhân (DSAR) từ DB sang dữ liệu trả về API; link tải hết hạn thì để trống */
 export function mapDsarRequestToView(entity: PrivacyDsarRequestEntity): DsarRequestView {
   const statusName = DSAR_STATUS_NAMES[entity.status] ?? 'PENDING';
   const exceptions =
@@ -100,6 +104,7 @@ export function mapDsarRequestToView(entity: PrivacyDsarRequestEntity): DsarRequ
   };
 }
 
+/** Đổi mục đích xin đồng ý từ DB sang dữ liệu trả về API */
 export function mapConsentDefinitionToView(
   entity: PrivacyConsentDefinitionEntity,
 ): ConsentDefinitionView {
@@ -119,6 +124,7 @@ export function mapConsentDefinitionToView(
   };
 }
 
+/** Đổi bản ghi đồng ý của người dùng từ DB sang dữ liệu trả về API */
 export function mapUserConsentToView(entity: PrivacyUserConsentEntity): UserConsentView {
   return {
     id: entity.id,
@@ -138,6 +144,7 @@ export function mapUserConsentToView(entity: PrivacyUserConsentEntity): UserCons
   };
 }
 
+/** Đổi lệnh tạm giữ pháp lý từ DB sang dữ liệu trả về API, thêm tên trạng thái dạng chữ */
 export function mapLegalHoldToView(entity: DataLegalHoldEntity): LegalHoldView {
   return {
     id: entity.id,

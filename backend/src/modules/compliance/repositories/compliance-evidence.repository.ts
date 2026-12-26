@@ -15,21 +15,25 @@ export class ComplianceEvidenceRepository extends BaseTypeOrmRepository<Complian
     super(ComplianceEvidenceEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tạo đối tượng bằng chứng tuân thủ trên RAM, chưa lưu vào DB */
   public create(data: DeepPartial<ComplianceEvidenceEntity>): ComplianceEvidenceEntity {
     return this.repository.create(data);
   }
 
+  /** Xóa mềm một bằng chứng tuân thủ */
   public async softDeleteEntity(
     entity: ComplianceEvidenceEntity,
   ): Promise<ComplianceEvidenceEntity> {
     return this.repository.softRemove(entity);
   }
 
+  /** Lấy toàn bộ bằng chứng tuân thủ, mới nhất trước; chưa kết nối DB thì trả rỗng */
   public async findAll(): Promise<ComplianceEvidenceEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({ order: { collectedAt: 'DESC', id: 'DESC' } });
   }
 
+  /** Tìm bằng chứng theo yêu cầu kiểm soát, nhà cung cấp, loại, trạng thái, từ khóa; có phân trang */
   public async paginateFiltered(filter: {
     readonly controlId?: number | undefined;
     readonly vendorId?: number | undefined;

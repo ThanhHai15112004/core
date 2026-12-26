@@ -127,6 +127,7 @@ export const DEFAULT_WORKFLOW_TRANSITIONS: readonly UpsertWorkflowTransitionInpu
   },
 ];
 
+/** Đổi một trạng thái của quy trình từ DB sang dạng trả về cho API */
 export function mapStateEntityToView(s: WorkflowStateEntity): WorkflowStateItemView {
   return {
     id: Number(s.id),
@@ -141,6 +142,7 @@ export function mapStateEntityToView(s: WorkflowStateEntity): WorkflowStateItemV
   };
 }
 
+/** Đổi một bước chuyển của quy trình từ DB sang dạng API, kèm điều kiện và việc chạy theo */
 export function mapTransitionEntityToView(t: WorkflowTransitionEntity): WorkflowTransitionItemView {
   return {
     id: Number(t.id),
@@ -155,6 +157,7 @@ export function mapTransitionEntityToView(t: WorkflowTransitionEntity): Workflow
   };
 }
 
+/** Ghép trạng thái và bước chuyển vào từng mẫu quy trình để trả về cho API */
 export function hydrateWorkflowDefinitionsList(
   definitions: readonly WorkflowDefinitionEntity[],
   states: readonly WorkflowStateEntity[],
@@ -203,6 +206,7 @@ export function hydrateWorkflowDefinitionsList(
   });
 }
 
+/** Lấy họ tên và liên hệ của nhiều người dùng, tra được theo từng id; lỗi thì trả rỗng, không báo lỗi */
 export async function resolveUserContactsMap(
   userIds: readonly number[],
   usersPublicService: IUsersPublicService | null,
@@ -221,6 +225,7 @@ export async function resolveUserContactsMap(
   return map;
 }
 
+/** Đổi danh sách hồ sơ quy trình sang dạng API, kèm tên trạng thái và người khởi tạo */
 export async function hydrateWorkflowInstancesList(params: {
   instances: readonly WorkflowInstanceEntity[];
   definitions: readonly WorkflowDefinitionEntity[];
@@ -293,6 +298,7 @@ export async function hydrateWorkflowInstancesList(params: {
   });
 }
 
+/** Ghép chi tiết hồ sơ quy trình: bước chuyển kế tiếp (được phép hay bị chặn), người duyệt và lịch sử */
 export async function hydrateWorkflowInstanceDetail(params: {
   instance: WorkflowInstanceEntity;
   definition: WorkflowDefinitionEntity | null;

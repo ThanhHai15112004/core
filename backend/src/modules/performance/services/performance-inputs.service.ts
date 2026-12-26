@@ -85,6 +85,7 @@ export class PerformanceInputsService {
     private readonly config: CoreConfigService,
   ) {}
 
+  /** Cho biết Prometheus đã được cấu hình để lấy số liệu hiệu năng hay chưa */
   public get configured(): boolean {
     return this.prom.configured;
   }

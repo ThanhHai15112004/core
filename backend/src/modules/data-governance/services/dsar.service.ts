@@ -93,6 +93,7 @@ export class DsarService {
     this.eventBus = eventBus ?? defaultDomainEventBus;
   }
 
+  /** Kiểm tra người gọi có được xem yêu cầu dữ liệu cá nhân của mọi người không */
   private canManageAllDsar(actor: UserIdentity): boolean {
     const roles = new Set((actor.roles ?? []).map((r) => r.toLowerCase()));
     if (roles.has('super_admin')) return true;
@@ -105,6 +106,7 @@ export class DsarService {
     );
   }
 
+  /** Gom dữ liệu cá nhân của một người từ mọi module đã đăng ký thành một bộ, kèm mã băm đối chiếu */
   private async collectPersonalDataSnapshot(
     subjectUserId: number,
   ): Promise<DsarPersonalDataSnapshot> {
@@ -134,10 +136,12 @@ export class DsarService {
     };
   }
 
+  /** Đếm số yêu cầu dữ liệu cá nhân đang chờ và số yêu cầu xóa đang chờ duyệt */
   public async getPendingCounts(): Promise<{ pending: number; pendingApprovalErasure: number }> {
     return this.dsarRepo.countByStatuses();
   }
 
+  /** Tìm yêu cầu dữ liệu cá nhân, có phân trang; không đủ quyền thì chỉ thấy yêu cầu của mình */
   public async listRequests(
     query: ListDsarRequestsQuery,
     actor: UserIdentity,
@@ -156,6 +160,7 @@ export class DsarService {
     };
   }
 
+  /** Lấy 50 yêu cầu dữ liệu cá nhân gần nhất của người đang gọi */
   public async listMyRequests(actor: UserIdentity): Promise<DsarRequestView[]> {
     const page = await this.dsarRepo.paginateFiltered({
       subjectUserId: actor.id,
@@ -165,6 +170,7 @@ export class DsarService {
     return page.data.map(mapDsarRequestToView);
   }
 
+  /** Lấy chi tiết một yêu cầu dữ liệu cá nhân; của người khác mà không đủ quyền thì báo lỗi */
   public async getRequestById(id: number, actor: UserIdentity): Promise<DsarRequestView> {
     const entity = await this.dsarRepo.findById(id);
     if (!entity) {
@@ -176,6 +182,7 @@ export class DsarService {
     return mapDsarRequestToView(entity);
   }
 
+  /** Tạo yêu cầu dữ liệu cá nhân: xem và xuất thì xong ngay, xóa thì chờ duyệt (trừ khi cấu hình bỏ duyệt) */
   public async createRequest(
     dto: CreateDsarRequest,
     actor: UserIdentity,
@@ -409,6 +416,7 @@ export class DsarService {
     return mapDsarRequestToView(saved);
   }
 
+  /** Duyệt yêu cầu xóa dữ liệu cá nhân rồi xóa ngay; không được tự duyệt, trừ super_admin hoặc cấu hình cho phép */
   public async approveErasureRequest(
     id: number,
     dto: ApproveDsarRequest,
@@ -439,6 +447,7 @@ export class DsarService {
     return this.executeApprovedErasure(id, dto, actor, false);
   }
 
+  /** Xóa hoặc ẩn danh dữ liệu cá nhân ở từng module và lưu báo cáo; đang bị tạm giữ pháp lý thì dừng, báo lỗi */
   private async executeApprovedErasure(
     id: number,
     dto: ApproveDsarRequest,
@@ -615,6 +624,7 @@ export class DsarService {
     return mapDsarRequestToView(saved);
   }
 
+  /** Từ chối yêu cầu xóa dữ liệu cá nhân kèm lý do; chỉ khi đang chờ duyệt hoặc bị chặn pháp lý */
   public async rejectErasureRequest(
     id: number,
     dto: RejectDsarRequest,
@@ -665,6 +675,7 @@ export class DsarService {
     return mapDsarRequestToView(saved);
   }
 
+  /** Lấy file dữ liệu cá nhân theo token tải; RAM không còn file thì gom dữ liệu và tạo lại */
   public async downloadPersonalDataExport(
     token: string,
     actor: UserIdentity,
@@ -723,6 +734,7 @@ export class DsarService {
     return rebuilt;
   }
 
+  /** Xóa file xuất dữ liệu cá nhân hết hạn trong RAM và hủy token tải trong DB, trả về số token đã hủy */
   public async purgeExpiredExportTokens(now: Date = new Date()): Promise<number> {
     for (const [tok, item] of this.exportPayloads.entries()) {
       if (new Date(item.expiresAt).getTime() <= now.getTime()) {

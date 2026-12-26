@@ -55,6 +55,7 @@ export class DrReconciliationService {
     @Optional() private readonly auditLog?: AuditLogService,
   ) {}
 
+  /** Quét mọi file trong thư mục dự phòng trên ổ đĩa, lấy đường dẫn và dung lượng; file lỗi thì bỏ qua */
   private async scanLocalDrStorage(rootDir: string): Promise<SnapshotRecord[]> {
     const resolvedRoot = path.resolve(rootDir);
     const items: SnapshotRecord[] = [];
@@ -150,6 +151,7 @@ export class DrReconciliationService {
     }
   }
 
+  /** So số dòng từng bảng và dung lượng file giữa hai site, lưu báo cáo; có sai lệch thì gửi cảnh báo mức P1 */
   private async executeReconciliation(input?: {
     scope?: DrSyncScope | undefined;
     switchExecutionId?: number | null | undefined;
@@ -359,6 +361,7 @@ export class DrReconciliationService {
     return DrOpsResponseMapper.toReconciliationView(saved);
   }
 
+  /** Liệt kê các báo cáo đối soát DR theo bộ lọc, có phân trang */
   public async listReports(
     filter: ListDrReconciliationsFilter,
   ): Promise<PaginatedResult<DrReconciliationReportView>> {

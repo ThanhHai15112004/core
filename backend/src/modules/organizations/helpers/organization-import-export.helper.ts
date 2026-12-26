@@ -129,6 +129,7 @@ export const ORGANIZATION_IMPORT_COLUMNS: readonly ImportColumnDefinition[] = [
   },
 ] as const;
 
+/** Đổi một dòng file nhập thành dữ liệu đơn vị; thiếu cả mã lẫn tên thì bỏ qua dòng đó */
 export function mapExtractedOrganizationImportRow(
   rawByField: Readonly<Record<string, string>>,
 ): BulkImportOrganizationRowInput | null {

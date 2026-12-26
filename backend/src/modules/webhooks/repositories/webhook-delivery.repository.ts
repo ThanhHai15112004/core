@@ -26,11 +26,13 @@ export class WebhookDeliveryRepository extends BaseTypeOrmRepository<WebhookDeli
     super(WebhookDeliveryEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm một lượt gửi webhook theo id; không có hoặc chưa nối DB thì trả null */
   public async findByIdSafe(id: number): Promise<WebhookDeliveryEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Lấy danh sách lượt gửi webhook có phân trang, mới nhất trước, lọc theo sự kiện, trạng thái… */
   public async listPaginated(
     filter: ListWebhookDeliveriesFilter,
   ): Promise<PaginatedResult<WebhookDeliveryEntity>> {

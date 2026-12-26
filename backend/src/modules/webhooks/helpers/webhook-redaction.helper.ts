@@ -33,6 +33,7 @@ const SENSITIVE_HEADER_PATTERNS = [
 
 const HEADER_NAME_REGEX = /^[a-zA-Z0-9-]+$/;
 
+/** Kiểm tra chuỗi có ký tự điều khiển ẩn (như xuống dòng) không, để chặn chèn header giả */
 function hasControlChars(value: string): boolean {
   for (let i = 0; i < value.length; i += 1) {
     const code = value.charCodeAt(i);
@@ -41,6 +42,7 @@ function hasControlChars(value: string): boolean {
   return false;
 }
 
+/** Kiểm tra các header tự đặt của webhook; tên sai hoặc trùng header hệ thống thì báo lỗi */
 export function normalizeAndValidateCustomHeaders(
   headers?: Record<string, string> | null,
 ): Record<string, string> {
@@ -69,11 +71,13 @@ export function normalizeAndValidateCustomHeaders(
   return normalized;
 }
 
+/** Kiểm tra tên header có chứa thông tin mật (token, cookie, secret…) không */
 export function isSensitiveHeaderName(name: string): boolean {
   const lower = name.trim().toLowerCase();
   return SENSITIVE_HEADER_PATTERNS.some((p) => lower === p || lower.includes(p));
 }
 
+/** Che giá trị các header chứa thông tin mật trước khi hiển thị hoặc lưu lại */
 export function redactWebhookHeaders(
   headers: Readonly<Record<string, string>>,
 ): Record<string, string> {
@@ -84,6 +88,7 @@ export function redactWebhookHeaders(
   return out;
 }
 
+/** Che mật khẩu, token trong nội dung phản hồi của nơi nhận webhook và cắt bớt nếu quá dài */
 export function sanitizeWebhookResponseSnippet(
   rawBody: string | null | undefined,
   maxLength: number = WEBHOOK_DEFAULTS.MAX_RESPONSE_SNIPPET_LENGTH,

@@ -10,10 +10,12 @@ export class SystemModuleStateRepository extends BaseTypeOrmRepository<SystemMod
     super(SystemModuleStateEntity, dataSource, transactionManager);
   }
 
+  /** Cho biết database đã kết nối xong để đọc trạng thái module chưa */
   public isReady(): boolean {
     return Boolean(this.dataSource?.isInitialized);
   }
 
+  /** Lấy trạng thái bật/tắt đã lưu của mọi module và hạ tầng; chưa nối database thì trả danh sách rỗng */
   public async findAllStates(): Promise<SystemModuleStateEntity[]> {
     if (!this.isReady()) return [];
     return this.executeReadOnly(async (repo) =>
@@ -23,6 +25,7 @@ export class SystemModuleStateRepository extends BaseTypeOrmRepository<SystemMod
     );
   }
 
+  /** Tìm trạng thái bật/tắt đã lưu của một module hoặc hạ tầng; chưa có thì trả null */
   public async findByTarget(
     targetType: ModuleTargetType,
     targetKey: string,
@@ -36,6 +39,7 @@ export class SystemModuleStateRepository extends BaseTypeOrmRepository<SystemMod
     );
   }
 
+  /** Lưu trạng thái bật/tắt của một module hoặc hạ tầng; khi bật lại thì xóa lý do tắt */
   public async upsertState(input: {
     targetType: ModuleTargetType;
     targetKey: string;

@@ -6,6 +6,7 @@ import {
 import { WEBHOOKS_SETTING_KEYS, WEBHOOK_DEFAULTS } from '../enum/webhooks.enum.js';
 import type { WebhookRuntimeConfig } from '../types/webhooks.types.js';
 
+/** Đọc cài đặt dạng danh sách chữ (mảng hoặc JSON); trống hoặc sai dạng thì dùng mặc định */
 function parseStringListSetting(raw: unknown, fallback: readonly string[]): string[] {
   if (Array.isArray(raw)) {
     const items = raw.map((item) => String(item).trim()).filter(Boolean);
@@ -18,6 +19,7 @@ function parseStringListSetting(raw: unknown, fallback: readonly string[]): stri
   return [...fallback];
 }
 
+/** Đọc cấu hình webhook (thời gian chờ, số lần thử lại, kênh báo động…) và giữ trong giới hạn an toàn */
 export function resolveWebhookRuntimeConfig(
   registry: SettingRegistryService = defaultSettingRegistry,
 ): WebhookRuntimeConfig {

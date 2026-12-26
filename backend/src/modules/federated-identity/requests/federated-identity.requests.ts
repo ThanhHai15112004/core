@@ -10,6 +10,7 @@ import {
 
 const PROVIDER_CODE_REGEX = /^[a-z0-9][a-z0-9-_]{1,63}$/;
 
+/** Đổi trạng thái nhà cung cấp gửi lên (chữ hoặc số) sang mã số; giá trị lạ giữ nguyên */
 function parseProviderStatus(val: unknown): unknown {
   if (val === undefined || val === null || val === '') return undefined;
   if (typeof val === 'number') return val;

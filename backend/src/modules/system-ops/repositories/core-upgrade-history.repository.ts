@@ -12,10 +12,12 @@ export class CoreUpgradeHistoryRepository extends BaseTypeOrmRepository<CoreUpgr
     super(CoreUpgradeHistoryEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Cho biết database đã sẵn sàng để đọc ghi lịch sử nâng cấp chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Lưu một lần nâng cấp vào lịch sử; lỗi database thì trả null chứ không ném lỗi */
   public async saveSafe(
     data: Partial<CoreUpgradeHistoryEntity>,
   ): Promise<CoreUpgradeHistoryEntity | null> {
@@ -27,6 +29,7 @@ export class CoreUpgradeHistoryRepository extends BaseTypeOrmRepository<CoreUpgr
     }
   }
 
+  /** Lấy các lần nâng cấp gần nhất, tối đa 100 dòng; lỗi database thì trả danh sách rỗng */
   public async listRecentSafe(limit = 25): Promise<CoreUpgradeHistoryEntity[]> {
     if (!this.isDatabaseReady()) return [];
     try {

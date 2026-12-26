@@ -14,15 +14,18 @@ export class PrivilegedUsageAlertRepository extends BaseTypeOrmRepository<Privil
     super(PrivilegedUsageAlertEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tạo đối tượng cảnh báo dùng quyền đặc biệt trong bộ nhớ, chưa lưu xuống database */
   public create(data: DeepPartial<PrivilegedUsageAlertEntity>): PrivilegedUsageAlertEntity {
     return this.repository.create(data);
   }
 
+  /** Đếm số cảnh báo dùng quyền đặc biệt chưa có ai xác nhận đã xem */
   public async countUnacknowledged(): Promise<number> {
     if (!this.dataSource?.isInitialized) return 0;
     return this.repository.count({ where: { acknowledgedAt: IsNull() } });
   }
 
+  /** Lấy danh sách phân trang cảnh báo dùng quyền đặc biệt, lọc theo loại, mức độ, người gây ra, chưa xác nhận */
   public async paginateFiltered(filter: {
     readonly eventType?: string | undefined;
     readonly severity?: string | undefined;

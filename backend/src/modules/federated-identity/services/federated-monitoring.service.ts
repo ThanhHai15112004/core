@@ -126,6 +126,7 @@ export class FederatedMonitoringService {
     }
   }
 
+  /** Ghi thời gian xử lý của nhà cung cấp vào số liệu giám sát */
   public observeProviderDuration(
     providerCode: string,
     operation: string,
@@ -139,6 +140,7 @@ export class FederatedMonitoringService {
     );
   }
 
+  /** Ghi một lần thử đăng nhập ngoài vào nhật ký và số liệu, đã che dữ liệu nhạy cảm; lưu lỗi thì bỏ qua */
   public async recordEvent(input: RecordFederatedAuthEventInput): Promise<void> {
     const providerCode = input.providerCode.trim().toLowerCase() || 'unknown';
     const flowType = String(input.flowType).toUpperCase();
@@ -286,6 +288,7 @@ export class FederatedMonitoringService {
     }
   }
 
+  /** Liệt kê nhật ký đăng nhập bên ngoài theo bộ lọc, có phân trang */
   public async listEvents(
     query: Partial<ListMonitoringErrorsQuery> = {},
   ): Promise<PaginatedResult<FederatedAuthEventView>> {
@@ -308,6 +311,7 @@ export class FederatedMonitoringService {
     );
   }
 
+  /** Tổng hợp số lần thành công, thất bại và lỗi hay gặp, theo từng nhà cung cấp, tối đa 720 giờ */
   public async getSummary(
     windowHours = 24,
     providerCode?: string,

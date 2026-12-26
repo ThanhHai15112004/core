@@ -39,6 +39,7 @@ import type {
 export class OutboxController {
   constructor(private readonly outboxService: OutboxService) {}
 
+  /** Thống kê tồn đọng, độ trễ và trạng thái cảnh báo của bảng Outbox */
   @Get(OUTBOX_ROUTES.METRICS)
   @RequireAnyPermission('outbox.read', 'outbox.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Thống kê tồn đọng, độ trễ và trạng thái cảnh báo của bảng Outbox' })
@@ -46,6 +47,7 @@ export class OutboxController {
     return this.outboxService.getMetrics();
   }
 
+  /** Danh sách Outbox Events (phân trang, lọc theo trạng thái/module/event/correlation) */
   @Get(OUTBOX_ROUTES.EVENTS)
   @RequireAnyPermission('outbox.read', 'outbox.manage', 'settings.read', 'settings.manage')
   @ApiDoc({
@@ -57,6 +59,7 @@ export class OutboxController {
     return this.outboxService.listEvents(query);
   }
 
+  /** Chi tiết một Outbox Event gồm payload, metadata, headers và thông tin lỗi */
   @Get(OUTBOX_ROUTES.EVENT_BY_ID)
   @RequireAnyPermission('outbox.read', 'outbox.manage', 'settings.read', 'settings.manage')
   @ApiDoc({ summary: 'Chi tiết một Outbox Event gồm payload, metadata, headers và thông tin lỗi' })
@@ -66,6 +69,7 @@ export class OutboxController {
     return this.outboxService.getEventById(params.id);
   }
 
+  /** Phát lại thủ công một sự kiện Outbox (có kiểm tra quyền & ghi Audit Log) */
   @Post(OUTBOX_ROUTES.EVENT_REPLAY)
   @RequireAnyPermission('outbox.replay', 'outbox.manage', 'settings.manage')
   @ApiDoc({ summary: 'Phát lại thủ công một sự kiện Outbox (có kiểm tra quyền & ghi Audit Log)' })
@@ -77,6 +81,7 @@ export class OutboxController {
     return this.outboxService.replayEvent(params.id, body, actor);
   }
 
+  /** Phát lại hàng loạt tối đa 100 sự kiện Outbox (có kiểm tra quyền & Audit Log) */
   @Post(OUTBOX_ROUTES.EVENTS_REPLAY_BATCH)
   @RequireAnyPermission('outbox.replay', 'outbox.manage', 'settings.manage')
   @ApiDoc({
@@ -89,6 +94,7 @@ export class OutboxController {
     return this.outboxService.replayBatch(body, actor);
   }
 
+  /** Chạy dọn thủ công các sự kiện PUBLISHED / DEAD_LETTER quá hạn lưu trữ */
   @Post(OUTBOX_ROUTES.CLEANUP)
   @RequireAnyPermission('outbox.manage', 'settings.manage')
   @ApiDoc({ summary: 'Chạy dọn thủ công các sự kiện PUBLISHED / DEAD_LETTER quá hạn lưu trữ' })
@@ -99,6 +105,7 @@ export class OutboxController {
     return this.outboxService.purgeExpiredEvents(body, actor);
   }
 
+  /** Kích hoạt xử lý ngay một lô sự kiện Outbox đang chờ gửi */
   @Post(OUTBOX_ROUTES.PROCESS_NOW)
   @RequireAnyPermission('outbox.manage', 'settings.manage')
   @ApiDoc({ summary: 'Kích hoạt xử lý ngay một lô sự kiện Outbox đang chờ gửi' })

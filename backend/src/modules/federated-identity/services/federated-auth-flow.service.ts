@@ -134,6 +134,7 @@ export class FederatedAuthFlowService {
     this.kernelProviderRegistry = kernelProviderRegistry ?? defaultProviderRegistry;
   }
 
+  /** Mở phiên đăng nhập hoặc liên kết bên ngoài, trả về link chuyển người dùng sang nhà cung cấp */
   public async initiateAuthorize(
     rawProviderCode: string,
     flowType: FederatedFlowType,
@@ -255,6 +256,7 @@ export class FederatedAuthFlowService {
     };
   }
 
+  /** Nhận kết quả từ nhà cung cấp, kiểm tra hợp lệ rồi đăng nhập hoặc liên kết tài khoản */
   public async handleCallback(
     rawProviderCode: string,
     input: {
@@ -372,11 +374,13 @@ export class FederatedAuthFlowService {
     });
   }
 
+  /** Lấy các tài khoản ngoài đã liên kết của một người dùng */
   public async listUserIdentities(userId: number): Promise<FederatedIdentityView[]> {
     const records = await this.identityRepo.findByUserId(Number(userId));
     return records.map((r) => FederatedIdentityResponseMapper.toIdentityView(r));
   }
 
+  /** Gỡ liên kết tài khoản ngoài; không cho gỡ nếu đó là cách đăng nhập cuối cùng */
   public async unlinkUserIdentity(
     targetUserId: number,
     identityId: number,
@@ -499,6 +503,7 @@ export class FederatedAuthFlowService {
     };
   }
 
+  /** Lấy nhà cung cấp OAuth đang bật và cấu hình đủ; đang tạm dừng, tắt hoặc thiếu khóa thì báo lỗi */
   private async requireEnabledConfiguredProvider(
     providerCode: string,
     flowType: FederatedFlowType,
@@ -584,6 +589,7 @@ export class FederatedAuthFlowService {
     return provider;
   }
 
+  /** Kiểm tra phiên đăng nhập ngoài còn hạn, đúng người, rồi đánh dấu đã dùng để không dùng lại được */
   private async validateAndConsumeTransaction(
     providerCode: string,
     input: {
@@ -792,6 +798,7 @@ export class FederatedAuthFlowService {
     return tx;
   }
 
+  /** Liên kết tài khoản ngoài vào người dùng đang đăng nhập; đã thuộc người khác thì báo lỗi */
   public async completeVerifiedProfileLink(params: {
     readonly provider: FederatedIdentityProviderEntity;
     readonly targetUserId: number;
@@ -914,6 +921,7 @@ export class FederatedAuthFlowService {
     };
   }
 
+  /** Đăng nhập bằng tài khoản ngoài: tìm, tự liên kết hoặc tạo người dùng theo chính sách, rồi cấp phiên */
   public async completeVerifiedProfileLogin(params: {
     readonly provider: FederatedIdentityProviderEntity;
     readonly tx?: FederatedAuthTransactionEntity | null | undefined;

@@ -52,10 +52,12 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     }
   }
 
+  /** Nhận các hàm xử lý từ module người dùng để service này gọi nhờ */
   public registerMemberUsersDelegate(delegate: OrganizationMemberUsersDelegate): void {
     this.usersDelegate = delegate;
   }
 
+  /** Lấy các hàm do module người dùng cung cấp; chưa được đăng ký thì báo lỗi */
   private requireUsersDelegate(): OrganizationMemberUsersDelegate {
     if (!this.usersDelegate) {
       throw new BadRequestAppException('organization-members.delegateUnavailable');
@@ -63,17 +65,20 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     return this.usersDelegate;
   }
 
+  /** Lấy các dòng gán đơn vị của nhiều người dùng; chưa có kho dữ liệu thì trả về rỗng */
   public async findByUserIds(userIds: readonly number[]): Promise<UserOrganizationUnitLinkView[]> {
     if (!this.userOrgRepository) return [];
     return this.userOrgRepository.findByUserIds(userIds);
   }
 
+  /** Lấy liên kết người dùng và đơn vị cho module khác dùng */
   public async findUserOrganizationLinksByUserIds(
     userIds: readonly number[],
   ): Promise<UserOrganizationUnitLinkView[]> {
     return this.findByUserIds(userIds);
   }
 
+  /** Tìm ID người dùng đang thuộc các đơn vị cho trước */
   public async findUserIdsByOrganizationUnitIds(
     organizationUnitIds: readonly number[],
   ): Promise<number[]> {
@@ -81,11 +86,13 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     return this.userOrgRepository.findUserIdsByOrganizationUnitIds(organizationUnitIds);
   }
 
+  /** Đếm số lượt gán đơn vị đang dùng một trong các chức danh cho trước */
   public async countByPositionTitles(candidates: readonly string[]): Promise<number> {
     if (!this.userOrgRepository) return 0;
     return this.userOrgRepository.countByPositionTitles(candidates);
   }
 
+  /** Thay toàn bộ đơn vị của người dùng bằng danh sách mới */
   public async replaceUserOrganizations(
     userId: number,
     inputs: readonly ReplaceUserOrganizationInput[],
@@ -94,6 +101,7 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     return this.userOrgRepository.replaceUserOrganizations(userId, inputs);
   }
 
+  /** Lưu nhiều dòng lịch sử chuyển đơn vị; chưa có kho dữ liệu thì bỏ qua */
   public async recordHistories(
     inputs: readonly RecordUserOrganizationHistoryInput[],
   ): Promise<UserOrganizationHistoryRecordView[]> {
@@ -101,23 +109,27 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     return this.orgHistoryRepository.recordHistories(inputs);
   }
 
+  /** Ghi lịch sử thay đổi đơn vị của người dùng cho module khác dùng */
   public async recordOrganizationHistories(
     inputs: readonly RecordUserOrganizationHistoryInput[],
   ): Promise<UserOrganizationHistoryRecordView[]> {
     return this.recordHistories(inputs);
   }
 
+  /** Lấy lịch sử thay đổi đơn vị của một người dùng; chưa có kho dữ liệu thì trả về rỗng */
   public async findByUserId(userId: number): Promise<UserOrganizationHistoryRecordView[]> {
     if (!this.orgHistoryRepository) return [];
     return this.orgHistoryRepository.findByUserId(userId);
   }
 
+  /** Lấy lịch sử thay đổi đơn vị của một người dùng cho module khác dùng */
   public async findOrganizationHistoriesByUserId(
     userId: number,
   ): Promise<UserOrganizationHistoryRecordView[]> {
     return this.findByUserId(userId);
   }
 
+  /** Lấy danh sách nhân sự có phân trang, lọc theo đơn vị, quản lý, trạng thái và từ khóa */
   public async listMembersPaginated(
     query: ListOrganizationMembersQuery,
     actor?: UserIdentity,
@@ -137,6 +149,7 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     );
   }
 
+  /** Lấy hồ sơ nhân sự kèm lịch sử thay đổi đơn vị và danh sách cấp dưới */
   public async getMemberDetail(
     userId: number,
     actor?: UserIdentity,
@@ -154,6 +167,7 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     };
   }
 
+  /** Lấy các đơn vị đã gán cho một nhân sự */
   public async getMemberAssignments(
     userId: number,
     actor?: UserIdentity,
@@ -162,6 +176,7 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     return [...(member.organizationUnits ?? [])];
   }
 
+  /** Gán danh sách đơn vị mới cho nhân sự; ngày kết thúc trước ngày bắt đầu thì báo lỗi */
   public async assignMemberships(
     userId: number,
     dto: AssignOrganizationMembershipsRequest,
@@ -180,6 +195,7 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     return this.requireUsersDelegate().assignOrganizations(userId, dto, actorId, actor);
   }
 
+  /** Gán đơn vị cho nhân sự theo yêu cầu từ module khác, trả về danh sách đơn vị sau khi gán */
   public async assignOrganizationMemberships(
     userId: number,
     input: {
@@ -211,6 +227,7 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     return [...(updated.organizationUnits ?? [])];
   }
 
+  /** Chuyển nhân sự sang đơn vị khác, giữ nguyên các đơn vị còn lại; chưa thuộc đơn vị cũ thì báo lỗi */
   public async transferMemberUnit(
     userId: number,
     dto: TransferOrganizationMemberRequest,
@@ -287,6 +304,7 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     );
   }
 
+  /** Chuyển đơn vị cho nhân sự theo yêu cầu từ module khác, trả về danh sách đơn vị mới */
   public async transferMemberOrganization(
     userId: number,
     input: {
@@ -304,6 +322,7 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     return [...(updated.organizationUnits ?? [])];
   }
 
+  /** Đổi quản lý chính hoặc quản lý tạm thời của nhân sự; khoảng thời gian tạm sai thì báo lỗi */
   public async updateMemberManagers(
     userId: number,
     dto: UpdateOrganizationMemberManagersRequest,
@@ -337,6 +356,7 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     );
   }
 
+  /** Lấy lịch sử thay đổi đơn vị của nhân sự, có xét người đang xem */
   public async getOrganizationHistory(
     userId: number,
     actor?: UserIdentity,
@@ -344,6 +364,7 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     return this.requireUsersDelegate().getOrganizationHistory(userId, actor);
   }
 
+  /** Lấy lịch sử thay đổi đơn vị của nhân sự để hiển thị trên API */
   public async getMemberHistory(
     userId: number,
     actor?: UserIdentity,
@@ -351,6 +372,7 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     return this.requireUsersDelegate().getOrganizationHistory(userId, actor);
   }
 
+  /** Lấy tổng quan cấp dưới của một người, có thể chỉ lấy cấp trực tiếp hoặc tính cả quản lý tạm */
   public async getSubordinatesOverview(
     userId: number,
     query?: ListMemberSubordinatesQuery,
@@ -368,6 +390,7 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     );
   }
 
+  /** Tìm ID các cấp dưới của một quản lý; module người dùng chưa hỗ trợ thì trả về rỗng */
   public async resolveSubordinateUserIds(
     managerId: number,
     options?: { readonly directOnly?: boolean; readonly includeTemporary?: boolean },
@@ -379,6 +402,7 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     return [];
   }
 
+  /** Lấy thông tin tóm tắt các cấp dưới của một quản lý */
   public async listSubordinates(
     managerId: number,
     options?: { readonly directOnly?: boolean; readonly includeTemporary?: boolean },
@@ -391,6 +415,7 @@ export class OrganizationMembersService implements IOrganizationMembersPublicSer
     return [];
   }
 
+  /** Tìm chuỗi quản lý phía trên của một người để duyệt lần lượt, giới hạn theo số cấp */
   public async resolveApproverChain(
     userId: number,
     maxLevels?: number,

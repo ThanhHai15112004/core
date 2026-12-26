@@ -114,6 +114,7 @@ export class DataGovernanceModule implements OnModuleInit {
     });
   }
 
+  /** Khi khởi động: đăng ký che trường nhạy cảm, chặn xóa do tạm giữ pháp lý, nơi góp dữ liệu cá nhân */
   public async onModuleInit(): Promise<void> {
     this.hooks.registerLogRedactSyncListener((extraKeys) => {
       configureDynamicSensitiveKeys(extraKeys);

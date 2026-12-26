@@ -279,10 +279,12 @@ export class UsersService implements IUsersPublicService {
     });
   }
 
+  /** Trả về bộ tính phạm vi dữ liệu mà phần quản lý người dùng đang dùng */
   public getDataScopeService(): DataScopeService {
     return this.effectiveDataScopeService;
   }
 
+  /** Lấy id cấp dưới của một quản lý, mặc định gồm cả cấp dưới gián tiếp và tạm thời */
   public async resolveSubordinateUserIds(
     managerId: number,
     options?: { readonly directOnly?: boolean; readonly includeTemporary?: boolean },
@@ -293,6 +295,7 @@ export class UsersService implements IUsersPublicService {
     return [];
   }
 
+  /** Liệt kê cấp dưới của một quản lý kèm đơn vị, chức danh; không được xem quản lý đó thì báo lỗi */
   public async listSubordinates(
     managerId: number,
     options?: { readonly directOnly?: boolean; readonly includeTemporary?: boolean },
@@ -309,6 +312,7 @@ export class UsersService implements IUsersPublicService {
     });
   }
 
+  /** Lấy lần lượt các cấp quản lý phía trên để duyệt, mặc định 5 cấp; gặp người không hoạt động thì dừng */
   public async resolveApproverChain(
     userId: number,
     maxLevels = 5,
@@ -324,6 +328,7 @@ export class UsersService implements IUsersPublicService {
     });
   }
 
+  /** Tổng hợp cho một người: số cấp dưới từng loại, danh sách cấp dưới và chuỗi người duyệt */
   public async getSubordinatesOverview(
     userId: number,
     query?: ListUserSubordinatesQuery,
@@ -366,6 +371,7 @@ export class UsersService implements IUsersPublicService {
     };
   }
 
+  /** Lấy lịch sử vào, chuyển, rời đơn vị của một người dùng, kèm tên đơn vị */
   public async getOrganizationHistory(
     userId: number,
     actor?: UserIdentity,
@@ -378,6 +384,7 @@ export class UsersService implements IUsersPublicService {
     });
   }
 
+  /** Tính những người dùng mà người gọi được thao tác, gồm cả thành viên các đơn vị họ được phép */
   public async resolveUserScopeFilter(
     actor?: UserIdentity,
     action = 'read',
@@ -407,6 +414,7 @@ export class UsersService implements IUsersPublicService {
     return scopeFilter;
   }
 
+  /** Đổi điều kiện lọc theo vai trò, đơn vị thành danh sách id người dùng để tìm trong DB */
   public async enrichSearchUsersFilter(filter: SearchUsersFilter): Promise<SearchUsersFilter> {
     let roleMemberUserIds = filter.roleMemberUserIds;
     if (filter.roleId !== undefined && roleMemberUserIds === undefined) {
@@ -436,6 +444,7 @@ export class UsersService implements IUsersPublicService {
     };
   }
 
+  /** Báo lỗi nếu người gọi không có phạm vi dữ liệu với người dùng này; gọi nội bộ thì bỏ qua */
   public async assertCanAccessUserRecord(
     targetUser: UserResponse,
     actor?: UserIdentity,
@@ -460,6 +469,7 @@ export class UsersService implements IUsersPublicService {
     );
   }
 
+  /** Tìm người dùng có phân trang trong phạm vi dữ liệu của người gọi, lọc được cả trường tùy chỉnh */
   public async listPaginated(
     query: ListUsersQuery,
     actor?: UserIdentity,
@@ -521,6 +531,7 @@ export class UsersService implements IUsersPublicService {
     return this.listPaginated(query, actor);
   }
 
+  /** Lấy chi tiết một người dùng, kể cả đã lưu trữ; không có hoặc ngoài phạm vi thì báo lỗi */
   public async getById(
     id: number,
     includeArchived = true,
@@ -537,6 +548,7 @@ export class UsersService implements IUsersPublicService {
     return hydrated!;
   }
 
+  /** Lấy lịch sử đổi trạng thái của một người dùng, mới nhất trước */
   public async getStatusHistory(
     userId: number,
     actor?: UserIdentity,
@@ -727,10 +739,12 @@ export class UsersService implements IUsersPublicService {
     });
   }
 
+  /** Chạy công việc trong một transaction; không có trình quản lý transaction thì chạy thẳng */
   private runInTransaction<T>(work: () => Promise<T>): Promise<T> {
     return this.transactionManager ? this.transactionManager.runInTransaction(work) : work();
   }
 
+  /** Khóa tài khoản kèm lý do, có thể đặt ngày tự mở; ngày đã qua hoặc sai thì báo lỗi */
   public async lockUser(
     id: number,
     dto: LockUserRequest,
@@ -759,6 +773,7 @@ export class UsersService implements IUsersPublicService {
     });
   }
 
+  /** Mở khóa tài khoản: về trạng thái hoạt động, xóa lý do khóa và số lần đăng nhập sai */
   public async unlockUser(
     id: number,
     actorId?: number,
@@ -778,6 +793,7 @@ export class UsersService implements IUsersPublicService {
     });
   }
 
+  /** Ngưng hoạt động một tài khoản, có thể kèm lý do */
   public async deactivateUser(
     id: number,
     reason?: string | null,
@@ -798,6 +814,7 @@ export class UsersService implements IUsersPublicService {
     });
   }
 
+  /** Kích hoạt tài khoản: xóa hạn khóa, lý do khóa và số lần đăng nhập sai */
   public async activateUser(
     id: number,
     actorId?: number,
@@ -817,6 +834,7 @@ export class UsersService implements IUsersPublicService {
     });
   }
 
+  /** Đổi trạng thái tài khoản theo lựa chọn: khóa, ngưng, lưu trữ hoặc kích hoạt */
   public async changeStatus(
     id: number,
     dto: ChangeUserStatusRequest,
@@ -843,6 +861,7 @@ export class UsersService implements IUsersPublicService {
     return this.activateUser(id, actorId, actor);
   }
 
+  /** Lưu trữ (xóa mềm) người dùng; dữ liệu đang bị giữ vì lý do pháp lý thì báo lỗi */
   public async archiveUser(
     id: number,
     actorId?: number,
@@ -864,6 +883,7 @@ export class UsersService implements IUsersPublicService {
     });
   }
 
+  /** Khôi phục người dùng đã lưu trữ, để ở trạng thái ngưng hoạt động chứ chưa kích hoạt */
   public async restoreUser(
     id: number,
     actorId?: number,
@@ -881,6 +901,7 @@ export class UsersService implements IUsersPublicService {
     });
   }
 
+  /** Thay toàn bộ vai trò của người dùng; bắt buộc xác thực lại, trừ tác vụ nội bộ hệ thống */
   public async assignRoles(
     id: number,
     dto: AssignUserRolesRequest,
@@ -908,6 +929,7 @@ export class UsersService implements IUsersPublicService {
     return updated;
   }
 
+  /** Thay toàn bộ đơn vị của người dùng và lưu lịch sử điều chuyển; đơn vị không tồn tại thì báo lỗi */
   public async assignOrganizations(
     id: number,
     dto: AssignUserOrganizationsRequest,
@@ -933,26 +955,31 @@ export class UsersService implements IUsersPublicService {
     return updated;
   }
 
+  /** Tìm tài khoản để đăng nhập theo email, username hoặc số điện thoại; không có thì trả null */
   public async findAuthUserByIdentifier(
     identifier: string,
   ): Promise<UserAuthCredentialsView | null> {
     return this.identityBridge.findAuthUserByIdentifier(identifier);
   }
 
+  /** Lấy thông tin đăng nhập (mật khẩu đã băm, trạng thái khóa) theo id, kể cả người đã lưu trữ */
   public async findAuthCredentialsByUserId(
     userId: number,
   ): Promise<UserAuthCredentialsView | null> {
     return this.identityBridge.findAuthCredentialsByUserId(userId);
   }
 
+  /** Lấy danh tính người dùng kèm vai trò, quyền, đơn vị, phạm vi dữ liệu; đã lưu trữ thì trả null */
   public async findAuthUserById(userId: number): Promise<UserAuthIdentityView | null> {
     return this.identityBridge.findAuthUserById(userId);
   }
 
+  /** Lấy ngôn ngữ và múi giờ của người dùng; chưa chọn thì dùng mặc định của hệ thống */
   public async getUserPreferences(userId: number): Promise<UserPreferencesView> {
     return this.identityBridge.getUserPreferences(userId);
   }
 
+  /** Lưu ngôn ngữ và múi giờ người dùng chọn, có ghi nhật ký kiểm toán; giá trị sai thì báo lỗi */
   public async updateUserPreferences(
     userId: number,
     input: UpdateUserPreferencesInput,
@@ -960,22 +987,27 @@ export class UsersService implements IUsersPublicService {
     return this.identityBridge.updateUserPreferences(userId, input);
   }
 
+  /** Tạo tài khoản khi khách tự đăng ký; trùng email, username hoặc số điện thoại thì báo lỗi */
   public async registerSelfUser(input: SelfRegisterUserInput): Promise<UserAuthIdentityView> {
     return this.identityBridge.registerSelfUser(input);
   }
 
+  /** Đánh dấu email đã xác minh; tài khoản chưa hoạt động thì kích hoạt luôn */
   public async markEmailVerified(userId: number): Promise<void> {
     await this.identityBridge.markEmailVerified(userId);
   }
 
+  /** Đánh dấu số điện thoại đã xác minh; tài khoản chưa hoạt động thì kích hoạt luôn */
   public async markPhoneVerified(userId: number): Promise<void> {
     await this.identityBridge.markPhoneVerified(userId);
   }
 
+  /** Ghi nhận đăng nhập đúng: đưa số lần sai về 0, lưu giờ đăng nhập, mở khóa nếu đã hết hạn khóa */
   public async recordLoginSuccess(userId: number): Promise<void> {
     await this.identityBridge.recordLoginSuccess(userId);
   }
 
+  /** Cộng thêm một lần đăng nhập sai; đủ số lần cho phép thì khóa tạm (mặc định 5 lần, khóa 15 phút) */
   public async recordLoginFailure(
     userId: number,
     maxAttempts = 5,
@@ -984,10 +1016,12 @@ export class UsersService implements IUsersPublicService {
     return this.identityBridge.recordLoginFailure(userId, maxAttempts, lockDurationMinutes);
   }
 
+  /** Mở khóa tài khoản và đưa số lần sai về 0; nơi gọi phải tự kiểm tra đã hết hạn khóa chưa */
   public async autoUnlockExpiredLock(userId: number): Promise<void> {
     await this.identityBridge.autoUnlockExpiredLock(userId);
   }
 
+  /** Lưu mật khẩu mới (đã băm) và xóa cache danh tính; không có người dùng thì báo lỗi */
   public async updatePasswordHash(
     userId: number,
     newPasswordHash: string,
@@ -996,6 +1030,7 @@ export class UsersService implements IUsersPublicService {
     await this.identityBridge.updatePasswordHash(userId, newPasswordHash, options);
   }
 
+  /** Kiểm tra token xác thực lại; bắt buộc mà thiếu token, hoặc token sai hay hết hạn, thì báo lỗi 403 */
   public async verifySensitiveActionStepUp(
     actorId?: number,
     stepUpToken?: string,
@@ -1010,6 +1045,7 @@ export class UsersService implements IUsersPublicService {
     );
   }
 
+  /** Báo lỗi nếu người gọi không có phạm vi dữ liệu để thao tác trên người dùng này */
   private async ensureAccessUserEntity(
     user: UserEntity,
     actor: UserIdentity,
@@ -1019,6 +1055,7 @@ export class UsersService implements IUsersPublicService {
     await this.assertCanAccessUserRecord(hydratedTarget!, actor, action);
   }
 
+  /** Đổi trạng thái tài khoản, lưu lịch sử, ghi nhật ký kiểm toán rồi cập nhật phần tìm kiếm */
   private async runStatusTransition(params: {
     id: number;
     toStatus: UserStatusCode;
@@ -1055,14 +1092,17 @@ export class UsersService implements IUsersPublicService {
     return result;
   }
 
+  /** Cập nhật người dùng trong chỉ mục tìm kiếm; lỗi thì bỏ qua, không làm hỏng việc lưu */
   private async syncUserSearchDocumentSafe(user: UserResponse, actorId?: number): Promise<void> {
     await syncUserSearchDocumentSafe(user, actorId);
   }
 
+  /** Bật hoặc tắt xác thực hai lớp cho người dùng rồi xóa cache danh tính */
   public async setMfaEnabled(userId: number, enabled: boolean): Promise<void> {
     await this.identityBridge.setMfaEnabled(userId, enabled);
   }
 
+  /** Ghép hồ sơ, vai trò, đơn vị, trường tùy chỉnh vào danh sách user để trả về cho API */
   public async hydrateUsersList(
     users: readonly UserEntity[],
     options?: { viewMode?: 'list' | 'detail' | undefined; actor?: UserIdentity | undefined },
@@ -1081,26 +1121,31 @@ export class UsersService implements IUsersPublicService {
     });
   }
 
+  /** Lọc lấy id của người đang hoạt động, bỏ người bị khóa, bị ngưng hoặc đã lưu trữ */
   public async findActiveUserIdsByIds(userIds: readonly number[]): Promise<number[]> {
     return this.identityBridge.findActiveUserIdsByIds(userIds);
   }
 
+  /** Lấy id những người đang hoạt động có ít nhất một trong các vai trò đã cho */
   public async findActiveUserIdsByRoleIds(roleIds: readonly number[]): Promise<number[]> {
     return this.identityBridge.findActiveUserIdsByRoleIds(roleIds);
   }
 
+  /** Lấy id những người đang hoạt động thuộc một trong các đơn vị đã cho */
   public async findActiveUserIdsByOrganizationUnitIds(
     unitIds: readonly number[],
   ): Promise<number[]> {
     return this.identityBridge.findActiveUserIdsByOrganizationUnitIds(unitIds);
   }
 
+  /** Lấy email, số điện thoại, ngôn ngữ, múi giờ của nhiều người để gửi thông báo */
   public async findUserContactsByIds(
     userIds: readonly number[],
   ): Promise<UserNotificationContactView[]> {
     return this.identityBridge.findUserContactsByIds(userIds);
   }
 
+  /** Rút gọn thông tin người dùng thành dạng mà phần đồng bộ tài khoản (SCIM) cần */
   private toProvisionedUserView(user: UserResponse): ProvisionedUserView {
     return {
       id: user.id,
@@ -1120,6 +1165,7 @@ export class UsersService implements IUsersPublicService {
     };
   }
 
+  /** Lấy một người dùng cho phần đồng bộ tài khoản (SCIM); không có thì trả null, không báo lỗi */
   public async getProvisionedUserById(userId: number): Promise<ProvisionedUserView | null> {
     try {
       const user = await this.getById(userId, true);
@@ -1132,6 +1178,7 @@ export class UsersService implements IUsersPublicService {
     }
   }
 
+  /** Tìm người dùng theo email, username hoặc số điện thoại cho phần đồng bộ tài khoản (SCIM) */
   public async findProvisionedUserByIdentifier(
     identifier: string,
   ): Promise<ProvisionedUserView | null> {
@@ -1142,6 +1189,7 @@ export class UsersService implements IUsersPublicService {
     return this.getProvisionedUserById(found.id);
   }
 
+  /** Liệt kê người dùng cho phần đồng bộ tài khoản (SCIM), xếp theo id, mặc định 100 dòng mỗi trang */
   public async listProvisionedUsers(
     query: ListProvisionedUsersInput,
   ): Promise<{ readonly items: ProvisionedUserView[]; readonly total: number }> {
@@ -1159,6 +1207,7 @@ export class UsersService implements IUsersPublicService {
     };
   }
 
+  /** Tạo người dùng từ hệ thống ngoài (SCIM), chưa gán vai trò hay đơn vị nào */
   public async createProvisionedUser(
     input: CreateProvisionedUserInput,
     actorId?: number,
@@ -1181,6 +1230,7 @@ export class UsersService implements IUsersPublicService {
     return this.toProvisionedUserView(created);
   }
 
+  /** Sửa email, số điện thoại, họ tên theo hệ thống ngoài (SCIM); trường không gửi thì giữ nguyên */
   public async updateProvisionedUser(
     userId: number,
     input: UpdateProvisionedUserInput,
@@ -1200,6 +1250,7 @@ export class UsersService implements IUsersPublicService {
     return this.toProvisionedUserView(updated);
   }
 
+  /** Khóa tài khoản theo yêu cầu đồng bộ (SCIM), không đặt ngày tự mở */
   public async lockProvisionedUser(
     userId: number,
     reason: string,
@@ -1209,6 +1260,7 @@ export class UsersService implements IUsersPublicService {
     return this.toProvisionedUserView(locked);
   }
 
+  /** Mở khóa tài khoản theo yêu cầu đồng bộ (SCIM), xóa luôn số lần đăng nhập sai */
   public async unlockProvisionedUser(
     userId: number,
     actorId?: number,
@@ -1217,6 +1269,7 @@ export class UsersService implements IUsersPublicService {
     return this.toProvisionedUserView(unlocked);
   }
 
+  /** Ngưng hoạt động tài khoản theo yêu cầu đồng bộ (SCIM) */
   public async deactivateProvisionedUser(
     userId: number,
     reason?: string | null,
@@ -1226,6 +1279,7 @@ export class UsersService implements IUsersPublicService {
     return this.toProvisionedUserView(deactivated);
   }
 
+  /** Kích hoạt lại tài khoản theo yêu cầu đồng bộ (SCIM) */
   public async activateProvisionedUser(
     userId: number,
     actorId?: number,
@@ -1234,6 +1288,7 @@ export class UsersService implements IUsersPublicService {
     return this.toProvisionedUserView(activated);
   }
 
+  /** Xóa thông tin cá nhân của người dùng rồi lưu trữ tài khoản; đang bị giữ vì pháp lý thì báo lỗi */
   public async anonymizePersonalData(
     userId: number,
     reason?: string | null,

@@ -12,6 +12,7 @@ import {
 } from '../enum/outbox.enum.js';
 import type { OutboxRuntimeConfig } from '../types/outbox.types.js';
 
+/** Đọc một số nguyên từ cấu hình và ép vào khoảng cho phép; sai kiểu thì dùng mặc định */
 function readClampedInt(
   registry: SettingRegistryService,
   key: string,
@@ -24,6 +25,7 @@ function readClampedInt(
   return Math.max(min, Math.min(max, Math.round(num)));
 }
 
+/** Đọc một danh sách chuỗi từ cấu hình, bỏ phần tử trống; rỗng thì dùng mặc định */
 function readStringArray(
   registry: SettingRegistryService,
   key: string,

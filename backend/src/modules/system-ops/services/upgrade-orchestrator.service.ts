@@ -103,11 +103,13 @@ export class UpgradeOrchestratorService {
     @Optional() private readonly auditLog?: AuditLogService,
   ) {}
 
+  /** Xóa cache kết quả kiểm tra bản mới và danh mục phiên bản */
   public clearCache(): void {
     this.cachedUpdates = null;
     this.catalogService.clearCache?.();
   }
 
+  /** Kiểm tra Core và các module có bản mới không, bản nào vá lỗ hổng bảo mật; có cache */
   public async checkUpdates(
     options: { catalogPath?: string | undefined; backendRoot?: string | undefined } = {},
   ): Promise<UpdatesCheckReport> {
@@ -199,6 +201,7 @@ export class UpgradeOrchestratorService {
     return report;
   }
 
+  /** Xem trước một lần nâng cấp: có tương thích không, bị chặn vì gì, cách quay lại; chưa sửa gì */
   public async previewUpgrade(input: {
     targetType: 'CORE' | 'MODULE';
     targetName: string;
@@ -393,6 +396,7 @@ export class UpgradeOrchestratorService {
     };
   }
 
+  /** Nâng cấp bằng cách sửa số phiên bản trong các file khai báo, ghi lịch sử; bị chặn thì báo lỗi, không chạy migration */
   public async applyUpgrade(input: ApplyUpgradeInput): Promise<ApplyUpgradeResult> {
     const resolvedRoot = this.catalogService.resolveBackendRoot(input.backendRoot);
     const preview = await this.previewUpgrade({
@@ -542,6 +546,7 @@ export class UpgradeOrchestratorService {
     };
   }
 
+  /** Soạn các bước quay lại phiên bản cũ, cảnh báo khi phải khôi phục dữ liệu từ bản backup */
   public generateRollbackGuide(input: {
     targetType: 'CORE' | 'MODULE';
     targetName: string;
@@ -645,6 +650,7 @@ export class UpgradeOrchestratorService {
     };
   }
 
+  /** Lấy các lần nâng cấp gần nhất kèm hướng dẫn quay lại của từng lần */
   public async listHistory(limit = 25): Promise<UpgradeHistoryDto[]> {
     const rows = await this.historyRepo.listRecentSafe(limit);
     return rows.map((r) => ({
@@ -667,6 +673,7 @@ export class UpgradeOrchestratorService {
     }));
   }
 
+  /** Tìm các lỗ hổng bảo mật đã công bố mà phiên bản đang dùng bị ảnh hưởng */
   private matchAdvisories(
     targetType: 'CORE' | 'MODULE',
     targetName: string,
@@ -681,6 +688,7 @@ export class UpgradeOrchestratorService {
     );
   }
 
+  /** Kiểm tra trước các file migration mà không cần nối database; không kiểm tra được thì để trống kết quả */
   private async runOfflinePreflight(backendRoot: string): Promise<{
     passed: boolean | null;
     summary: string | null;
@@ -703,6 +711,7 @@ export class UpgradeOrchestratorService {
     }
   }
 
+  /** Sửa số phiên bản và các thư viện trong package.json rồi ghi đè file; không có gì đổi thì trả null */
   private updatePackageJson(
     backendRoot: string,
     opts: {

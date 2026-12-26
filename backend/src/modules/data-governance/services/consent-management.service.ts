@@ -65,6 +65,7 @@ export class ConsentManagementService implements IPersonalDataContributor, IRete
     this.eventBus = eventBus ?? defaultDomainEventBus;
   }
 
+  /** Kiểm tra người gọi có được thao tác sự đồng ý thay cho người dùng khác không */
   private canManageOtherUsers(actor: UserIdentity): boolean {
     const roles = new Set((actor.roles ?? []).map((r) => r.toLowerCase()));
     if (roles.has('super_admin')) return true;
@@ -72,11 +73,13 @@ export class ConsentManagementService implements IPersonalDataContributor, IRete
     return perms.has('*') || perms.has(DATA_GOVERNANCE_PERMISSIONS.CONSENT_MANAGE);
   }
 
+  /** Đếm số mục đích xin đồng ý đang áp dụng */
   public async countActiveDefinitions(): Promise<number> {
     const active = await this.definitionRepo.findAllActive();
     return active.length;
   }
 
+  /** Tìm mục đích xin đồng ý theo mã và trạng thái, có phân trang */
   public async listDefinitions(
     query: ListConsentDefinitionsQuery,
   ): Promise<PaginatedResult<ConsentDefinitionView>> {
@@ -92,6 +95,7 @@ export class ConsentManagementService implements IPersonalDataContributor, IRete
     };
   }
 
+  /** Lưu mục đích xin đồng ý: trùng mã và phiên bản thì cập nhật, chưa có thì thêm; có ghi nhật ký kiểm toán */
   public async upsertDefinition(
     dto: UpsertConsentDefinitionRequest,
     actor: UserIdentity,
@@ -158,6 +162,7 @@ export class ConsentManagementService implements IPersonalDataContributor, IRete
     return mapConsentDefinitionToView(saved);
   }
 
+  /** Tìm bản ghi đồng ý của mọi người dùng theo bộ lọc, có phân trang */
   public async listUserConsents(
     query: ListUserConsentsQuery,
   ): Promise<PaginatedResult<UserConsentView>> {
@@ -174,11 +179,13 @@ export class ConsentManagementService implements IPersonalDataContributor, IRete
     };
   }
 
+  /** Lấy lịch sử đồng ý của chính người đang gọi */
   public async listMyConsents(actor: UserIdentity): Promise<UserConsentView[]> {
     const records = await this.userConsentRepo.findByUserId(actor.id);
     return records.map(mapUserConsentToView);
   }
 
+  /** Ghi nhận người dùng đồng ý một mục đích, kèm IP, thiết bị và ngày hết hạn; làm thay người khác cần quyền */
   public async grantConsent(
     dto: GrantConsentRequest,
     actor: UserIdentity,
@@ -255,6 +262,7 @@ export class ConsentManagementService implements IPersonalDataContributor, IRete
     return mapUserConsentToView(saved);
   }
 
+  /** Rút lại sự đồng ý của người dùng cho một mục đích; mục đích bắt buộc thì báo lỗi, không cho rút */
   public async withdrawConsent(
     dto: WithdrawConsentRequest,
     actor: UserIdentity,
@@ -322,6 +330,7 @@ export class ConsentManagementService implements IPersonalDataContributor, IRete
     return mapUserConsentToView(saved);
   }
 
+  /** Chuyển các bản ghi đồng ý đã quá hạn sang trạng thái hết hạn và trả về số lượng */
   public async expireElapsedConsents(now: Date = new Date()): Promise<number> {
     const expired = await this.userConsentRepo.findExpiredGrantedConsents(now);
     for (const item of expired) {
@@ -331,6 +340,7 @@ export class ConsentManagementService implements IPersonalDataContributor, IRete
     return expired.length;
   }
 
+  /** Gom lịch sử đồng ý của một người dùng để đưa vào bộ dữ liệu cá nhân được xem hoặc xuất */
   public async collectPersonalData(subjectUserId: number): Promise<PersonalDataModuleSection> {
     const records = await this.userConsentRepo.findByUserId(subjectUserId);
     const mapped = records.map(
@@ -345,6 +355,7 @@ export class ConsentManagementService implements IPersonalDataContributor, IRete
     };
   }
 
+  /** Khi xóa dữ liệu cá nhân: rút hết đồng ý, xóa IP và thiết bị, giữ lại bản ghi làm bằng chứng pháp lý */
   public async eraseOrAnonymizePersonalData(
     options: PersonalDataErasureOptions,
   ): Promise<PersonalDataErasureModuleResult> {
@@ -385,6 +396,7 @@ export class ConsentManagementService implements IPersonalDataContributor, IRete
     };
   }
 
+  /** Dọn bản ghi đồng ý quá thời hạn lưu: ẩn danh hoặc xóa mềm, bỏ qua người đang bị tạm giữ pháp lý */
   public async executeRetention(
     input: RetentionPolicyExecutionInput,
   ): Promise<RetentionPolicyExecutionResult> {

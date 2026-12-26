@@ -73,10 +73,12 @@ export class HttpExternalSearchEngineClient implements ExternalSearchEngineClien
     }
   }
 
+  /** Cho biết máy tìm kiếm ngoài còn liên lạc được không, dựa trên lần gọi gần nhất */
   public isConnected(): boolean {
     return this.connected && this.baseUrl.length > 0;
   }
 
+  /** Tạo header cho request gửi tới máy tìm kiếm, kèm thông tin đăng nhập nếu có cấu hình */
   private buildHeaders(contentType: string): Record<string, string> {
     const headers: Record<string, string> = {
       'content-type': contentType,
@@ -88,6 +90,7 @@ export class HttpExternalSearchEngineClient implements ExternalSearchEngineClien
     return headers;
   }
 
+  /** Gửi một request tới máy tìm kiếm và ghi nhớ còn kết nối không; mất kết nối thì ném lỗi, không tự thử lại */
   private async request(
     path: string,
     init: { method: HttpMethod; contentType?: string; body?: string },
@@ -123,6 +126,7 @@ export class HttpExternalSearchEngineClient implements ExternalSearchEngineClien
     }
   }
 
+  /** Hỏi thử máy tìm kiếm có đang hoạt động không; trả về đúng/sai, không ném lỗi */
   public async ping(): Promise<boolean> {
     if (!this.baseUrl) return false;
     try {
@@ -135,6 +139,7 @@ export class HttpExternalSearchEngineClient implements ExternalSearchEngineClien
     }
   }
 
+  /** Gửi nhiều tài liệu lên máy tìm kiếm trong một lần, trả về số tài liệu được nhận; máy từ chối thì báo lỗi */
   public async bulkIndex(
     indexName: string,
     documents: readonly SearchDocumentRecord[],
@@ -172,6 +177,7 @@ export class HttpExternalSearchEngineClient implements ExternalSearchEngineClien
     return { indexedCount };
   }
 
+  /** Xóa tài liệu khỏi máy tìm kiếm theo bộ lọc; không có điều kiện nào thì xóa hết tài liệu trong index */
   public async deleteByQuery(
     indexName: string,
     filter: {
@@ -227,6 +233,7 @@ export class HttpExternalSearchEngineClient implements ExternalSearchEngineClien
     return { deletedCount };
   }
 
+  /** Tìm tài liệu theo từ khóa (cho phép gõ sai nhẹ) và bộ lọc, tối đa 500 kết quả; chưa có index thì trả rỗng */
   public async search(
     indexName: string,
     query: SearchQueryInput,

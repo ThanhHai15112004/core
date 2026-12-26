@@ -9,6 +9,7 @@ export class SettingGroupRepository extends BaseTypeOrmRepository<SettingGroupEn
     super(SettingGroupEntity, dataSource, transactionManager);
   }
 
+  /** Tìm nhóm cài đặt theo mã, không phân biệt chữ hoa thường */
   public async findByCode(code: string): Promise<SettingGroupEntity | null> {
     const normalized = code.trim().toLowerCase();
     return this.executeReadOnly(async (repo) =>
@@ -18,6 +19,7 @@ export class SettingGroupRepository extends BaseTypeOrmRepository<SettingGroupEn
     );
   }
 
+  /** Tìm nhóm cài đặt theo module, trạng thái hoặc từ khóa trong mã và tên */
   public async findFiltered(params?: {
     module?: string | undefined;
     status?: number | undefined;

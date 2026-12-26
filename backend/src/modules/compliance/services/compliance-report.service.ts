@@ -70,6 +70,7 @@ export class ComplianceReportService {
     this.eventBus = eventBus ?? defaultDomainEventBus;
   }
 
+  /** Đăng ký báo cáo tuân thủ vào danh mục báo cáo chung nếu chưa có */
   public ensureModuleReportsRegistered(): void {
     const discovered = discoverManifestReports().filter((item) => item.module === 'compliance');
     if (discovered.length > 0) {
@@ -111,6 +112,7 @@ export class ComplianceReportService {
     }
   }
 
+  /** Lấy báo cáo tuân thủ tổng hợp để xem trên màn hình (JSON), không xuất file */
   public async getComplianceSummaryReport(
     query: ComplianceReportQuery = {},
     actor?: UserIdentity,
@@ -131,6 +133,7 @@ export class ComplianceReportService {
     );
   }
 
+  /** Lập báo cáo tuân thủ và rủi ro nhà cung cấp, lưu lịch sử; cần file thì trả thêm link tải tạm có hạn */
   public async generateComplianceReport(
     dto: GenerateComplianceReportRequest,
     actor?: UserIdentity,
@@ -345,6 +348,7 @@ export class ComplianceReportService {
     };
   }
 
+  /** Lấy nội dung file báo cáo tuân thủ theo token tải tạm; token hết hạn thì báo lỗi */
   public downloadReportArtifact(
     token: string,
     now: Date = new Date(),

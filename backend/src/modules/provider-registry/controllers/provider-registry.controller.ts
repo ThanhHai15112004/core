@@ -71,6 +71,7 @@ import type {
 export class ProviderRegistryController {
   constructor(private readonly providerRegistryService: ProviderRegistryService) {}
 
+  /** Danh sách loại Provider và Driver tham khảo theo từng loại */
   @Get(PROVIDER_REGISTRY_ROUTES.CATALOG)
   @RequireAnyPermission(
     'provider-registry.read',
@@ -83,6 +84,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.getCatalog();
   }
 
+  /** Dashboard sức khỏe, độ trễ và tỷ lệ lỗi của các nhà cung cấp */
   @Get(PROVIDER_REGISTRY_ROUTES.DASHBOARD)
   @RequireAnyPermission(
     'provider-registry.read',
@@ -97,6 +99,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.getDashboard(query);
   }
 
+  /** Danh sách nhà cung cấp đã đăng ký (phân trang & lọc) */
   @Get(PROVIDER_REGISTRY_ROUTES.PROVIDERS)
   @RequireAnyPermission(
     'provider-registry.read',
@@ -111,6 +114,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.listProviders(query);
   }
 
+  /** Chi tiết một nhà cung cấp trong Registry */
   @Get(PROVIDER_REGISTRY_ROUTES.PROVIDER_BY_ID)
   @RequireAnyPermission(
     'provider-registry.read',
@@ -125,6 +129,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.getProviderById(params.id);
   }
 
+  /** Đăng ký nhà cung cấp mới theo loại (Email/SMS/Payment/Storage/Identity) */
   @Post(PROVIDER_REGISTRY_ROUTES.PROVIDERS)
   @RequireAnyPermission('provider-registry.manage', 'settings.manage')
   @ApiDoc({ summary: 'Đăng ký nhà cung cấp mới theo loại (Email/SMS/Payment/Storage/Identity)' })
@@ -135,6 +140,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.createProvider(body, actor);
   }
 
+  /** Cập nhật cấu hình nhà cung cấp và ghi lịch sử audit */
   @Patch(PROVIDER_REGISTRY_ROUTES.PROVIDER_BY_ID)
   @RequireAnyPermission('provider-registry.manage', 'settings.manage')
   @ApiDoc({ summary: 'Cập nhật cấu hình nhà cung cấp và ghi lịch sử audit' })
@@ -146,6 +152,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.updateProvider(params.id, body, actor);
   }
 
+  /** Xóa mềm nhà cung cấp khỏi Registry */
   @Delete(PROVIDER_REGISTRY_ROUTES.PROVIDER_BY_ID)
   @RequireAnyPermission('provider-registry.manage', 'settings.manage')
   @ApiDoc({ summary: 'Xóa mềm nhà cung cấp khỏi Registry' })
@@ -156,6 +163,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.deleteProvider(params.id, undefined, actor);
   }
 
+  /** Đặt nhà cung cấp làm Primary mặc định cho loại tương ứng */
   @Post(PROVIDER_REGISTRY_ROUTES.PROVIDER_SET_PRIMARY)
   @RequireAnyPermission('provider-registry.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
@@ -168,6 +176,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.setPrimary(params.id, body, actor);
   }
 
+  /** Tạm dừng nhà cung cấp ngay tại runtime không cần sửa code */
   @Post(PROVIDER_REGISTRY_ROUTES.PROVIDER_PAUSE)
   @RequireAnyPermission('provider-registry.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
@@ -180,6 +189,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.pauseProvider(params.id, body, actor);
   }
 
+  /** Khôi phục hoạt động nhà cung cấp đang tạm dừng */
   @Post(PROVIDER_REGISTRY_ROUTES.PROVIDER_RESUME)
   @RequireAnyPermission('provider-registry.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
@@ -192,6 +202,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.resumeProvider(params.id, body.reason, actor);
   }
 
+  /** Xem thử hệ thống sẽ chọn nhà cung cấp chính hay dự phòng nào cho một loại dịch vụ và một đơn vị */
   @Post(PROVIDER_REGISTRY_ROUTES.RESOLVE)
   @RequireAnyPermission(
     'provider-registry.read',
@@ -207,6 +218,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.resolveProviderPreview(body);
   }
 
+  /** Danh sách cấu hình chọn nhà cung cấp theo đơn vị */
   @Get(PROVIDER_REGISTRY_ROUTES.UNIT_ASSIGNMENTS)
   @RequireAnyPermission(
     'provider-registry.read',
@@ -221,6 +233,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.listUnitAssignments(query);
   }
 
+  /** Tạo hoặc cập nhật cấu hình chọn nhà cung cấp cho đơn vị */
   @Put(PROVIDER_REGISTRY_ROUTES.UNIT_ASSIGNMENTS)
   @RequireAnyPermission('provider-registry.manage', 'settings.manage')
   @ApiDoc({ summary: 'Tạo hoặc cập nhật cấu hình chọn nhà cung cấp cho đơn vị' })
@@ -232,6 +245,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.upsertUnitAssignment(body, actor);
   }
 
+  /** Gỡ bỏ cấu hình nhà cung cấp riêng của đơn vị */
   @Delete(PROVIDER_REGISTRY_ROUTES.UNIT_ASSIGNMENT_BY_ID)
   @RequireAnyPermission('provider-registry.manage', 'settings.manage')
   @ApiDoc({ summary: 'Gỡ bỏ cấu hình nhà cung cấp riêng của đơn vị' })
@@ -242,6 +256,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.deleteUnitAssignment(params.id, undefined, actor);
   }
 
+  /** Chạy kiểm tra sức khỏe cho một nhà cung cấp (Healthy/Degraded/Down) */
   @Post(PROVIDER_REGISTRY_ROUTES.PROVIDER_HEALTH_CHECK)
   @RequireAnyPermission('provider-registry.health', 'provider-registry.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
@@ -253,6 +268,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.checkProviderHealth(params.id, actor);
   }
 
+  /** Chạy kiểm tra sức khỏe mọi nhà cung cấp chưa bị tắt, kể cả nhà cung cấp đang tạm dừng */
   @Post(PROVIDER_REGISTRY_ROUTES.HEALTH_CHECK_ALL)
   @RequireAnyPermission('provider-registry.health', 'provider-registry.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
@@ -264,6 +280,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.checkAllProvidersHealth(body, actor);
   }
 
+  /** Lịch sử kiểm tra sức khỏe của một nhà cung cấp */
   @Get(PROVIDER_REGISTRY_ROUTES.PROVIDER_HEALTH_CHECKS)
   @RequireAnyPermission(
     'provider-registry.read',
@@ -279,6 +296,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.listHealthChecks(params.id, query);
   }
 
+  /** Ghi nhận mẫu đo độ trễ/lỗi vận hành cho nhà cung cấp */
   @Post(PROVIDER_REGISTRY_ROUTES.PROVIDER_OBSERVATIONS)
   @RequireAnyPermission('provider-registry.health', 'provider-registry.manage', 'settings.manage')
   @HttpCode(HttpStatus.OK)
@@ -290,6 +308,7 @@ export class ProviderRegistryController {
     return this.providerRegistryService.recordManualObservation(params.id, body);
   }
 
+  /** Lịch sử audit thay đổi cấu hình nhà cung cấp */
   @Get(PROVIDER_REGISTRY_ROUTES.HISTORIES)
   @RequireAnyPermission(
     'provider-registry.read',

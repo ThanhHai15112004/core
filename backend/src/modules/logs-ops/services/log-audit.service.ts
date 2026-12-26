@@ -63,6 +63,7 @@ export class LogAuditService {
 
   constructor(private readonly redis: RedisService) {}
 
+  /** Xóa danh sách nhật ký thao tác đang giữ trong RAM để lần đọc sau lấy lại từ Redis */
   public clearCache(): void {
     this.cached = null;
   }
@@ -105,6 +106,7 @@ export class LogAuditService {
     }
   }
 
+  /** Gom nhật ký thao tác quản trị của mọi nhóm từ Redis thành một danh sách, mới nhất trước */
   private async loadAll(): Promise<AuditAllResult> {
     const sources = this.sources();
     const pipe = this.redis.client.pipeline();

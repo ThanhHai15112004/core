@@ -15,10 +15,12 @@ export class DataLegalHoldRepository extends BaseTypeOrmRepository<DataLegalHold
     super(DataLegalHoldEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tạo đối tượng lệnh tạm giữ pháp lý trong bộ nhớ, chưa lưu DB */
   public create(data: DeepPartial<DataLegalHoldEntity>): DataLegalHoldEntity {
     return this.repository.create(data);
   }
 
+  /** Lấy các lệnh tạm giữ pháp lý còn để trạng thái hiệu lực, mới nhất đứng trước; không kiểm tra quá hạn ở đây */
   public async findAllActive(): Promise<DataLegalHoldEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -27,6 +29,7 @@ export class DataLegalHoldRepository extends BaseTypeOrmRepository<DataLegalHold
     });
   }
 
+  /** Tìm các lệnh tạm giữ pháp lý đã quá hạn nhưng vẫn còn để trạng thái hiệu lực */
   public async findExpiredActiveHolds(now: Date): Promise<DataLegalHoldEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository
@@ -37,6 +40,7 @@ export class DataLegalHoldRepository extends BaseTypeOrmRepository<DataLegalHold
       .getMany();
   }
 
+  /** Tìm lệnh tạm giữ pháp lý theo phạm vi, người dùng, trạng thái và từ khóa, có phân trang */
   public async paginateFiltered(filter: {
     readonly scopeType?: LegalHoldScopeType | undefined;
     readonly targetUserId?: number | undefined;

@@ -17,6 +17,7 @@ export interface ResolvedNotificationTargetRecipients {
   readonly recipientUserIds: readonly number[];
 }
 
+/** Đổi đối tượng nhận (người, nhóm, vai trò, đơn vị) ra ID người dùng; quá đông thì báo lỗi */
 export async function resolveNotificationTargetRecipients(params: {
   targetType: NotificationTargetTypeCode;
   userId?: number | undefined;

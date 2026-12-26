@@ -12,6 +12,7 @@ export class InboundWebhookAttemptRepository extends BaseTypeOrmRepository<Inbou
     super(InboundWebhookAttemptEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Lấy các lần thử xử lý của một sự kiện webhook, theo thứ tự thời gian */
   public async findByEventId(eventId: number): Promise<InboundWebhookAttemptEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({

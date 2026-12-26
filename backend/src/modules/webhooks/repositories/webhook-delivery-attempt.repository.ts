@@ -12,6 +12,7 @@ export class WebhookDeliveryAttemptRepository extends BaseTypeOrmRepository<Webh
     super(WebhookDeliveryAttemptEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Lấy các lần thử gửi của một lượt gửi webhook, theo thứ tự lần thử; chưa nối DB thì trả rỗng */
   public async findByDeliveryId(deliveryId: number): Promise<WebhookDeliveryAttemptEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({

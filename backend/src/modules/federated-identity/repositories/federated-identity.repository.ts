@@ -12,6 +12,7 @@ export class FederatedIdentityRepository extends BaseTypeOrmRepository<Federated
     super(FederatedIdentityEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm một tài khoản ngoài đã liên kết, chỉ khi nó thuộc đúng người dùng này */
   public async findByIdAndUserId(
     id: number,
     userId: number,
@@ -22,6 +23,7 @@ export class FederatedIdentityRepository extends BaseTypeOrmRepository<Federated
     });
   }
 
+  /** Tìm tài khoản ngoài đã liên kết theo mã người dùng bên nhà cung cấp */
   public async findByProviderSubject(
     providerCode: string,
     issuerUrl: string,
@@ -37,6 +39,7 @@ export class FederatedIdentityRepository extends BaseTypeOrmRepository<Federated
     });
   }
 
+  /** Lấy các tài khoản ngoài mà người dùng đã liên kết, mới nhất trước */
   public async findByUserId(userId: number): Promise<FederatedIdentityEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -45,6 +48,7 @@ export class FederatedIdentityRepository extends BaseTypeOrmRepository<Federated
     });
   }
 
+  /** Đếm số tài khoản ngoài còn lại của người dùng, không tính cái sắp gỡ */
   public async countByUserIdExcluding(userId: number, excludeId: number): Promise<number> {
     if (!this.dataSource?.isInitialized) return 0;
     return this.repository.count({
@@ -55,6 +59,7 @@ export class FederatedIdentityRepository extends BaseTypeOrmRepository<Federated
     });
   }
 
+  /** Xóa hẳn một liên kết tài khoản ngoài */
   public async hardDeleteById(id: number): Promise<void> {
     if (!this.dataSource?.isInitialized) return;
     await this.repository.delete({ id: Number(id) });

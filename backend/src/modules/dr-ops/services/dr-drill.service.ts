@@ -68,6 +68,7 @@ export class DrDrillService {
     }
   }
 
+  /** Chạy một buổi diễn tập DR: đồng bộ, giả lập chuyển site, đối soát, rồi lưu kết quả đạt hay không */
   private async executeRunDrill(input?: {
     drillType?: DrDrillType | undefined;
     scenario?: string | undefined;
@@ -363,6 +364,7 @@ export class DrDrillService {
     };
   }
 
+  /** Liệt kê các buổi diễn tập DR theo bộ lọc, có phân trang */
   public async listDrills(filter: ListDrDrillsFilter): Promise<PaginatedResult<DrDrillView>> {
     const page = await this.drillRepo.listPaginated(filter);
     return {

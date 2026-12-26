@@ -2,11 +2,13 @@ import { SettingRegistryService, defaultSettingRegistry } from '@packages/kernel
 import { HEALTH_DEFAULTS, HEALTH_SETTING_KEYS } from '../enum/health.enum.js';
 import type { HealthRuntimeConfig } from '../types/health.types.js';
 
+/** Ép số về số nguyên trong khoảng min–max; giá trị không phải số thì lấy min */
 function clampInt(val: number, min: number, max: number): number {
   if (!Number.isFinite(val)) return min;
   return Math.max(min, Math.min(max, Math.trunc(val)));
 }
 
+/** Ép số thập phân về trong khoảng min–max; giá trị không phải số thì lấy min */
 function clampFloat(val: number, min: number, max: number): number {
   if (!Number.isFinite(val)) return min;
   return Math.max(min, Math.min(max, val));

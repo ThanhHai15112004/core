@@ -79,6 +79,7 @@ export class SiemDispatcherService implements OnModuleInit, OnModuleDestroy, ISe
     this.eventBus = eventBus ?? defaultDomainEventBus;
   }
 
+  /** Khi khởi động, đăng ký nhận sự kiện bảo mật và cảnh báo từ hệ thống số liệu (metrics) */
   public onModuleInit(): void {
     this.platformSecurity?.registerSecurityEventSink(this);
     this.eventBus.registerHandler({
@@ -89,11 +90,13 @@ export class SiemDispatcherService implements OnModuleInit, OnModuleDestroy, ISe
     });
   }
 
+  /** Khi tắt ứng dụng, hủy đăng ký nhận sự kiện bảo mật và cảnh báo từ hệ thống số liệu */
   public onModuleDestroy(): void {
     this.platformSecurity?.unregisterSecurityEventSink(SECURITY_SINK_NAME);
     this.eventBus.unregisterHandler(METRICS_EVENT_HANDLER_ID);
   }
 
+  /** Lấy lịch sử các lần gửi sự kiện sang SIEM theo bộ lọc, có phân trang */
   public async listLogs(filter: ListSiemLogsFilter): Promise<PaginatedResult<SiemDispatchLogView>> {
     const page = await this.siemLogRepo.listPaginated(filter);
     return {
@@ -245,6 +248,7 @@ export class SiemDispatcherService implements OnModuleInit, OnModuleDestroy, ISe
     };
   }
 
+  /** Gửi sự kiện sang SIEM, chưa bật SIEM thì ghi log nội bộ; đều lưu lịch sử gửi, gửi lỗi không ném lỗi */
   private async dispatchPayload(
     input: {
       eventType: string;
@@ -375,6 +379,7 @@ export class SiemDispatcherService implements OnModuleInit, OnModuleDestroy, ISe
     };
   }
 
+  /** Tạo sự cố từ cảnh báo số liệu: nghiêm trọng là P1, cảnh báo là P3; tạo lỗi thì bỏ qua */
   private async handleMetricsAlertFired(event: DomainEvent): Promise<void> {
     const payload = event.payload as Record<string, unknown> | undefined;
     if (!payload) return;

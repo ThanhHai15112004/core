@@ -50,6 +50,7 @@ export class BackupAlertService {
     this.eventBus = eventBus ?? defaultDomainEventBus;
   }
 
+  /** Lấy dịch vụ quản lý sự cố; module đó không được nạp thì trả null */
   private resolveIncidentsOps(): IIncidentsOpsPublicService | null {
     try {
       return this.moduleRef.get<IIncidentsOpsPublicService>(INCIDENTS_OPS_PUBLIC_SERVICE, {
@@ -60,6 +61,7 @@ export class BackupAlertService {
     }
   }
 
+  /** Lấy dịch vụ gửi thông báo; module đó không được nạp thì trả null */
   private resolveNotifications(): INotificationsPublicService | null {
     try {
       return this.moduleRef.get<INotificationsPublicService>(NOTIFICATIONS_PUBLIC_SERVICE, {
@@ -70,6 +72,7 @@ export class BackupAlertService {
     }
   }
 
+  /** Báo động lỗi sao lưu: phát sự kiện, tạo sự cố, nhắn quản trị viên; bước nào hỏng thì bỏ qua */
   public async emitAlert(input: BackupAlertPayload): Promise<{
     eventPublished: boolean;
     incidentCreated: boolean;

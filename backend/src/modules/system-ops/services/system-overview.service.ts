@@ -113,6 +113,7 @@ export class SystemOverviewService {
     @Optional() private readonly databaseOps?: DatabaseOpsService,
   ) {}
 
+  /** Xóa cache trang tổng quan hệ thống ở mọi ngôn ngữ */
   public clearCache(): void {
     this.cachedByLocale.clear();
   }
@@ -147,6 +148,7 @@ export class SystemOverviewService {
     }
   }
 
+  /** Gom dữ liệu trang tổng quan: sức khỏe, traffic 15 phút, sự cố, backup; phần lỗi thì bỏ trống phần đó */
   private async buildOverview(): Promise<SystemOverviewResponseDto> {
     // Chỉ tính traffic nghiệp vụ (loại /ops & /health) để trang Monitoring không tự gây cảnh báo spike giả.
     const trafficQuery = { range: '15m', includeInternal: false } as const;
@@ -230,6 +232,7 @@ export class SystemOverviewService {
     };
   }
 
+  /** Cho biết đang chạy ở production, staging hay development; giá trị lạ thì coi là development */
   private get environment(): SystemOverviewResponseDto['environment'] {
     const env = this.configService.app.env;
     return env === 'production' || env === 'staging' ? env : 'development';

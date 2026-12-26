@@ -40,6 +40,7 @@ export class ScimProtocolException extends Error {
   }
 }
 
+/** Tạo nội dung lỗi theo đúng định dạng chuẩn SCIM để trả cho hệ thống gọi vào */
 export function buildScimErrorPayload(
   status: number,
   detail: string,
@@ -55,6 +56,7 @@ export function buildScimErrorPayload(
 
 @Catch()
 export class ScimExceptionFilter implements ExceptionFilter {
+  /** Đổi mọi lỗi phát sinh trong API SCIM sang mã HTTP và định dạng lỗi chuẩn SCIM */
   public catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<FastifyReply>();
 

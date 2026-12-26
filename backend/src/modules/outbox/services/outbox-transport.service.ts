@@ -19,6 +19,7 @@ export class BullMqOutboxTransport implements IOutboxTransport {
 
   constructor(@Optional() private readonly messagePublisher?: BaseMessagePublisherProvider) {}
 
+  /** Đẩy một sự kiện vào hàng đợi BullMQ; tên hàng đợi lạ hoặc chưa có kết nối thì báo lỗi */
   public async dispatch(
     input: OutboxTransportDispatchInput,
   ): Promise<OutboxTransportDispatchResult> {

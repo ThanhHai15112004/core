@@ -9,6 +9,7 @@ export class I18nLocaleRepository extends BaseTypeOrmRepository<I18nLocaleEntity
     super(I18nLocaleEntity, dataSource, transactionManager);
   }
 
+  /** Tìm ngôn ngữ theo mã, không phân biệt hoa thường ở mã truyền vào */
   public async findByCode(code: string): Promise<I18nLocaleEntity | null> {
     const normalized = code.trim().toLowerCase();
     return this.executeReadOnly(async (repo) =>
@@ -18,6 +19,7 @@ export class I18nLocaleRepository extends BaseTypeOrmRepository<I18nLocaleEntity
     );
   }
 
+  /** Lấy tất cả ngôn ngữ theo thứ tự hiển thị, có thể lọc theo trạng thái */
   public async findAllOrdered(status?: number): Promise<I18nLocaleEntity[]> {
     return this.executeReadOnly(async (repo) => {
       const qb = repo

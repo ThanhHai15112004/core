@@ -22,6 +22,7 @@ import type {
 } from '../types/incidents-ops.types.js';
 
 export class IncidentsOpsResponseMapper {
+  /** Đổi chính sách mức độ sự cố trong database sang dữ liệu trả về API */
   public static toPolicyView(entity: IncidentSeverityPolicyEntity): IncidentSeverityPolicyView {
     return {
       id: Number(entity.id),
@@ -39,6 +40,7 @@ export class IncidentsOpsResponseMapper {
     };
   }
 
+  /** Đổi tài liệu xử lý sự cố sang dữ liệu trả về API, kèm các bước xử lý dạng danh sách */
   public static toRunbookView(entity: IncidentRunbookEntity): IncidentRunbookView {
     return {
       id: Number(entity.id),
@@ -63,6 +65,7 @@ export class IncidentsOpsResponseMapper {
     };
   }
 
+  /** Đổi phân công người phụ trách trong database sang dữ liệu trả về API */
   public static toOwnerMappingView(entity: AlertOwnerMappingEntity): AlertOwnerMappingView {
     return {
       id: Number(entity.id),
@@ -88,6 +91,7 @@ export class IncidentsOpsResponseMapper {
     };
   }
 
+  /** Đổi sự cố sang dữ liệu trả về API, tự tính lại đã trễ hạn hay chưa tại thời điểm xem */
   public static toIncidentView(entity: IncidentEntity): IncidentView {
     const firstSeenAt =
       entity.firstSeenAt instanceof Date
@@ -153,6 +157,7 @@ export class IncidentsOpsResponseMapper {
     };
   }
 
+  /** Đổi sự cố sang dữ liệu chi tiết, thêm tài liệu xử lý và báo cáo rút kinh nghiệm */
   public static toIncidentDetailView(
     entity: IncidentEntity,
     runbook: IncidentRunbookEntity | null,
@@ -165,6 +170,7 @@ export class IncidentsOpsResponseMapper {
     };
   }
 
+  /** Đổi báo cáo rút kinh nghiệm trong database sang dữ liệu trả về API */
   public static toPostmortemView(entity: IncidentPostmortemEntity): IncidentPostmortemView {
     return {
       id: Number(entity.id),
@@ -191,6 +197,7 @@ export class IncidentsOpsResponseMapper {
     };
   }
 
+  /** Đổi nhật ký gửi SIEM trong database sang dữ liệu trả về API */
   public static toSiemDispatchLogView(entity: SiemDispatchLogEntity): SiemDispatchLogView {
     return {
       id: Number(entity.id),

@@ -55,6 +55,7 @@ export class InboundWebhooksProvidersService {
     this.encryptionService = encryptionService ?? defaultFieldEncryptionService;
   }
 
+  /** Lấy danh sách nguồn gửi webhook có lọc và phân trang */
   public async listProviders(
     query: ListInboundWebhookProvidersQuery,
   ): Promise<PaginatedResult<InboundWebhookProviderView>> {
@@ -73,11 +74,13 @@ export class InboundWebhooksProvidersService {
     );
   }
 
+  /** Lấy thông tin một nguồn gửi webhook theo id; không có thì báo lỗi 404 */
   public async getProviderById(id: number): Promise<InboundWebhookProviderView> {
     const entity = await this.getProviderEntityById(id);
     return InboundWebhooksResponseMapper.toProviderView(entity);
   }
 
+  /** Tìm nguồn gửi webhook trong database theo id; không có thì báo lỗi 404 */
   public async getProviderEntityById(id: number): Promise<InboundWebhookProviderEntity> {
     const entity = await this.providerRepo.findByIdSafe(Number(id));
     if (!entity) {
@@ -86,16 +89,19 @@ export class InboundWebhooksProvidersService {
     return entity;
   }
 
+  /** Tìm nguồn gửi webhook trong database theo mã; không có thì trả null */
   public async getProviderEntityByCode(
     providerCode: string,
   ): Promise<InboundWebhookProviderEntity | null> {
     return this.providerRepo.findByCode(providerCode);
   }
 
+  /** Giải mã khóa bí mật của nguồn gửi để kiểm tra chữ ký webhook */
   public decryptSigningSecret(provider: InboundWebhookProviderEntity): string {
     return this.encryptionService.decrypt(provider.signingSecretEncrypted);
   }
 
+  /** Tạo nguồn gửi webhook, tự sinh khóa bí mật nếu không nhập; trùng mã thì báo lỗi */
   public async createProvider(
     input: CreateInboundWebhookProviderInput,
     actor?: UserIdentity,
@@ -185,6 +191,7 @@ export class InboundWebhooksProvidersService {
     return InboundWebhooksResponseMapper.toProviderWithSecretView(saved, plainSecret);
   }
 
+  /** Sửa cấu hình nguồn gửi webhook, chỉ đổi các trường được gửi lên, có ghi nhật ký kiểm toán */
   public async updateProvider(
     id: number,
     input: UpdateInboundWebhookProviderRequest,
@@ -250,6 +257,7 @@ export class InboundWebhooksProvidersService {
     return afterView;
   }
 
+  /** Xóa mềm một nguồn gửi webhook và ghi nhật ký kiểm toán */
   public async deleteProvider(
     id: number,
     actor?: UserIdentity,
@@ -276,6 +284,7 @@ export class InboundWebhooksProvidersService {
     return { deleted: true, id: Number(existing.id) };
   }
 
+  /** Đổi khóa bí mật của nguồn gửi webhook, khóa cũ hết dùng ngay; khóa mới trả về đầy đủ */
   public async rotateSecret(
     id: number,
     input: RotateInboundWebhookSecretRequest = {},

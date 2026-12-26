@@ -29,11 +29,13 @@ export class PaymentProviderRepository extends BaseTypeOrmRepository<PaymentProv
     super(PaymentProviderEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm một cổng thanh toán theo ID; database chưa sẵn sàng thì trả về null */
   public async findByIdSafe(id: number): Promise<PaymentProviderEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { id: Number(id) } });
   }
 
+  /** Tìm cổng thanh toán theo mã, có thể tìm cả cổng đã xóa mềm */
   public async findByCode(
     providerCode: string,
     withDeleted = false,
@@ -45,6 +47,7 @@ export class PaymentProviderRepository extends BaseTypeOrmRepository<PaymentProv
     });
   }
 
+  /** Lấy cổng thanh toán mặc định đang bật và đang hoạt động */
   public async findDefaultActiveProvider(): Promise<PaymentProviderEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({
@@ -57,6 +60,7 @@ export class PaymentProviderRepository extends BaseTypeOrmRepository<PaymentProv
     });
   }
 
+  /** Bỏ đánh dấu mặc định ở mọi cổng thanh toán, trừ cổng được chọn */
   public async clearDefaultFlagExcept(excludeId: number): Promise<void> {
     if (!this.dataSource?.isInitialized) return;
     await this.repository
@@ -70,11 +74,13 @@ export class PaymentProviderRepository extends BaseTypeOrmRepository<PaymentProv
       .execute();
   }
 
+  /** Lấy tất cả cổng thanh toán, xếp theo ID */
   public async listAll(): Promise<PaymentProviderEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({ order: { id: 'ASC' } });
   }
 
+  /** Lấy danh sách cổng thanh toán có lọc, tìm kiếm và phân trang; cổng mặc định đứng đầu */
   public async listPaginated(
     filter: ListPaymentProvidersFilter,
   ): Promise<PaginatedResult<PaymentProviderEntity>> {
@@ -104,6 +110,7 @@ export class PaymentProviderRepository extends BaseTypeOrmRepository<PaymentProv
     return createPaginatedResult(result.items, result.nullableTotal, result.page, result.limit);
   }
 
+  /** Ghi lại lần thành công hoặc lần lỗi gần nhất của cổng thanh toán */
   public async updateTelemetry(
     providerId: number,
     payload: {

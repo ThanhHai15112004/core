@@ -9,6 +9,7 @@ export class I18nTimezoneRepository extends BaseTypeOrmRepository<I18nTimezoneEn
     super(I18nTimezoneEntity, dataSource, transactionManager);
   }
 
+  /** Tìm múi giờ theo mã, không phân biệt chữ hoa chữ thường */
   public async findByCode(code: string): Promise<I18nTimezoneEntity | null> {
     const trimmed = code.trim();
     return this.executeReadOnly(async (repo) =>
@@ -19,6 +20,7 @@ export class I18nTimezoneRepository extends BaseTypeOrmRepository<I18nTimezoneEn
     );
   }
 
+  /** Lấy múi giờ theo thứ tự hiển thị, có thể lọc theo trạng thái, khu vực hoặc từ khóa */
   public async findAllOrdered(params?: {
     status?: number | undefined;
     region?: string | undefined;

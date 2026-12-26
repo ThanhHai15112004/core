@@ -24,10 +24,12 @@ export class PaymentAdapterRegistryService {
     this.registerAdapter(stripeAdapter);
   }
 
+  /** Đăng ký một cổng thanh toán để hệ thống dùng được; trùng mã thì thay cái cũ */
   public registerAdapter(adapter: IPaymentProviderAdapter): void {
     this.adapters.set(adapter.driverCode.trim().toLowerCase(), adapter);
   }
 
+  /** Lấy bộ kết nối của cổng thanh toán theo mã, chưa hỗ trợ thì báo lỗi */
   public getAdapterOrThrow(driverCode: PaymentDriverCode | string): IPaymentProviderAdapter {
     const adapter = this.adapters.get(driverCode.trim().toLowerCase());
     if (!adapter) {
@@ -36,6 +38,7 @@ export class PaymentAdapterRegistryService {
     return adapter;
   }
 
+  /** Liệt kê thông tin các loại cổng thanh toán hệ thống hỗ trợ */
   public listDrivers(): PaymentDriverMetadata[] {
     return Array.from(this.adapters.values()).map((a) => a.getMetadata());
   }

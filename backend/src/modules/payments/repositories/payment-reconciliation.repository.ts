@@ -27,11 +27,13 @@ export class PaymentReconciliationRepository extends BaseTypeOrmRepository<Payme
     super(PaymentReconciliationEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm một đợt đối soát theo ID; database chưa sẵn sàng thì trả về null */
   public async findByIdSafe(id: number): Promise<PaymentReconciliationEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { id: Number(id) } });
   }
 
+  /** Lấy danh sách các đợt đối soát có lọc và phân trang, mới nhất trước */
   public async listPaginated(
     filter: ListPaymentReconciliationsFilter,
   ): Promise<PaginatedResult<PaymentReconciliationEntity>> {

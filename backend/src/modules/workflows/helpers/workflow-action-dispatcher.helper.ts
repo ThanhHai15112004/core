@@ -12,6 +12,7 @@ import type {
   WorkflowTriggeredActionResult,
 } from '../types/workflows.types.js';
 
+/** Chạy việc kèm theo khi hồ sơ đổi trạng thái (gửi thông báo, tạo job); lỗi thì ghi vào kết quả */
 export async function executeWorkflowTransitionActions(params: {
   instance: WorkflowInstanceEntity;
   fromStateCode: string | null;

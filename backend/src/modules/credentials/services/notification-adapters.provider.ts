@@ -38,6 +38,7 @@ export class DefaultEmailNotificationAdapter implements IEmailNotificationAdapte
     @Optional() private readonly messagePublisher?: BaseMessagePublisherProvider | null,
   ) {}
 
+  /** Đưa email chứa mã OTP vào hàng đợi gửi gấp và giữ nhật ký trong RAM; xếp hàng lỗi thì chỉ ghi cảnh báo */
   public async sendOtpEmail(payload: {
     userId: number;
     email: string;
@@ -105,6 +106,7 @@ export class DefaultEmailNotificationAdapter implements IEmailNotificationAdapte
     return { delivered: true, messageId };
   }
 
+  /** Trả về 100 email OTP gửi gần nhất đang giữ trong RAM, mới nhất đứng trước */
   public getDispatchedHistory(): readonly DispatchedEmailNotificationLog[] {
     return this.history;
   }
@@ -124,6 +126,7 @@ export class DefaultSmsOtpProvider implements ISmsOtpProvider {
     @Optional() private readonly messagePublisher?: BaseMessagePublisherProvider | null,
   ) {}
 
+  /** Đưa tin nhắn SMS chứa mã OTP vào hàng đợi gửi gấp và giữ nhật ký trong RAM; lỗi thì chỉ ghi cảnh báo */
   public async sendOtpSms(payload: {
     userId: number;
     phone: string;
@@ -184,15 +187,18 @@ export class DefaultSmsOtpProvider implements ISmsOtpProvider {
     return { delivered: true, providerMessageId };
   }
 
+  /** Trả về 100 SMS OTP gửi gần nhất đang giữ trong RAM, mới nhất đứng trước */
   public getDispatchedHistory(): readonly DispatchedSmsOtpLog[] {
     return this.history;
   }
 }
 
+/** Tạo bộ gửi email OTP mặc định không nối hàng đợi, chỉ giữ nhật ký trong RAM */
 export function createDefaultEmailNotificationAdapter(): IEmailNotificationAdapter {
   return new DefaultEmailNotificationAdapter();
 }
 
+/** Tạo bộ gửi SMS OTP mặc định không nối hàng đợi, chỉ giữ nhật ký trong RAM */
 export function createDefaultSmsOtpProvider(): ISmsOtpProvider {
   return new DefaultSmsOtpProvider();
 }

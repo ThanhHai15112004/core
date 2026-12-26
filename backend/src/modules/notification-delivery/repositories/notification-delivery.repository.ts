@@ -41,10 +41,12 @@ export class NotificationDeliveryRepository extends BaseTypeOrmRepository<Notifi
     return this.manager.getRepository(NotificationSuppressionEntity);
   }
 
+  /** Lấy kho dữ liệu bảng thiết bị nhận thông báo đẩy, dùng chung transaction đang mở nếu có */
   public get pushSubRepo(): Repository<NotificationPushSubscriptionEntity> {
     return this.manager.getRepository(NotificationPushSubscriptionEntity);
   }
 
+  /** Lấy kho dữ liệu bảng hạn mức gửi tin, dùng chung transaction đang mở nếu có */
   public get quotaUsageRepo(): Repository<NotificationQuotaUsageEntity> {
     return this.manager.getRepository(NotificationQuotaUsageEntity);
   }
@@ -55,6 +57,7 @@ export class NotificationDeliveryRepository extends BaseTypeOrmRepository<Notifi
     return this.executeReadOnly(async (repo) => repo.findOne({ where: { id } }));
   }
 
+  /** Tìm lượt gửi tin theo khóa chống gửi trùng; khóa trống thì trả về null */
   public async findDeliveryByIdempotencyKey(
     idempotencyKey: string,
   ): Promise<NotificationDeliveryEntity | null> {
@@ -65,6 +68,7 @@ export class NotificationDeliveryRepository extends BaseTypeOrmRepository<Notifi
     );
   }
 
+  /** Lấy mọi lượt gửi của một thông báo, theo thứ tự tạo */
   public async findDeliveriesByNotificationId(
     notificationId: number,
   ): Promise<NotificationDeliveryEntity[]> {
@@ -76,6 +80,7 @@ export class NotificationDeliveryRepository extends BaseTypeOrmRepository<Notifi
     );
   }
 
+  /** Đếm số lượt gửi tin đã dùng một mẫu nội dung, có thể tính riêng một kênh */
   public async countDeliveriesByTemplateCode(
     templateCode: string,
     channel?: number,
@@ -91,6 +96,7 @@ export class NotificationDeliveryRepository extends BaseTypeOrmRepository<Notifi
     );
   }
 
+  /** Lấy các tin đã đến giờ gửi lại, tin hẹn sớm nhất trước, mặc định tối đa 100 tin */
   public async findDueRetryDeliveries(
     now: Date,
     limit = 100,
@@ -107,6 +113,7 @@ export class NotificationDeliveryRepository extends BaseTypeOrmRepository<Notifi
     );
   }
 
+  /** Lấy danh sách lượt gửi tin theo bộ lọc và từ khóa, có phân trang, mới nhất trước */
   public async findPaginatedDeliveries(
     options: NotificationDeliveryFilterOptions,
   ): Promise<PaginatedQueryBuilderResult<NotificationDeliveryEntity>> {
@@ -181,6 +188,7 @@ export class NotificationDeliveryRepository extends BaseTypeOrmRepository<Notifi
     return blocked;
   }
 
+  /** Chặn gửi tin tới một địa chỉ; địa chỉ đã có trong danh sách chặn thì cập nhật lý do và bật lại */
   public async upsertSuppression(params: {
     channel: number;
     destination: string;
@@ -225,6 +233,7 @@ export class NotificationDeliveryRepository extends BaseTypeOrmRepository<Notifi
     return this.suppressionRepo.save(created);
   }
 
+  /** Bỏ chặn gửi tin cho một địa chỉ nhưng vẫn giữ bản ghi; không tìm thấy thì trả về false */
   public async removeSuppressionById(id: number): Promise<boolean> {
     const existing = await this.suppressionRepo.findOne({ where: { id } });
     if (!existing) return false;
@@ -233,6 +242,7 @@ export class NotificationDeliveryRepository extends BaseTypeOrmRepository<Notifi
     return true;
   }
 
+  /** Lấy danh sách địa chỉ bị chặn gửi tin theo bộ lọc và từ khóa, có phân trang */
   public async findPaginatedSuppressions(
     options: NotificationSuppressionFilterOptions,
   ): Promise<PaginatedQueryBuilderResult<NotificationSuppressionEntity>> {
@@ -274,6 +284,7 @@ export class NotificationDeliveryRepository extends BaseTypeOrmRepository<Notifi
     });
   }
 
+  /** Lấy các thiết bị nhận thông báo đẩy của người dùng, thiết bị còn hoạt động lên trước */
   public async findUserPushSubscriptions(
     userId: number,
   ): Promise<NotificationPushSubscriptionEntity[]> {
@@ -283,6 +294,7 @@ export class NotificationDeliveryRepository extends BaseTypeOrmRepository<Notifi
     });
   }
 
+  /** Đăng ký thiết bị nhận thông báo đẩy; thiết bị đã có thì cập nhật và bật lại */
   public async upsertPushSubscription(params: {
     userId: number;
     platform: number;
@@ -325,6 +337,7 @@ export class NotificationDeliveryRepository extends BaseTypeOrmRepository<Notifi
     return this.pushSubRepo.save(created);
   }
 
+  /** Ngừng gửi thông báo đẩy tới một token thiết bị và ghi lý do; không có thiết bị nào thì bỏ qua */
   public async deactivatePushToken(deviceToken: string, reason: string): Promise<void> {
     const subs = await this.pushSubRepo.find({
       where: { deviceToken: deviceToken.trim(), isActive: true },
@@ -339,6 +352,7 @@ export class NotificationDeliveryRepository extends BaseTypeOrmRepository<Notifi
     }
   }
 
+  /** Xóa hẳn một thiết bị nhận thông báo đẩy của người dùng; không phải của họ thì trả về false */
   public async removeUserPushSubscription(id: number, userId: number): Promise<boolean> {
     const existing = await this.pushSubRepo.findOne({ where: { id, userId } });
     if (!existing) return false;
@@ -381,6 +395,7 @@ export class NotificationDeliveryRepository extends BaseTypeOrmRepository<Notifi
     return this.quotaUsageRepo.save(created);
   }
 
+  /** Cộng dồn số tin đã gửi, lỗi, bị chặn và chi phí vào bảng hạn mức theo ngày và theo tháng */
   public async recordQuotaDelta(params: {
     channel: number;
     providerCode: string;

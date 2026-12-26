@@ -9,12 +9,14 @@ export class AuthServiceAccountRepository extends BaseTypeOrmRepository<AuthServ
     super(AuthServiceAccountEntity, dataSource, transactionManager);
   }
 
+  /** Tìm tài khoản dịch vụ theo mã, tự đổi mã sang chữ hoa */
   public async findByCode(code: string): Promise<AuthServiceAccountEntity | null> {
     return this.repository.findOne({
       where: { code: code.trim().toUpperCase() },
     });
   }
 
+  /** Lấy tất cả tài khoản dịch vụ, xếp theo id */
   public async findAllOrdered(): Promise<AuthServiceAccountEntity[]> {
     return this.repository.find({
       order: { id: 'ASC' },

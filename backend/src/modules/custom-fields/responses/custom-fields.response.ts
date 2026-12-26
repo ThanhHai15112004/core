@@ -59,6 +59,7 @@ export interface CustomFieldRecordValuesResponse {
 }
 
 export class CustomFieldResponseMapper {
+  /** Đổi loại đối tượng sang dữ liệu trả về API, kèm số trường tùy chỉnh, số đang dùng và số có đánh chỉ mục */
   public static toEntityResponse(
     entity: RegisteredExtensibleEntity,
     definitions: readonly CustomFieldDefinitionRecord[],
@@ -73,6 +74,7 @@ export class CustomFieldResponseMapper {
     };
   }
 
+  /** Đổi định nghĩa trường tùy chỉnh sang dữ liệu trả về API, thêm tên trạng thái dạng chữ */
   public static toDefinitionResponse(
     record: CustomFieldDefinitionRecord,
   ): CustomFieldDefinitionResponse {
@@ -82,6 +84,7 @@ export class CustomFieldResponseMapper {
     };
   }
 
+  /** Đổi một dòng lịch sử sửa trường tùy chỉnh sang dữ liệu trả về API */
   public static toHistoryResponse(record: CustomFieldHistoryRecord): CustomFieldHistoryResponse {
     return { ...record };
   }

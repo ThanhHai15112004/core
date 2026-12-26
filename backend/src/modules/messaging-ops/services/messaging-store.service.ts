@@ -17,6 +17,7 @@ export class MessagingStoreService {
     this.keys = messagingKeys(redis);
   }
 
+  /** Lấy kết nối Redis dùng để đọc và ghi dữ liệu theo dõi tin nhắn */
   public get client() {
     return this.redis.client;
   }

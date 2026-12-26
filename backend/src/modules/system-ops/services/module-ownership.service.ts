@@ -122,11 +122,13 @@ export class ModuleOwnershipService {
 
   constructor(@Optional() private readonly defaultBackendRoot?: string) {}
 
+  /** Xóa cache danh sách người phụ trách và kết quả kiểm tra để lần sau đọc lại từ file */
   public clearCache(): void {
     this.registryCache.clear();
     this.auditCache.clear();
   }
 
+  /** Tìm thư mục gốc của backend trên máy, kể cả khi lệnh được chạy từ thư mục cha */
   public resolveBackendRoot(explicitRoot?: string | undefined): string {
     if (explicitRoot) return resolve(explicitRoot);
     if (this.defaultBackendRoot) return resolve(this.defaultBackendRoot);
@@ -137,11 +139,13 @@ export class ModuleOwnershipService {
     return cwd;
   }
 
+  /** Tìm thư mục gốc của cả kho mã nguồn (thư mục chứa backend) */
   public resolveRepoRoot(explicitBackendRoot?: string | undefined): string {
     const backendRoot = this.resolveBackendRoot(explicitBackendRoot);
     return basename(backendRoot) === 'backend' ? dirname(backendRoot) : backendRoot;
   }
 
+  /** Lấy bảng phân công đội phụ trách module; có cache trừ khi chỉ định thư mục riêng */
   public loadRegistry(backendRoot?: string | undefined): {
     registry: ModuleOwnershipRegistry;
     registryPath: string | null;
@@ -152,6 +156,7 @@ export class ModuleOwnershipService {
     return this.readRegistryUncached(backendRoot);
   }
 
+  /** Đọc file module-ownership.json ở các vị trí có thể có; không thấy hoặc file hỏng thì trả bảng rỗng */
   private readRegistryUncached(backendRoot?: string | undefined): {
     registry: ModuleOwnershipRegistry;
     registryPath: string | null;
@@ -181,6 +186,7 @@ export class ModuleOwnershipService {
     return { registry: EMPTY_REGISTRY, registryPath: null };
   }
 
+  /** Xác định đội, người duyệt và kênh liên hệ của một phần mã; ưu tiên khai báo trong module, thiếu thì lấy của đội */
   public resolveEntry(
     entry: OwnershipAssignmentEntry | undefined,
     manifestOverride: ModuleOwnershipManifest | undefined,
@@ -221,6 +227,7 @@ export class ModuleOwnershipService {
     };
   }
 
+  /** Cho biết đội nào phụ trách một module, ai duyệt và liên hệ ở đâu */
   public resolveModuleOwnership(
     moduleName: string,
     manifestOverride?: ModuleOwnershipManifest | undefined,
@@ -231,6 +238,7 @@ export class ModuleOwnershipService {
     return this.resolveEntry(registry.modules[normalized], manifestOverride, registry);
   }
 
+  /** Tạo nội dung file CODEOWNERS từ bảng phân công và khai báo của các module, chưa ghi ra đĩa */
   public generateCodeownersContent(backendRoot?: string | undefined): string {
     const resolvedBackend = this.resolveBackendRoot(backendRoot);
     const { registry } = this.loadRegistry(backendRoot);
@@ -241,6 +249,7 @@ export class ModuleOwnershipService {
     return this.buildCodeownersContent(resolvedBackend, registry, manifests);
   }
 
+  /** Viết từng dòng CODEOWNERS cho apps, packages, modules; phần chưa phân công thì giao cho người phụ trách mặc định */
   private buildCodeownersContent(
     resolvedBackend: string,
     registry: ModuleOwnershipRegistry,
@@ -306,6 +315,7 @@ export class ModuleOwnershipService {
     return `${lines.join('\n').trimEnd()}\n`;
   }
 
+  /** Ghi đè file .github/CODEOWNERS theo bảng phân công hiện tại, trả về đường dẫn file */
   public syncCodeowners(backendRoot?: string | undefined): { codeownersPath: string } {
     const repoRoot = this.resolveRepoRoot(backendRoot);
     const codeownersPath = join(repoRoot, '.github', 'CODEOWNERS');
@@ -316,6 +326,7 @@ export class ModuleOwnershipService {
     return { codeownersPath };
   }
 
+  /** Kiểm tra việc phân công người phụ trách mã nguồn; kết quả được giữ trong cache */
   public auditOwnership(backendRoot?: string | undefined): OwnershipAuditReport {
     if (!backendRoot && !this.defaultBackendRoot) {
       return this.auditCache.getOrLoadSync('default', () => this.computeAuditOwnership());
@@ -323,6 +334,7 @@ export class ModuleOwnershipService {
     return this.computeAuditOwnership(backendRoot);
   }
 
+  /** Rà toàn bộ apps, packages, modules: phần chưa ai phụ trách, đội không tồn tại, thiếu tài liệu, CODEOWNERS lệch */
   private computeAuditOwnership(backendRoot?: string | undefined): OwnershipAuditReport {
     const resolvedBackend = this.resolveBackendRoot(backendRoot);
     const repoRoot = this.resolveRepoRoot(resolvedBackend);
@@ -453,6 +465,7 @@ export class ModuleOwnershipService {
     };
   }
 
+  /** Liệt kê tên các thư mục con, bỏ thư mục ẩn; thư mục không tồn tại thì trả rỗng */
   private listSubdirs(dirPath: string): string[] {
     if (!existsSync(dirPath)) return [];
     return readdirSync(dirPath, { withFileTypes: true })

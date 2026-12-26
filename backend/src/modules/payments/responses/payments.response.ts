@@ -27,6 +27,7 @@ import type {
   PaymentTransactionView,
 } from '../types/payments.types.js';
 
+/** Đổi ngày giờ sang chuỗi ISO; trống hoặc ngày sai thì trả về null */
 function toIsoOrNull(val: Date | string | null | undefined): string | null {
   if (!val) return null;
   if (val instanceof Date) return Number.isNaN(val.getTime()) ? null : val.toISOString();
@@ -35,6 +36,7 @@ function toIsoOrNull(val: Date | string | null | undefined): string | null {
 }
 
 export class PaymentResponseMapper {
+  /** Đổi cổng thanh toán từ database sang dữ liệu trả về, chỉ lộ gợi ý khóa chứ không lộ khóa */
   public static toProviderView(
     entity: PaymentProviderEntity,
     configuredSecretKeys: readonly string[] = [],
@@ -72,6 +74,7 @@ export class PaymentResponseMapper {
     };
   }
 
+  /** Đổi yêu cầu hoàn tiền từ database sang dữ liệu trả về API */
   public static toRefundView(entity: PaymentRefundEntity): PaymentRefundView {
     return {
       id: Number(entity.id),
@@ -104,6 +107,7 @@ export class PaymentResponseMapper {
     };
   }
 
+  /** Đổi thông báo từ cổng thanh toán đã lưu sang dữ liệu trả về API, nội dung đã che */
   public static toCallbackView(entity: PaymentCallbackEntity): PaymentCallbackView {
     return {
       id: Number(entity.id),
@@ -144,6 +148,7 @@ export class PaymentResponseMapper {
     };
   }
 
+  /** Đổi giao dịch từ database sang dữ liệu trả về, kèm số tiền còn hoàn được và lịch sử nếu có */
   public static toTransactionView(
     entity: PaymentTransactionEntity,
     options?: {
@@ -206,6 +211,7 @@ export class PaymentResponseMapper {
     };
   }
 
+  /** Đổi một dòng đối soát từ database sang dữ liệu trả về, có số liệu hai bên để so sánh */
   public static toReconciliationItemView(
     entity: PaymentReconciliationItemEntity,
   ): PaymentReconciliationItemView {
@@ -262,6 +268,7 @@ export class PaymentResponseMapper {
     };
   }
 
+  /** Đổi một đợt đối soát từ database sang dữ liệu trả về, kèm các dòng chi tiết nếu có */
   public static toReconciliationView(
     entity: PaymentReconciliationEntity,
     items?: readonly PaymentReconciliationItemEntity[],

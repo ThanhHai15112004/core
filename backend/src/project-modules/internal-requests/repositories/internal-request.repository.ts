@@ -18,14 +18,17 @@ export class InternalRequestRepository extends BaseTypeOrmRepository<InternalReq
     super(InternalRequestEntity, dataSource, transactionManager);
   }
 
+  /** Tìm yêu cầu nội bộ theo mã; không có thì trả null */
   public async findByCode(code: string): Promise<InternalRequestEntity | null> {
     return this.repository.findOne({ where: { code } });
   }
 
+  /** Xóa mềm một yêu cầu nội bộ theo id */
   public async softDeleteById(id: number): Promise<void> {
     await this.repository.softDelete(id);
   }
 
+  /** Tìm yêu cầu nội bộ có phân trang theo bộ lọc và phạm vi dữ liệu */
   public async findPaginated(
     query: ListInternalRequestsQuery,
     scopeFilter?: ResolvedDataScopeFilter,
@@ -38,6 +41,7 @@ export class InternalRequestRepository extends BaseTypeOrmRepository<InternalReq
     });
   }
 
+  /** Lấy yêu cầu nội bộ để xuất tệp, mới nhất trước, không quá số dòng cho phép */
   public async findForExport(
     query: {
       readonly search?: string | undefined;
@@ -64,6 +68,7 @@ export class InternalRequestRepository extends BaseTypeOrmRepository<InternalReq
     return qb.take(query.limit).getMany();
   }
 
+  /** Đếm yêu cầu nội bộ theo từng trạng thái và cộng số tiền dự kiến, trong phạm vi dữ liệu cho phép */
   public async countStats(scopeFilter?: ResolvedDataScopeFilter): Promise<{
     total: number;
     byStatus: Record<string, number>;
@@ -96,6 +101,7 @@ export class InternalRequestRepository extends BaseTypeOrmRepository<InternalReq
     return { total, byStatus, totalEstimatedAmount };
   }
 
+  /** Tạo câu truy vấn lọc yêu cầu nội bộ theo từ khóa, trạng thái, đơn vị… và phạm vi dữ liệu */
   private buildFilteredQueryBuilder(
     query: Partial<ListInternalRequestsQuery>,
     scopeFilter?: ResolvedDataScopeFilter,

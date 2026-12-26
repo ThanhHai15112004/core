@@ -25,6 +25,7 @@ export class WebhooksDomainEventListener implements OnModuleInit, OnModuleDestro
     private readonly domainEventBus: DomainEventBusService = defaultDomainEventBus,
   ) {}
 
+  /** Khi khởi động, đăng ký nghe mọi sự kiện hệ thống để chuyển tiếp sang webhook */
   public onModuleInit(): void {
     this.unsubscribe = this.domainEventBus.registerHandler({
       id: WEBHOOKS_DOMAIN_EVENT_HANDLER_ID,
@@ -36,11 +37,13 @@ export class WebhooksDomainEventListener implements OnModuleInit, OnModuleDestro
     });
   }
 
+  /** Khi tắt ứng dụng, ngừng nghe sự kiện hệ thống */
   public onModuleDestroy(): void {
     this.unsubscribe?.();
     this.unsubscribe = null;
   }
 
+  /** Chuyển một sự kiện hệ thống sang webhook; bỏ qua sự kiện do chính webhook phát ra để khỏi lặp */
   public async handleDomainEvent(event: DomainEvent): Promise<void> {
     if (event.metadata.sourceModule === 'webhooks') {
       return;

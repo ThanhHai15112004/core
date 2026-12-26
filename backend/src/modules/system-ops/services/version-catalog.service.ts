@@ -88,12 +88,14 @@ export class VersionCatalogService {
 
   constructor(@Optional() private readonly defaultBackendRoot?: string) {}
 
+  /** Xóa cache danh sách module, danh mục phiên bản và bảng tương thích */
   public clearCache(): void {
     this.modulesCache.clear();
     this.catalogCache.clear();
     this.matrixCache.clear();
   }
 
+  /** Tìm thư mục gốc của backend, kể cả khi lệnh được chạy từ thư mục cha */
   public resolveBackendRoot(explicitRoot?: string | undefined): string {
     if (explicitRoot) return explicitRoot;
     if (this.defaultBackendRoot) return this.defaultBackendRoot;
@@ -104,6 +106,7 @@ export class VersionCatalogService {
     return cwd;
   }
 
+  /** Đọc file project.manifest.json để biết phiên bản Core và module đang bật; thiếu file thì dùng mặc định 1.0.0 */
   public readProjectState(backendRoot?: string | undefined): {
     manifest: Partial<ProjectManifest>;
     manifestPath: string;
@@ -141,6 +144,7 @@ export class VersionCatalogService {
     };
   }
 
+  /** Lấy danh sách module đang có trong mã nguồn kèm phiên bản; có cache trừ khi chỉ định thư mục riêng */
   public discoverModules(backendRoot?: string | undefined): DiscoveredModuleState[] {
     if (!backendRoot && !this.defaultBackendRoot) {
       return this.modulesCache.getOrLoadSync('default', () => this.scanDiscoveredModules());
@@ -148,6 +152,7 @@ export class VersionCatalogService {
     return this.scanDiscoveredModules(backendRoot);
   }
 
+  /** Quét file khai báo của từng module để lấy tên, phiên bản, yêu cầu Core và có đang bật không */
   private scanDiscoveredModules(backendRoot?: string | undefined): DiscoveredModuleState[] {
     const { manifest: projectManifest, backendRoot: resolvedRoot } =
       this.readProjectState(backendRoot);
@@ -206,6 +211,7 @@ export class VersionCatalogService {
     return items.sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  /** Lấy danh mục các phiên bản đã phát hành; có cache trừ khi chỉ định file hoặc thư mục riêng */
   public loadCatalog(
     catalogPath?: string | undefined,
     backendRoot?: string | undefined,
@@ -216,6 +222,7 @@ export class VersionCatalogService {
     return this.readCatalogUncached(catalogPath, backendRoot);
   }
 
+  /** Đọc file core-release-catalog.json ở các vị trí có thể có; không thấy hoặc hỏng thì trả danh mục rỗng */
   private readCatalogUncached(
     catalogPath?: string | undefined,
     backendRoot?: string | undefined,
@@ -246,6 +253,7 @@ export class VersionCatalogService {
     return DEFAULT_EMPTY_CATALOG;
   }
 
+  /** Tra bảng tương thích xem module phải ở khoảng phiên bản nào với bản Core này; không có quy định thì trả null */
   public resolveMatrixRangeForModule(
     coreVersion: string,
     moduleName: string,
@@ -259,6 +267,7 @@ export class VersionCatalogService {
     return null;
   }
 
+  /** Kiểm tra một module có hợp với bản Core và các module đi kèm không, kèm lý do nếu không hợp */
   public evaluateModuleCompatibility(input: {
     coreVersion: string;
     moduleName: string;
@@ -327,6 +336,7 @@ export class VersionCatalogService {
     };
   }
 
+  /** Lấy bảng tương thích giữa Core và các module; có cache trừ khi chỉ định file hoặc thư mục riêng */
   public getCompatibilityMatrix(
     options: { catalogPath?: string | undefined; backendRoot?: string | undefined } = {},
   ): CompatibilityMatrixReport {
@@ -338,6 +348,7 @@ export class VersionCatalogService {
     return this.computeCompatibilityMatrix(options);
   }
 
+  /** Lập bảng từng module: có tương thích với Core không, có bản mới không, kèm tổng số mỗi loại */
   private computeCompatibilityMatrix(
     options: { catalogPath?: string | undefined; backendRoot?: string | undefined } = {},
   ): CompatibilityMatrixReport {
@@ -405,6 +416,7 @@ export class VersionCatalogService {
     };
   }
 
+  /** Liệt kê các tính năng sắp hoặc đã hết hạn dùng, hết hạn sớm nhất trước, kèm số ngày còn lại và số lần đã được gọi */
   public listDeprecations(
     options: { catalogPath?: string | undefined; backendRoot?: string | undefined } = {},
   ): DeprecationStatusItem[] {

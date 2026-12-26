@@ -66,6 +66,7 @@ export {
   type TemplateVersionMutationResultView,
 };
 
+/** Đổi loại thông báo nhập vào (số hoặc chữ) sang mã số; không nhận ra thì coi là SYSTEM */
 export function parseNotificationCategory(val: unknown): NotificationCategoryCode {
   return defaultCodeRegistry.parseToNumericCode(
     TEMPLATES_CODE_TYPES.CATEGORY,
@@ -74,6 +75,7 @@ export function parseNotificationCategory(val: unknown): NotificationCategoryCod
   );
 }
 
+/** Đổi mã số loại thông báo sang tên chữ; mã lạ thì trả SYSTEM */
 export function getNotificationCategoryName(code: number): NotificationCategoryName {
   return defaultCodeRegistry.getCodeName(
     TEMPLATES_CODE_TYPES.CATEGORY,
@@ -82,10 +84,12 @@ export function getNotificationCategoryName(code: number): NotificationCategoryN
   ) as NotificationCategoryName;
 }
 
+/** Lấy tên hiển thị của loại thông báo theo ngôn ngữ, mặc định tiếng Việt */
 export function getNotificationCategoryLabel(code: number, locale = 'vi'): string {
   return defaultCodeRegistry.getLabel(TEMPLATES_CODE_TYPES.CATEGORY, code, locale);
 }
 
+/** Đổi kênh gửi nhập vào (số hoặc chữ) sang mã số; không nhận ra thì coi là thông báo trong ứng dụng */
 export function parseNotificationChannel(val: unknown): NotificationChannelCode {
   if (
     val === NOTIFICATION_CHANNEL.DOCUMENT ||
@@ -116,6 +120,7 @@ export function parseNotificationChannel(val: unknown): NotificationChannelCode 
   return NOTIFICATION_CHANNEL.IN_APP;
 }
 
+/** Đổi mã số kênh gửi sang tên chữ (EMAIL, SMS, PUSH…); mã lạ thì trả IN_APP */
 export function getNotificationChannelName(code: number): NotificationChannelName {
   if (code === NOTIFICATION_CHANNEL.DOCUMENT) {
     return 'DOCUMENT';

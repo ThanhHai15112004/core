@@ -13,6 +13,7 @@ import {
 const PROVIDER_CODE_REGEX = /^[a-z0-9][a-z0-9-_]{1,63}$/;
 const HEADER_NAME_REGEX = /^[a-zA-Z0-9-]+$/;
 
+/** Cho phép lọc trạng thái nguồn webhook bằng tên hoặc số; giá trị lạ giữ nguyên để bước sau báo lỗi */
 function parseProviderStatus(val: unknown): unknown {
   if (val === undefined || val === null || val === '') return undefined;
   if (typeof val === 'number') return val;
@@ -24,6 +25,7 @@ function parseProviderStatus(val: unknown): unknown {
   return val;
 }
 
+/** Cho phép lọc trạng thái sự kiện webhook bằng tên hoặc số; giá trị lạ giữ nguyên để bước sau báo lỗi */
 function parseEventStatus(val: unknown): unknown {
   if (val === undefined || val === null || val === '') return undefined;
   if (typeof val === 'number') return val;

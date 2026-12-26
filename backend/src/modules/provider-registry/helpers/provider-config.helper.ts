@@ -11,6 +11,7 @@ import {
 } from '../enum/provider-registry.enum.js';
 import type { ProviderRegistryRuntimeConfig } from '../types/provider-registry.types.js';
 
+/** Lọc danh sách loại nhà cung cấp được chuyển dự phòng: bỏ loại lạ và trùng; sai dạng thì dùng mặc định */
 function normalizeAllowedTypes(raw: unknown): ProviderTypeName[] {
   if (!Array.isArray(raw)) {
     return [...PROVIDER_REGISTRY_DEFAULTS.FALLBACK_ALLOWED_TYPES];
@@ -25,6 +26,7 @@ function normalizeAllowedTypes(raw: unknown): ProviderTypeName[] {
   return out;
 }
 
+/** Đọc cấu hình nhà cung cấp dịch vụ từ cài đặt hệ thống, ép ngưỡng số về khoảng cho phép */
 export function resolveProviderRegistryConfig(
   settingRegistry: SettingRegistryService = defaultSettingRegistry,
 ): ProviderRegistryRuntimeConfig {

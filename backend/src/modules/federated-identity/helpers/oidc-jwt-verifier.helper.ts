@@ -45,10 +45,12 @@ export class OidcTokenVerificationError extends UnauthorizedAppException {
   }
 }
 
+/** Giải mã một phần của token (base64url) thành chữ đọc được */
 function decodeBase64UrlToString(segment: string): string {
   return Buffer.from(segment, 'base64url').toString('utf8');
 }
 
+/** Tìm khóa công khai khớp với token; token không ghi mã khóa thì chỉ nhận khi có đúng một khóa */
 function selectMatchingJwk(
   keys: readonly OidcJwk[],
   kid: string | undefined,
@@ -66,6 +68,7 @@ function selectMatchingJwk(
   return null;
 }
 
+/** Kiểm tra token đăng nhập: chữ ký, hạn dùng, nơi phát hành, người nhận, mã chống dùng lại; sai thì báo lỗi */
 export async function verifyOidcIdToken(params: {
   readonly idToken: string;
   readonly initialJwks: OidcJwksDocument;

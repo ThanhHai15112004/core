@@ -35,6 +35,7 @@ export const DEFAULT_SAML_ATTRIBUTE_MAPPING: SamlAttributeMappingConfig = {
   treatEmailAsVerified: true,
 };
 
+/** Tạo mã định danh mặc định của hệ thống mình (SP Entity ID) để khai báo với bên SAML */
 export function buildDefaultSpEntityId(
   providerCode: string,
   baseUrl: string = SAML_DEFAULTS.DEFAULT_BASE_URL,
@@ -44,6 +45,7 @@ export function buildDefaultSpEntityId(
   return `${cleanBase}/federated-identity/saml/${encodeURIComponent(cleanCode)}/metadata`;
 }
 
+/** Tạo địa chỉ mặc định nhận phản hồi đăng nhập SAML (ACS) cho nhà cung cấp */
 export function buildDefaultAcsUrl(
   providerCode: string,
   baseUrl: string = SAML_DEFAULTS.DEFAULT_BASE_URL,
@@ -53,26 +55,31 @@ export function buildDefaultAcsUrl(
   return `${cleanBase}/federated-identity/saml/${encodeURIComponent(cleanCode)}/acs`;
 }
 
+/** Trả về object nếu đúng kiểu, còn lại trả về object rỗng */
 function asRecord(val: unknown): Record<string, unknown> {
   return val && typeof val === 'object' && !Array.isArray(val)
     ? (val as Record<string, unknown>)
     : {};
 }
 
+/** Lấy chuỗi đã cắt khoảng trắng; trống hoặc không phải chữ thì trả về null */
 function cleanOptionalString(val: unknown): string | null {
   return typeof val === 'string' && val.trim().length > 0 ? val.trim() : null;
 }
 
+/** Lấy chuỗi đã cắt khoảng trắng; trống hoặc sai kiểu thì dùng giá trị mặc định */
 function cleanStringOrDefault(val: unknown, fallback: string): string {
   return typeof val === 'string' && val.trim().length > 0 ? val.trim() : fallback;
 }
 
+/** Chọn cách gửi yêu cầu SAML: qua form hoặc chuyển trang; giá trị lạ thì dùng chuyển trang */
 function normalizeSamlBinding(val: unknown): SamlBinding {
   if (typeof val !== 'string') return SAML_DEFAULTS.BINDING;
   const upper = val.trim().toUpperCase();
   return upper === SAML_BINDING.HTTP_POST ? SAML_BINDING.HTTP_POST : SAML_BINDING.HTTP_REDIRECT;
 }
 
+/** Đọc trạng thái chứng chỉ: đang dùng, chuyển tiếp hoặc thu hồi; giá trị lạ coi như đang dùng */
 function normalizeCertStatus(val: unknown): SamlCertStatus {
   if (typeof val !== 'string') return SAML_CERT_STATUS.ACTIVE;
   const upper = val.trim().toUpperCase();
@@ -81,6 +88,7 @@ function normalizeCertStatus(val: unknown): SamlCertStatus {
   return SAML_CERT_STATUS.ACTIVE;
 }
 
+/** Lấy danh sách chuỗi, bỏ mục trống, mục trùng và mục không phải chữ */
 function normalizeStringArray(val: unknown): string[] {
   if (!Array.isArray(val)) return [];
   const seen = new Set<string>();
@@ -95,6 +103,7 @@ function normalizeStringArray(val: unknown): string[] {
   return out;
 }
 
+/** Lọc bảng ghép thuộc tính thêm của SAML, bỏ mục trống và tên có thể gây hại */
 function normalizeExtraAttributes(val: unknown): Record<string, string> {
   const obj = asRecord(val);
   const out: Record<string, string> = {};
@@ -108,6 +117,7 @@ function normalizeExtraAttributes(val: unknown): Record<string, string> {
   return out;
 }
 
+/** Đọc danh sách chứng chỉ của nhà cung cấp SAML từ cấu hình; chứng chỉ hỏng thì báo lỗi */
 function parseIdpCertificates(rawList: unknown): SamlIdpCertificateConfig[] {
   if (!Array.isArray(rawList)) return [];
   const out: SamlIdpCertificateConfig[] = [];
@@ -134,6 +144,7 @@ function parseIdpCertificates(rawList: unknown): SamlIdpCertificateConfig[] {
   return out;
 }
 
+/** Đọc danh sách chứng chỉ của hệ thống mình, kèm khóa bí mật vẫn ở dạng mã hóa */
 function parseStoredSpCertificates(rawList: unknown): SamlSpCertificateStoredConfig[] {
   if (!Array.isArray(rawList)) return [];
   const out: SamlSpCertificateStoredConfig[] = [];
@@ -161,6 +172,7 @@ function parseStoredSpCertificates(rawList: unknown): SamlSpCertificateStoredCon
   return out;
 }
 
+/** Đọc bảng ghép thuộc tính SAML với email, tên, nhóm; mục nào trống thì dùng tên mặc định */
 export function parseSamlAttributeMapping(raw: unknown): SamlAttributeMappingConfig {
   const obj = asRecord(raw);
   return {
@@ -210,6 +222,7 @@ export function parseSamlAttributeMapping(raw: unknown): SamlAttributeMappingCon
   };
 }
 
+/** Đọc cấu hình SAML đã lưu, điền phần thiếu bằng mặc định; lệch giờ cho phép tối đa 300 giây */
 export function parseSamlConfig(
   raw: Record<string, unknown> | string | null | undefined,
   providerCode: string,
@@ -286,6 +299,7 @@ export interface SamlConfigPatchInput {
   readonly attributeMapping?: SamlAttributeMappingPatchInput | undefined;
 }
 
+/** Báo lỗi 400 nếu địa chỉ có nhập mà không phải link http hoặc https */
 function assertValidHttpUrlIfSet(value: string | null | undefined): void {
   if (!value) return;
   let parsed: URL;
@@ -299,6 +313,7 @@ function assertValidHttpUrlIfSet(value: string | null | undefined): void {
   }
 }
 
+/** Ghép phần cấu hình SAML vừa sửa vào bản cũ, khóa bí mật mới được mã hóa trước khi lưu */
 export function mergeSamlConfig(
   existing: SamlProviderConfig | undefined,
   patch: SamlConfigPatchInput | undefined,
@@ -394,6 +409,7 @@ export function mergeSamlConfig(
   };
 }
 
+/** Đổi cấu hình SAML sang dạng trả cho API, giấu khóa bí mật và chỉ báo có hay chưa */
 export function toPublicSamlConfigView(config: SamlProviderConfig): SamlProviderConfigView {
   const spCertificates: SamlSpCertificatePublicView[] = config.spCertificates.map((c) => ({
     id: c.id,
@@ -425,6 +441,7 @@ export function toPublicSamlConfigView(config: SamlProviderConfig): SamlProvider
   };
 }
 
+/** Kiểm tra cấu hình SAML đã đủ địa chỉ hai bên và có ít nhất một chứng chỉ chưa thu hồi */
 export function isSamlProviderConfigured(config: SamlProviderConfig | undefined): boolean {
   if (!config) return false;
   const hasSp = Boolean(config.spEntityId?.trim() && config.acsUrl?.trim());

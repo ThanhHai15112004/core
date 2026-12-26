@@ -21,12 +21,14 @@ import type {
   UpsertSettingGroupManifestParams,
 } from '../types/settings.types.js';
 
+/** Đọc chuỗi JSON chứa tên hoặc mô tả theo từng ngôn ngữ; trống thì trả null */
 function parseI18nJson(raw?: string | null): Record<string, string> | null {
   if (!raw) return null;
   const parsed = safeJsonParseObject<Record<string, string>>(raw, {});
   return normalizeSettingI18nMap(parsed);
 }
 
+/** Lưu nhóm cài đặt do module khai báo vào database và RAM; giữ tên và mô tả đã sửa tay, lỗi database thì bỏ qua */
 export async function upsertSettingGroupFromManifest(
   params: UpsertSettingGroupManifestParams,
 ): Promise<void> {
@@ -74,6 +76,7 @@ export async function upsertSettingGroupFromManifest(
   });
 }
 
+/** Lưu cài đặt do module khai báo; đã có thì giữ giá trị cũ, chỉ thêm nhãn ngôn ngữ và giá trị riêng môi trường còn thiếu */
 export async function upsertSettingDefinitionFromManifest(
   params: UpsertSettingDefinitionManifestParams,
 ): Promise<number> {
@@ -212,6 +215,7 @@ export async function upsertSettingDefinitionFromManifest(
   return envCount;
 }
 
+/** Nạp lại nhóm, cài đặt và giá trị riêng từ database vào RAM; xóa cache và báo tin cho phần đã đổi */
 export async function hydrateSettingRegistryFromDatabase(
   params: HydrateSettingRegistryParams,
 ): Promise<void> {

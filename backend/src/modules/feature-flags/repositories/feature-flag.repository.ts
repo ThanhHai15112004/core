@@ -9,6 +9,7 @@ export class FeatureFlagRepository extends BaseTypeOrmRepository<FeatureFlagEnti
     super(FeatureFlagEntity, dataSource, transactionManager);
   }
 
+  /** Tìm cờ tính năng trong database theo mã, không phân biệt hoa thường */
   public async findByKey(flagKey: string): Promise<FeatureFlagEntity | null> {
     const normalized = flagKey.trim().toLowerCase();
     return this.executeReadOnly(async (repo) =>
@@ -18,6 +19,7 @@ export class FeatureFlagRepository extends BaseTypeOrmRepository<FeatureFlagEnti
     );
   }
 
+  /** Tìm cờ tính năng trong database theo module, trạng thái hoặc từ khóa */
   public async findFiltered(params?: {
     module?: string | undefined;
     isEnabled?: boolean | undefined;

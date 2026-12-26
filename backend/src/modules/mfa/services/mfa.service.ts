@@ -136,6 +136,7 @@ export class MfaService implements IMfaPublicService {
     }
   }
 
+  /** Lấy thời hạn của mã xác thực gửi qua email theo cài đặt, tối thiểu 30 giây */
   private getEmailOtpTtlSeconds(): number {
     return Math.max(
       30,
@@ -147,10 +148,12 @@ export class MfaService implements IMfaPublicService {
     );
   }
 
+  /** Lấy số lần đã nhập sai mã của một phiên xác thực hai lớp */
   public async getChallengeAttempts(challengeHash: string): Promise<number> {
     return this.mfaAttemptTracker.getAttempts(challengeHash);
   }
 
+  /** Tăng số lần nhập sai mã của một phiên xác thực hai lớp thêm 1 và trả về số mới */
   public async incrementChallengeAttempts(
     challengeHash: string,
     currentAttempts: number,
@@ -158,10 +161,12 @@ export class MfaService implements IMfaPublicService {
     return this.mfaAttemptTracker.incrementAttempts(challengeHash, currentAttempts);
   }
 
+  /** Xóa số lần nhập sai mã của một phiên xác thực hai lớp */
   public async clearChallengeAttempts(challengeHash: string): Promise<void> {
     await this.mfaAttemptTracker.clearAttempts(challengeHash);
   }
 
+  /** Lấy thời hạn của mã xác thực gửi qua SMS theo cài đặt, tối thiểu 30 giây */
   private getSmsOtpTtlSeconds(): number {
     return Math.max(
       30,
@@ -173,6 +178,7 @@ export class MfaService implements IMfaPublicService {
     );
   }
 
+  /** Lấy số mã khôi phục cần tạo theo cài đặt, giới hạn từ 4 đến 20 mã */
   private getRecoveryCodeCount(): number {
     return Math.max(
       4,
@@ -187,6 +193,7 @@ export class MfaService implements IMfaPublicService {
     );
   }
 
+  /** Lấy số lần nhập sai mã xác thực tối đa: ưu tiên cài đặt bảo mật, không có thì lấy cài đặt chung */
   private async getMaxOtpAttempts(): Promise<number> {
     const settings = await this.securitySettingsService?.getSettings();
     if (settings?.otpMaxAttempts && settings.otpMaxAttempts > 0) {
@@ -767,6 +774,7 @@ export class MfaService implements IMfaPublicService {
     return this.lifecycleService.regenerateRecoveryCodes(userId);
   }
 
+  /** Xác định người dùng cần gửi mã: người đang đăng nhập hoặc người trong token xác thực; thiếu cả hai thì báo lỗi */
   private async resolveMfaTargetUserId(
     authenticatedUserId?: number,
     mfaChallengeToken?: string,
@@ -902,6 +910,7 @@ export class MfaService implements IMfaPublicService {
     return serializeExtendedMfaEnvelope(envelope);
   }
 
+  /** Lấy cấu hình xác thực hai lớp của người dùng; người dùng chưa có cấu hình thì trả về null */
   private async findConfigByUserId(userId: number): Promise<AuthMfaConfigEntity | null> {
     if (!this.mfaRepository) {
       throw new Error('AuthMfaConfigRepository is not initialized');
@@ -909,6 +918,7 @@ export class MfaService implements IMfaPublicService {
     return await this.mfaRepository.findByUserId(userId);
   }
 
+  /** Lưu cấu hình xác thực hai lớp của người dùng xuống database */
   private async saveConfig(
     data: Partial<AuthMfaConfigEntity> & { userId: number },
   ): Promise<AuthMfaConfigEntity> {

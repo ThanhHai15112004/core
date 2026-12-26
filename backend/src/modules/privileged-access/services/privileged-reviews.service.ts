@@ -249,6 +249,7 @@ export class PrivilegedReviewsService {
     return mapReviewDetailToView(finalReview, savedItems);
   }
 
+  /** Lấy danh sách phân trang đợt rà soát quyền, lọc trạng thái bằng số hoặc tên chữ */
   public async listReviews(
     query: ListPrivilegedReviewsQuery,
   ): Promise<PaginatedResult<PrivilegedAccessReviewView>> {
@@ -282,6 +283,7 @@ export class PrivilegedReviewsService {
     );
   }
 
+  /** Lấy một đợt rà soát quyền kèm toàn bộ các dòng; không tìm thấy thì báo lỗi */
   public async getReviewDetail(reviewId: number): Promise<PrivilegedAccessReviewDetailView> {
     const review = await this.reviewRepository.findById(reviewId);
     if (!review) {
@@ -463,6 +465,7 @@ export class PrivilegedReviewsService {
     return mapReviewDetailToView(savedReview, allItems);
   }
 
+  /** Đánh dấu đợt rà soát quyền là hoàn tất, không cần quyết định hết các dòng; đã đóng thì báo lỗi */
   public async closeReview(
     reviewId: number,
     actor?: UserIdentity,

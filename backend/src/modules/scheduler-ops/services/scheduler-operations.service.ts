@@ -73,6 +73,7 @@ export class SchedulerOperationsService {
     @Optional() private readonly auditLogService?: AuditLogService,
   ) {}
 
+  /** Trả về bộ tên khóa Redis dùng để lưu dữ liệu lịch chạy tự động */
   private get keys() {
     return schedulerKeys(this.redis);
   }

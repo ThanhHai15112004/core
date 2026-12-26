@@ -14,10 +14,12 @@ export class PrivacyConsentDefinitionRepository extends BaseTypeOrmRepository<Pr
     super(PrivacyConsentDefinitionEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tạo đối tượng mục đích xin đồng ý trong bộ nhớ, chưa lưu DB */
   public create(data: DeepPartial<PrivacyConsentDefinitionEntity>): PrivacyConsentDefinitionEntity {
     return this.repository.create(data);
   }
 
+  /** Tìm mục đích xin đồng ý theo mã và đúng phiên bản chính sách */
   public async findByPurposeAndVersion(
     purposeCode: string,
     policyVersion: string,
@@ -31,6 +33,7 @@ export class PrivacyConsentDefinitionRepository extends BaseTypeOrmRepository<Pr
     });
   }
 
+  /** Tìm phiên bản mới nhất đang áp dụng của một mục đích xin đồng ý */
   public async findLatestActiveByPurpose(
     purposeCode: string,
   ): Promise<PrivacyConsentDefinitionEntity | null> {
@@ -44,6 +47,7 @@ export class PrivacyConsentDefinitionRepository extends BaseTypeOrmRepository<Pr
     });
   }
 
+  /** Lấy các mục đích xin đồng ý đang áp dụng */
   public async findAllActive(): Promise<PrivacyConsentDefinitionEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -52,6 +56,7 @@ export class PrivacyConsentDefinitionRepository extends BaseTypeOrmRepository<Pr
     });
   }
 
+  /** Tìm mục đích xin đồng ý theo mã và trạng thái, có phân trang, mới nhất đứng trước */
   public async paginateFiltered(filter: {
     readonly purposeCode?: string | undefined;
     readonly isActive?: boolean | undefined;

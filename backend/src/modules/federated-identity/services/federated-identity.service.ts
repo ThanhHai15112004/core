@@ -39,26 +39,32 @@ export class FederatedIdentityService implements IFederatedIdentityPublicService
     @Optional() private readonly samlSsoService?: SamlSsoService,
   ) {}
 
+  /** Liệt kê các kiểu nhà cung cấp đăng nhập được hỗ trợ (Google, Microsoft, OIDC, SAML) */
   public listDrivers(): FederatedDriverMetadata[] {
     return this.providersService.listDrivers();
   }
 
+  /** Lấy chính sách đăng nhập bên ngoài đang áp dụng */
   public async getPolicy(): Promise<FederatedPolicyView> {
     return this.providersService.getPolicy();
   }
 
+  /** Lấy các nhà cung cấp hiện trên trang đăng nhập, chỉ gồm cái đang bật và cấu hình đủ */
   public async listPublicProviders(): Promise<PublicFederatedProviderView[]> {
     return this.providersService.listPublicProviders();
   }
 
+  /** Liệt kê tất cả nhà cung cấp đăng nhập cho trang quản trị */
   public async listProviders(): Promise<FederatedProviderView[]> {
     return this.providersService.listProviders();
   }
 
+  /** Lấy chi tiết một nhà cung cấp đăng nhập theo mã; không có thì báo lỗi 404 */
   public async getProviderByCode(providerCode: string): Promise<FederatedProviderView> {
     return this.providersService.getProviderByCode(providerCode);
   }
 
+  /** Thêm mới hoặc cập nhật cấu hình một nhà cung cấp đăng nhập */
   public async upsertProvider(
     providerCode: string,
     input: UpsertFederatedProviderRequest,
@@ -67,6 +73,7 @@ export class FederatedIdentityService implements IFederatedIdentityPublicService
     return this.providersService.upsertProvider(providerCode, input, actor);
   }
 
+  /** Tắt và xóa mềm một nhà cung cấp đăng nhập */
   public async deleteProvider(
     providerCode: string,
     actor?: UserIdentity,
@@ -74,16 +81,19 @@ export class FederatedIdentityService implements IFederatedIdentityPublicService
     return this.providersService.deleteProvider(providerCode, actor);
   }
 
+  /** Thử kết nối tới nhà cung cấp đăng nhập và trả về kết quả */
   public async testProviderConnection(providerCode: string): Promise<TestProviderConnectionResult> {
     return this.providersService.testProviderConnection(providerCode);
   }
 
+  /** Hỏi nhà cung cấp OIDC để lấy các địa chỉ đăng nhập, dùng khi kiểm tra cấu hình */
   public async discoverProviderConfiguration(
     providerCode: string,
   ): Promise<OidcDiscoveryTestResult> {
     return this.providersService.discoverProviderConfiguration(providerCode);
   }
 
+  /** Bắt đầu đăng nhập bằng tài khoản ngoài, tự chọn luồng SAML hoặc OAuth theo nhà cung cấp */
   public async initiateLoginAuthorize(
     providerCode: string,
     input: {
@@ -105,6 +115,7 @@ export class FederatedIdentityService implements IFederatedIdentityPublicService
     return this.flowService.initiateAuthorize(providerCode, FEDERATED_FLOW_TYPE.LOGIN, input, meta);
   }
 
+  /** Bắt đầu liên kết tài khoản ngoài cho người dùng đang đăng nhập, qua SAML hoặc OAuth */
   public async initiateLinkAuthorize(
     providerCode: string,
     userId: number,
@@ -128,6 +139,7 @@ export class FederatedIdentityService implements IFederatedIdentityPublicService
     });
   }
 
+  /** Nhận kết quả đăng nhập OAuth trả về rồi hoàn tất đăng nhập hoặc liên kết */
   public async handleCallback(
     providerCode: string,
     input: {
@@ -144,10 +156,12 @@ export class FederatedIdentityService implements IFederatedIdentityPublicService
     return this.flowService.handleCallback(providerCode, input, context);
   }
 
+  /** Lấy các tài khoản ngoài mà người dùng đã liên kết */
   public async listUserIdentities(userId: number): Promise<FederatedIdentityView[]> {
     return this.flowService.listUserIdentities(userId);
   }
 
+  /** Gỡ liên kết một tài khoản ngoài của người dùng */
   public async unlinkUserIdentity(
     targetUserId: number,
     identityId: number,
@@ -162,6 +176,7 @@ export class FederatedIdentityService implements IFederatedIdentityPublicService
     return this.flowService.unlinkUserIdentity(targetUserId, identityId, options);
   }
 
+  /** Lấy số liệu tổng hợp đăng nhập bên ngoài trong số giờ gần đây, mặc định 24 giờ */
   public async getMonitoringSummary(
     windowHours = 24,
     providerCode?: string,
@@ -169,6 +184,7 @@ export class FederatedIdentityService implements IFederatedIdentityPublicService
     return this.monitoringService.getSummary(windowHours, providerCode);
   }
 
+  /** Liệt kê nhật ký đăng nhập bên ngoài theo bộ lọc, có phân trang */
   public async listAuthEvents(
     query: Partial<ListMonitoringErrorsQuery> = {},
   ): Promise<PaginatedResult<FederatedAuthEventView>> {

@@ -115,6 +115,7 @@ export class TemplatesController {
     return this.templatesService.renderDocumentFromTemplate(body, actor);
   }
 
+  /** Tạo nội dung tài liệu từ mẫu; bản gọi trực tiếp từ code, không có đường dẫn API riêng */
   public async renderDocumentFromTemplate(
     body: RenderDocumentFromTemplateRequest,
     actor?: UserIdentity,
@@ -134,6 +135,7 @@ export class TemplatesController {
     return this.templatesService.listTemplateVersions(id);
   }
 
+  /** Lấy các phiên bản của một mẫu; bản gọi trực tiếp từ code, không có đường dẫn API riêng */
   public async listTemplateVersions(id: number): Promise<TemplateVersionItemResponse[]> {
     return this.templatesService.listTemplateVersions(id);
   }
@@ -153,6 +155,7 @@ export class TemplatesController {
     return this.templatesService.createTemplateVersion(id, body, actor);
   }
 
+  /** Tạo phiên bản mới cho mẫu; bản gọi trực tiếp từ code, không có đường dẫn API riêng */
   public async createTemplateVersion(
     id: number,
     body: CreateTemplateVersionRequest,
@@ -176,6 +179,7 @@ export class TemplatesController {
     return this.templatesService.publishTemplateVersion(id, body, actor);
   }
 
+  /** Đưa một phiên bản mẫu vào sử dụng; bản gọi trực tiếp từ code, không có đường dẫn API riêng */
   public async publishTemplateVersion(
     id: number,
     body: PublishTemplateVersionRequest,
@@ -199,6 +203,7 @@ export class TemplatesController {
     return this.templatesService.rollbackTemplateVersion(id, body, actor);
   }
 
+  /** Quay mẫu về phiên bản cũ; bản gọi trực tiếp từ code, không có đường dẫn API riêng */
   public async rollbackTemplateVersion(
     id: number,
     body: RollbackTemplateVersionRequest,
@@ -219,6 +224,7 @@ export class TemplatesController {
     return this.templatesService.listTemplateUsages(id);
   }
 
+  /** Xem module nào đang dùng mẫu; bản gọi trực tiếp từ code, không có đường dẫn API riêng */
   public async listTemplateUsages(id: number): Promise<TemplateUsageItemResponse[]> {
     return this.templatesService.listTemplateUsages(id);
   }
@@ -238,6 +244,7 @@ export class TemplatesController {
     return this.templatesService.registerTemplateUsage(id, body, actor);
   }
 
+  /** Ghi nhận một module đang dùng mẫu; bản gọi trực tiếp từ code, không có đường dẫn API riêng */
   public async registerTemplateUsage(
     id: number,
     body: RegisterTemplateUsageRequest,
@@ -260,6 +267,7 @@ export class TemplatesController {
     return this.templatesService.unregisterTemplateUsage(id, actor);
   }
 
+  /** Gỡ ghi nhận module đang dùng mẫu; bản gọi trực tiếp từ code, không có đường dẫn API riêng */
   public async unregisterTemplateUsage(id: number, actor?: UserIdentity) {
     return this.templatesService.unregisterTemplateUsage(id, actor);
   }

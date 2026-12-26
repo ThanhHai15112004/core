@@ -11,6 +11,7 @@ import {
 } from '../enum/idempotency.enum.js';
 import type { IdempotencyRuntimeConfig } from '../types/idempotency.types.js';
 
+/** Đọc một cấu hình số nguyên và ép về khoảng min–max; giá trị hỏng thì dùng mặc định */
 function readClampedInt(
   registry: SettingRegistryService,
   key: string,
@@ -23,6 +24,7 @@ function readClampedInt(
   return Math.max(min, Math.min(max, Math.round(num)));
 }
 
+/** Đọc một cấu hình số thập phân và ép về khoảng min–max; giá trị hỏng thì dùng mặc định */
 function readClampedFloat(
   registry: SettingRegistryService,
   key: string,
@@ -35,6 +37,7 @@ function readClampedFloat(
   return Math.max(min, Math.min(max, num));
 }
 
+/** Đọc thời gian giữ khóa chống trùng riêng cho từng luồng (giây); bỏ dòng sai, tối đa 1 năm */
 function readFlowTtlOverrides(registry: SettingRegistryService): Record<string, number> {
   const raw = registry.getJson<unknown>(IDEMPOTENCY_SETTING_KEYS.FLOW_TTL_OVERRIDES, undefined, {});
   const obj =

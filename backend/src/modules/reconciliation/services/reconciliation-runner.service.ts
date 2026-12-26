@@ -83,6 +83,7 @@ export class ReconciliationRunnerService {
     this.sequenceRegistry = sequenceRegistry ?? defaultSequenceRegistry;
   }
 
+  /** Lấy danh sách phân trang các phiên chạy đối soát, dạng trả về API */
   public async listRuns(
     query: ListReconciliationRunsQuery,
   ): Promise<PaginatedResult<ReconciliationRunView>> {
@@ -95,6 +96,7 @@ export class ReconciliationRunnerService {
     );
   }
 
+  /** Lấy chi tiết một phiên chạy đối soát; không tìm thấy thì báo lỗi */
   public async getRunById(id: number): Promise<ReconciliationRunView> {
     const entity = await this.runRepo.findByIdSafe(id);
     if (!entity) {
@@ -262,6 +264,7 @@ export class ReconciliationRunnerService {
     };
   }
 
+  /** Chạy một phiên đối soát: lấy dữ liệu hai bên, so khớp, lưu chênh lệch và báo người phụ trách nếu lệch lớn */
   private async executeRunEntity(
     run: ReconciliationRunEntity,
     job: ReconciliationJobEntity,
@@ -445,6 +448,7 @@ export class ReconciliationRunnerService {
     }
   }
 
+  /** Xác định khoảng thời gian đối soát, mặc định 24 giờ gần nhất; ngày sai hoặc ngược thì báo lỗi */
   private resolvePeriod(
     rawStart?: string | Date,
     rawEnd?: string | Date,
@@ -472,6 +476,7 @@ export class ReconciliationRunnerService {
     return { periodStart, periodEnd };
   }
 
+  /** Lưu nhật ký kiểm toán khi có người chạy đối soát bằng tay, kèm kết quả tóm tắt */
   private async recordManualRunAudit(
     view: ReconciliationRunView,
     actor: UserIdentity | undefined,
@@ -502,6 +507,7 @@ export class ReconciliationRunnerService {
     });
   }
 
+  /** Gửi sự kiện phiên chạy đối soát xong hoặc lỗi vào hàng đợi; gửi lỗi chỉ ghi log */
   private async publishEventSafe(topic: string, payload: Record<string, unknown>): Promise<void> {
     if (!this.messagePublisher) return;
     try {

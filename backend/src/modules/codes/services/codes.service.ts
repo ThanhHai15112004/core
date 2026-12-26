@@ -220,6 +220,7 @@ export class CodesService implements ICodesPublicService, OnModuleInit {
     }
   }
 
+  /** Khi khởi động, lưu các danh mục khai báo sẵn trong code xuống DB; gặp lỗi gì cũng bỏ qua, không báo */
   public async onModuleInit(): Promise<void> {
     try {
       await this.syncManifests();
@@ -867,6 +868,7 @@ export class CodesService implements ICodesPublicService, OnModuleInit {
     return buildCodesImportTemplatePayload(this.registry, format, this.resolveEffectiveLocale());
   }
 
+  /** Cài cách tìm tên đã dịch cho giá trị danh mục theo ngôn ngữ người dùng */
   private configureI18nBridge(): void {
     this.registry.setI18nResolver((typeCode: string, valueCode: string, locale: string) => {
       if (!this.i18nService) return undefined;
@@ -882,6 +884,7 @@ export class CodesService implements ICodesPublicService, OnModuleInit {
     });
   }
 
+  /** Gom các danh mục mà mọi module đã khai báo và nạp vào RAM */
   private discoverManifestCodeTypes(): void {
     for (const item of discoverManifestCodeTypes()) {
       this.manifestCodeTypes.set(item.code.trim().toLowerCase(), item);
@@ -889,6 +892,7 @@ export class CodesService implements ICodesPublicService, OnModuleInit {
     this.registry.registerManifestTypes([...this.manifestCodeTypes.values()]);
   }
 
+  /** Lấy nhóm danh mục trong DB; thiếu mà có khai báo sẵn thì tạo rồi tìm lại, vẫn không có thì báo lỗi */
   private async ensureCodeTypeExists(typeCode: string): Promise<CodeTypeEntity> {
     const normalized = typeCode.trim().toLowerCase();
     let entity = await this.codeTypeRepository.findByCode(normalized);
@@ -902,6 +906,7 @@ export class CodesService implements ICodesPublicService, OnModuleInit {
     return entity;
   }
 
+  /** Lấy giá trị danh mục trong DB; thiếu mà có khai báo sẵn thì tạo rồi tìm lại, vẫn không có thì báo lỗi */
   private async ensureCodeValueExists(
     typeCode: string,
     numericCode: number,
@@ -923,6 +928,7 @@ export class CodesService implements ICodesPublicService, OnModuleInit {
     return entity;
   }
 
+  /** Đổi nhóm danh mục sang dạng trả về cho API theo ngôn ngữ đang dùng */
   private toCodeTypeSummary(
     ct: CodeTypeEntity,
     options?: CodeTypeSummaryBuildOptions,
@@ -931,6 +937,7 @@ export class CodesService implements ICodesPublicService, OnModuleInit {
     return mapEntityToCodeTypeSummary(ct, this.registry, locale, options);
   }
 
+  /** Tìm nhóm danh mục trong DB theo module và từ khóa; lỗi DB thì trả danh sách rỗng */
   private async findDbCodeTypesSafe(query: ListCodeTypesQuery): Promise<CodeTypeEntity[]> {
     try {
       return await this.codeTypeRepository.findFiltered({
@@ -942,6 +949,7 @@ export class CodesService implements ICodesPublicService, OnModuleInit {
     }
   }
 
+  /** Làm mới toàn bộ danh mục trên RAM theo DB; lỗi DB thì giữ dữ liệu cũ */
   private async refreshRegistryFromDatabaseSafe(): Promise<void> {
     await refreshCodeRegistryFromDatabase({
       codeTypeRepository: this.codeTypeRepository,
@@ -951,6 +959,7 @@ export class CodesService implements ICodesPublicService, OnModuleInit {
     });
   }
 
+  /** Làm mới một nhóm danh mục trên RAM theo DB; lỗi DB thì giữ dữ liệu cũ */
   private async refreshTypeFromDatabaseSafe(typeCode: string): Promise<void> {
     await refreshSingleCodeTypeFromDatabase({
       typeCode,
@@ -961,6 +970,7 @@ export class CodesService implements ICodesPublicService, OnModuleInit {
     });
   }
 
+  /** Cập nhật một giá trị danh mục vừa lưu vào RAM để dùng được ngay */
   private syncEntityValueToRegistry(entity: CodeValueEntity): ResolvedCodeValueView {
     const locale = this.resolveEffectiveLocale();
     return this.registry.upsertValue(
@@ -970,6 +980,7 @@ export class CodesService implements ICodesPublicService, OnModuleInit {
     );
   }
 
+  /** Chọn ngôn ngữ hiển thị: theo yêu cầu, không có thì theo ngôn ngữ hiện tại hoặc mặc định hệ thống */
   private resolveEffectiveLocale(requestedLocale?: string): string {
     if (requestedLocale && requestedLocale.trim()) {
       return requestedLocale.trim().toLowerCase();

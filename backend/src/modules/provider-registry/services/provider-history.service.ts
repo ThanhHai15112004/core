@@ -42,6 +42,7 @@ export class ProviderHistoryService {
     @Optional() private readonly auditLogService?: AuditLogService,
   ) {}
 
+  /** Lưu lịch sử và nhật ký kiểm toán khi đổi cấu hình nhà cung cấp; che dữ liệu nhạy cảm, không ném lỗi */
   public async recordChange(input: RecordProviderConfigChangeInput): Promise<void> {
     const ctx = RequestContextService.current();
     const actor = input.actor ?? (ctx?.actor as UserIdentity | undefined);
@@ -97,6 +98,7 @@ export class ProviderHistoryService {
       .catch(() => undefined);
   }
 
+  /** Lấy danh sách phân trang lịch sử thay đổi cấu hình nhà cung cấp, dạng trả về API */
   public async listHistories(
     query: Partial<ListProviderConfigHistoriesQuery> = {},
   ): Promise<PaginatedResult<ProviderConfigHistoryView>> {

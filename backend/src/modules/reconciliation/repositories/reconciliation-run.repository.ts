@@ -15,20 +15,24 @@ export class ReconciliationRunRepository extends BaseTypeOrmRepository<Reconcili
     super(ReconciliationRunEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Kiểm tra database đã sẵn sàng hoặc đang trong transaction để đọc/ghi phiên chạy đối soát */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm một phiên chạy đối soát theo id; không có hoặc chưa kết nối database thì trả null */
   public async findByIdSafe(id: number): Promise<ReconciliationRunEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Tìm một phiên chạy đối soát theo mã; không có hoặc chưa kết nối database thì trả null */
   public async findByRunCode(runCode: string): Promise<ReconciliationRunEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { runCode } });
   }
 
+  /** Lấy danh sách phân trang phiên chạy đối soát, lọc theo job, nguồn, cách kích hoạt và trạng thái */
   public async listPaginated(
     filter: ListReconciliationRunsQuery,
   ): Promise<PaginatedResult<ReconciliationRunEntity>> {

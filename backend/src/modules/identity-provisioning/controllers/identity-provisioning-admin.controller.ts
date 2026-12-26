@@ -53,6 +53,7 @@ import type {
 export class IdentityProvisioningAdminController {
   constructor(private readonly provisioningService: IdentityProvisioningService) {}
 
+  /** Danh sách cấu hình SCIM Clients */
   @Get(IDENTITY_PROVISIONING_ADMIN_ROUTES.CLIENTS)
   @RequirePermissions('identity-provisioning.read')
   @ApiDoc({ summary: 'Danh sách cấu hình SCIM Clients' })
@@ -60,6 +61,7 @@ export class IdentityProvisioningAdminController {
     return this.provisioningService.listClients();
   }
 
+  /** Chi tiết một SCIM Client */
   @Get(IDENTITY_PROVISIONING_ADMIN_ROUTES.CLIENT_BY_ID)
   @RequirePermissions('identity-provisioning.read')
   @ApiDoc({ summary: 'Chi tiết một SCIM Client' })
@@ -69,6 +71,7 @@ export class IdentityProvisioningAdminController {
     return this.provisioningService.getClientById(params.id);
   }
 
+  /** Tạo SCIM Client mới và cấp Bearer Token (hiển thị 1 lần) */
   @Post(IDENTITY_PROVISIONING_ADMIN_ROUTES.CLIENTS)
   @HttpCode(HttpStatus.CREATED)
   @RequirePermissions('identity-provisioning.manage')
@@ -80,6 +83,7 @@ export class IdentityProvisioningAdminController {
     return this.provisioningService.createClient(body, actor);
   }
 
+  /** Cập nhật cấu hình SCIM Client: IP được phép, ghép nhóm với vai trò, cách xử lý khi người dùng nghỉ */
   @Put(IDENTITY_PROVISIONING_ADMIN_ROUTES.CLIENT_BY_ID)
   @RequirePermissions('identity-provisioning.manage')
   @ApiDoc({
@@ -93,6 +97,7 @@ export class IdentityProvisioningAdminController {
     return this.provisioningService.updateClient(params.id, body, actor);
   }
 
+  /** Xoay vòng Bearer Token mới cho SCIM Client */
   @Post(IDENTITY_PROVISIONING_ADMIN_ROUTES.CLIENT_ROTATE_TOKEN)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('identity-provisioning.manage')
@@ -104,6 +109,7 @@ export class IdentityProvisioningAdminController {
     return this.provisioningService.rotateClientToken(params.id, actor);
   }
 
+  /** Xóa mềm cấu hình SCIM Client */
   @Delete(IDENTITY_PROVISIONING_ADMIN_ROUTES.CLIENT_BY_ID)
   @RequirePermissions('identity-provisioning.manage')
   @ApiDoc({ summary: 'Xóa mềm cấu hình SCIM Client' })
@@ -114,6 +120,7 @@ export class IdentityProvisioningAdminController {
     return this.provisioningService.deleteClient(params.id, actor);
   }
 
+  /** Danh sách người dùng đã liên kết qua SCIM, lọc được theo client */
   @Get(IDENTITY_PROVISIONING_ADMIN_ROUTES.USER_LINKS)
   @RequirePermissions('identity-provisioning.read')
   @ApiDoc({ summary: 'Danh sách liên kết SCIM User Links theo client' })
@@ -123,6 +130,7 @@ export class IdentityProvisioningAdminController {
     return this.provisioningService.listUserLinks(query);
   }
 
+  /** Danh sách nhóm SCIM đã đồng bộ */
   @Get(IDENTITY_PROVISIONING_ADMIN_ROUTES.GROUPS)
   @RequirePermissions('identity-provisioning.read')
   @ApiDoc({ summary: 'Danh sách nhóm SCIM đã đồng bộ' })
@@ -132,6 +140,7 @@ export class IdentityProvisioningAdminController {
     return this.provisioningService.listGroups(query);
   }
 
+  /** Lịch sử đồng bộ SCIM: yêu cầu, kết quả, có phải gửi trùng không và lỗi nếu có */
   @Get(IDENTITY_PROVISIONING_ADMIN_ROUTES.SYNC_LOGS)
   @RequirePermissions('identity-provisioning.read')
   @ApiDoc({ summary: 'Lịch sử đồng bộ SCIM (request, kết quả, idempotency và lỗi)' })
@@ -141,6 +150,7 @@ export class IdentityProvisioningAdminController {
     return this.provisioningService.listSyncLogs(query);
   }
 
+  /** Đối soát dữ liệu User/Group giữa hệ thống nội bộ và snapshot từ IdP */
   @Post(IDENTITY_PROVISIONING_ADMIN_ROUTES.CLIENT_RECONCILE)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('identity-provisioning.manage')
@@ -153,6 +163,7 @@ export class IdentityProvisioningAdminController {
     return this.provisioningService.reconcileWithIdp(params.id, body, actor);
   }
 
+  /** Lịch sử các lần đối soát dữ liệu SCIM với Identity Provider */
   @Get(IDENTITY_PROVISIONING_ADMIN_ROUTES.RECONCILIATIONS)
   @RequirePermissions('identity-provisioning.read')
   @ApiDoc({ summary: 'Lịch sử các lần đối soát dữ liệu SCIM với Identity Provider' })
@@ -162,6 +173,7 @@ export class IdentityProvisioningAdminController {
     return this.provisioningService.listReconciliationRuns(query);
   }
 
+  /** Chi tiết một phiên đối soát SCIM */
   @Get(IDENTITY_PROVISIONING_ADMIN_ROUTES.RECONCILIATION_BY_ID)
   @RequirePermissions('identity-provisioning.read')
   @ApiDoc({ summary: 'Chi tiết một phiên đối soát SCIM' })

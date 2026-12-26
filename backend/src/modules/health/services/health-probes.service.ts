@@ -188,6 +188,7 @@ export class HealthProbesService {
     ) as Promise<HealthIndicatorDetail>;
   }
 
+  /** Ping database để biết sống hay chết và độ trễ; database bị tắt trong cấu hình thì vẫn báo bình thường */
   private async runDatabaseProbe(cfg: HealthRuntimeConfig): Promise<HealthIndicatorDetail> {
     if (!this.database) {
       return {
@@ -253,6 +254,7 @@ export class HealthProbesService {
     }) as Promise<RedisAndQueueProbeResult>;
   }
 
+  /** Ping Redis để đánh giá sức khỏe; chậm quá ngưỡng hoặc cluster thiếu master thì báo suy giảm */
   private async checkRedis(cfg: HealthRuntimeConfig): Promise<HealthIndicatorDetail> {
     if (!this.redis) {
       return {
@@ -324,6 +326,7 @@ export class HealthProbesService {
     }
   }
 
+  /** Kiểm tra hàng đợi: Redis chết là hỏng; tồn đọng, nhiều job lỗi hoặc thiếu worker là suy giảm */
   private async checkQueue(
     cfg: HealthRuntimeConfig,
     redisStatus: HealthIndicatorStatusValue,
@@ -440,6 +443,7 @@ export class HealthProbesService {
     ) as Promise<StorageProbeResult>;
   }
 
+  /** Kiểm tra kho lưu file còn kết nối được không, có thể kèm ghi thử; kho được tắt có chủ đích thì báo bình thường */
   private async runStorageProbe(cfg: HealthRuntimeConfig): Promise<StorageProbeResult> {
     if (!this.storageConnection) {
       return {
@@ -547,6 +551,7 @@ export class HealthProbesService {
     ) as Promise<ProvidersProbeResult>;
   }
 
+  /** Kiểm tra mọi loại nhà cung cấp (email, SMS…); chỉ cần một loại có vấn đề là báo suy giảm chung */
   private async runProvidersProbe(cfg: HealthRuntimeConfig): Promise<ProvidersProbeResult> {
     const byType = {} as Record<ProviderTypeName, ProviderChannelHealthSummary>;
 
@@ -582,6 +587,7 @@ export class HealthProbesService {
     };
   }
 
+  /** Tổng hợp sức khỏe một loại nhà cung cấp; có khai báo mà không chọn được cái nào để dùng thì báo hỏng */
   private async inspectProviderType(
     providerType: ProviderTypeName,
     cfg: HealthRuntimeConfig,
@@ -666,6 +672,7 @@ export class HealthProbesService {
     };
   }
 
+  /** Lấy tình trạng một nhà cung cấp; nếu bật kiểm tra chủ động thì gọi thử thật, lỗi hay quá giờ là hỏng */
   private async inspectSingleProviderEntry(
     entry: RegisteredProviderSnapshot,
     cfg: HealthRuntimeConfig,

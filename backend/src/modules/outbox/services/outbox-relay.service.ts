@@ -97,6 +97,7 @@ export class OutboxRelayService implements OnModuleDestroy {
     );
   }
 
+  /** Dừng vòng quét sự kiện chờ gửi khi ứng dụng tắt */
   public onModuleDestroy(): void {
     this.stopPolling();
   }
@@ -138,6 +139,7 @@ export class OutboxRelayService implements OnModuleDestroy {
     }
   }
 
+  /** Hẹn giờ cho lượt quét sự kiện chờ gửi kế tiếp; đã dừng thì không hẹn nữa */
   private scheduleNextTick(workerId: string, delayMs: number): void {
     if (!this.pollingActive) return;
     if (this.pollTimer) clearTimeout(this.pollTimer);
@@ -152,6 +154,7 @@ export class OutboxRelayService implements OnModuleDestroy {
     this.pollTimer.unref();
   }
 
+  /** Quét và gửi một lô sự kiện rồi hẹn lượt sau; lô đầy thì quét nhanh hơn, lỗi chỉ ghi log */
   private async runPollTick(workerId: string): Promise<void> {
     if (!this.pollingActive) return;
     const config = resolveOutboxRuntimeConfig(this.settingRegistry);
@@ -214,6 +217,7 @@ export class OutboxRelayService implements OnModuleDestroy {
     };
   }
 
+  /** Gửi một sự kiện vào hàng đợi; lỗi thì hẹn gửi lại, hết lượt hoặc lỗi vĩnh viễn thì dừng hẳn */
   private async dispatchSingle(
     row: OutboxEventEntity,
     workerId: string,
@@ -381,6 +385,7 @@ export class OutboxRelayService implements OnModuleDestroy {
     };
   }
 
+  /** Kiểm tra đã đủ lâu để gửi cảnh báo tiếp chưa, nhớ bằng Redis; Redis hỏng thì nhớ trong RAM */
   private async acquireAlertCooldown(cooldownSec: number, now: Date): Promise<boolean> {
     if (this.redis?.isReady()) {
       try {
@@ -405,6 +410,7 @@ export class OutboxRelayService implements OnModuleDestroy {
     return true;
   }
 
+  /** Dựng lại sự kiện gốc từ dòng lưu trong database; nội dung JSON hỏng thì báo lỗi vĩnh viễn */
   private reconstructDomainEvent(row: OutboxEventEntity): DomainEvent {
     let payload: Record<string, unknown>;
     try {
@@ -456,6 +462,7 @@ export class OutboxRelayService implements OnModuleDestroy {
     });
   }
 
+  /** Đọc header đã lưu dạng JSON, chỉ giữ giá trị là chuỗi */
   private parseHeaders(headersJson: string | null): Record<string, string> {
     if (!headersJson) return {};
     const parsed = safeJsonParseObject(headersJson) ?? {};
@@ -466,6 +473,7 @@ export class OutboxRelayService implements OnModuleDestroy {
     return out;
   }
 
+  /** Tạo tên định danh riêng cho worker, có thêm đoạn ngẫu nhiên để không trùng */
   private defaultWorkerId(): string {
     const base = this.identity?.id ?? `worker-${process.pid}`;
     return `${base}:${randomUUID().slice(0, 8)}`;

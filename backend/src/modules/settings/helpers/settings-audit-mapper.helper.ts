@@ -35,6 +35,7 @@ import type {
   PersistScopedSettingUpdateParams,
 } from '../types/settings.types.js';
 
+/** Đổi giá trị cài đặt đã lưu về đúng kiểu để hiển thị; cài đặt nhạy cảm chỉ trả về ký tự che */
 export function formatMaskedOrDeserializedSettingValue(params: {
   serialized: string | null | undefined;
   valueType: SettingValueTypeCode;
@@ -53,6 +54,7 @@ export function formatMaskedOrDeserializedSettingValue(params: {
   return deserializeSettingValue(plain, valueType);
 }
 
+/** Gom thông tin một cài đặt để hiển thị: giá trị đang áp dụng, mặc định, các mức ghi đè; che giá trị nhạy cảm */
 export function buildSystemSettingSummary(
   params: BuildSystemSettingSummaryParams,
 ): SystemSettingSummary {
@@ -153,6 +155,7 @@ export function buildSystemSettingSummary(
   };
 }
 
+/** Đổi dòng lịch sử cài đặt trong database sang dạng trả về; giá trị nhạy cảm vẫn được che */
 export function mapSettingHistoryEntityToRecord(
   entity: SystemSettingHistoryEntity,
   registry: SettingRegistryService,
@@ -197,6 +200,7 @@ export function mapSettingHistoryEntityToRecord(
   };
 }
 
+/** Ghi lịch sử đổi cài đặt vào database, RAM và nhật ký kiểm toán; che giá trị nhạy cảm, lỗi database thì bỏ qua */
 export async function persistAndAuditSettingHistory(
   params: PersistAndAuditSettingHistoryParams,
 ): Promise<void> {
@@ -320,6 +324,7 @@ export async function persistAndAuditSettingHistory(
   }
 }
 
+/** Tạo cài đặt mới: kiểm tra giá trị, mã hóa nếu nhạy cảm, lưu database và RAM; lỗi database thì chỉ còn ở RAM */
 export async function buildAndPersistNewSettingDefinition(
   params: BuildAndPersistNewSettingParams,
 ): Promise<{
@@ -441,6 +446,7 @@ export async function buildAndPersistNewSettingDefinition(
   };
 }
 
+/** Lưu giá trị chung mới của cài đặt vào database và RAM, trả về giá trị cũ; lỗi database thì chỉ còn ở RAM */
 export async function persistGlobalSettingUpdateRecord(
   params: PersistGlobalSettingUpdateParams,
 ): Promise<string | null> {
@@ -507,6 +513,7 @@ export async function persistGlobalSettingUpdateRecord(
   return oldPlainSerialized;
 }
 
+/** Lưu giá trị cài đặt riêng cho một môi trường hoặc đơn vị, trả về giá trị cũ; lỗi database thì chỉ còn ở RAM */
 export async function persistScopedSettingUpdateRecord(
   params: PersistScopedSettingUpdateParams,
 ): Promise<string | null> {

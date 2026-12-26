@@ -64,6 +64,7 @@ export interface INotificationChannelProviderAdapter {
   checkHealth?(input: ProviderHealthProbeInput): Promise<ProviderHealthProbeResult>;
 }
 
+/** Lấy cấu hình riêng của nhà cung cấp gửi tin trong dữ liệu kèm theo; không có thì trả về rỗng */
 function readProviderConfig(metadata?: Record<string, unknown> | null): Record<string, unknown> {
   const candidate = metadata?.providerConfig;
   return candidate && typeof candidate === 'object' && !Array.isArray(candidate)
@@ -71,6 +72,7 @@ function readProviderConfig(metadata?: Record<string, unknown> | null): Record<s
     : {};
 }
 
+/** Đọc giá trị chữ đầu tiên không trống trong các tên cấu hình được thử; không có thì trả về chuỗi rỗng */
 function readStringOpt(obj: Record<string, unknown>, ...keys: string[]): string {
   for (const key of keys) {
     const val = obj[key];
@@ -81,6 +83,7 @@ function readStringOpt(obj: Record<string, unknown>, ...keys: string[]): string 
   return '';
 }
 
+/** Đọc giá trị số đầu tiên hợp lệ trong các tên cấu hình được thử; không có thì dùng giá trị mặc định */
 function readNumberOpt(obj: Record<string, unknown>, fallback: number, ...keys: string[]): number {
   for (const key of keys) {
     const val = obj[key];
@@ -93,6 +96,7 @@ function readNumberOpt(obj: Record<string, unknown>, fallback: number, ...keys: 
   return fallback;
 }
 
+/** Đọc giá trị bật/tắt đầu tiên hợp lệ trong các tên cấu hình; không có thì dùng giá trị mặc định */
 function readBooleanOpt(
   obj: Record<string, unknown>,
   fallback: boolean,
@@ -110,10 +114,12 @@ function readBooleanOpt(
   return fallback;
 }
 
+/** Kiểm tra nhà cung cấp có phải CONSOLE không (chế độ chỉ ghi log, không gửi tin thật) */
 function isConsoleMode(providerCode: string): boolean {
   return providerCode.trim().toUpperCase() === 'CONSOLE';
 }
 
+/** Giả lập lỗi gửi tin để kiểm thử khi được yêu cầu hoặc địa chỉ nhận có từ khóa đặc biệt; không thì null */
 function inspectSimulatedOrProviderFailure(
   request: ChannelProviderSendRequest,
 ): ChannelProviderSendResult | null {
@@ -215,6 +221,7 @@ export class EmailChannelProviderAdapter implements INotificationChannelProvider
     private readonly httpClient?: HttpClientContract | null,
   ) {}
 
+  /** Gửi email qua API hoặc máy chủ SMTP; chế độ CONSOLE hoặc chưa cấu hình thì chỉ ghi log và coi như đã gửi */
   public async send(request: ChannelProviderSendRequest): Promise<ChannelProviderSendResult> {
     const failure = inspectSimulatedOrProviderFailure(request);
     if (failure) {
@@ -316,6 +323,7 @@ export class EmailChannelProviderAdapter implements INotificationChannelProvider
     };
   }
 
+  /** Kiểm tra kết nối tới dịch vụ gửi email; chế độ CONSOLE hoặc chưa cấu hình thì luôn báo tốt */
   public async checkHealth(input: ProviderHealthProbeInput): Promise<ProviderHealthProbeResult> {
     const emailCfg = this.config?.integrations.email;
     const pCfg = input.config ?? {};
@@ -384,6 +392,7 @@ export class SmsChannelProviderAdapter implements INotificationChannelProviderAd
     private readonly httpClient?: HttpClientContract | null,
   ) {}
 
+  /** Gửi SMS qua API nhà cung cấp; chế độ CONSOLE hoặc chưa cấu hình thì chỉ ghi log và coi như đã gửi */
   public async send(request: ChannelProviderSendRequest): Promise<ChannelProviderSendResult> {
     const failure = inspectSimulatedOrProviderFailure(request);
     if (failure) {
@@ -434,6 +443,7 @@ export class SmsChannelProviderAdapter implements INotificationChannelProviderAd
     };
   }
 
+  /** Kiểm tra kết nối tới dịch vụ gửi SMS; chế độ CONSOLE hoặc chưa khai địa chỉ API thì luôn báo tốt */
   public async checkHealth(input: ProviderHealthProbeInput): Promise<ProviderHealthProbeResult> {
     const smsCfg = this.config?.integrations.sms;
     const pCfg = input.config ?? {};
@@ -473,6 +483,7 @@ export class PushChannelProviderAdapter implements INotificationChannelProviderA
     private readonly httpClient?: HttpClientContract | null,
   ) {}
 
+  /** Gửi thông báo đẩy tới thiết bị; chế độ CONSOLE hoặc chưa cấu hình thì chỉ ghi log và coi như đã gửi */
   public async send(request: ChannelProviderSendRequest): Promise<ChannelProviderSendResult> {
     const failure = inspectSimulatedOrProviderFailure(request);
     if (failure) {
@@ -552,6 +563,7 @@ export class PushChannelProviderAdapter implements INotificationChannelProviderA
     };
   }
 
+  /** Kiểm tra kết nối tới dịch vụ thông báo đẩy; chế độ CONSOLE hoặc chưa khai địa chỉ dịch vụ thì luôn báo tốt */
   public async checkHealth(input: ProviderHealthProbeInput): Promise<ProviderHealthProbeResult> {
     const pushCfg = this.config?.integrations.push;
     const pCfg = input.config ?? {};
@@ -603,6 +615,7 @@ export class NotificationChannelAdapterRegistry {
     this.adapters.set(NOTIFICATION_CHANNEL.PUSH, pushAdapter ?? new PushChannelProviderAdapter());
   }
 
+  /** Đăng ký bộ gửi tin cho một kênh, thay thế bộ gửi đang dùng của kênh đó */
   public registerAdapter(
     channel: NotificationChannelCode,
     adapter: INotificationChannelProviderAdapter,
@@ -610,6 +623,7 @@ export class NotificationChannelAdapterRegistry {
     this.adapters.set(channel, adapter);
   }
 
+  /** Lấy bộ gửi tin của một kênh (email, SMS, thông báo đẩy); chưa có thì trả về null */
   public getAdapter(channel: NotificationChannelCode): INotificationChannelProviderAdapter | null {
     return this.adapters.get(channel) ?? null;
   }

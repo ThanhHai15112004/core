@@ -50,24 +50,29 @@ export class PaymentsService implements IPaymentsPublicService {
     private readonly reconciliationService: PaymentReconciliationService,
   ) {}
 
+  /** Liệt kê các loại cổng thanh toán hệ thống hỗ trợ */
   public listDrivers(): PaymentDriverMetadata[] {
     return this.adapterRegistry.listDrivers();
   }
 
+  /** Lấy tất cả cổng thanh toán đã khai báo */
   public async listProviders(): Promise<PaymentProviderView[]> {
     return this.providersService.listAllProviders();
   }
 
+  /** Lấy danh sách cổng thanh toán có lọc và phân trang */
   public async listProvidersPaginated(
     query: ListPaymentProvidersQuery,
   ): Promise<PaginatedResult<PaymentProviderView>> {
     return this.providersService.listProvidersPaginated(query);
   }
 
+  /** Lấy thông tin một cổng thanh toán; không tìm thấy thì báo lỗi */
   public async getProviderById(id: number): Promise<PaymentProviderView> {
     return this.providersService.getProviderById(id);
   }
 
+  /** Thêm một cổng thanh toán mới; trùng mã thì báo lỗi */
   public async createProvider(
     input: CreatePaymentProviderRequest,
     actor?: UserIdentity,
@@ -75,6 +80,7 @@ export class PaymentsService implements IPaymentsPublicService {
     return this.providersService.createProvider(input, actor);
   }
 
+  /** Sửa thông tin, cấu hình hoặc khóa của một cổng thanh toán */
   public async updateProvider(
     id: number,
     input: UpdatePaymentProviderRequest,
@@ -83,6 +89,7 @@ export class PaymentsService implements IPaymentsPublicService {
     return this.providersService.updateProvider(id, input, actor);
   }
 
+  /** Xóa mềm một cổng thanh toán */
   public async deleteProvider(
     id: number,
     actor?: UserIdentity,
@@ -90,6 +97,7 @@ export class PaymentsService implements IPaymentsPublicService {
     return this.providersService.deleteProvider(id, actor);
   }
 
+  /** Tạo giao dịch thanh toán và trả về link để khách trả tiền */
   @Traced('usecase.payments.create')
   public async createPayment(
     input: CreatePaymentInput,
@@ -99,20 +107,24 @@ export class PaymentsService implements IPaymentsPublicService {
     return this.transactionsService.createPayment(input, { actor, headerIdempotencyKey });
   }
 
+  /** Lấy danh sách giao dịch thanh toán có lọc và phân trang */
   public async listTransactions(
     query: ListPaymentTransactionsInput | ListPaymentTransactionsQuery = {},
   ): Promise<PaginatedResult<PaymentTransactionView>> {
     return this.transactionsService.listTransactions(query);
   }
 
+  /** Lấy chi tiết một giao dịch theo ID; không tìm thấy thì báo lỗi */
   public async getTransactionById(id: number): Promise<PaymentTransactionView> {
     return this.transactionsService.getTransactionDetail(id);
   }
 
+  /** Lấy chi tiết một giao dịch theo mã thanh toán; không tìm thấy thì báo lỗi */
   public async getTransactionByCode(paymentCode: string): Promise<PaymentTransactionView> {
     return this.transactionsService.getTransactionByCode(paymentCode);
   }
 
+  /** Hoàn tiền toàn phần hoặc một phần cho một giao dịch đã trả */
   @Traced('usecase.payments.refund')
   public async refundPayment(
     transactionId: number,
@@ -123,18 +135,21 @@ export class PaymentsService implements IPaymentsPublicService {
     return this.refundsService.refundPayment(transactionId, input, { actor, headerIdempotencyKey });
   }
 
+  /** Lấy danh sách yêu cầu hoàn tiền có lọc và phân trang */
   public async listRefunds(
     query: ListPaymentRefundsQuery,
   ): Promise<PaginatedResult<PaymentRefundView>> {
     return this.refundsService.listRefunds(query);
   }
 
+  /** Nhận thông báo kết quả từ cổng thanh toán, kiểm tra rồi cập nhật giao dịch */
   public async receiveCallback(
     input: ReceivePaymentCallbackInput,
   ): Promise<ReceivePaymentCallbackResult> {
     return this.callbacksService.receiveCallback(input);
   }
 
+  /** Giả lập thông báo kết quả thanh toán để kiểm thử, chỉ dùng với cổng thử nghiệm */
   public async simulateSandboxCallback(
     transactionId: number,
     input: SimulatePaymentCallbackInput,
@@ -143,16 +158,19 @@ export class PaymentsService implements IPaymentsPublicService {
     return this.callbacksService.simulateSandboxCallback(transactionId, input, actor);
   }
 
+  /** Lấy danh sách thông báo đã nhận từ cổng thanh toán */
   public async listCallbacks(
     query: ListPaymentCallbacksQuery,
   ): Promise<PaginatedResult<PaymentCallbackView>> {
     return this.callbacksService.listCallbacks(query);
   }
 
+  /** Lấy chi tiết một thông báo từ cổng thanh toán */
   public async getCallbackById(id: number): Promise<PaymentCallbackView> {
     return this.callbacksService.getCallbackById(id);
   }
 
+  /** Chạy đối soát giao dịch với một cổng thanh toán trong khoảng thời gian chọn */
   public async runReconciliation(
     input: RunReconciliationInput,
     actor?: UserIdentity,
@@ -160,12 +178,14 @@ export class PaymentsService implements IPaymentsPublicService {
     return this.reconciliationService.runReconciliation(input, actor);
   }
 
+  /** Lấy danh sách các đợt đối soát có phân trang */
   public async listReconciliations(
     query: ListPaymentReconciliationsQuery,
   ): Promise<PaginatedResult<PaymentReconciliationView>> {
     return this.reconciliationService.listReconciliations(query);
   }
 
+  /** Lấy chi tiết một đợt đối soát kèm từng dòng kết quả */
   public async getReconciliationDetail(
     id: number,
     query?: GetReconciliationDetailQuery,
@@ -173,6 +193,7 @@ export class PaymentsService implements IPaymentsPublicService {
     return this.reconciliationService.getReconciliationDetail(id, query);
   }
 
+  /** Xử lý một dòng lệch khi đối soát thanh toán: đồng bộ theo cổng, đánh dấu xong hoặc bỏ qua; đã xử lý thì báo lỗi */
   public async resolveReconciliationItem(
     reconciliationId: number,
     itemId: number,

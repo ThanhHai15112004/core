@@ -57,6 +57,7 @@ export class ComplianceEvidenceService {
     this.eventBus = eventBus ?? defaultDomainEventBus;
   }
 
+  /** Tìm bằng chứng tuân thủ theo bộ lọc, có phân trang */
   public async listEvidences(
     query: ListEvidencesQuery = {},
   ): Promise<PaginatedResult<ComplianceEvidenceView>> {
@@ -82,6 +83,7 @@ export class ComplianceEvidenceService {
     );
   }
 
+  /** Thêm bằng chứng (file, log, báo cáo hoặc link) cho yêu cầu kiểm soát; quá hạn thì ghi sẵn là hết hiệu lực */
   public async createEvidence(
     dto: CreateEvidenceRequest,
     actor: UserIdentity,
@@ -200,6 +202,7 @@ export class ComplianceEvidenceService {
     return mapEvidenceToView(saved);
   }
 
+  /** Xóa mềm một bằng chứng, gỡ liên kết với file đính kèm và ghi nhật ký kiểm toán */
   public async deleteEvidence(
     id: number,
     actor?: UserIdentity,
@@ -254,11 +257,13 @@ export class ComplianceEvidenceService {
     return { deleted: true, id };
   }
 
+  /** Lấy toàn bộ bằng chứng, không phân trang, để tính số liệu tổng quan và báo cáo */
   public async listAllEvidencesForAggregation(): Promise<ComplianceEvidenceView[]> {
     const rows = await this.evidenceRepo.findAll();
     return rows.map(mapEvidenceToView);
   }
 
+  /** Kiểm tra bằng chứng có đủ thông tin theo loại (file, log, báo cáo, link); thiếu thì báo lỗi */
   private validateEvidencePayload(dto: CreateEvidenceRequest): void {
     switch (dto.evidenceType) {
       case EVIDENCE_TYPE.FILE:

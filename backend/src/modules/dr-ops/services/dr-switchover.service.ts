@@ -64,6 +64,7 @@ export class DrSwitchoverService {
     private readonly httpClient?: HttpClientContract,
   ) {}
 
+  /** Chuyển site thật: kiểm tra site đích còn sống, gọi webhook điều phối, rồi đổi DNS */
   private async executeLiveCutover(params: {
     switchCode: string;
     direction: DrSwitchDirection;
@@ -141,6 +142,7 @@ export class DrSwitchoverService {
     };
   }
 
+  /** Mở một lượt chuyển site (sang dự phòng hoặc quay về) rồi làm mới số liệu tổng quan DR */
   public async initiateSwitch(input: {
     direction: DrSwitchDirection;
     mode: DrSwitchMode;
@@ -156,6 +158,7 @@ export class DrSwitchoverService {
     }
   }
 
+  /** Tạo lượt chuyển site kèm danh sách việc cần làm; chặn khi có lượt khác đang chạy hoặc chế độ LIVE thiếu xác nhận */
   private async executeInitiateSwitch(input: {
     direction: DrSwitchDirection;
     mode: DrSwitchMode;
@@ -286,6 +289,7 @@ export class DrSwitchoverService {
     return DrOpsResponseMapper.toSwitchExecutionView(entity);
   }
 
+  /** Đánh dấu một việc trong danh sách chuyển site rồi làm mới số liệu tổng quan DR */
   public async updateChecklistStep(
     switchId: number,
     stepKey: string,
@@ -303,6 +307,7 @@ export class DrSwitchoverService {
     }
   }
 
+  /** Lưu trạng thái một việc trong lượt chuyển site; việc bắt buộc không được bỏ qua */
   private async executeUpdateChecklistStep(
     switchId: number,
     stepKey: string,
@@ -371,6 +376,7 @@ export class DrSwitchoverService {
     return DrOpsResponseMapper.toSwitchExecutionView(saved);
   }
 
+  /** Hoàn tất lượt chuyển site rồi làm mới số liệu tổng quan DR */
   public async completeSwitch(
     switchId: number,
     input: {
@@ -387,6 +393,7 @@ export class DrSwitchoverService {
     }
   }
 
+  /** Chốt lượt chuyển site khi mọi việc bắt buộc đã xong; chế độ LIVE thì chuyển site thật */
   private async executeCompleteSwitch(
     switchId: number,
     input: {
@@ -517,6 +524,7 @@ export class DrSwitchoverService {
     return DrOpsResponseMapper.toSwitchExecutionView(saved);
   }
 
+  /** Hủy lượt chuyển site đang chạy rồi làm mới số liệu tổng quan DR */
   public async abortSwitch(
     switchId: number,
     input: { reason: string; actorUserId?: number | null | undefined; actorName: string },
@@ -528,6 +536,7 @@ export class DrSwitchoverService {
     }
   }
 
+  /** Hủy lượt chuyển site kèm lý do, trả trạng thái DR về như trước; chỉ hủy được khi đang chạy */
   private async executeAbortSwitch(
     switchId: number,
     input: { reason: string; actorUserId?: number | null | undefined; actorName: string },
@@ -594,6 +603,7 @@ export class DrSwitchoverService {
     return DrOpsResponseMapper.toSwitchExecutionView(saved);
   }
 
+  /** Lấy chi tiết một lượt chuyển site; không có thì báo lỗi */
   public async getSwitchById(id: number): Promise<DrSwitchExecutionView> {
     const entity = await this.switchRepo.findByIdSafe(id);
     if (!entity) {
@@ -602,6 +612,7 @@ export class DrSwitchoverService {
     return DrOpsResponseMapper.toSwitchExecutionView(entity);
   }
 
+  /** Liệt kê các lượt chuyển site theo bộ lọc, có phân trang */
   public async listSwitches(
     filter: ListDrSwitchesFilter,
   ): Promise<PaginatedResult<DrSwitchExecutionView>> {

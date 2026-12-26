@@ -58,6 +58,7 @@ export class DrSyncService {
     @Optional() private readonly auditLog?: AuditLogService,
   ) {}
 
+  /** Lấy service sao lưu để ước tính độ trễ dữ liệu; module sao lưu không chạy thì trả về null */
   private resolveBackupOps(): IBackupOpsPublicService | null {
     try {
       return this.moduleRef.get<IBackupOpsPublicService>(BACKUP_OPS_PUBLIC_SERVICE, {
@@ -251,6 +252,7 @@ export class DrSyncService {
     }
   }
 
+  /** Đo độ trễ database dự phòng, chép file sang DR, lưu kết quả; vượt mức cho phép thì cảnh báo P1 */
   private async executeRunSync(input?: {
     scope?: DrSyncScope | undefined;
     triggerSource?: DrSyncTrigger | undefined;
@@ -432,6 +434,7 @@ export class DrSyncService {
     return DrOpsResponseMapper.toSyncRunView(record);
   }
 
+  /** Chạy đồng bộ DR đầy đủ theo lịch; DR đang tắt thì bỏ qua */
   public async runScheduledSync(): Promise<DrSyncRunView | { skipped: true; reason: string }> {
     const profile = await this.profileService.getOrCreateDefaultProfile();
     if (!this.config.dr.enabled && !profile.isEnabled) {
@@ -445,6 +448,7 @@ export class DrSyncService {
     });
   }
 
+  /** Liệt kê các lần đồng bộ DR theo bộ lọc, có phân trang */
   public async listSyncRuns(filter: ListDrSyncRunsFilter): Promise<PaginatedResult<DrSyncRunView>> {
     const page = await this.syncRepo.listPaginated(filter);
     return {

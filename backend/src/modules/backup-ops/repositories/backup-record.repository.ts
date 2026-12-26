@@ -31,15 +31,18 @@ export class BackupRecordRepository extends BaseTypeOrmRepository<BackupRecordEn
     super(BackupRecordEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Kiểm tra đã kết nối database hoặc đang nằm trong transaction chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm bản sao lưu theo ID; không có hoặc chưa kết nối database thì trả null */
   public async findByIdSafe(id: number): Promise<BackupRecordEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Lấy lần sao lưu gần nhất của database hoặc kho file; có thể chỉ tính lần thành công */
   public async findLatestByTarget(
     targetType: BackupTargetType,
     onlySuccess = false,
@@ -54,6 +57,7 @@ export class BackupRecordRepository extends BaseTypeOrmRepository<BackupRecordEn
     });
   }
 
+  /** Chọn bản sao lưu database để khôi phục thử: ưu tiên bản chưa kiểm tra, không có thì lấy bản mới nhất */
   public async findLatestForVerifyDrill(): Promise<BackupRecordEntity | null> {
     if (!this.isDatabaseReady()) return null;
     const pending = await this.repository.findOne({
@@ -68,6 +72,7 @@ export class BackupRecordRepository extends BaseTypeOrmRepository<BackupRecordEn
     return this.findLatestByTarget('DATABASE', true);
   }
 
+  /** Lấy mọi bản sao lưu thành công, mới nhất trước */
   public async listSuccessfulRecords(): Promise<BackupRecordEntity[]> {
     if (!this.isDatabaseReady()) return [];
     return this.repository.find({
@@ -76,6 +81,7 @@ export class BackupRecordRepository extends BaseTypeOrmRepository<BackupRecordEn
     });
   }
 
+  /** Đếm bản sao lưu, bản lỗi trong 24 giờ, tổng dung lượng và số bản đã kiểm tra dùng được */
   public async getStatsSnapshot(): Promise<{
     totalRecords: number;
     successfulRecords: number;
@@ -130,6 +136,7 @@ export class BackupRecordRepository extends BaseTypeOrmRepository<BackupRecordEn
     };
   }
 
+  /** Liệt kê bản sao lưu theo loại, trạng thái, chính sách, từ khóa; mới nhất trước, có phân trang */
   public async listPaginated(
     filter: ListBackupRecordsFilter,
   ): Promise<PaginatedResult<BackupRecordEntity>> {

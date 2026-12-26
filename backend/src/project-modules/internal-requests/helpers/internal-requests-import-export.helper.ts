@@ -152,6 +152,7 @@ export const INTERNAL_REQUEST_EXPORT_COLUMNS: readonly DeclarativeExportColumn<I
     },
   ] as const;
 
+/** Tạo tệp mẫu Excel hoặc CSV để người dùng điền và nhập yêu cầu nội bộ hàng loạt */
 export function buildInternalRequestsImportTemplate(
   format: 'csv' | 'xlsx' = 'xlsx',
 ): ImportTemplateFileResult {
@@ -166,6 +167,7 @@ export function buildInternalRequestsImportTemplate(
   });
 }
 
+/** Tạo tệp Excel hoặc CSV từ danh sách yêu cầu nội bộ; tệp Excel có thêm dòng ghi ngày xuất và tổng số */
 export function buildInternalRequestsExportPayload(params: {
   readonly items: readonly InternalRequestResponse[];
   readonly format: 'csv' | 'xlsx';
@@ -195,6 +197,7 @@ export function buildInternalRequestsExportPayload(params: {
   };
 }
 
+/** Đọc tệp Excel, CSV hoặc danh sách gửi lên thành các dòng yêu cầu, kèm lỗi từng ô */
 export function extractNormalizedImportRows(input: {
   readonly items?: readonly BulkImportInternalRequestRowInput[] | undefined;
   readonly csvContent?: string | undefined;
@@ -266,6 +269,7 @@ export function extractNormalizedImportRows(input: {
   return { mapping, extractedRows, validated };
 }
 
+/** Đăng ký cách nhập và xuất yêu cầu nội bộ để trang nhập xuất chung và worker dùng được */
 export function registerInternalRequestsImportExportAdapters(params: {
   readonly importRegistry: ImportRegistryService;
   readonly exportRegistry: ExportRegistryService;

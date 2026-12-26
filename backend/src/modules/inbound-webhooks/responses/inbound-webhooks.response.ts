@@ -14,6 +14,7 @@ import type {
   InboundWebhookProviderWithSecretView,
 } from '../types/inbound-webhooks.types.js';
 
+/** Đổi ngày giờ sang chuỗi ISO; trống hoặc sai định dạng thì trả null */
 function toIsoOrNull(val: Date | string | null | undefined): string | null {
   if (!val) return null;
   if (val instanceof Date) return Number.isNaN(val.getTime()) ? null : val.toISOString();
@@ -22,6 +23,7 @@ function toIsoOrNull(val: Date | string | null | undefined): string | null {
 }
 
 export class InboundWebhooksResponseMapper {
+  /** Đổi nguồn gửi webhook trong database sang dữ liệu trả về API, chỉ hiện phần đầu của khóa bí mật */
   public static toProviderView(entity: InboundWebhookProviderEntity): InboundWebhookProviderView {
     return {
       id: Number(entity.id),
@@ -62,6 +64,7 @@ export class InboundWebhooksResponseMapper {
     };
   }
 
+  /** Trả thông tin nguồn webhook kèm khóa bí mật đầy đủ, dùng lúc vừa tạo hoặc đổi khóa */
   public static toProviderWithSecretView(
     entity: InboundWebhookProviderEntity,
     signingSecret: string,
@@ -72,6 +75,7 @@ export class InboundWebhooksResponseMapper {
     };
   }
 
+  /** Đổi một lần thử xử lý webhook trong database sang dữ liệu trả về API */
   public static toAttemptView(entity: InboundWebhookAttemptEntity): InboundWebhookAttemptView {
     return {
       id: Number(entity.id),
@@ -94,6 +98,7 @@ export class InboundWebhooksResponseMapper {
     };
   }
 
+  /** Đổi sự kiện webhook sang dữ liệu trả về API, kèm tên nguồn gửi và các lần thử nếu có */
   public static toEventView(
     entity: InboundWebhookEventEntity,
     options?: {

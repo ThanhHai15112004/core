@@ -45,10 +45,12 @@ export interface ReconciliationComparisonOutput {
   readonly discrepancies: readonly ClassifiedDiscrepancyDraft[];
 }
 
+/** Cắt khoảng trắng thừa ở mã nhận diện trước khi so khớp hai bên */
 function normalizeKey(raw: string): string {
   return raw.trim();
 }
 
+/** Quy trạng thái của hai bên về cùng cách gọi (theo bảng tên thay thế, viết hoa) để so sánh */
 function normalizeStatus(
   status: string | null | undefined,
   rules: ReconciliationMatchingRules,
@@ -61,6 +63,7 @@ function normalizeStatus(
   return rules.ignoreCaseOnStatus === false ? aliased : aliased.toUpperCase();
 }
 
+/** Chụp lại một bản ghi đối soát để lưu kèm kết quả, chỉ giữ các trường có dữ liệu */
 function toSnapshot(record: ReconciliationComparableRecord): Record<string, unknown> {
   return {
     recordKey: record.recordKey,
@@ -75,6 +78,7 @@ function toSnapshot(record: ReconciliationComparableRecord): Record<string, unkn
   };
 }
 
+/** Xếp mức nghiêm trọng của một chênh lệch theo loại lệch và số tiền lệch */
 export function classifyDiscrepancySeverity(
   type: ReconciliationDiscrepancyTypeCode,
   amountDiff: number | null,

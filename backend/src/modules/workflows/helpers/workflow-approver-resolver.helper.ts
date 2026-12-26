@@ -15,6 +15,7 @@ export interface WorkflowDelegationScopeContext {
   readonly organizationUnitId?: number | null | undefined;
 }
 
+/** Kiểm tra quy tắc ủy quyền có áp dụng cho quy trình, loại bản ghi và đơn vị này không */
 export function isDelegationScopeMatched(
   scope: {
     readonly workflowCodes?: readonly string[] | undefined;
@@ -46,6 +47,7 @@ export function isDelegationScopeMatched(
   return true;
 }
 
+/** Tìm quy tắc ủy quyền đang còn hiệu lực của một người duyệt; không có thì trả null */
 export function findActiveDelegationRuleForApprover(params: {
   approverUserId: number;
   delegationRules?: readonly WorkflowApprovalDelegationRule[] | undefined;
@@ -68,6 +70,7 @@ export function findActiveDelegationRuleForApprover(params: {
   return null;
 }
 
+/** Tạo các bước chờ duyệt khi hồ sơ vào trạng thái mới; có ủy quyền thì giao cho người được ủy quyền */
 export async function generateApprovalStepsForState(params: {
   workflowInstanceId: number;
   targetState: WorkflowStateEntity | undefined;

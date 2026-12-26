@@ -68,10 +68,12 @@ export class PilotFeedbackService {
 
   constructor(private readonly repository: CorePilotFeedbackRepository) {}
 
+  /** Trả về số lần góp ý đã thay đổi, để nơi khác biết cache của mình đã cũ */
   public getVersion(): number {
     return this.mutationVersion;
   }
 
+  /** Nhận góp ý dùng thử mới ở trạng thái OPEN; không lưu được database thì giữ tạm trong RAM */
   public async submitFeedback(input: SubmitPilotFeedbackInput): Promise<PilotFeedbackItemDto> {
     const feedbackCode = `PFB-${randomUUID().slice(0, 8).toUpperCase()}`;
     const severity: PilotFeedbackSeverity = input.severity ?? 'minor';
@@ -119,6 +121,7 @@ export class PilotFeedbackService {
     return dto;
   }
 
+  /** Đổi trạng thái góp ý dùng thử, ghi người và giờ xử lý khi đóng; không tìm thấy thì báo lỗi */
   public async updateStatus(
     ref: string | number,
     input: UpdatePilotFeedbackInput,
@@ -164,6 +167,7 @@ export class PilotFeedbackService {
     throw new NotFoundAppException('ops.versioning.feedbackNotFound', { ref: String(ref) });
   }
 
+  /** Lấy góp ý dùng thử theo bộ lọc, nặng nhất trước, kèm số lượng theo từng trạng thái */
   public async listFeedbacks(
     filters: {
       readonly projectCode?: string | undefined;
@@ -201,6 +205,7 @@ export class PilotFeedbackService {
     };
   }
 
+  /** Đổi dòng góp ý dùng thử trong database sang dạng trả về cho API */
   private toDto(row: CorePilotFeedbackEntity): PilotFeedbackItemDto {
     return {
       id: row.id,

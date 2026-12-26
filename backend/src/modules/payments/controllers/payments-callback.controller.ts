@@ -21,6 +21,7 @@ import type { ReceivePaymentCallbackResult } from '../types/payments.types.js';
 export class PaymentsCallbackController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
+  /** Nhận Payment Callback / Webhook (POST) theo mã Provider */
   @Public()
   @Post(PAYMENTS_ROUTES.CALLBACK_RECEIVE)
   @HttpCode(HttpStatus.OK)
@@ -37,6 +38,7 @@ export class PaymentsCallbackController {
     return this.dispatchCallback(params.providerCode, 'POST', req, reply);
   }
 
+  /** Nhận Payment Callback / IPN (GET Query — VNPay Return/IPN) theo mã Provider */
   @Public()
   @Get(PAYMENTS_ROUTES.CALLBACK_RECEIVE)
   @HttpCode(HttpStatus.OK)
@@ -53,6 +55,7 @@ export class PaymentsCallbackController {
     return this.dispatchCallback(params.providerCode, 'GET', req, reply);
   }
 
+  /** Chuyển nguyên thông báo kết quả từ cổng thanh toán sang service xử lý rồi trả mã HTTP 200 */
   private async dispatchCallback(
     providerCode: string,
     httpMethod: 'POST' | 'GET',

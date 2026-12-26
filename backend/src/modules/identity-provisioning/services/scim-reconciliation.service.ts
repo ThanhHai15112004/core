@@ -40,6 +40,7 @@ import { ScimClientsService } from './scim-clients.service.js';
 import { ScimGroupsService } from './scim-groups.service.js';
 import { ScimUsersService } from './scim-users.service.js';
 
+/** Tạo bảng đếm các loại sai lệch khi đối soát, ban đầu đều bằng 0 */
 function emptySummary(): ScimReconciliationSummary {
   return {
     missingInLocal: 0,
@@ -52,6 +53,7 @@ function emptySummary(): ScimReconciliationSummary {
   };
 }
 
+/** Tạo thông tin request giả lập để đối soát dùng lại được các hàm SCIM vốn cần request thật */
 function buildInternalMeta(httpPath: string): ScimRequestMeta {
   return {
     ipAddress: null,
@@ -84,6 +86,7 @@ export class ScimReconciliationService {
     this.domainEventBus = domainEventBus ?? defaultDomainEventBus;
   }
 
+  /** Đổi bản ghi lần đối soát trong database sang dữ liệu trả về API, kèm danh sách sai lệch */
   public toView(entity: ScimReconciliationRunEntity): ScimReconciliationRunView {
     const rawSummary = safeJsonParseObject(entity.summaryJson) ?? {};
     const summary: ScimReconciliationSummary = {
@@ -121,6 +124,7 @@ export class ScimReconciliationService {
     };
   }
 
+  /** Lấy lịch sử các lần đối soát SCIM có phân trang */
   public async listRuns(
     filter: ListScimReconciliationsFilter,
   ): Promise<PaginatedResult<ScimReconciliationRunView>> {
@@ -133,6 +137,7 @@ export class ScimReconciliationService {
     );
   }
 
+  /** Lấy một lần đối soát SCIM theo id; không có thì báo lỗi 404 */
   public async getRunById(runId: number): Promise<ScimReconciliationRunView> {
     const found = await this.reconRunRepository.findById(runId);
     if (!found) {
@@ -143,6 +148,7 @@ export class ScimReconciliationService {
     return this.toView(found);
   }
 
+  /** Tìm chỗ lệch với hệ thống định danh ngoài về người dùng và nhóm; chỉ sửa khi chọn chế độ APPLY */
   public async reconcileWithIdp(
     clientId: number,
     input: RunScimReconciliationRequest,

@@ -50,6 +50,7 @@ export class ProviderRegistryService implements IProviderRegistryPublicService {
     this.kernelRegistry = kernelRegistry ?? defaultProviderRegistry;
   }
 
+  /** Trả về các loại nhà cung cấp hệ thống hỗ trợ và những kiểu kết nối có sẵn của từng loại */
   public getCatalog(): ProviderCatalogView {
     return {
       types: ALL_PROVIDER_TYPES,
@@ -57,16 +58,19 @@ export class ProviderRegistryService implements IProviderRegistryPublicService {
     };
   }
 
+  /** Lấy danh sách phân trang nhà cung cấp dịch vụ (email, SMS, thanh toán…), đã che khóa bí mật */
   public async listProviders(
     query: Partial<ListProviderEntriesQuery> = {},
   ): Promise<PaginatedResult<ProviderRegistryEntryView>> {
     return this.entriesService.listProviders(query);
   }
 
+  /** Lấy chi tiết một nhà cung cấp theo id, đã che khóa bí mật */
   public async getProviderById(id: number): Promise<ProviderRegistryEntryView> {
     return this.entriesService.getProviderById(id);
   }
 
+  /** Đăng ký nhà cung cấp dịch vụ mới; trùng loại và mã thì báo lỗi */
   public async createProvider(
     input: CreateProviderEntryRequest,
     actor?: UserIdentity,
@@ -74,6 +78,7 @@ export class ProviderRegistryService implements IProviderRegistryPublicService {
     return this.entriesService.createProvider(input, actor);
   }
 
+  /** Sửa thông tin, cấu hình hoặc khóa bí mật của một nhà cung cấp */
   public async updateProvider(
     id: number,
     input: UpdateProviderEntryRequest,
@@ -82,6 +87,7 @@ export class ProviderRegistryService implements IProviderRegistryPublicService {
     return this.entriesService.updateProvider(id, input, actor);
   }
 
+  /** Tắt và xóa mềm một nhà cung cấp */
   public async deleteProvider(
     id: number,
     reason?: string,
@@ -90,6 +96,7 @@ export class ProviderRegistryService implements IProviderRegistryPublicService {
     return this.entriesService.deleteProvider(id, reason, actor);
   }
 
+  /** Đặt một nhà cung cấp làm chính cho loại dịch vụ của nó; phải đang hoạt động mới được */
   public async setPrimary(
     id: number,
     input?: SetPrimaryProviderRequest,
@@ -98,6 +105,7 @@ export class ProviderRegistryService implements IProviderRegistryPublicService {
     return this.entriesService.setPrimary(id, input?.reason, actor);
   }
 
+  /** Tạm dừng một nhà cung cấp kèm lý do */
   public async pauseProvider(
     id: number,
     input?: PauseProviderRequest,
@@ -106,6 +114,7 @@ export class ProviderRegistryService implements IProviderRegistryPublicService {
     return this.entriesService.pauseProvider(id, input?.reason, actor);
   }
 
+  /** Cho nhà cung cấp đang tạm dừng hoạt động lại */
   public async resumeProvider(
     id: number,
     reason?: string,
@@ -114,6 +123,7 @@ export class ProviderRegistryService implements IProviderRegistryPublicService {
     return this.entriesService.resumeProvider(id, reason, actor);
   }
 
+  /** Xem thử hệ thống sẽ chọn nhà cung cấp nào cho một đơn vị và vì sao, không gọi dịch vụ thật */
   public async resolveProviderPreview(
     input: ResolveProviderPreviewRequest,
   ): Promise<ProviderResolvePreviewView> {
@@ -141,12 +151,14 @@ export class ProviderRegistryService implements IProviderRegistryPublicService {
     };
   }
 
+  /** Lấy danh sách phân trang nhà cung cấp được gán riêng cho từng đơn vị */
   public async listUnitAssignments(
     query: Partial<ListProviderUnitAssignmentsQuery> = {},
   ): Promise<PaginatedResult<ProviderUnitAssignmentView>> {
     return this.unitAssignmentsService.listUnitAssignments(query);
   }
 
+  /** Gán hoặc đổi nhà cung cấp chính và dự phòng riêng cho một đơn vị */
   public async upsertUnitAssignment(
     input: UpsertProviderUnitAssignmentRequest,
     actor?: UserIdentity,
@@ -154,6 +166,7 @@ export class ProviderRegistryService implements IProviderRegistryPublicService {
     return this.unitAssignmentsService.upsertUnitAssignment(input, actor);
   }
 
+  /** Bỏ nhà cung cấp gán riêng của một đơn vị */
   public async deleteUnitAssignment(
     id: number,
     reason?: string,
@@ -162,6 +175,7 @@ export class ProviderRegistryService implements IProviderRegistryPublicService {
     return this.unitAssignmentsService.deleteUnitAssignment(id, reason, actor);
   }
 
+  /** Kiểm tra ngay sức khỏe của một nhà cung cấp và lưu kết quả */
   public async checkProviderHealth(
     id: number,
     actor?: UserIdentity,
@@ -169,6 +183,7 @@ export class ProviderRegistryService implements IProviderRegistryPublicService {
     return this.healthTelemetryService.checkProviderHealth(id, { actor });
   }
 
+  /** Kiểm tra sức khỏe tất cả nhà cung cấp chưa bị tắt, có thể chỉ một loại */
   public async checkAllProvidersHealth(
     input: RunHealthCheckAllRequest = {},
     actor?: UserIdentity,
@@ -176,6 +191,7 @@ export class ProviderRegistryService implements IProviderRegistryPublicService {
     return this.healthTelemetryService.checkAllProvidersHealth(input, actor);
   }
 
+  /** Lấy danh sách phân trang các lần kiểm tra sức khỏe của một nhà cung cấp */
   public async listHealthChecks(
     providerId: number,
     query: Partial<ListProviderHealthChecksQuery> = {},
@@ -183,6 +199,7 @@ export class ProviderRegistryService implements IProviderRegistryPublicService {
     return this.healthTelemetryService.listHealthChecks(providerId, query);
   }
 
+  /** Ghi tay kết quả một lượt gọi nhà cung cấp vào số liệu theo dõi */
   public async recordManualObservation(
     providerId: number,
     input: RecordProviderObservationRequest,
@@ -190,6 +207,7 @@ export class ProviderRegistryService implements IProviderRegistryPublicService {
     return this.healthTelemetryService.recordManualObservation(providerId, input);
   }
 
+  /** Lấy số liệu tổng quan sức khỏe và lượt gọi của các nhà cung cấp trong một khoảng thời gian */
   public async getDashboard(query?: {
     readonly providerType?: ProviderTypeName | undefined;
     readonly windowMinutes?: number | undefined;
@@ -197,6 +215,7 @@ export class ProviderRegistryService implements IProviderRegistryPublicService {
     return this.healthTelemetryService.getDashboard(query);
   }
 
+  /** Lấy danh sách phân trang lịch sử thay đổi cấu hình nhà cung cấp */
   public async listHistories(
     query: Partial<ListProviderConfigHistoriesQuery> = {},
   ): Promise<PaginatedResult<ProviderConfigHistoryView>> {

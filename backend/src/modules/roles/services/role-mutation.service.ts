@@ -79,6 +79,7 @@ export class RoleMutationService {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
   }
 
+  /** Tạo vai trò mới kèm quyền và phạm vi dữ liệu, lưu nhật ký kiểm toán; trùng mã thì báo lỗi */
   public async create(
     dto: CreateRoleRequest,
     resolveInputPermissionsFn: (
@@ -158,6 +159,7 @@ export class RoleMutationService {
     return response;
   }
 
+  /** Tạo vai trò mới bằng cách chép quyền và phạm vi dữ liệu từ vai trò có sẵn; trùng mã thì báo lỗi */
   public async clone(
     sourceRoleId: number,
     dto: CloneRoleRequest,
@@ -254,6 +256,7 @@ export class RoleMutationService {
     return response;
   }
 
+  /** Sửa tên, trạng thái, quyền, phạm vi dữ liệu của vai trò; không cho tắt vai trò hệ thống */
   public async update(
     id: number,
     dto: UpdateRoleRequest,
@@ -355,6 +358,7 @@ export class RoleMutationService {
     return after;
   }
 
+  /** Thay toàn bộ danh sách quyền của một vai trò và lưu nhật ký kiểm toán */
   public async setPermissions(
     id: number,
     dto: SetRolePermissionsRequest,
@@ -428,6 +432,7 @@ export class RoleMutationService {
     return response;
   }
 
+  /** Xóa mềm một vai trò; vai trò hệ thống hoặc đang có người dùng thì báo lỗi */
   public async remove(
     id: number,
     loadUserCountsMapFn: (roleIds: readonly number[]) => Promise<Map<number, number>>,
@@ -465,6 +470,7 @@ export class RoleMutationService {
     return { deleted: true, id };
   }
 
+  /** Cho biết người dùng xem được dữ liệu trong phạm vi nào; thiếu dịch vụ phạm vi thì trả về toàn hệ thống */
   public async getActorEffectiveDataScope(
     actor?: UserIdentity,
     resource = 'users',
@@ -478,11 +484,13 @@ export class RoleMutationService {
     return { filter, registeredCustomRules };
   }
 
+  /** Liệt kê các quy tắc phạm vi dữ liệu riêng mà module đã đăng ký, lọc được theo loại dữ liệu */
   public listCustomScopeRules(resource?: string): DataScopeCustomRuleMetadata[] {
     if (!this.dataScopeService) return [];
     return this.dataScopeService.listRegisteredRules(resource);
   }
 
+  /** Đăng ký quy tắc phạm vi dữ liệu riêng cho một loại dữ liệu; chỉ giữ trong RAM, khởi động lại là mất */
   public registerDeclarativeCustomScopeRule(
     input: DeclarativeCustomScopeRuleInput,
   ): DataScopeCustomRuleMetadata {
@@ -512,6 +520,7 @@ export class RoleMutationService {
     );
   }
 
+  /** Lấy danh sách phân trang nhật ký kiểm toán; chưa có dịch vụ nhật ký thì trả danh sách rỗng */
   public async listAuditLogs(query: ListAuditLogsQuery = {}): Promise<AuditLogPaginatedResult> {
     if (!this.auditLogService) {
       const { page, limit } = resolvePagination(query, {
@@ -528,6 +537,7 @@ export class RoleMutationService {
     return this.auditLogService.listPaginated(query as AuditLogQueryFilter);
   }
 
+  /** Lấy chi tiết một dòng nhật ký kiểm toán; không tìm thấy thì báo lỗi */
   public async getAuditLogById(id: number): Promise<AuditLogRecord> {
     if (!this.auditLogService) {
       throw new NotFoundAppException('roles.auditLogNotFound', { id });
@@ -535,6 +545,7 @@ export class RoleMutationService {
     return this.auditLogService.getById(id);
   }
 
+  /** Luôn báo lỗi khi có người muốn sửa nhật ký kiểm toán, vì nhật ký không được phép sửa */
   public async updateAuditLog(id: number, payload?: unknown): Promise<never> {
     if (this.auditLogService) {
       return this.auditLogService.update(id, payload);
@@ -542,6 +553,7 @@ export class RoleMutationService {
     throw new ForbiddenAppException('security.auditLogImmutable', [{ id, operation: 'UPDATE' }]);
   }
 
+  /** Luôn báo lỗi khi có người muốn xóa nhật ký kiểm toán, vì nhật ký không được phép xóa */
   public async deleteAuditLog(id: number): Promise<never> {
     if (this.auditLogService) {
       return this.auditLogService.remove(id);
@@ -549,12 +561,14 @@ export class RoleMutationService {
     throw new ForbiddenAppException('security.auditLogImmutable', [{ id, operation: 'DELETE' }]);
   }
 
+  /** Lấy các sự kiện bảo mật gần đây đang giữ trong RAM, lọc theo loại, người dùng và module */
   public listSecurityEvents(
     filter?: Parameters<PlatformSecurityService['listSecurityEvents']>[0],
   ): SecurityEventRecord[] {
     return this.platformSecurityService?.listSecurityEvents(filter) ?? [];
   }
 
+  /** Lấy các cảnh báo thao tác bất thường đã ghi nhận; không có dịch vụ bảo mật thì trả danh sách rỗng */
   public listSecurityAlerts(
     filter?: Parameters<PlatformSecurityService['listAnomalyAlerts']>[0],
   ): SecurityAnomalyAlert[] {

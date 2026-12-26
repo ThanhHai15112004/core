@@ -70,6 +70,7 @@ export class ReleaseReadinessService {
     private readonly pilotFeedbackService: PilotFeedbackService,
   ) {}
 
+  /** Xóa cache kết quả đánh giá phát hành để lần sau tính lại từ đầu */
   public clearCache(): void {
     this.readinessCache.clear();
   }
@@ -94,6 +95,7 @@ export class ReleaseReadinessService {
     return this.computeCoreV1Readiness(options);
   }
 
+  /** Chấm điểm Core V1 đã đủ điều kiện phát hành chưa: xếp loại từng module và kiểm tra các tiêu chí bắt buộc */
   private async computeCoreV1Readiness(
     options: {
       readonly catalogPath?: string | undefined;

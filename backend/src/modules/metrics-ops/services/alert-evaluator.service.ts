@@ -57,6 +57,7 @@ export class AlertEvaluatorService implements OnApplicationBootstrap, OnModuleDe
     @Optional() private readonly redis?: RedisService,
   ) {}
 
+  /** Khi khởi động, hẹn giờ kiểm tra cảnh báo định kỳ; bỏ qua khi chạy test hoặc cấu hình tắt cảnh báo */
   public onApplicationBootstrap(): void {
     if (this.config.isTest || !this.config.metrics.alerts.enabled) return;
     const every = Math.max(5000, this.config.metrics.alerts.evaluateMs);
@@ -65,11 +66,13 @@ export class AlertEvaluatorService implements OnApplicationBootstrap, OnModuleDe
     setTimeout(() => void this.tick(), 12_000).unref();
   }
 
+  /** Khi tắt ứng dụng, dừng việc kiểm tra cảnh báo định kỳ */
   public onModuleDestroy(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
   }
 
+  /** Chạy một lượt kiểm tra cảnh báo; dùng khóa Redis để nhiều máy không chạy trùng, lỗi chỉ ghi log */
   public async tick(now = Date.now()): Promise<AlertEvaluationSummaryView | null> {
     if (this.running || !this.ruleRepo.isDatabaseReady()) return null;
     this.running = true;
@@ -91,6 +94,7 @@ export class AlertEvaluatorService implements OnApplicationBootstrap, OnModuleDe
     }
   }
 
+  /** Kiểm tra mọi quy tắc đang bật: tạo cảnh báo mới, nhắc lại cảnh báo cũ, tự đóng cảnh báo đã hết */
   public async evaluateAll(now = Date.now()): Promise<AlertEvaluationSummaryView> {
     const [rules, openEvents] = await Promise.all([
       this.ruleRepo.listEnabled(),
@@ -208,6 +212,7 @@ export class AlertEvaluatorService implements OnApplicationBootstrap, OnModuleDe
     };
   }
 
+  /** Chạy thử một quy tắc với số liệu hiện tại, không lưu lại; chỉ gửi cảnh báo khi được yêu cầu và vượt ngưỡng */
   public async testRule(id: number, dispatch = false): Promise<AlertRuleTestResultView> {
     const rule = await this.rulesService.getEntityOrThrow(id);
     const scope = safeJsonParse<AlertRuleScope | null>(rule.scopeJson, null);
@@ -263,12 +268,14 @@ export class AlertEvaluatorService implements OnApplicationBootstrap, OnModuleDe
     };
   }
 
+  /** Đọc danh sách kênh gửi cảnh báo của quy tắc, bỏ các kênh không hợp lệ */
   private parseChannels(channelsJson: string | null): AlertChannel[] {
     return safeJsonParseStringArray(channelsJson).filter((c) =>
       CHANNEL_SET.has(c),
     ) as AlertChannel[];
   }
 
+  /** Lưu cảnh báo mới, gửi đến các kênh của quy tắc rồi lưu lại kết quả gửi */
   private async createAndDispatchEvent(
     rule: AlertRuleEntity,
     fingerprint: string,
@@ -320,6 +327,7 @@ export class AlertEvaluatorService implements OnApplicationBootstrap, OnModuleDe
     return this.txManager.runInTransaction(() => this.eventRepo.saveEntity(saved));
   }
 
+  /** Cập nhật số đo của cảnh báo đang mở; đủ thời gian chờ mà chưa ai tiếp nhận thì gửi nhắc lại */
   private async updateAndMaybeRenotify(
     rule: AlertRuleEntity,
     existing: AlertEventEntity,
@@ -365,6 +373,7 @@ export class AlertEvaluatorService implements OnApplicationBootstrap, OnModuleDe
     return shouldRenotify;
   }
 
+  /** Tự đóng một cảnh báo khi số liệu đã trở lại bình thường và gửi tin báo đã hết */
   private async resolveOpenEvent(
     event: AlertEventEntity,
     rule: AlertRuleEntity | undefined,

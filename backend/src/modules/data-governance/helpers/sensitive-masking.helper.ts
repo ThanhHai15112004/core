@@ -12,10 +12,12 @@ import {
 } from '@packages/kernel/index.js';
 import { DATA_GOVERNANCE_PERMISSIONS } from '../enum/data-governance.enum.js';
 
+/** Đưa tên trường về chữ thường, bỏ gạch nối và khoảng trắng để so khớp dù viết khác kiểu */
 function canonicalFieldKey(raw: string): string {
   return normalizeSpreadsheetHeader(raw).replace(/[-_\s]/g, '');
 }
 
+/** Che một giá trị theo kiểu đã chọn: email, số điện thoại, che một phần, băm hoặc che hết */
 export function maskValueByStrategy(value: unknown, strategy: SensitiveFieldMaskStrategy): unknown {
   if (value === null || value === undefined) return value;
   const raw = String(value);
@@ -38,6 +40,7 @@ export function maskValueByStrategy(value: unknown, strategy: SensitiveFieldMask
   }
 }
 
+/** Kiểm tra người gọi có được xem dữ liệu nhạy cảm không che: super_admin, quyền * hoặc quyền phù hợp */
 export function canActorBypassSensitiveMask(
   rule: SensitiveFieldPolicyRule,
   actor?: SensitiveFieldActorContext,
@@ -56,6 +59,7 @@ export function canActorBypassSensitiveMask(
   return false;
 }
 
+/** Che các trường nhạy cảm của một bản ghi theo quy tắc và quyền người xem, không sửa bản ghi gốc */
 export function applySensitiveMaskToRecord<T extends Record<string, unknown>>(
   record: T,
   rules: readonly SensitiveFieldPolicyRule[],
@@ -104,6 +108,7 @@ export function applySensitiveMaskToRecord<T extends Record<string, unknown>>(
   return clone as T;
 }
 
+/** Che các cột nhạy cảm trong nội dung CSV sắp xuất và cho biết những cột nào đã che */
 export function maskCsvContentColumns(params: {
   readonly csvContent: string;
   readonly rules: readonly SensitiveFieldPolicyRule[];
@@ -159,6 +164,7 @@ export function maskCsvContentColumns(params: {
   };
 }
 
+/** Ghép dữ liệu cá nhân từ các module thành một file CSV để giao cho chủ dữ liệu */
 export function buildPortablePersonalDataCsv(
   sections: readonly PersonalDataModuleSection[],
 ): string {
@@ -186,6 +192,7 @@ export function buildPortablePersonalDataCsv(
   return buildCsvContent(headers, rows);
 }
 
+/** Tính mã băm SHA-256 của một chuỗi để đối chiếu nội dung có bị thay đổi không */
 export function computeSha256Hex(payload: string): string {
   return createHash('sha256').update(payload, 'utf8').digest('hex');
 }

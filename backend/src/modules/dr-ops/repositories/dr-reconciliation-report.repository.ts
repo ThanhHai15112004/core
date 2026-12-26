@@ -22,10 +22,12 @@ export class DrReconciliationReportRepository extends BaseTypeOrmRepository<DrRe
     super(DrReconciliationReportEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Kiểm tra DB đã sẵn sàng để đọc ghi báo cáo đối soát chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm báo cáo đối soát dữ liệu gần nhất; chưa có thì trả về null */
   public async findLatest(profileCode = 'DEFAULT'): Promise<DrReconciliationReportEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({
@@ -34,6 +36,7 @@ export class DrReconciliationReportRepository extends BaseTypeOrmRepository<DrRe
     });
   }
 
+  /** Tìm báo cáo đối soát theo phạm vi và trạng thái, có phân trang, mới nhất đứng trước */
   public async listPaginated(
     filter: ListDrReconciliationsFilter,
   ): Promise<PaginatedResult<DrReconciliationReportEntity>> {

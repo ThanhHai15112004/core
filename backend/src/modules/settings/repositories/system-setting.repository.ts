@@ -9,6 +9,7 @@ export class SystemSettingRepository extends BaseTypeOrmRepository<SystemSetting
     super(SystemSettingEntity, dataSource, transactionManager);
   }
 
+  /** Tìm cài đặt theo khóa, không phân biệt chữ hoa thường */
   public async findByKey(settingKey: string): Promise<SystemSettingEntity | null> {
     const normalized = settingKey.trim().toLowerCase();
     return this.executeReadOnly(async (repo) =>
@@ -18,6 +19,7 @@ export class SystemSettingRepository extends BaseTypeOrmRepository<SystemSetting
     );
   }
 
+  /** Tìm cài đặt theo nhóm, module, kiểu giá trị, tính nhạy cảm, trạng thái hoặc từ khóa */
   public async findFiltered(params?: {
     groupId?: number | undefined;
     module?: string | undefined;

@@ -15,20 +15,24 @@ export class ReconciliationJobRepository extends BaseTypeOrmRepository<Reconcili
     super(ReconciliationJobEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Kiểm tra database đã sẵn sàng hoặc đang trong transaction để đọc/ghi job đối soát */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm job đối soát theo id; không có hoặc chưa kết nối database thì trả null */
   public async findByIdSafe(id: number): Promise<ReconciliationJobEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Tìm job đối soát theo mã; không có hoặc chưa kết nối database thì trả null */
   public async findByJobCode(jobCode: string): Promise<ReconciliationJobEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { jobCode } });
   }
 
+  /** Lấy danh sách phân trang job đối soát, lọc theo nguồn dữ liệu, module, bật/tắt và từ khóa */
   public async listPaginated(
     filter: ListReconciliationJobsQuery,
   ): Promise<PaginatedResult<ReconciliationJobEntity>> {
@@ -71,6 +75,7 @@ export class ReconciliationJobRepository extends BaseTypeOrmRepository<Reconcili
     return createPaginatedResult(result.items, result.nullableTotal, result.page, result.limit);
   }
 
+  /** Lấy các job đối soát đang bật, có lịch tự chạy và đã đến giờ chạy */
   public async listDueScheduledJobs(now: Date): Promise<ReconciliationJobEntity[]> {
     if (!this.isDatabaseReady()) return [];
     return this.repository

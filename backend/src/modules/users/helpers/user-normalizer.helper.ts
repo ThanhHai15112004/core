@@ -132,6 +132,7 @@ export function normalizePhoneNumber(phone?: string | null): string | null {
   return cleaned;
 }
 
+/** Kiểm tra mã ngôn ngữ người dùng chọn; bỏ trống thì dùng mặc định, không hỗ trợ thì báo lỗi */
 export function normalizePreferredLocaleOrThrow(locale?: string | null): SupportedLocale {
   if (locale === undefined || locale === null || locale.trim() === '') {
     return resolveSystemDefaultLocale();
@@ -143,6 +144,7 @@ export function normalizePreferredLocaleOrThrow(locale?: string | null): Support
   return normalized;
 }
 
+/** Kiểm tra múi giờ người dùng chọn; bỏ trống thì dùng mặc định, không hợp lệ thì báo lỗi */
 export function normalizePreferredTimezoneOrThrow(timezone?: string | null): string {
   if (timezone === undefined || timezone === null || timezone.trim() === '') {
     return resolveSystemDefaultTimezone();
@@ -156,6 +158,7 @@ export function normalizePreferredTimezoneOrThrow(timezone?: string | null): str
   return trimmed;
 }
 
+/** Đăng ký cách đếm số người đang dùng một trạng thái, giới tính hoặc chức danh trong danh mục mã */
 export function registerUsersUsageCheckers(params: {
   userRepository: UserRepository;
   userProfileRepository: UserProfileRepository | null;

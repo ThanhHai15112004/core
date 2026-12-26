@@ -61,6 +61,7 @@ export class ComplianceVendorService {
     this.eventBus = eventBus ?? defaultDomainEventBus;
   }
 
+  /** Tìm nhà cung cấp theo bộ lọc, có phân trang, kèm tình trạng hạn hợp đồng và hạn rà soát */
   public async listVendors(
     query: ListVendorsQuery = {},
   ): Promise<PaginatedResult<ComplianceVendorView>> {
@@ -94,6 +95,7 @@ export class ComplianceVendorService {
     );
   }
 
+  /** Lấy chi tiết một nhà cung cấp theo id; không có thì báo lỗi không tìm thấy */
   public async getVendorById(id: number): Promise<ComplianceVendorView> {
     const cfg = resolveComplianceRuntimeConfig(this.settingRegistry, this.featureFlagRegistry);
     assertComplianceEnabled(cfg);
@@ -107,6 +109,7 @@ export class ComplianceVendorService {
     });
   }
 
+  /** Tạo nhà cung cấp, tự sinh mã và hạn rà soát nếu bỏ trống; trùng mã thì báo lỗi */
   public async createVendor(
     dto: CreateVendorRequest,
     actor?: UserIdentity,
@@ -221,6 +224,7 @@ export class ComplianceVendorService {
     });
   }
 
+  /** Sửa các trường được gửi lên của nhà cung cấp; đổi tần suất hoặc ngày rà soát thì tính lại hạn rà soát */
   public async updateVendor(
     id: number,
     dto: UpdateVendorRequest,
@@ -352,6 +356,7 @@ export class ComplianceVendorService {
     });
   }
 
+  /** Xóa mềm một nhà cung cấp, gỡ liên kết với file thỏa thuận dữ liệu và ghi nhật ký kiểm toán */
   public async deleteVendor(
     id: number,
     actor?: UserIdentity,
@@ -406,6 +411,7 @@ export class ComplianceVendorService {
     return { deleted: true, id };
   }
 
+  /** Lấy các bản đánh giá dữ liệu của một nhà cung cấp; nhà cung cấp không tồn tại thì báo lỗi */
   public async listVendorDataAssessments(vendorId: number): Promise<VendorDataAssessmentView[]> {
     const cfg = resolveComplianceRuntimeConfig(this.settingRegistry, this.featureFlagRegistry);
     assertComplianceEnabled(cfg);
@@ -419,6 +425,7 @@ export class ComplianceVendorService {
     return rows.map((row) => mapDataAssessmentToView(row, vendor));
   }
 
+  /** Tạo bản đánh giá về dữ liệu nhà cung cấp được xử lý; đã duyệt hoặc từ chối thì ghi luôn người và giờ duyệt */
   public async createVendorDataAssessment(
     vendorId: number,
     dto: CreateVendorDataAssessmentRequest,
@@ -498,6 +505,7 @@ export class ComplianceVendorService {
     return mapDataAssessmentToView(saved, vendor);
   }
 
+  /** Sửa các trường được gửi lên của bản đánh giá dữ liệu; đổi trạng thái duyệt thì ghi lại người và giờ duyệt */
   public async updateVendorDataAssessment(
     id: number,
     dto: UpdateVendorDataAssessmentRequest,
@@ -577,6 +585,7 @@ export class ComplianceVendorService {
     return mapDataAssessmentToView(saved, vendor);
   }
 
+  /** Xóa mềm một bản đánh giá dữ liệu nhà cung cấp và ghi nhật ký kiểm toán */
   public async deleteVendorDataAssessment(
     id: number,
     actor?: UserIdentity,
@@ -604,6 +613,7 @@ export class ComplianceVendorService {
     return { deleted: true, id };
   }
 
+  /** Lấy toàn bộ nhà cung cấp, không phân trang, để tính số liệu tổng quan và báo cáo */
   public async listAllVendorsForAggregation(
     now: Date = new Date(),
   ): Promise<ComplianceVendorView[]> {
@@ -618,6 +628,7 @@ export class ComplianceVendorService {
     );
   }
 
+  /** Lấy toàn bộ bản đánh giá dữ liệu nhà cung cấp, không phân trang, để tính số liệu tổng quan và báo cáo */
   public async listAllAssessmentsForAggregation(): Promise<VendorDataAssessmentView[]> {
     const [assessments, vendors] = await Promise.all([
       this.assessmentRepo.findAll(),

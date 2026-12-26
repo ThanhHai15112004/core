@@ -36,6 +36,7 @@ import type {
   RedisDependencyLatencySummary,
 } from '../types/metrics-ops.types.js';
 
+/** Làm tròn số đến 2 chữ số thập phân */
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
@@ -53,6 +54,7 @@ export class MetricsCollectorQueryService {
     @Optional() private readonly circuitBreaker?: CircuitBreakerRegistry,
   ) {}
 
+  /** Gom số liệu API, tiến trình, database, hàng đợi, Redis; không có Prometheus thì dùng số liệu tại máy */
   public async getOverview(rangeMinutes = 15): Promise<Omit<MetricsOverviewView, 'activeAlerts'>> {
     const windowSec = Math.max(60, Math.round(rangeMinutes * 60));
     const version = this.config.app.version;
@@ -107,6 +109,7 @@ export class MetricsCollectorQueryService {
     };
   }
 
+  /** Lấy số request và tỷ lệ lỗi theo từng module; Prometheus không có thì dùng số liệu tại máy */
   public async getErrorsByModule(rangeMinutes = 15): Promise<ModuleErrorMetricItem[]> {
     const version = this.config.app.version;
     if (this.prom?.configured) {
@@ -120,6 +123,7 @@ export class MetricsCollectorQueryService {
       .errorsByModule;
   }
 
+  /** Lấy tốc độ phản hồi của Redis và các dịch vụ bên ngoài, kèm trạng thái kết nối Redis */
   public async getDependencies(
     rangeMinutes = 15,
     preferredSource?: MetricsTelemetrySource,
@@ -157,6 +161,7 @@ export class MetricsCollectorQueryService {
     return { redis, providers };
   }
 
+  /** Lấy giá trị hiện tại của một chỉ số để so với ngưỡng cảnh báo; chỉ số lạ thì trả về rỗng */
   public async sampleMetricForRule(
     metricKey: AlertMetricKey,
     windowSeconds: number,
@@ -224,6 +229,7 @@ export class MetricsCollectorQueryService {
     }
   }
 
+  /** Lấy mức dùng CPU, bộ nhớ của từng tiến trình, ghép số liệu Prometheus với tín hiệu sống trong Redis */
   private async collectInstances(
     source: MetricsTelemetrySource,
     defaultVersion: string,
@@ -249,6 +255,7 @@ export class MetricsCollectorQueryService {
     return fromRedis;
   }
 
+  /** Đọc tín hiệu sống (heartbeat) trong Redis để biết tiến trình nào đang chạy và dùng bao nhiêu tài nguyên */
   private async readRedisInstances(defaultVersion: string): Promise<InstanceResourceMetricItem[]> {
     if (!this.redis?.isReady()) return [];
     const keys = runtimeKeys(this.redis);
@@ -289,6 +296,7 @@ export class MetricsCollectorQueryService {
     return items;
   }
 
+  /** Lấy số kết nối database đang dùng, rảnh, chờ và phần trăm so với giới hạn */
   private async collectDatabasePool(source: MetricsTelemetrySource): Promise<DbPoolMetricSummary> {
     const dbState = this.dbConnection?.getStatus().state ?? 'unknown';
     if (source === 'prometheus' && this.prom) {
@@ -311,6 +319,7 @@ export class MetricsCollectorQueryService {
     };
   }
 
+  /** Lấy số job và mức tồn đọng của từng hàng đợi; hàng đợi không đọc được thì lấy từ Prometheus */
   private async collectQueues(source: MetricsTelemetrySource): Promise<QueueMetricItem[]> {
     if (this.queueMonitoring?.usable()) {
       const now = Date.now();
@@ -342,6 +351,7 @@ export class MetricsCollectorQueryService {
     return [];
   }
 
+  /** Ghép số liệu gọi dịch vụ bên ngoài với trạng thái ngắt mạch; không có Prometheus thì dùng số liệu tại máy */
   private async mergeProviders(
     promProviders: readonly ProviderLatencyMetricItem[],
     cachedLocalMetrics?: Awaited<ReturnType<MetricsRegistryService['getMetricsJson']>>,

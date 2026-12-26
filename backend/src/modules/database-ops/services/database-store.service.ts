@@ -48,6 +48,7 @@ export class DatabaseStoreService {
     this.keys = databaseKeys(redis);
   }
 
+  /** Lấy kết nối Redis đang dùng để lưu dữ liệu giám sát DB */
   public get client() {
     return this.redis.client;
   }

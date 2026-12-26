@@ -12,10 +12,12 @@ export class DrProfileRepository extends BaseTypeOrmRepository<DrProfileEntity> 
     super(DrProfileEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Kiểm tra DB đã sẵn sàng để đọc ghi hồ sơ dự phòng thảm họa chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm hồ sơ dự phòng thảm họa theo mã; chưa nối DB thì trả về null */
   public async findByCodeSafe(code = 'DEFAULT'): Promise<DrProfileEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { code } });

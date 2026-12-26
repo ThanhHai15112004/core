@@ -42,6 +42,7 @@ export abstract class BaseOidcOAuthAdapter implements IOAuthProviderAdapter {
 
   public abstract resolveEndpoints(config: OAuthAdapterResolvedConfig): OidcResolvedEndpoints;
 
+  /** Lấy các địa chỉ đăng nhập của nhà cung cấp; mặc định dùng luôn cấu hình có sẵn, không gọi mạng */
   public async resolveEndpointsAsync(
     config: OAuthAdapterResolvedConfig,
     _options?: {
@@ -52,6 +53,7 @@ export abstract class BaseOidcOAuthAdapter implements IOAuthProviderAdapter {
     return this.resolveEndpoints(config);
   }
 
+  /** Tham số thêm vào link đăng nhập; mặc định không có, từng nhà cung cấp tự bổ sung */
   protected getExtraAuthorizeParams(_config?: OAuthAdapterResolvedConfig): Record<string, string> {
     return {};
   }
@@ -70,6 +72,7 @@ export abstract class BaseOidcOAuthAdapter implements IOAuthProviderAdapter {
     readonly resolvedIssuer: string;
   }): VerifiedExternalProfile;
 
+  /** Ghép link chuyển người dùng sang trang đăng nhập bên ngoài, kèm mã chống giả mạo */
   private assembleAuthorizationUrl(
     endpoints: OidcResolvedEndpoints,
     params: {
@@ -99,6 +102,7 @@ export abstract class BaseOidcOAuthAdapter implements IOAuthProviderAdapter {
     return url.toString();
   }
 
+  /** Tạo link đăng nhập bên ngoài từ các địa chỉ có sẵn trong cấu hình */
   public buildAuthorizationUrl(params: {
     readonly config: OAuthAdapterResolvedConfig;
     readonly redirectUri: string;
@@ -111,6 +115,7 @@ export abstract class BaseOidcOAuthAdapter implements IOAuthProviderAdapter {
     return this.assembleAuthorizationUrl(endpoints, params);
   }
 
+  /** Tạo link đăng nhập bên ngoài, tự dò địa chỉ từ nhà cung cấp nếu cần */
   public async buildAuthorizationUrlAsync(params: {
     readonly config: OAuthAdapterResolvedConfig;
     readonly redirectUri: string;
@@ -126,6 +131,7 @@ export abstract class BaseOidcOAuthAdapter implements IOAuthProviderAdapter {
     return this.assembleAuthorizationUrl(endpoints, params);
   }
 
+  /** Đổi mã đăng nhập lấy token, kiểm tra token là thật rồi trả về hồ sơ người dùng; sai thì báo lỗi */
   public async exchangeCodeAndVerify(params: {
     readonly config: OAuthAdapterResolvedConfig;
     readonly code: string;
@@ -301,6 +307,7 @@ export abstract class BaseOidcOAuthAdapter implements IOAuthProviderAdapter {
     });
   }
 
+  /** Thử kết nối tới nhà cung cấp đăng nhập và tải khóa kiểm tra token; lỗi thì trả kết quả, không ném lỗi */
   public async testConnection(params: {
     readonly config: OAuthAdapterResolvedConfig;
     readonly jwksCacheTtlSeconds: number;

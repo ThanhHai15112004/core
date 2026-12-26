@@ -124,6 +124,7 @@ export class CacheOpsService {
     @Optional() private readonly cacheProvider?: BaseCacheProvider,
   ) {}
 
+  /** Lấy phần cấu hình cache của hệ thống */
   private get cfg() {
     return this.config.cache;
   }

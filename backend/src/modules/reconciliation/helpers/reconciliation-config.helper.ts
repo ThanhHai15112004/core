@@ -17,6 +17,7 @@ import {
 } from '../enum/reconciliation.enum.js';
 import type { ReconciliationRuntimeConfig } from '../types/reconciliation.types.js';
 
+/** Đọc cấu hình đối soát từ cài đặt hệ thống: ngưỡng lệch tiền, quy định duyệt, số ngày lưu */
 export function resolveReconciliationRuntimeConfig(
   settingRegistry: SettingRegistryService = defaultSettingRegistry,
 ): ReconciliationRuntimeConfig {
@@ -59,6 +60,7 @@ export function resolveReconciliationRuntimeConfig(
   };
 }
 
+/** Cấp mã chứng từ đối soát theo số tự tăng; lỗi thì dùng mã ngẫu nhiên để không bị chặn */
 export async function allocateReconciliationCode(
   sequenceRegistry: SequenceRegistryService | undefined,
   sequenceKey: string,

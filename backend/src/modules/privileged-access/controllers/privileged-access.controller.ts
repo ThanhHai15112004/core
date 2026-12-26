@@ -78,6 +78,7 @@ import type {
 export class PrivilegedAccessController {
   constructor(private readonly privilegedAccessService: PrivilegedAccessService) {}
 
+  /** Tổng quan chính sách và trạng thái Privileged Access */
   @Get(PRIVILEGED_ACCESS_ROUTES.OVERVIEW)
   @RequirePermissions('privileged-access.read')
   @ApiDoc({ summary: 'Tổng quan chính sách và trạng thái Privileged Access (14.4)' })
@@ -85,6 +86,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.getOverview();
   }
 
+  /** Danh sách người dùng để chọn khi cấp quyền đặc biệt hoặc gắn tài khoản khẩn cấp */
   @Get(PRIVILEGED_ACCESS_ROUTES.DIRECTORY_USERS)
   @RequirePermissions('privileged-access.read')
   @ApiDoc({
@@ -97,6 +99,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.listExistingUsersDirectory(query);
   }
 
+  /** Danh sách tài khoản admin đang giữ vai trò đặc biệt cố định từ bảng users */
   @Get(PRIVILEGED_ACCESS_ROUTES.DIRECTORY_STANDING_USERS)
   @RequirePermissions('privileged-access.read')
   @ApiDoc({ summary: 'Danh sách tài khoản admin đang giữ vai trò đặc biệt cố định từ bảng users' })
@@ -104,6 +107,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.listStandingPrivilegedUsers();
   }
 
+  /** Danh sách vai trò và quyền được đánh dấu đặc biệt */
   @Get(PRIVILEGED_ACCESS_ROUTES.TARGETS)
   @RequirePermissions('privileged-access.read')
   @ApiDoc({ summary: 'Danh sách vai trò và quyền được đánh dấu đặc biệt' })
@@ -113,6 +117,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.listTargets(query);
   }
 
+  /** Đánh dấu hoặc cập nhật chính sách vai trò/quyền đặc biệt (MFA Step-Up) */
   @Post(PRIVILEGED_ACCESS_ROUTES.TARGETS)
   @HttpCode(HttpStatus.CREATED)
   @RequirePermissions('privileged-access.manage')
@@ -124,6 +129,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.upsertTarget(body, actor);
   }
 
+  /** Cập nhật chính sách vai trò/quyền đặc biệt theo ID (MFA Step-Up) */
   @Put(PRIVILEGED_ACCESS_ROUTES.TARGET_BY_ID)
   @RequirePermissions('privileged-access.manage')
   @ApiDoc({ summary: 'Cập nhật chính sách vai trò/quyền đặc biệt theo ID (MFA Step-Up)' })
@@ -135,6 +141,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.updateTarget(params.id, body, actor);
   }
 
+  /** Xóa mềm đánh dấu vai trò/quyền đặc biệt (MFA Step-Up) */
   @Delete(PRIVILEGED_ACCESS_ROUTES.TARGET_BY_ID)
   @RequirePermissions('privileged-access.manage')
   @ApiDoc({ summary: 'Xóa mềm đánh dấu vai trò/quyền đặc biệt (MFA Step-Up)' })
@@ -145,6 +152,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.deleteTarget(params.id, actor);
   }
 
+  /** Danh sách yêu cầu và bản ghi cấp quyền tạm thời (JIT) */
   @Get(PRIVILEGED_ACCESS_ROUTES.GRANTS)
   @RequirePermissions('privileged-access.read')
   @ApiDoc({ summary: 'Danh sách yêu cầu và bản ghi cấp quyền tạm thời (JIT)' })
@@ -154,6 +162,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.listGrants(query);
   }
 
+  /** Tạo yêu cầu cấp quyền đặc biệt tạm thời có thời hạn và lý do */
   @Post(PRIVILEGED_ACCESS_ROUTES.GRANTS)
   @HttpCode(HttpStatus.CREATED)
   @RequirePermissions('privileged-access.request')
@@ -166,6 +175,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.requestGrant(body, actor, Boolean(stepUpToken?.trim()));
   }
 
+  /** Phê duyệt yêu cầu cấp quyền tạm thời (chặn tự duyệt, MFA Step-Up) */
   @Post(PRIVILEGED_ACCESS_ROUTES.GRANT_APPROVE)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('privileged-access.approve')
@@ -178,6 +188,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.approveGrant(params.id, body, actor);
   }
 
+  /** Từ chối yêu cầu cấp quyền tạm thời (MFA Step-Up) */
   @Post(PRIVILEGED_ACCESS_ROUTES.GRANT_REJECT)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('privileged-access.approve')
@@ -190,6 +201,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.rejectGrant(params.id, body, actor);
   }
 
+  /** Thu hồi sớm quyền tạm thời đang hiệu lực (MFA Step-Up) */
   @Post(PRIVILEGED_ACCESS_ROUTES.GRANT_REVOKE)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('privileged-access.approve')
@@ -202,6 +214,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.revokeGrant(params.id, body, actor);
   }
 
+  /** Hủy yêu cầu cấp quyền tạm thời đang chờ duyệt */
   @Post(PRIVILEGED_ACCESS_ROUTES.GRANT_CANCEL)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('privileged-access.request')
@@ -213,6 +226,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.cancelGrant(params.id, actor);
   }
 
+  /** Quét và thu hồi ngay các quyền tạm thời & Break-glass đã hết hạn */
   @Post(PRIVILEGED_ACCESS_ROUTES.GRANTS_SWEEP_EXPIRED)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('privileged-access.manage')
@@ -221,6 +235,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.sweepExpiredAccess();
   }
 
+  /** Danh sách tài khoản khẩn cấp Break-glass */
   @Get(PRIVILEGED_ACCESS_ROUTES.BREAK_GLASS)
   @RequirePermissions('privileged-access.read')
   @ApiDoc({ summary: 'Danh sách tài khoản khẩn cấp Break-glass' })
@@ -230,6 +245,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.listBreakGlassAccounts(query);
   }
 
+  /** Đăng ký tài khoản khẩn cấp Break-glass (liên kết user admin sẵn có hoặc tạo mới — MFA Step-Up) */
   @Post(PRIVILEGED_ACCESS_ROUTES.BREAK_GLASS)
   @HttpCode(HttpStatus.CREATED)
   @RequirePermissions('privileged-access.break_glass.manage')
@@ -244,6 +260,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.createBreakGlassAccount(body, actor);
   }
 
+  /** Kích hoạt khẩn cấp tài khoản Break-glass có thời hạn & lý do (MFA Step-Up) */
   @Post(PRIVILEGED_ACCESS_ROUTES.BREAK_GLASS_ACTIVATE)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('privileged-access.break_glass.manage')
@@ -256,6 +273,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.activateBreakGlass(params.id, body, actor);
   }
 
+  /** Niêm phong lại tài khoản Break-glass, khóa user & thu hồi phiên (MFA Step-Up) */
   @Post(PRIVILEGED_ACCESS_ROUTES.BREAK_GLASS_SEAL)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('privileged-access.break_glass.manage')
@@ -270,6 +288,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.sealBreakGlass(params.id, body, actor);
   }
 
+  /** Danh sách cảnh báo sử dụng quyền đặc biệt và Break-glass */
   @Get(PRIVILEGED_ACCESS_ROUTES.ALERTS)
   @RequirePermissions('privileged-access.read')
   @ApiDoc({ summary: 'Danh sách cảnh báo sử dụng quyền đặc biệt và Break-glass' })
@@ -279,6 +298,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.listAlerts(query);
   }
 
+  /** Xác nhận đã kiểm tra cảnh báo bảo mật (MFA Step-Up) */
   @Post(PRIVILEGED_ACCESS_ROUTES.ALERT_ACKNOWLEDGE)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('privileged-access.manage')
@@ -291,6 +311,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.acknowledgeAlert(params.id, body, actor);
   }
 
+  /** Danh sách các đợt rà soát quyền đặc biệt định kỳ */
   @Get(PRIVILEGED_ACCESS_ROUTES.REVIEWS)
   @RequirePermissions('privileged-access.read')
   @ApiDoc({ summary: 'Danh sách các đợt rà soát quyền đặc biệt định kỳ' })
@@ -300,6 +321,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.listReviews(query);
   }
 
+  /** Chi tiết một đợt rà soát quyền đặc biệt và danh sách mục cần duyệt */
   @Get(PRIVILEGED_ACCESS_ROUTES.REVIEW_BY_ID)
   @RequirePermissions('privileged-access.read')
   @ApiDoc({ summary: 'Chi tiết một đợt rà soát quyền đặc biệt và danh sách mục cần duyệt' })
@@ -309,6 +331,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.getReviewDetail(params.id);
   }
 
+  /** Khởi tạo đợt rà soát quyền đặc biệt mới (MFA Step-Up) */
   @Post(PRIVILEGED_ACCESS_ROUTES.REVIEWS)
   @HttpCode(HttpStatus.CREATED)
   @RequirePermissions('privileged-access.manage')
@@ -320,6 +343,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.createReviewCampaign(body, actor);
   }
 
+  /** Quyết định Giữ hoặc Thu hồi quyền đặc biệt trong đợt rà soát (MFA Step-Up) */
   @Post(PRIVILEGED_ACCESS_ROUTES.REVIEW_ITEM_DECIDE)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('privileged-access.manage')
@@ -332,6 +356,7 @@ export class PrivilegedAccessController {
     return this.privilegedAccessService.decideReviewItem(params.id, params.itemId, body, actor);
   }
 
+  /** Đóng đợt rà soát quyền đặc biệt (MFA Step-Up) */
   @Post(PRIVILEGED_ACCESS_ROUTES.REVIEW_CLOSE)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('privileged-access.manage')

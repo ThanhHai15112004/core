@@ -72,12 +72,14 @@ export const WEBHOOK_DEFAULTS = {
   USER_AGENT: 'CorePlatform-Webhook/1.0',
 } as const;
 
+/** Đổi mã số trạng thái của địa chỉ nhận webhook thành tên; mã lạ thì coi là ACTIVE */
 export function getWebhookEndpointStatusName(status: number): WebhookEndpointStatusName {
   if (status === WEBHOOK_ENDPOINT_STATUS.PAUSED) return 'PAUSED';
   if (status === WEBHOOK_ENDPOINT_STATUS.AUTO_DISABLED) return 'AUTO_DISABLED';
   return 'ACTIVE';
 }
 
+/** Đổi mã số trạng thái của một lần gửi webhook thành tên; mã lạ thì coi là PENDING */
 export function getWebhookDeliveryStatusName(status: number): WebhookDeliveryStatusName {
   switch (status) {
     case WEBHOOK_DELIVERY_STATUS.RETRYING:

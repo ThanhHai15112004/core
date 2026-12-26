@@ -55,15 +55,18 @@ export class IdempotencyService
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
   }
 
+  /** Khi khởi động, đăng ký kho lưu trong database để cơ chế chống trùng toàn hệ thống dùng */
   public onModuleInit(): void {
     this.unregisterStore = this.idempotencyRegistry.registerStore(this.storeService);
   }
 
+  /** Gỡ kho lưu chống trùng đã đăng ký khi ứng dụng tắt */
   public onModuleDestroy(): void {
     this.unregisterStore?.();
     this.unregisterStore = null;
   }
 
+  /** Lấy danh sách bản ghi chống trùng cho màn quản trị, có lọc và phân trang */
   public async listRecords(
     query: ListIdempotencyRecordsInput,
   ): Promise<PaginatedResult<IdempotencyRecordView>> {
@@ -77,6 +80,7 @@ export class IdempotencyService
     );
   }
 
+  /** Lấy chi tiết một bản ghi chống trùng kèm kết quả đã lưu; không có thì báo lỗi 404 */
   public async getRecordById(id: number): Promise<IdempotencyRecordDetailView> {
     const entity = await this.recordRepo.findByIdSafe(Number(id));
     if (!entity) {
@@ -85,12 +89,14 @@ export class IdempotencyService
     return IdempotencyResponseMapper.toRecordDetailView(entity, new Date());
   }
 
+  /** Lấy số liệu chống trùng trong N giờ gần nhất cho màn quản trị */
   public async getMetrics(
     windowHours: number = IDEMPOTENCY_DEFAULTS.DEFAULT_METRICS_WINDOW_HOURS,
   ): Promise<IdempotencyMetricsSnapshot> {
     return this.storeService.getMetricsSnapshot(windowHours);
   }
 
+  /** Xóa hẳn một khóa chống trùng để yêu cầu đó gửi lại được, có ghi nhật ký kiểm toán */
   public async revokeRecord(
     id: number,
     reason?: string,
@@ -126,6 +132,7 @@ export class IdempotencyService
     };
   }
 
+  /** Xóa bản ghi chống trùng đã hết hạn theo từng đợt; ghi nhật ký khi có người bấm hoặc có xóa */
   public async purgeExpiredRecords(
     options?: IdempotencyPurgeOptions,
     actor?: UserIdentity,

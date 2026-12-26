@@ -17,6 +17,7 @@ export class WorkerStoreService {
     this.keys = queueKeys(redis);
   }
 
+  /** Trả về kết nối Redis dùng để đọc và ghi dữ liệu giám sát worker */
   public get client() {
     return this.redis.client;
   }

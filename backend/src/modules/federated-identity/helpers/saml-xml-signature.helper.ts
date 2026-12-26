@@ -37,6 +37,7 @@ export interface BuiltSamlAuthnRequest {
   readonly xml: string;
 }
 
+/** Đổi các ký tự đặc biệt để chèn chữ vào XML an toàn */
 function escapeXml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -46,11 +47,13 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
+/** Lấy tên thẻ XML, bỏ phần tiền tố phía trước */
 function getLocalName(node: Node): string {
   const el = node as Element;
   return el.localName ?? node.nodeName.split(':').pop() ?? '';
 }
 
+/** Lấy các thẻ con trực tiếp có tên cho trước, không tìm sâu hơn */
 function getDirectChildElements(parent: Node, localName: string): Element[] {
   const out: Element[] = [];
   for (let i = 0; i < parent.childNodes.length; i += 1) {
@@ -62,6 +65,7 @@ function getDirectChildElements(parent: Node, localName: string): Element[] {
   return out;
 }
 
+/** Báo lỗi nếu XML có hai thẻ trùng ID, dấu hiệu của kiểu tấn công tráo chữ ký SAML */
 function assertNoDuplicateXmlIds(root: Element): void {
   const seenIds = new Set<string>();
   const walk = (el: Element) => {
@@ -90,6 +94,7 @@ function assertNoDuplicateXmlIds(root: Element): void {
   walk(root);
 }
 
+/** Tìm mọi thẻ chữ ký số trong tài liệu SAML */
 function findAllSignatureElements(root: Node): Element[] {
   const out: Element[] = [];
   const walk = (node: Node) => {
@@ -111,6 +116,7 @@ function findAllSignatureElements(root: Node): Element[] {
   return out;
 }
 
+/** Thử chữ ký SAML với từng chứng chỉ đã cấu hình; không khớp cái nào thì trả về null */
 function verifySignatureAgainstCerts(params: {
   readonly xml: string;
   readonly signatureNode: Element;
@@ -151,6 +157,7 @@ function verifySignatureAgainstCerts(params: {
   return null;
 }
 
+/** Kiểm tra chữ ký phản hồi SAML; thiếu chữ ký, sai chữ ký hoặc có dấu hiệu tráo nội dung thì báo lỗi */
 export function verifySamlXmlSignature(params: {
   readonly xml: string;
   readonly idpCertificates: readonly SamlIdpCertificateConfig[];
@@ -318,6 +325,7 @@ export function verifySamlXmlSignature(params: {
   };
 }
 
+/** Tạo yêu cầu đăng nhập SAML gửi cho nhà cung cấp, ký số nếu được bật */
 export function buildSamlAuthnRequest(params: {
   readonly spEntityId: string;
   readonly acsUrl: string;

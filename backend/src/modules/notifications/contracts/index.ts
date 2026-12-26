@@ -125,6 +125,7 @@ export {
   type TemplateVersionMutationResultView,
 };
 
+/** Đổi giá trị nhập vào (số, mã, tên) thành mã số loại thông báo; không nhận ra thì là SYSTEM */
 export function parseNotificationCategory(val: unknown): NotificationCategoryCode {
   return defaultCodeRegistry.parseToNumericCode(
     NOTIFICATIONS_CODE_TYPES.CATEGORY,
@@ -133,6 +134,7 @@ export function parseNotificationCategory(val: unknown): NotificationCategoryCod
   );
 }
 
+/** Đổi mã số loại thông báo sang tên mã như SYSTEM, WORK; mã lạ trả về SYSTEM */
 export function getNotificationCategoryName(code: number): NotificationCategoryName {
   return defaultCodeRegistry.getCodeName(
     NOTIFICATIONS_CODE_TYPES.CATEGORY,
@@ -141,10 +143,12 @@ export function getNotificationCategoryName(code: number): NotificationCategoryN
   ) as NotificationCategoryName;
 }
 
+/** Lấy tên hiển thị của loại thông báo theo ngôn ngữ người xem */
 export function getNotificationCategoryLabel(code: number, locale = 'vi'): string {
   return defaultCodeRegistry.getLabel(NOTIFICATIONS_CODE_TYPES.CATEGORY, code, locale);
 }
 
+/** Đổi giá trị nhập vào thành mã số mức ưu tiên; không nhận ra thì là NORMAL */
 export function parseNotificationPriority(val: unknown): NotificationPriorityCode {
   const resolved = defaultCodeRegistry.parseToNumericCode(
     NOTIFICATIONS_CODE_TYPES.PRIORITY,
@@ -162,6 +166,7 @@ export function parseNotificationPriority(val: unknown): NotificationPriorityCod
   return NOTIFICATION_PRIORITY.NORMAL;
 }
 
+/** Đổi mã số mức ưu tiên sang tên LOW, NORMAL, HIGH, URGENT; mã lạ trả về NORMAL */
 export function getNotificationPriorityName(code: number): NotificationPriorityName {
   const name = defaultCodeRegistry.getCodeName(NOTIFICATIONS_CODE_TYPES.PRIORITY, code, 'NORMAL');
   if (name === 'LOW' || name === 'NORMAL' || name === 'HIGH' || name === 'URGENT') {
@@ -170,10 +175,12 @@ export function getNotificationPriorityName(code: number): NotificationPriorityN
   return 'NORMAL';
 }
 
+/** Lấy tên hiển thị của mức ưu tiên thông báo theo ngôn ngữ */
 export function getNotificationPriorityLabel(code: number, locale = 'vi'): string {
   return defaultCodeRegistry.getLabel(NOTIFICATIONS_CODE_TYPES.PRIORITY, code, locale);
 }
 
+/** Đổi giá trị nhập vào thành mã số kiểu người nhận; không nhận ra thì là một người (SINGLE_USER) */
 export function parseNotificationTargetType(val: unknown): NotificationTargetTypeCode {
   const resolved = defaultCodeRegistry.parseToNumericCode(
     NOTIFICATIONS_CODE_TYPES.TARGET_TYPE,
@@ -191,6 +198,7 @@ export function parseNotificationTargetType(val: unknown): NotificationTargetTyp
   return NOTIFICATION_TARGET_TYPE.SINGLE_USER;
 }
 
+/** Đổi mã số kiểu người nhận sang tên như ROLE, ORG_UNIT; mã lạ trả về SINGLE_USER */
 export function getNotificationTargetTypeName(code: number): NotificationTargetTypeName {
   const name = defaultCodeRegistry.getCodeName(
     NOTIFICATIONS_CODE_TYPES.TARGET_TYPE,
@@ -203,10 +211,12 @@ export function getNotificationTargetTypeName(code: number): NotificationTargetT
   return 'SINGLE_USER';
 }
 
+/** Lấy tên hiển thị của kiểu người nhận thông báo theo ngôn ngữ */
 export function getNotificationTargetTypeLabel(code: number, locale = 'vi'): string {
   return defaultCodeRegistry.getLabel(NOTIFICATIONS_CODE_TYPES.TARGET_TYPE, code, locale);
 }
 
+/** Đổi giá trị nhập vào thành mã số kênh gửi, nhận cả DOC; không nhận ra thì là IN_APP */
 export function parseNotificationChannel(val: unknown): NotificationChannelCode {
   if (
     val === NOTIFICATION_CHANNEL.DOCUMENT ||
@@ -237,6 +247,7 @@ export function parseNotificationChannel(val: unknown): NotificationChannelCode 
   return NOTIFICATION_CHANNEL.IN_APP;
 }
 
+/** Đổi mã số kênh gửi sang tên như EMAIL, SMS, PUSH; mã lạ trả về IN_APP */
 export function getNotificationChannelName(code: number): NotificationChannelName {
   if (code === NOTIFICATION_CHANNEL.DOCUMENT) {
     return 'DOCUMENT';
@@ -254,6 +265,7 @@ export function getNotificationChannelName(code: number): NotificationChannelNam
   return 'IN_APP';
 }
 
+/** Đổi giá trị nhập vào thành mã số trạng thái trong hộp thư; không nhận ra thì là ACTIVE */
 export function parseNotificationInboxStatus(val: unknown): NotificationInboxStatusCode {
   const resolved = defaultCodeRegistry.parseToNumericCode(
     NOTIFICATIONS_CODE_TYPES.INBOX_STATUS,
@@ -270,6 +282,7 @@ export function parseNotificationInboxStatus(val: unknown): NotificationInboxSta
   return NOTIFICATION_INBOX_STATUS.ACTIVE;
 }
 
+/** Đổi mã số trạng thái hộp thư sang tên ACTIVE, ARCHIVED, DELETED; mã lạ trả về ACTIVE */
 export function getNotificationInboxStatusName(code: number): NotificationInboxStatusName {
   const name = defaultCodeRegistry.getCodeName(
     NOTIFICATIONS_CODE_TYPES.INBOX_STATUS,
@@ -282,6 +295,7 @@ export function getNotificationInboxStatusName(code: number): NotificationInboxS
   return 'ACTIVE';
 }
 
+/** Đổi giá trị nhập vào thành mã số trạng thái gửi; không nhận ra thì là QUEUED */
 export function parseNotificationDeliveryStatus(val: unknown): NotificationDeliveryStatusCode {
   const resolved = defaultCodeRegistry.parseToNumericCode(
     NOTIFICATIONS_CODE_TYPES.DELIVERY_STATUS,
@@ -300,6 +314,7 @@ export function parseNotificationDeliveryStatus(val: unknown): NotificationDeliv
   return NOTIFICATION_DELIVERY_STATUS.QUEUED;
 }
 
+/** Đổi mã số trạng thái gửi sang tên như SENT, FAILED; mã lạ trả về QUEUED */
 export function getNotificationDeliveryStatusName(code: number): NotificationDeliveryStatusName {
   const name = defaultCodeRegistry.getCodeName(
     NOTIFICATIONS_CODE_TYPES.DELIVERY_STATUS,
@@ -329,10 +344,12 @@ export function getNotificationDeliveryStatusName(code: number): NotificationDel
   }
 }
 
+/** Lấy tên hiển thị của trạng thái gửi thông báo theo ngôn ngữ */
 export function getNotificationDeliveryStatusLabel(code: number, locale = 'vi'): string {
   return defaultCodeRegistry.getLabel(NOTIFICATIONS_CODE_TYPES.DELIVERY_STATUS, code, locale);
 }
 
+/** Đổi mã số loại lỗi gửi sang tên như TRANSIENT, PERMANENT; mã lạ trả về NONE */
 export function getNotificationErrorTypeName(code: number): NotificationErrorTypeName {
   switch (code) {
     case NOTIFICATION_ERROR_TYPE.TRANSIENT:
@@ -350,6 +367,7 @@ export function getNotificationErrorTypeName(code: number): NotificationErrorTyp
   }
 }
 
+/** Đổi giá trị nhập vào thành mã số lý do chặn gửi; không nhận ra thì là MANUAL_BLOCK */
 export function parseNotificationSuppressionReason(
   val: unknown,
 ): NotificationSuppressionReasonCode {
@@ -373,6 +391,7 @@ export function parseNotificationSuppressionReason(
   return NOTIFICATION_SUPPRESSION_REASON.MANUAL_BLOCK;
 }
 
+/** Đổi mã số lý do chặn gửi sang tên như HARD_BOUNCE; mã lạ trả về MANUAL_BLOCK */
 export function getNotificationSuppressionReasonName(
   code: number,
 ): NotificationSuppressionReasonName {
@@ -392,10 +411,12 @@ export function getNotificationSuppressionReasonName(
   }
 }
 
+/** Lấy tên hiển thị của lý do chặn gửi theo ngôn ngữ */
 export function getNotificationSuppressionReasonLabel(code: number, locale = 'vi'): string {
   return defaultCodeRegistry.getLabel(NOTIFICATIONS_CODE_TYPES.SUPPRESSION_REASON, code, locale);
 }
 
+/** Đổi giá trị nhập vào thành mã nền tảng thông báo đẩy (Android, iOS); còn lại coi là web */
 export function parseNotificationPushPlatform(val: unknown): NotificationPushPlatformCode {
   if (
     val === 2 ||
@@ -416,6 +437,7 @@ export function parseNotificationPushPlatform(val: unknown): NotificationPushPla
   return NOTIFICATION_PUSH_PLATFORM.WEB_PUSH;
 }
 
+/** Đổi mã nền tảng thông báo đẩy sang tên FCM_ANDROID, APNS_IOS; còn lại là WEB_PUSH */
 export function getNotificationPushPlatformName(code: number): NotificationPushPlatformName {
   switch (code) {
     case NOTIFICATION_PUSH_PLATFORM.FCM_ANDROID:

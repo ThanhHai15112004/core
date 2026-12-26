@@ -26,6 +26,7 @@ export class WorkflowHistoryRepository extends BaseTypeOrmRepository<WorkflowHis
     super(WorkflowHistoryEntity, dataSource, transactionManager);
   }
 
+  /** Lấy lịch sử xử lý của một hồ sơ quy trình, cũ nhất trước */
   public async findByInstanceId(workflowInstanceId: number): Promise<WorkflowHistoryEntity[]> {
     return this.executeReadOnly((repo) =>
       repo.find({
@@ -35,6 +36,7 @@ export class WorkflowHistoryRepository extends BaseTypeOrmRepository<WorkflowHis
     );
   }
 
+  /** Lấy lịch sử xử lý của nhiều hồ sơ quy trình một lượt, cũ nhất trước */
   public async findByInstanceIds(
     workflowInstanceIds: readonly number[],
   ): Promise<WorkflowHistoryEntity[]> {
@@ -47,6 +49,7 @@ export class WorkflowHistoryRepository extends BaseTypeOrmRepository<WorkflowHis
     );
   }
 
+  /** Lưu một dòng lịch sử của hồ sơ: từ trạng thái nào sang đâu, ai làm, lý do gì */
   public async recordHistory(input: RecordWorkflowHistoryInput): Promise<WorkflowHistoryEntity> {
     const entity = this.repository.create({
       workflowInstanceId: Number(input.workflowInstanceId),

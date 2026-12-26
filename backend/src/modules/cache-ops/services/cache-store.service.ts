@@ -29,6 +29,7 @@ export class CacheStoreService {
     this.keys = cacheKeys(redis);
   }
 
+  /** Trả về kết nối Redis để đọc ghi dữ liệu theo dõi cache */
   public get client() {
     return this.redis.client;
   }

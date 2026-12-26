@@ -5,6 +5,7 @@ import type {
   FederatedRuntimeConfig,
 } from '../types/federated-identity.types.js';
 
+/** Đọc các cài đặt đăng nhập bên ngoài, thiếu thì dùng mặc định; giới hạn thời gian trong mức an toàn */
 export function resolveFederatedRuntimeConfig(
   registry: SettingRegistryService = defaultSettingRegistry,
 ): FederatedRuntimeConfig {
@@ -59,6 +60,7 @@ export function resolveFederatedRuntimeConfig(
   };
 }
 
+/** Chọn chính sách tự tạo tài khoản, tự liên kết email: ưu tiên cài đặt riêng của nhà cung cấp */
 export function resolveEffectiveProviderPolicy(
   provider:
     | {

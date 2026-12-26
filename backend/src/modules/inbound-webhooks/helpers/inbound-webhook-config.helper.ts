@@ -5,6 +5,7 @@ import {
 } from '../enum/inbound-webhooks.enum.js';
 import type { InboundWebhookRuntimeConfig } from '../types/inbound-webhooks.types.js';
 
+/** Đọc cấu hình nhận webhook (độ lệch giờ, số lần thử lại, dung lượng lưu…) và ép về khoảng an toàn */
 export function resolveInboundWebhookRuntimeConfig(
   registry: SettingRegistryService = defaultSettingRegistry,
 ): InboundWebhookRuntimeConfig {

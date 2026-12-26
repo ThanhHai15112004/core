@@ -9,6 +9,7 @@ export class NotificationPreferencesRepository extends BaseTypeOrmRepository<Not
     super(NotificationPreferenceEntity, dataSource, transactionManager);
   }
 
+  /** Lấy tùy chọn nhận thông báo đã lưu của một người dùng, theo từng loại */
   public async findByUserId(userId: number): Promise<NotificationPreferenceEntity[]> {
     return this.executeReadOnly(async (repo) =>
       repo.find({
@@ -18,6 +19,7 @@ export class NotificationPreferencesRepository extends BaseTypeOrmRepository<Not
     );
   }
 
+  /** Lấy tùy chọn của nhiều người dùng cho cùng một loại thông báo */
   public async findByUserIdsAndCategory(
     userIds: readonly number[],
     category: number,
@@ -36,6 +38,7 @@ export class NotificationPreferencesRepository extends BaseTypeOrmRepository<Not
     );
   }
 
+  /** Lưu tùy chọn nhận một loại thông báo của người dùng: có rồi thì sửa, chưa có thì tạo */
   public async upsertPreference(input: {
     userId: number;
     category: number;

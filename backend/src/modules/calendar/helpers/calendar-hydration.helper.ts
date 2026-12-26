@@ -21,11 +21,13 @@ import {
   parseReminderRules,
 } from './calendar-recurrence.helper.js';
 
+/** Đọc thông tin liên kết với Google, Microsoft đã lưu của sự kiện; trống thì trả đối tượng rỗng */
 export function parseExternalBindings(raw: string | null | undefined): CalendarExternalBindingsMap {
   if (!raw || !raw.trim()) return {};
   return safeJsonParseObject<CalendarExternalBindingsMap>(raw);
 }
 
+/** Chụp lại các thông tin chính của sự kiện và người tham gia để so sánh trước và sau khi sửa */
 export function buildEventSnapshot(
   event: CalendarEventEntity,
   participants?: readonly CalendarEventParticipantEntity[],
@@ -65,6 +67,7 @@ export function buildEventSnapshot(
   };
 }
 
+/** So hai bản chụp sự kiện và trả về tên những trường đã thay đổi */
 export function computeChangedFields(
   beforeSnapshot: Record<string, unknown>,
   afterSnapshot: Record<string, unknown>,
@@ -79,6 +82,7 @@ export function computeChangedFields(
   return changed;
 }
 
+/** Ghép thêm tên người tạo, tên đơn vị, thời lượng, số người tham gia vào danh sách sự kiện */
 export async function hydrateCalendarEventsList(params: {
   events: readonly CalendarEventEntity[];
   participants: readonly CalendarEventParticipantEntity[];
@@ -164,6 +168,7 @@ export async function hydrateCalendarEventsList(params: {
   });
 }
 
+/** Gom đủ chi tiết sự kiện: người tham gia, lời nhắc, lịch sử sửa và các buổi đầu tiên (mặc định tối đa 12 buổi) */
 export async function hydrateCalendarEventDetail(params: {
   event: CalendarEventEntity;
   participants: readonly CalendarEventParticipantEntity[];

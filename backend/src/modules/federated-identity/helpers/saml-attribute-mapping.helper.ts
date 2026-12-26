@@ -48,6 +48,7 @@ const FALLBACK_ATTR_CANDIDATES: Readonly<Record<string, readonly string[]>> = {
   ],
 };
 
+/** Kiểm tra chuỗi có ký tự điều khiển ẩn hay không */
 function hasControlChars(val: string): boolean {
   for (let i = 0; i < val.length; i += 1) {
     const code = val.charCodeAt(i);
@@ -56,6 +57,7 @@ function hasControlChars(val: string): boolean {
   return false;
 }
 
+/** Lấy giá trị một thuộc tính SAML, không phân biệt hoa thường; không có thì thử các tên thường gặp */
 function getAttrValues(
   attributes: Readonly<Record<string, readonly string[]>>,
   primaryName: string | null | undefined,
@@ -82,6 +84,7 @@ function getAttrValues(
   return [];
 }
 
+/** Lấy giá trị đầu tiên của thuộc tính SAML; quá dài hoặc có ký tự ẩn thì báo lỗi */
 function getSingleValidatedString(
   values: readonly string[],
   maxLength: number,
@@ -102,12 +105,14 @@ function getSingleValidatedString(
   return first;
 }
 
+/** Hiểu "true", "1", "yes" là đúng; còn lại là sai */
 function parseBooleanValue(val: string | null): boolean {
   if (!val) return false;
   const lower = val.trim().toLowerCase();
   return lower === 'true' || lower === '1' || lower === 'yes';
 }
 
+/** Đổi thuộc tính SAML sang hồ sơ người dùng; thiếu mục bắt buộc hoặc email sai dạng thì báo lỗi */
 export function mapAndValidateSamlAttributes(params: {
   readonly assertion: ValidatedSamlAssertion;
   readonly config: SamlProviderConfig;

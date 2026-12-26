@@ -34,6 +34,7 @@ export class ScimClientAuthGuard implements CanActivate {
     this.featureFlagRegistry = featureFlagRegistry ?? defaultFeatureFlagRegistry;
   }
 
+  /** Chặn request SCIM nếu tính năng tắt, token sai, client ngưng hoạt động hoặc IP không được phép */
   public async canActivate(context: ExecutionContext): Promise<boolean> {
     const http = context.switchToHttp();
     const request = http.getRequest<ScimAuthenticatedRequest>();

@@ -19,6 +19,7 @@ const SENSITIVE_KEY_TOKENS = [
   'hmac',
 ];
 
+/** Kiểm tra tên trường có chứa từ nhạy cảm như password, token, secret không */
 function isSensitiveFieldName(key: string): boolean {
   const norm = key
     .trim()
@@ -27,6 +28,7 @@ function isSensitiveFieldName(key: string): boolean {
   return SENSITIVE_KEY_TOKENS.some((tok) => norm.includes(tok));
 }
 
+/** Che khóa bí mật, chỉ chừa vài ký tự đầu và cuối để người xem nhận ra */
 export function maskProviderSecretHint(secret: string): string {
   const clean = secret.trim();
   if (!clean) return '••••';
@@ -34,6 +36,7 @@ export function maskProviderSecretHint(secret: string): string {
   return `${clean.slice(0, 4)}••••${clean.slice(-2)}`;
 }
 
+/** Che mật khẩu, token và dữ liệu nhạy cảm trong cấu hình nhà cung cấp, kể cả cấu hình lồng nhau */
 export function redactProviderConfigObject(
   input: Record<string, unknown> | null | undefined,
   depth = 0,
@@ -65,12 +68,14 @@ export function redactProviderConfigObject(
   return out;
 }
 
+/** Che dữ liệu nhạy cảm trong thông báo lỗi của nhà cung cấp và cắt còn tối đa 480 ký tự */
 export function sanitizeProviderErrorMessage(raw: string | null | undefined): string | null {
   if (!raw?.trim()) return null;
   const cleaned = redactText(raw.trim()).text;
   return cleaned.length > 480 ? `${cleaned.slice(0, 477)}...` : cleaned;
 }
 
+/** So hai bản cấu hình và trả về tên các trường đã đổi, bỏ qua ngày tạo, ngày sửa và version */
 export function computeChangedFields(
   before: Record<string, unknown> | null,
   after: Record<string, unknown> | null,

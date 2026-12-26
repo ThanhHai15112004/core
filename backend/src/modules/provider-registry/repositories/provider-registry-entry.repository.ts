@@ -30,11 +30,13 @@ export class ProviderRegistryEntryRepository extends BaseTypeOrmRepository<Provi
     super(ProviderRegistryEntryEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm nhà cung cấp theo id; không có hoặc chưa kết nối database thì trả null */
   public async findByIdSafe(id: number): Promise<ProviderRegistryEntryEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { id: Number(id) } });
   }
 
+  /** Tìm nhà cung cấp theo loại và mã, có thể tìm cả bản ghi đã xóa mềm */
   public async findByTypeAndCode(
     providerType: ProviderTypeName,
     providerCode: string,
@@ -50,6 +52,7 @@ export class ProviderRegistryEntryRepository extends BaseTypeOrmRepository<Provi
     });
   }
 
+  /** Lấy toàn bộ nhà cung cấp, xếp theo loại, nhà cung cấp chính lên trước rồi đến độ ưu tiên */
   public async listAll(): Promise<ProviderRegistryEntryEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -57,6 +60,7 @@ export class ProviderRegistryEntryRepository extends BaseTypeOrmRepository<Provi
     });
   }
 
+  /** Bỏ dấu "nhà cung cấp chính" ở các nhà cung cấp cùng loại, trừ một bản ghi được giữ lại */
   public async clearPrimaryFlagExcept(
     providerType: ProviderTypeName,
     excludeId: number,
@@ -74,6 +78,7 @@ export class ProviderRegistryEntryRepository extends BaseTypeOrmRepository<Provi
       .execute();
   }
 
+  /** Lấy danh sách phân trang nhà cung cấp, lọc theo loại, trạng thái, sức khỏe và từ khóa */
   public async listPaginated(
     filter: ListProviderEntriesFilter,
   ): Promise<PaginatedResult<ProviderRegistryEntryEntity>> {

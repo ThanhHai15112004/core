@@ -183,6 +183,7 @@ export class PrivilegedPolicyEvaluatorService implements IPrivilegedAccessReques
     };
   }
 
+  /** Ghi cảnh báo khi có ai dùng quyền đặc biệt, lặp lại trong thời gian ngắn thì bỏ qua; tài khoản khẩn cấp thì mở sự cố */
   public async onPrivilegedAccessAllowed(
     context: PrivilegedAccessGuardRequestContext & {
       readonly matchedTargets: readonly PrivilegedMatchedTargetInfo[];

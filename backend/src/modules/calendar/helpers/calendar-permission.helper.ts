@@ -12,6 +12,7 @@ import {
 } from '../enum/calendar.enum.js';
 import type { CalendarEventAccessEvaluation } from '../types/calendar.types.js';
 
+/** Tìm mọi người liên quan đến sự kiện: chủ sự kiện, người được mời và người trong đơn vị được mời */
 export async function resolveEventTargetUserIds(params: {
   event: CalendarEventEntity;
   participants: readonly CalendarEventParticipantEntity[];
@@ -261,6 +262,7 @@ export async function evaluateCalendarEventAccess(params: {
   };
 }
 
+/** Chặn nếu người dùng không được xem sự kiện, được xem thì trả về các quyền của họ */
 export async function assertCanViewCalendarEvent(params: {
   event: CalendarEventEntity;
   participants: readonly CalendarEventParticipantEntity[];
@@ -275,6 +277,7 @@ export async function assertCanViewCalendarEvent(params: {
   return access;
 }
 
+/** Chặn nếu người dùng không được sửa sự kiện, được sửa thì trả về các quyền của họ */
 export async function assertCanEditCalendarEvent(params: {
   event: CalendarEventEntity;
   participants: readonly CalendarEventParticipantEntity[];

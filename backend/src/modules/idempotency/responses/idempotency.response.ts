@@ -6,6 +6,7 @@ import type {
   IdempotencyRecordView,
 } from '../types/idempotency.types.js';
 
+/** Đổi ngày giờ sang chuỗi ISO; trống hoặc sai định dạng thì trả null */
 function toIso(value: Date | string | null | undefined): string | null {
   if (!value) return null;
   if (value instanceof Date) {
@@ -16,6 +17,7 @@ function toIso(value: Date | string | null | undefined): string | null {
 }
 
 export class IdempotencyResponseMapper {
+  /** Đổi bản ghi chống trùng trong database sang dữ liệu trả về API, kèm cờ đã hết hạn hay chưa */
   public static toRecordView(
     entity: IdempotencyRecordEntity,
     now: Date = new Date(),
@@ -52,6 +54,7 @@ export class IdempotencyResponseMapper {
     };
   }
 
+  /** Đổi bản ghi chống trùng sang dữ liệu chi tiết, thêm nội dung và header kết quả đã lưu */
   public static toRecordDetailView(
     entity: IdempotencyRecordEntity,
     now: Date = new Date(),

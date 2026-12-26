@@ -115,6 +115,7 @@ export class TrafficService {
     @Optional() private readonly platformSecurity?: PlatformSecurityService,
   ) {}
 
+  /** Trả về phần cấu hình theo dõi traffic */
   private get cfg() {
     return this.config.traffic;
   }

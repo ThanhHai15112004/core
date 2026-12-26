@@ -22,6 +22,7 @@ import type { CustomFieldHistoryEntity } from '../entities/custom-field-history.
 import type { CustomFieldOptionEntity } from '../entities/custom-field-option.entity.js';
 import type { CustomFieldValueEntity } from '../entities/custom-field-value.entity.js';
 
+/** Đổi một lựa chọn của trường tùy chỉnh từ dòng DB sang dạng dùng trong code */
 export function mapOptionEntityToItem(entity: CustomFieldOptionEntity): CustomFieldOptionItem {
   return {
     optionCode: entity.optionCode,
@@ -34,6 +35,7 @@ export function mapOptionEntityToItem(entity: CustomFieldOptionEntity): CustomFi
   };
 }
 
+/** Đổi định nghĩa trường tùy chỉnh từ dòng DB sang dạng dùng trong code, kèm danh sách lựa chọn đã sắp xếp */
 export function mapDefinitionEntityToRecord(
   entity: CustomFieldDefinitionEntity,
   options: CustomFieldOptionEntity[],
@@ -86,6 +88,7 @@ export function mapDefinitionEntityToRecord(
   };
 }
 
+/** Đổi định nghĩa trường tùy chỉnh từ dạng dùng trong code sang dòng để lưu DB */
 export function mapDefinitionRecordToEntityPayload(
   record: CustomFieldDefinitionRecord,
 ): Partial<CustomFieldDefinitionEntity> & { entityCode: string; fieldKey: string } {
@@ -120,6 +123,7 @@ export function mapDefinitionRecordToEntityPayload(
   };
 }
 
+/** Đổi giá trị trường tùy chỉnh từ dòng DB sang dạng dùng trong code, tự giải mã; giải mã lỗi thì bỏ qua */
 export function mapValueEntityToRecord(
   entity: CustomFieldValueEntity,
   encryptionService: FieldEncryptionService = defaultFieldEncryptionService,
@@ -169,6 +173,7 @@ export function mapValueEntityToRecord(
   };
 }
 
+/** Đổi giá trị trường tùy chỉnh sang dòng lưu DB; trường cần mã hóa chỉ để bản rõ khi có đánh chỉ mục */
 export function mapValueRecordToEntityPayload(
   record: CustomFieldValueRecord,
   isIndexed: boolean,
@@ -206,6 +211,7 @@ export function mapValueRecordToEntityPayload(
   };
 }
 
+/** Đổi một dòng lịch sử sửa trường tùy chỉnh từ DB sang dạng dùng trong code */
 export function mapHistoryEntityToRecord(
   entity: CustomFieldHistoryEntity,
 ): CustomFieldHistoryRecord {

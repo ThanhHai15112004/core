@@ -55,6 +55,7 @@ export class FederatedJwksService {
     this.httpClient = httpClient ?? new BaseHttpClientProvider();
   }
 
+  /** Tải bộ khóa công khai để kiểm tra token, giữ trong cache RAM; tải lỗi thì báo lỗi */
   public async getJwks(
     serviceName: string,
     jwksUri: string,
@@ -103,6 +104,7 @@ export class FederatedJwksService {
     }
   }
 
+  /** Xóa cache bộ khóa công khai, một địa chỉ hoặc tất cả */
   public clearCache(jwksUri?: string): void {
     if (!jwksUri) {
       this.cache.clear();

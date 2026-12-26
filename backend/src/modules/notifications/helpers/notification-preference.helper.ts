@@ -14,6 +14,7 @@ import type {
 } from '../types/notifications.types.js';
 import { DEFAULT_NOTIFICATION_PREFERENCE_MATRIX } from './notification-config.helper.js';
 
+/** Lấy các loại thông báo đang dùng; chưa khai báo loại nào thì trả về 4 loại mặc định */
 export function getRegisteredNotificationCategories(): {
   numericCode: number;
   code: string;
@@ -35,6 +36,7 @@ export function getRegisteredNotificationCategories(): {
   ];
 }
 
+/** Lập bảng tùy chọn nhận thông báo theo từng loại, loại chưa lưu thì lấy mặc định */
 export function buildUserPreferencesViewList(params: {
   storedPreferences: readonly NotificationPreferenceEntity[];
   runtimeConfig: ResolvedNotificationRuntimeConfig;
@@ -85,6 +87,7 @@ export function buildUserPreferencesViewList(params: {
   });
 }
 
+/** Kiểm tra người nhận có nhận qua kênh này không, theo cấu hình, tạm tắt và tùy chọn cá nhân */
 export function isChannelAllowedForRecipient(params: {
   channel: NotificationChannelCode;
   category: number;

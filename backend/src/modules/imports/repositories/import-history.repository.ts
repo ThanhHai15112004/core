@@ -12,16 +12,19 @@ export class ImportHistoryRepository extends BaseTypeOrmRepository<ImportHistory
     super(ImportHistoryEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm một lần nhập file theo id; không có hoặc database chưa sẵn sàng thì trả null */
   public override async findById(id: number): Promise<ImportHistoryEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Tìm một lần nhập file theo mã job chạy nền */
   public async findByJobId(jobId: string): Promise<ImportHistoryEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { jobId } });
   }
 
+  /** Lưu một lần nhập file mới; database chưa sẵn sàng thì trả null, không báo lỗi */
   public async createRecord(
     payload: Partial<ImportHistoryEntity>,
   ): Promise<ImportHistoryEntity | null> {
@@ -29,6 +32,7 @@ export class ImportHistoryRepository extends BaseTypeOrmRepository<ImportHistory
     return this.saveEntity(payload);
   }
 
+  /** Cập nhật tiến độ hoặc kết quả một lần nhập file theo id; không có thì trả null */
   public async updateById(
     id: number,
     patch: Partial<ImportHistoryEntity>,
@@ -43,12 +47,14 @@ export class ImportHistoryRepository extends BaseTypeOrmRepository<ImportHistory
     });
   }
 
+  /** Xóa hẳn một dòng lịch sử nhập file; trả về có xóa được hay không */
   public async deleteById(id: number): Promise<boolean> {
     if (!this.dataSource?.isInitialized) return false;
     const res = await this.repository.delete({ id });
     return (res.affected ?? 0) > 0;
   }
 
+  /** Lấy lịch sử nhập file có lọc, mới nhất trước, tối đa 200 dòng (mặc định 50) */
   public async listFiltered(filter?: {
     readonly profileCode?: string | undefined;
     readonly module?: string | undefined;

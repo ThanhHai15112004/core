@@ -113,10 +113,12 @@ export class StorageOpsService {
     @Optional() private readonly secrets?: SecretService,
   ) {}
 
+  /** Trả về phần cấu hình kho lưu trữ file */
   private get cfg() {
     return this.config.storage;
   }
 
+  /** Tính ngưỡng dung lượng (byte) để coi một file là file lớn, theo cấu hình */
   private get largeBytes() {
     return this.cfg.largeObjectMb * 1024 * 1024;
   }

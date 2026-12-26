@@ -37,6 +37,7 @@ import type { UserRepository } from '../repositories/user.repository.js';
 import type { CreateUserRequest, UpdateUserRequest } from '../requests/users.requests.js';
 import type { UserResponse } from '../responses/users.response.js';
 
+/** Kiểm tra trước khi tạo người dùng: trùng tên đăng nhập, email, số điện thoại; vai trò, đơn vị, quản lý phải hợp lệ */
 export async function validateAndPrepareCreateUserContext(params: {
   dto: CreateUserRequest;
   userRepository: UserRepository;
@@ -153,6 +154,7 @@ export async function validateAndPrepareCreateUserContext(params: {
   };
 }
 
+/** Kiểm tra và gán thông tin mới lên người dùng, chưa lưu; chặn quản lý vòng lặp và email, điện thoại trùng */
 export async function validateAndApplyUserUpdateFields(params: {
   id: number;
   user: UserEntity;
@@ -316,6 +318,7 @@ export async function validateAndApplyUserUpdateFields(params: {
   };
 }
 
+/** Ghép hồ sơ, vai trò, đơn vị và trường tùy chỉnh vào danh sách người dùng, đọc gộp một lần cho nhanh */
 export async function hydrateUsersResponseList(params: {
   users: readonly UserEntity[];
   userOrgRepository: IOrganizationMembersUnitPersistenceContract;
@@ -449,6 +452,7 @@ export async function hydrateUsersResponseList(params: {
   });
 }
 
+/** Tìm những ai đang được gán các vai trò này; module vai trò không hỗ trợ thì trả danh sách rỗng */
 async function loadRoleLinks(rolesPublicService: IRolesPublicService, roleIds: readonly number[]) {
   if (typeof rolesPublicService.findUserRoleLinksByRoleIds === 'function') {
     return rolesPublicService.findUserRoleLinksByRoleIds(roleIds);
@@ -465,6 +469,7 @@ async function loadRoleLinks(rolesPublicService: IRolesPublicService, roleIds: r
   return [];
 }
 
+/** Lấy nhiều người dùng theo danh sách id, bỏ id trùng và id không hợp lệ */
 export async function fetchUsersByIdsBatch(
   userRepository: UserRepository,
   ids: readonly number[],
@@ -481,6 +486,7 @@ export async function fetchUsersByIdsBatch(
   return rows.filter((u): u is UserEntity => u !== null);
 }
 
+/** Đếm số người dùng của từng vai trò, không tính người đã xóa hoặc lưu trữ */
 export async function countActiveUsersByRoleIds(params: {
   roleIds: readonly number[];
   rolesPublicService: IRolesPublicService;
@@ -515,6 +521,7 @@ export async function countActiveUsersByRoleIds(params: {
   return counts;
 }
 
+/** Liệt kê người dùng đang giữ một vai trò kèm ngày được gán, bỏ người đã xóa hoặc lưu trữ */
 export async function listActiveUsersByRoleId(params: {
   roleId: number;
   rolesPublicService: IRolesPublicService;
@@ -573,6 +580,7 @@ export async function listActiveUsersByRoleId(params: {
   });
 }
 
+/** Lọc danh sách id, chỉ giữ lại người dùng đang hoạt động */
 export async function filterActiveUserIds(
   userRepository: UserRepository,
   candidateIds: readonly number[],
@@ -593,6 +601,7 @@ export async function filterActiveUserIds(
   return activeIds;
 }
 
+/** Tìm id những người đang hoạt động có ít nhất một trong các vai trò này */
 export async function resolveActiveUserIdsByRoleIds(params: {
   roleIds: readonly number[];
   rolesPublicService: IRolesPublicService;
@@ -605,6 +614,7 @@ export async function resolveActiveUserIdsByRoleIds(params: {
   return filterActiveUserIds(userRepository, candidateIds);
 }
 
+/** Tìm id những người đang hoạt động thuộc các đơn vị này, không tính đơn vị con */
 export async function resolveActiveUserIdsByOrganizationUnitIds(params: {
   unitIds: readonly number[];
   userOrgRepository: IOrganizationMembersUnitPersistenceContract | null;
@@ -626,6 +636,7 @@ export async function resolveActiveUserIdsByOrganizationUnitIds(params: {
   return filterActiveUserIds(userRepository, [...candidateIds]);
 }
 
+/** Lấy email, số điện thoại đã giải mã và ngôn ngữ của người dùng để gửi thông báo */
 export async function resolveUserNotificationContacts(params: {
   userIds: readonly number[];
   userRepository: UserRepository;

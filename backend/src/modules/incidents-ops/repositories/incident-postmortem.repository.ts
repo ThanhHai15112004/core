@@ -22,15 +22,18 @@ export class IncidentPostmortemRepository extends BaseTypeOrmRepository<Incident
     super(IncidentPostmortemEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Cho biết database đã sẵn sàng để đọc ghi báo cáo rút kinh nghiệm hay chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm báo cáo rút kinh nghiệm theo id sự cố; chưa có thì trả null */
   public async findByIncidentId(incidentId: number): Promise<IncidentPostmortemEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { incidentId } });
   }
 
+  /** Lấy danh sách báo cáo rút kinh nghiệm có lọc và phân trang, mới sửa đứng trước */
   public async listPaginated(
     filter: ListPostmortemsFilter,
   ): Promise<PaginatedResult<IncidentPostmortemEntity>> {

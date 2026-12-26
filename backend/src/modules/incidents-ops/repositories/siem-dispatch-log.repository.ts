@@ -23,10 +23,12 @@ export class SiemDispatchLogRepository extends BaseTypeOrmRepository<SiemDispatc
     super(SiemDispatchLogEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Cho biết database đã sẵn sàng để đọc ghi nhật ký gửi SIEM hay chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Đếm số lần gửi SIEM thành công và thất bại trong 24 giờ qua */
   public async countLast24h(): Promise<{ sent: number; failed: number }> {
     if (!this.isDatabaseReady()) return { sent: 0, failed: 0 };
     const since = new Date(Date.now() - 24 * 3600_000);
@@ -44,6 +46,7 @@ export class SiemDispatchLogRepository extends BaseTypeOrmRepository<SiemDispatc
     };
   }
 
+  /** Lấy nhật ký gửi SIEM có lọc, tìm kiếm và phân trang, mới nhất trước */
   public async listPaginated(
     filter: ListSiemLogsFilter,
   ): Promise<PaginatedResult<SiemDispatchLogEntity>> {

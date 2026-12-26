@@ -32,6 +32,7 @@ import type {
 export class SandboxPaymentAdapter implements IPaymentProviderAdapter {
   public readonly driverCode = PAYMENT_DRIVER_CODE.SANDBOX;
 
+  /** Trả về thông tin cổng thử nghiệm: tên, tiền tệ hỗ trợ và khóa cần điền */
   public getMetadata(): PaymentDriverMetadata {
     return {
       driverCode: this.driverCode,
@@ -45,6 +46,7 @@ export class SandboxPaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Ký thử nội dung báo kết quả thanh toán, dùng để giả lập cổng thử nghiệm gọi về */
   public static signCallbackPayload(params: {
     readonly rawBody: string;
     readonly webhookSecret: string;
@@ -58,6 +60,7 @@ export class SandboxPaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Tạo thanh toán giả lập kèm link và mã QR để kiểm thử, không gọi ra ngoài */
   public async createPayment(
     params: AdapterCreatePaymentParams,
   ): Promise<AdapterCreatePaymentResult> {
@@ -91,6 +94,7 @@ export class SandboxPaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Kiểm tra chữ ký và thời hạn của thông báo kết quả từ cổng thử nghiệm rồi đọc dữ liệu */
   public async verifyCallback(
     params: AdapterVerifyCallbackParams,
   ): Promise<VerifiedPaymentCallback> {
@@ -207,6 +211,7 @@ export class SandboxPaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Giả lập hoàn tiền, luôn trả về thành công */
   public async refund(params: AdapterRefundParams): Promise<AdapterRefundResult> {
     const providerRefundId = `sbx_ref_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
     return {
@@ -226,6 +231,7 @@ export class SandboxPaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Trả về trạng thái giao dịch giả lập để thử đối soát; mặc định là đã thanh toán */
   public async queryTransaction(
     params: AdapterQueryTransactionParams,
   ): Promise<ProviderTransactionSnapshot | null> {
@@ -284,6 +290,7 @@ export class SandboxPaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Tạo kết quả từ chối cho thông báo thanh toán thử nghiệm không hợp lệ, kèm lý do */
   private invalidCallbackResult(
     rejectionCode: string,
     rejectionReason: string,

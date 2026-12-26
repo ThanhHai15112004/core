@@ -67,6 +67,7 @@ export class PrivilegedBreakGlassService implements IPrivilegedLoginPolicyHook {
     private readonly featureFlagRegistry: FeatureFlagRegistryService = defaultFeatureFlagRegistry,
   ) {}
 
+  /** Lấy tên, email và trạng thái của nhiều người dùng để hiển thị kèm tài khoản khẩn cấp */
   private async hydrateUsersMap(
     userIds: readonly number[],
   ): Promise<Map<number, BasicUserSummaryLike>> {
@@ -90,6 +91,7 @@ export class PrivilegedBreakGlassService implements IPrivilegedLoginPolicyHook {
     return map;
   }
 
+  /** Bảo đảm người dùng có một vai trò: chưa có thì gán thêm, vai trò không tồn tại thì báo lỗi */
   private async ensureUserHasRole(
     userId: number,
     roleCode: string,
@@ -513,6 +515,7 @@ export class PrivilegedBreakGlassService implements IPrivilegedLoginPolicyHook {
     return mapBreakGlassEntityToView(saved, userMap.get(Number(saved.userId)));
   }
 
+  /** Lấy danh sách phân trang tài khoản khẩn cấp theo trạng thái, kèm tên và email người dùng */
   public async listBreakGlassAccounts(
     query: ListBreakGlassAccountsQuery,
   ): Promise<PaginatedResult<BreakGlassAccountView>> {
@@ -530,6 +533,7 @@ export class PrivilegedBreakGlassService implements IPrivilegedLoginPolicyHook {
     );
   }
 
+  /** Tìm tài khoản khẩn cấp đã hết giờ sử dụng và tự niêm phong lại từng tài khoản */
   public async sweepExpiredBreakGlassAccounts(
     now: Date = new Date(),
   ): Promise<{ readonly autoSealedCount: number; readonly autoSealedIds: readonly number[] }> {
@@ -547,6 +551,7 @@ export class PrivilegedBreakGlassService implements IPrivilegedLoginPolicyHook {
     return { autoSealedCount: sealedIds.length, autoSealedIds: sealedIds };
   }
 
+  /** Kiểm tra người dùng có đang dùng tài khoản khẩn cấp còn trong thời gian cho phép không */
   public async isActiveBreakGlassUser(userId: number): Promise<boolean> {
     const bg = await this.breakGlassRepository.findByUserId(userId);
     if (!bg) return false;

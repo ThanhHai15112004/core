@@ -27,6 +27,7 @@ export interface ComplianceRuntimeConfig {
   readonly reportFileTtlSeconds: number;
 }
 
+/** Kiểm tra một tính năng đang bật hay tắt; chưa khai báo thì dùng giá trị mặc định */
 function isFlagEnabledOrDefault(
   registry: FeatureFlagRegistryService,
   flagKey: string,
@@ -39,6 +40,7 @@ function isFlagEnabledOrDefault(
   return evaluation.enabled;
 }
 
+/** Đọc cài đặt của module tuân thủ: phần nào đang bật, nhắc trước bao nhiêu ngày, file giữ bao lâu */
 export function resolveComplianceRuntimeConfig(
   settingRegistry: SettingRegistryService = defaultSettingRegistry,
   featureFlagRegistry: FeatureFlagRegistryService = defaultFeatureFlagRegistry,
@@ -91,12 +93,14 @@ export function resolveComplianceRuntimeConfig(
   };
 }
 
+/** Báo lỗi nếu module tuân thủ đang tắt */
 export function assertComplianceEnabled(config: ComplianceRuntimeConfig): void {
   if (!config.moduleEnabled) {
     throw new ForbiddenAppException('compliance.moduleDisabled');
   }
 }
 
+/** Báo lỗi nếu module tuân thủ hoặc phần yêu cầu kiểm soát đang tắt */
 export function assertControlsEnabled(config: ComplianceRuntimeConfig): void {
   assertComplianceEnabled(config);
   if (!config.controlsEnabled) {
@@ -104,6 +108,7 @@ export function assertControlsEnabled(config: ComplianceRuntimeConfig): void {
   }
 }
 
+/** Báo lỗi nếu module tuân thủ hoặc phần nhà cung cấp đang tắt */
 export function assertVendorsEnabled(config: ComplianceRuntimeConfig): void {
   assertComplianceEnabled(config);
   if (!config.vendorsEnabled) {
@@ -111,6 +116,7 @@ export function assertVendorsEnabled(config: ComplianceRuntimeConfig): void {
   }
 }
 
+/** Báo lỗi nếu module tuân thủ hoặc phần báo cáo đang tắt */
 export function assertReportsEnabled(config: ComplianceRuntimeConfig): void {
   assertComplianceEnabled(config);
   if (!config.reportsEnabled) {
@@ -118,6 +124,7 @@ export function assertReportsEnabled(config: ComplianceRuntimeConfig): void {
   }
 }
 
+/** Đăng ký cách đánh số mã, đánh lại từ 1 mỗi năm; đã đăng ký rồi thì bỏ qua */
 function ensureSequenceRuleRegistered(
   sequenceRegistry: SequenceRegistryService,
   key: string,
@@ -150,6 +157,7 @@ function ensureSequenceRuleRegistered(
   );
 }
 
+/** Sinh mã tiếp theo cho yêu cầu kiểm soát, bắt đầu bằng CTRL */
 export async function nextComplianceControlCode(
   sequenceRegistry: SequenceRegistryService = defaultSequenceRegistry,
 ): Promise<string> {
@@ -158,6 +166,7 @@ export async function nextComplianceControlCode(
   return generated.code;
 }
 
+/** Sinh mã tiếp theo cho nhà cung cấp, bắt đầu bằng VEND */
 export async function nextComplianceVendorCode(
   sequenceRegistry: SequenceRegistryService = defaultSequenceRegistry,
 ): Promise<string> {

@@ -12,6 +12,7 @@ export class FederatedAuthTransactionRepository extends BaseTypeOrmRepository<Fe
     super(FederatedAuthTransactionEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm phiên đăng nhập bên ngoài theo mã state đã băm, kể cả phiên đã dùng hoặc đã hết hạn */
   public async findByStateHash(stateHash: string): Promise<FederatedAuthTransactionEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({
@@ -19,6 +20,7 @@ export class FederatedAuthTransactionRepository extends BaseTypeOrmRepository<Fe
     });
   }
 
+  /** Tìm phiên đăng nhập bên ngoài theo mã nonce đã băm, kể cả phiên đã dùng hoặc đã hết hạn */
   public async findByNonceHash(nonceHash: string): Promise<FederatedAuthTransactionEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({
@@ -41,6 +43,7 @@ export class FederatedAuthTransactionRepository extends BaseTypeOrmRepository<Fe
     return Boolean(result.affected && result.affected > 0);
   }
 
+  /** Xóa hẳn các phiên đăng nhập bên ngoài đã hết hạn, trả về số dòng đã xóa */
   public async purgeExpired(before: Date): Promise<number> {
     if (!this.dataSource?.isInitialized) return 0;
     const res = await this.repository.delete({

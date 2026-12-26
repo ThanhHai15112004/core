@@ -12,6 +12,7 @@ export class CustomFieldDefinitionRepository extends BaseTypeOrmRepository<Custo
     super(CustomFieldDefinitionEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Lấy mọi định nghĩa trường tùy chỉnh theo loại đối tượng và thứ tự; chưa nối DB thì trả về rỗng */
   public async findAllOrdered(): Promise<CustomFieldDefinitionEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -19,6 +20,7 @@ export class CustomFieldDefinitionRepository extends BaseTypeOrmRepository<Custo
     });
   }
 
+  /** Tìm định nghĩa trường tùy chỉnh theo loại đối tượng và mã trường, không phân biệt hoa thường */
   public async findByEntityAndKey(
     entityCode: string,
     fieldKey: string,
@@ -32,6 +34,7 @@ export class CustomFieldDefinitionRepository extends BaseTypeOrmRepository<Custo
     });
   }
 
+  /** Lưu định nghĩa trường tùy chỉnh: đã có cùng loại đối tượng và mã trường thì cập nhật, chưa có thì thêm */
   public async upsertDefinition(
     payload: Partial<CustomFieldDefinitionEntity> & {
       readonly entityCode: string;

@@ -26,6 +26,7 @@ export class FederatedAuthEventRepository extends BaseTypeOrmRepository<Federate
     super(FederatedAuthEventEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Liệt kê nhật ký đăng nhập bên ngoài theo bộ lọc, mới nhất trước, có phân trang */
   public async listPaginated(
     filter: ListFederatedAuthEventsFilter,
   ): Promise<PaginatedResult<FederatedAuthEventEntity>> {
@@ -76,6 +77,7 @@ export class FederatedAuthEventRepository extends BaseTypeOrmRepository<Federate
     return createPaginatedResult(result.items, result.nullableTotal, result.page, result.limit);
   }
 
+  /** Lấy mọi nhật ký đăng nhập bên ngoài từ một thời điểm đến nay, có thể lọc theo nhà cung cấp */
   public async findEventsSince(
     since: Date,
     providerCode?: string,

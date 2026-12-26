@@ -3,10 +3,12 @@ import { PasswordHasherService } from '@packages/security/index.js';
 
 const hasher = new PasswordHasherService();
 
+/** Tính chữ ký HMAC của một chuỗi bằng khóa bí mật */
 export function hmacHex(algorithm: 'sha256' | 'sha512', secret: string, data: string): string {
   return createHmac(algorithm, secret).update(data, 'utf8').digest('hex');
 }
 
+/** Kiểm tra chữ ký HMAC nhận được có khớp không; thiếu khóa hoặc chữ ký thì coi là sai */
 export function verifyHmacHex(params: {
   readonly algorithm: 'sha256' | 'sha512';
   readonly secret: string;
@@ -19,10 +21,12 @@ export function verifyHmacHex(params: {
   return hasher.safeEqualHex(computed, actual);
 }
 
+/** Tính mã băm SHA-256 của nội dung nhận được để phát hiện thông báo trùng */
 export function sha256PayloadHex(rawBody: string): string {
   return hasher.sha256(rawBody);
 }
 
+/** Tách header chữ ký dạng t=…,v1=… thành thời điểm ký và danh sách chữ ký */
 export function parseTimestampedSignatureHeader(headerValue: string | null | undefined): {
   readonly timestampSec: number | null;
   readonly signatures: readonly string[];
@@ -51,6 +55,7 @@ export function parseTimestampedSignatureHeader(headerValue: string | null | und
   return { timestampSec, signatures };
 }
 
+/** Kiểm tra thời điểm ký có nằm trong khoảng lệch cho phép không; khoảng âm thì bỏ qua kiểm tra */
 export function isTimestampWithinTolerance(params: {
   readonly timestampSec: number | null;
   readonly toleranceSec: number;

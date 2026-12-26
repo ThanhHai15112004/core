@@ -17,6 +17,7 @@ import type {
   ProviderUnitAssignmentView,
 } from '../types/provider-registry.types.js';
 
+/** Đổi ngày giờ sang chuỗi ISO; trống hoặc ngày không hợp lệ thì trả null */
 function toIsoOrNull(val: Date | string | null | undefined): string | null {
   if (!val) return null;
   if (val instanceof Date) return Number.isNaN(val.getTime()) ? null : val.toISOString();
@@ -25,6 +26,7 @@ function toIsoOrNull(val: Date | string | null | undefined): string | null {
 }
 
 export class ProviderRegistryResponseMapper {
+  /** Đổi bản ghi nhà cung cấp sang dạng trả về API, che cấu hình nhạy cảm, chỉ nêu tên và gợi ý đã che của khóa bí mật */
   public static toEntryView(
     entity: ProviderRegistryEntryEntity,
     configuredSecretKeys: readonly string[] = [],
@@ -78,6 +80,7 @@ export class ProviderRegistryResponseMapper {
     };
   }
 
+  /** Đổi bản ghi nhà cung cấp sang bản rút gọn giữ trong RAM để các module khác tra cứu, đã che dữ liệu nhạy cảm */
   public static toKernelSnapshot(entity: ProviderRegistryEntryEntity): RegisteredProviderSnapshot {
     const rawConfig = safeJsonParseObject<Record<string, unknown>>(entity.configJson, {});
     return {
@@ -110,6 +113,7 @@ export class ProviderRegistryResponseMapper {
     };
   }
 
+  /** Đổi cấu hình gán nhà cung cấp theo đơn vị sang dạng trả về API, kèm tên nhà cung cấp chính và dự phòng */
   public static toUnitAssignmentView(
     entity: ProviderUnitAssignmentEntity,
     providerLookup: ReadonlyMap<number, ProviderRegistryEntryEntity>,
@@ -153,6 +157,7 @@ export class ProviderRegistryResponseMapper {
     };
   }
 
+  /** Đổi kết quả một lần kiểm tra sức khỏe nhà cung cấp sang dạng trả về API, che dữ liệu nhạy cảm */
   public static toHealthCheckView(entity: ProviderHealthCheckEntity): ProviderHealthCheckView {
     return {
       id: Number(entity.id),
@@ -185,6 +190,7 @@ export class ProviderRegistryResponseMapper {
     };
   }
 
+  /** Đổi một dòng lịch sử cấu hình nhà cung cấp sang dạng trả về API, kèm trước, sau và người sửa */
   public static toHistoryView(entity: ProviderConfigHistoryEntity): ProviderConfigHistoryView {
     return {
       id: Number(entity.id),

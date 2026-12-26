@@ -14,10 +14,12 @@ export class DataSensitiveFieldRepository extends BaseTypeOrmRepository<DataSens
     super(DataSensitiveFieldEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tạo đối tượng quy tắc trường nhạy cảm trong bộ nhớ, chưa lưu DB */
   public create(data: DeepPartial<DataSensitiveFieldEntity>): DataSensitiveFieldEntity {
     return this.repository.create(data);
   }
 
+  /** Tìm quy tắc che của một trường theo loại dữ liệu và đường dẫn trường */
   public async findByResourceAndPath(
     resourceType: string,
     fieldPath: string,
@@ -31,11 +33,13 @@ export class DataSensitiveFieldRepository extends BaseTypeOrmRepository<DataSens
     });
   }
 
+  /** Lấy mọi quy tắc trường nhạy cảm, kể cả đang tắt; chưa nối DB thì trả về rỗng */
   public async findAll(): Promise<DataSensitiveFieldEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({ order: { id: 'ASC' } });
   }
 
+  /** Lấy các quy tắc trường nhạy cảm đang bật */
   public async findAllEnabled(): Promise<DataSensitiveFieldEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -44,6 +48,7 @@ export class DataSensitiveFieldRepository extends BaseTypeOrmRepository<DataSens
     });
   }
 
+  /** Tìm quy tắc trường nhạy cảm theo loại dữ liệu, mức độ, trạng thái và từ khóa, có phân trang */
   public async paginateFiltered(filter: {
     readonly resourceType?: string | undefined;
     readonly classificationLevel?: DataClassificationLevel | undefined;

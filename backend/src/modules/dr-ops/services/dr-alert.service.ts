@@ -46,6 +46,7 @@ export class DrAlertService {
     this.eventBus = eventBus ?? defaultDomainEventBus;
   }
 
+  /** Lấy dịch vụ quản lý sự cố để tạo sự cố khi có cảnh báo; module chưa bật thì trả về null */
   private resolveIncidentsOps(): IIncidentsOpsPublicService | null {
     try {
       return this.moduleRef.get<IIncidentsOpsPublicService>(INCIDENTS_OPS_PUBLIC_SERVICE, {
@@ -56,6 +57,7 @@ export class DrAlertService {
     }
   }
 
+  /** Lấy dịch vụ thông báo để gửi cảnh báo; module chưa bật thì trả về null */
   private resolveNotifications(): INotificationsPublicService | null {
     try {
       return this.moduleRef.get<INotificationsPublicService>(NOTIFICATIONS_PUBLIC_SERVICE, {
@@ -66,6 +68,7 @@ export class DrAlertService {
     }
   }
 
+  /** Phát sự kiện dự phòng thảm họa (DR) cho module khác; lỗi thì chỉ ghi log và trả về false */
   public async publishEvent(
     eventName: DrDomainEventName,
     aggregateType: string,
@@ -93,6 +96,7 @@ export class DrAlertService {
     }
   }
 
+  /** Cảnh báo sự cố DR: phát sự kiện, mở sự cố, báo cho admin qua app và email; bước nào lỗi thì bỏ qua */
   public async emitAlert(input: DrAlertPayload): Promise<{
     eventPublished: boolean;
     incidentCreated: boolean;

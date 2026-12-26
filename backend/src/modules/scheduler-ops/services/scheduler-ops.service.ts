@@ -155,10 +155,12 @@ export class SchedulerOpsService {
     private readonly connection: MessagingConnectionService,
   ) {}
 
+  /** Bỏ số liệu lịch chạy đang giữ tạm trong RAM để lần xem sau đọc lại số mới */
   public clearCache(): void {
     this.cachedSnapshot = null;
   }
 
+  /** Cho biết cấu hình có cho phép chạy ngay và bật/tắt lịch hay không */
   private get settings(): SchedulerSettingsDto {
     return { run: this.config.scheduler.run, toggle: this.config.scheduler.toggle };
   }
@@ -188,6 +190,7 @@ export class SchedulerOpsService {
     }
   }
 
+  /** Gom định nghĩa lịch, lịch đang tắt, lần chạy, lần bị lỡ; đọc hàng đợi lỗi thì đánh dấu mất kết nối */
   private async loadSnapshot(): Promise<Snapshot> {
     const keys = schedulerKeys(this.redis);
     const ready = this.redis.isReady();
@@ -593,6 +596,7 @@ export class SchedulerOpsService {
     return s.derived;
   }
 
+  /** Trả về danh sách lịch chạy tự động kèm cấu hình cho phép chạy ngay, bật/tắt */
   public async getTasks(): Promise<TasksListDto> {
     return { tasks: this.derivedOf(await this.snapshot()).tasks, settings: this.settings };
   }

@@ -87,14 +87,17 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     this.eventBus = eventBus ?? defaultDomainEventBus;
   }
 
+  /** Xóa số liệu tổng quan sao lưu đang lưu tạm để lần xem sau tính lại */
   public clearOverviewCache(): void {
     this.overviewCache.clear();
   }
 
+  /** Trả về tổng quan sao lưu, dùng lại kết quả đã tính trong 20 giây gần nhất */
   public getOverview(): Promise<BackupOverviewView> {
     return this.overviewCache.getOrLoad('overview', () => this.computeOverview());
   }
 
+  /** Tính tình hình sao lưu và xếp mức khỏe: tốt, cảnh báo, nghiêm trọng hoặc chưa rõ */
   private async computeOverview(): Promise<BackupOverviewView> {
     const [policies, stats, latestDb, latestStorage, versioning] = await Promise.all([
       this.policyRepo.listAll(),
@@ -149,11 +152,13 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     };
   }
 
+  /** Lấy tất cả chính sách sao lưu để hiển thị */
   public async listPolicies(): Promise<BackupPolicyView[]> {
     const rows = await this.policyRepo.listAll();
     return rows.map((row) => BackupOpsResponseMapper.toPolicyView(row));
   }
 
+  /** Tạo chính sách sao lưu, tính giờ chạy tới và ghi nhật ký kiểm toán; trùng mã thì báo lỗi */
   public async createPolicy(input: CreateBackupPolicyRequest): Promise<BackupPolicyView> {
     const existing = await this.policyRepo.findByCodeSafe(input.code);
     if (existing) {
@@ -196,6 +201,7 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     return BackupOpsResponseMapper.toPolicyView(entity);
   }
 
+  /** Sửa chính sách sao lưu; đổi lịch thì tính lại giờ chạy tới, có ghi nhật ký kiểm toán */
   public async updatePolicy(
     id: number,
     input: UpdateBackupPolicyRequest,
@@ -243,6 +249,7 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     return BackupOpsResponseMapper.toPolicyView(saved);
   }
 
+  /** Lấy danh sách bản sao lưu theo bộ lọc, có phân trang */
   public async listRecords(
     filter: ListBackupRecordsFilter,
   ): Promise<PaginatedResult<BackupRecordView>> {
@@ -253,12 +260,14 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     };
   }
 
+  /** Lấy chi tiết một bản sao lưu; không có thì báo lỗi */
   public async getRecordById(id: number): Promise<BackupRecordView> {
     const record = await this.recordRepo.findByIdSafe(id);
     if (!record) throw new BackupRecordNotFoundException(id);
     return BackupOpsResponseMapper.toRecordView(record);
   }
 
+  /** Giữ khóa để mỗi loại dữ liệu chỉ có một lượt sao lưu chạy cùng lúc; đang có lượt khác thì trả null */
   private async acquireRunLock(lockName: string): Promise<string | null> {
     const token = randomUUID();
     if (this.redis?.isReady()) {
@@ -277,6 +286,7 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     return token;
   }
 
+  /** Nhả khóa sao lưu sau khi chạy xong, chỉ xóa khóa Redis do chính lượt này giữ */
   private async releaseRunLock(lockName: string, token: string): Promise<void> {
     this.activeLocalLocks.delete(lockName);
     if (this.redis?.isReady()) {
@@ -681,10 +691,12 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     };
   }
 
+  /** Xem kho file có hỗ trợ và đang bật giữ nhiều phiên bản hay không */
   public getStorageVersioningStatus(): Promise<StorageVersioningStatusView> {
     return this.storageBackup.getVersioningStatus();
   }
 
+  /** Bật giữ nhiều phiên bản file cho kho lưu trữ và ghi nhật ký kiểm toán */
   public async enableStorageVersioning(actor?: {
     userId?: number | null;
     name?: string | null;
@@ -709,6 +721,7 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     }
   }
 
+  /** Kiểm tra bản sao lưu dùng được không (khôi phục thử hoặc soát nội dung), rồi làm mới số liệu tổng quan */
   public async verifyBackupRecord(
     recordId: number,
     options?: {
@@ -724,6 +737,7 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     }
   }
 
+  /** Chạy khôi phục thử định kỳ cho bản sao lưu database, rồi làm mới số liệu tổng quan */
   public async runScheduledVerifyDrill() {
     try {
       return await this.drillService.runScheduledVerifyDrill();
@@ -732,6 +746,7 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     }
   }
 
+  /** Khôi phục dữ liệu thật hoặc chỉ ghi lại lần khôi phục bằng tay, rồi làm mới số liệu tổng quan */
   public async executeOrRecordRestore(
     input: Parameters<BackupRestoreDrillService['executeOrRecordRestore']>[0],
   ) {
@@ -742,6 +757,7 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     }
   }
 
+  /** Trả về tài liệu hướng dẫn các bước sao lưu và khôi phục */
   public getRunbook(): BackupRunbookView {
     return buildBackupRunbook();
   }

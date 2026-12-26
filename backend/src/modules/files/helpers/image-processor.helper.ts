@@ -348,6 +348,7 @@ export function stripJpegAppSegments(buf: Buffer): Buffer {
   return candidate.length <= buf.length ? candidate : buf;
 }
 
+/** Đoán giá trị điểm ảnh từ các điểm bên cạnh, dùng khi giải mã ảnh PNG */
 function paethPredictor(a: number, b: number, c: number): number {
   const p = a + b - c;
   const pa = Math.abs(p - a);
@@ -500,6 +501,7 @@ export function encodeRawPng(
   ]);
 }
 
+/** Tạo ảnh PNG màu xanh trơn làm ảnh thu nhỏ khi không thu nhỏ được ảnh gốc */
 export function buildSolidThumbnailPng(width: number, height: number): Buffer {
   const stride = 1 + width * 4;
   const raw = Buffer.alloc(stride * height);
@@ -517,6 +519,7 @@ export function buildSolidThumbnailPng(width: number, height: number): Buffer {
   return encodeRawPng(width, height, 6, raw);
 }
 
+/** Đóng gói dữ liệu thành một khối đúng định dạng file PNG */
 export function buildPngChunk(type: string, data: Buffer): Buffer {
   const chunk = Buffer.alloc(12 + data.length);
   chunk.writeUInt32BE(data.length, 0);
@@ -529,6 +532,7 @@ export function buildPngChunk(type: string, data: Buffer): Buffer {
   return chunk;
 }
 
+/** Tính mã kiểm lỗi CRC32 mà định dạng PNG yêu cầu */
 export function crc32(buf: Buffer): number {
   let c = 0xffffffff;
   for (let i = 0; i < buf.length; i++) {

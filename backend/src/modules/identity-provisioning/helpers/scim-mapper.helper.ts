@@ -30,17 +30,20 @@ export interface NormalizedScimGroupInput {
   readonly memberUserIds: readonly number[];
 }
 
+/** Nhận giá trị nếu là object, còn lại (mảng, chuỗi, trống) thì trả null */
 function asRecord(val: unknown): Record<string, unknown> | null {
   if (!val || typeof val !== 'object' || Array.isArray(val)) return null;
   return val as Record<string, unknown>;
 }
 
+/** Lấy chuỗi đã bỏ khoảng trắng hai đầu; không phải chuỗi hoặc rỗng thì coi như không có */
 function readOptionalString(val: unknown): string | undefined {
   if (typeof val !== 'string') return undefined;
   const trimmed = val.trim();
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
+/** Lấy giá trị chính trong danh sách kiểu SCIM (email, điện thoại); không đánh dấu chính thì lấy dòng đầu */
 function extractFirstMultiValued(val: unknown): string | undefined {
   if (!Array.isArray(val)) return undefined;
   const entries = val
@@ -50,6 +53,7 @@ function extractFirstMultiValued(val: unknown): string | undefined {
   return readOptionalString(primary?.['value']);
 }
 
+/** Đổi người dùng nội bộ sang định dạng User của SCIM; chỉ active khi cả liên kết và tài khoản đều active */
 export function buildScimUserResource(params: {
   readonly link: ScimUserLinkEntity;
   readonly user: ProvisionedUserView;
@@ -93,6 +97,7 @@ export function buildScimUserResource(params: {
   };
 }
 
+/** Đổi nhóm và danh sách thành viên trong hệ thống sang định dạng Group của SCIM */
 export function buildScimGroupResource(params: {
   readonly group: ScimGroupEntity;
   readonly members: ReadonlyArray<{
@@ -128,6 +133,7 @@ export function buildScimGroupResource(params: {
   };
 }
 
+/** Đóng gói một trang kết quả theo định dạng danh sách chuẩn SCIM */
 export function buildScimListResponse<T>(
   resources: readonly T[],
   totalResults: number,
@@ -143,6 +149,7 @@ export function buildScimListResponse<T>(
   };
 }
 
+/** Đọc thông tin người dùng từ dữ liệu SCIM gửi lên; thiếu email mà userName có dạng email thì dùng luôn */
 export function extractScimUserWriteFields(rawBody: unknown): NormalizedScimUserInput {
   const body = asRecord(rawBody);
   if (!body) {
@@ -181,6 +188,7 @@ export function extractScimUserWriteFields(rawBody: unknown): NormalizedScimUser
   };
 }
 
+/** Áp các thao tác PATCH của SCIM lên người dùng hiện tại, trả về dữ liệu mới nhưng chưa lưu */
 export function applyScimUserPatchOperations(
   current: {
     readonly externalId: string;
@@ -291,6 +299,7 @@ export function applyScimUserPatchOperations(
   return next;
 }
 
+/** Lấy id người dùng từ danh sách thành viên nhóm gửi lên, bỏ id sai và id trùng */
 function parseMemberUserIds(rawMembers: unknown): number[] {
   if (!Array.isArray(rawMembers)) return [];
   const ids: number[] = [];
@@ -305,6 +314,7 @@ function parseMemberUserIds(rawMembers: unknown): number[] {
   return Array.from(new Set(ids)).sort((a, b) => a - b);
 }
 
+/** Đọc mã ngoài, tên và thành viên nhóm từ dữ liệu SCIM gửi lên; không phải object thì báo lỗi 400 */
 export function extractScimGroupWriteFields(rawBody: unknown): NormalizedScimGroupInput {
   const body = asRecord(rawBody);
   if (!body) {
@@ -324,6 +334,7 @@ export function extractScimGroupWriteFields(rawBody: unknown): NormalizedScimGro
   };
 }
 
+/** Áp các thao tác PATCH của SCIM lên nhóm (đổi tên, thêm bớt thành viên), chưa lưu database */
 export function applyScimGroupPatchOperations(
   current: {
     readonly externalId: string | null;
@@ -416,6 +427,7 @@ export function applyScimGroupPatchOperations(
   };
 }
 
+/** Trả bản khai báo hệ thống hỗ trợ gì trong chuẩn SCIM (có PATCH và lọc, không có bulk và sắp xếp) */
 export function buildScimServiceProviderConfig(baseUrl: string): Record<string, unknown> {
   const cleanBase = baseUrl.replace(/\/+$/, '');
   return {
@@ -442,6 +454,7 @@ export function buildScimServiceProviderConfig(baseUrl: string): Record<string, 
   };
 }
 
+/** Trả danh sách loại tài nguyên SCIM được hỗ trợ: User và Group */
 export function buildScimResourceTypes(baseUrl: string): Record<string, unknown> {
   const cleanBase = baseUrl.replace(/\/+$/, '');
   return {
@@ -476,6 +489,7 @@ export function buildScimResourceTypes(baseUrl: string): Record<string, unknown>
   };
 }
 
+/** Trả mô tả các trường của User và Group trong SCIM để hệ thống bên ngoài biết gửi gì */
 export function buildScimSchemas(baseUrl: string): Record<string, unknown> {
   const cleanBase = baseUrl.replace(/\/+$/, '');
   return {

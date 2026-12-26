@@ -95,6 +95,7 @@ export class ComplianceModule implements OnModuleInit {
     });
   }
 
+  /** Khi khởi động, đăng ký báo cáo tuân thủ vào danh sách báo cáo của hệ thống */
   public onModuleInit(): void {
     this.reportService.ensureModuleReportsRegistered();
   }

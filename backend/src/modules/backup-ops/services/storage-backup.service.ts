@@ -46,10 +46,12 @@ export class StorageBackupService {
     this.eventBus = eventBus ?? defaultDomainEventBus;
   }
 
+  /** Hỏi kho file xem có hỗ trợ và đang bật giữ nhiều phiên bản hay không */
   public async getVersioningStatus(): Promise<StorageVersioningStatusView> {
     return this.storage.getBucketVersioningStatus();
   }
 
+  /** Bật giữ nhiều phiên bản cho kho file; kho có hỗ trợ thì phát sự kiện báo đã đổi */
   public async enableBucketVersioning(): Promise<StorageVersioningStatusView> {
     const result = await this.storage.enableBucketVersioning();
     if (result.supported) {

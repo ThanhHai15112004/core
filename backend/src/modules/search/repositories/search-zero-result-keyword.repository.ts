@@ -12,16 +12,19 @@ export class SearchZeroResultKeywordRepository extends BaseTypeOrmRepository<Sea
     super(SearchZeroResultKeywordEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm thống kê của một từ khóa từng tìm không ra kết quả, theo khóa ghép của nó */
   public async findByKeywordKey(keywordKey: string): Promise<SearchZeroResultKeywordEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { keywordKey } });
   }
 
+  /** Tìm thống kê từ khóa không ra kết quả theo id; chưa nối database thì trả null */
   public override async findById(id: number): Promise<SearchZeroResultKeywordEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Lưu thống kê từ khóa không ra kết quả: đã có thì cập nhật, chưa có thì thêm mới */
   public async upsertKeywordStat(
     payload: Partial<SearchZeroResultKeywordEntity> & { readonly keywordKey: string },
   ): Promise<SearchZeroResultKeywordEntity | null> {
@@ -33,6 +36,7 @@ export class SearchZeroResultKeywordRepository extends BaseTypeOrmRepository<Sea
     });
   }
 
+  /** Xóa thống kê từ khóa không ra kết quả theo id hoặc theo chính từ khóa đó */
   public async deleteByIdOrKeyword(idOrKeyword: number | string): Promise<boolean> {
     if (!this.dataSource?.isInitialized) return false;
     const asNum = Number(idOrKeyword);
@@ -50,6 +54,7 @@ export class SearchZeroResultKeywordRepository extends BaseTypeOrmRepository<Sea
     return (res.affected ?? 0) > 0;
   }
 
+  /** Lấy các từ khóa không ra kết quả bị tìm nhiều nhất, lọc theo module và loại, tối đa 200 dòng */
   public async listFiltered(filter?: {
     readonly module?: string | undefined;
     readonly entityType?: string | undefined;

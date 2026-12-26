@@ -15,24 +15,29 @@ export class ComplianceVendorRepository extends BaseTypeOrmRepository<Compliance
     super(ComplianceVendorEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tạo đối tượng nhà cung cấp trên RAM, chưa lưu vào DB */
   public create(data: DeepPartial<ComplianceVendorEntity>): ComplianceVendorEntity {
     return this.repository.create(data);
   }
 
+  /** Xóa mềm một nhà cung cấp */
   public async softDeleteEntity(entity: ComplianceVendorEntity): Promise<ComplianceVendorEntity> {
     return this.repository.softRemove(entity);
   }
 
+  /** Tìm nhà cung cấp theo mã; không có hoặc chưa kết nối DB thì trả null */
   public async findByCode(vendorCode: string): Promise<ComplianceVendorEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { vendorCode: vendorCode.trim() } });
   }
 
+  /** Lấy toàn bộ nhà cung cấp; chưa kết nối DB thì trả rỗng */
   public async findAll(): Promise<ComplianceVendorEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({ order: { id: 'ASC' } });
   }
 
+  /** Tìm nhà cung cấp theo loại, mức quan trọng, thiếu dự phòng, sắp hết hợp đồng; có phân trang */
   public async paginateFiltered(filter: {
     readonly category?: VendorCategory | undefined;
     readonly criticality?: ComplianceRiskLevel | undefined;

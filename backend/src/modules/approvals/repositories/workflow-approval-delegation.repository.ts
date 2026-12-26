@@ -22,6 +22,7 @@ export class WorkflowApprovalDelegationRepository extends BaseTypeOrmRepository<
     super(WorkflowApprovalDelegationEntity, dataSource, transactionManager);
   }
 
+  /** Tìm các quy tắc ủy quyền phê duyệt chưa xóa, lọc theo người giao, người nhận, còn bật; mới nhất trước */
   public async findAllRules(params?: {
     readonly fromUserId?: number | undefined;
     readonly toUserId?: number | undefined;
@@ -43,6 +44,7 @@ export class WorkflowApprovalDelegationRepository extends BaseTypeOrmRepository<
     });
   }
 
+  /** Lưu một quy tắc ủy quyền phê duyệt mới, mặc định bật ngay */
   public async createRule(
     data: CreateWorkflowApprovalDelegationData,
   ): Promise<WorkflowApprovalDelegationEntity> {

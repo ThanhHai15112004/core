@@ -27,6 +27,7 @@ import type {
 import type { OrganizationUnitResponse } from '../responses/organizations.response.js';
 import type { UnitUsageCountDelegate } from '../types/organizations.types.js';
 
+/** Lấy tên người quản lý của nhiều đơn vị trong một lần, trả về bảng tra ID sang tên */
 export async function resolveUnitManagerNamesMap(
   units: readonly OrganizationUnitEntity[],
   unitManagerResolverDelegate?: UnitManagerResolverDelegate,
@@ -50,6 +51,7 @@ export async function resolveUnitManagerNamesMap(
   return map;
 }
 
+/** Kiểm tra người quản lý có tồn tại rồi trả về tên; không tìm thấy thì báo lỗi */
 export async function validateUnitManagerIdOrThrow(
   managerId: number | null | undefined,
   unitManagerResolverDelegate?: UnitManagerResolverDelegate,
@@ -65,6 +67,7 @@ export async function validateUnitManagerIdOrThrow(
   return manager.fullName || manager.username;
 }
 
+/** Tạo đơn vị và ghi nhật ký kiểm toán; mã trùng, đơn vị cha bị khóa hoặc cây quá sâu thì báo lỗi */
 export async function executeCreateOrganizationUnit(params: {
   dto: CreateOrganizationUnitRequest;
   repository: OrganizationUnitRepository;
@@ -189,6 +192,7 @@ export async function executeCreateOrganizationUnit(params: {
   return response;
 }
 
+/** Sửa đơn vị và ghi nhật ký kiểm toán; mã trùng hoặc chuyển vào vị trí không hợp lệ thì báo lỗi */
 export async function executeUpdateOrganizationUnit(params: {
   id: number;
   dto: UpdateOrganizationUnitRequest;
@@ -319,6 +323,7 @@ export async function executeUpdateOrganizationUnit(params: {
   return response;
 }
 
+/** Xóa mềm một đơn vị; còn đơn vị con hoặc còn người dùng được gán thì báo lỗi */
 export async function executeRemoveOrganizationUnit(params: {
   id: number;
   repository: OrganizationUnitRepository;
@@ -373,6 +378,7 @@ export async function executeRemoveOrganizationUnit(params: {
   return { deleted: true, id };
 }
 
+/** Kiểm tra mọi đơn vị đều tồn tại và đang hoạt động, thiếu hoặc bị khóa thì báo lỗi */
 export async function ensureActiveOrganizationUnitsExist(params: {
   ids: readonly number[];
   repository: OrganizationUnitRepository;

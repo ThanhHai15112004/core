@@ -22,6 +22,7 @@ import type {
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
+/** Làm sạch danh sách nhãn tiêu chuẩn: bỏ khoảng trắng, nhãn trống và nhãn trùng */
 export function normalizeFrameworkTags(tags?: readonly string[] | null): string[] {
   if (!tags || tags.length === 0) return [];
   const seen = new Set<string>();
@@ -37,6 +38,7 @@ export function normalizeFrameworkTags(tags?: readonly string[] | null): string[
   return normalized;
 }
 
+/** Kiểm tra yêu cầu kiểm soát có gắn nhãn tiêu chuẩn cần lọc không; không lọc thì luôn đúng */
 export function controlMatchesFrameworkTag(
   frameworkTags: readonly string[],
   frameworkTag?: string | null,
@@ -46,6 +48,7 @@ export function controlMatchesFrameworkTag(
   return frameworkTags.some((tag) => tag.toLowerCase().includes(filter));
 }
 
+/** Tính ngày kiểm tra tiếp theo theo chu kỳ (ngày, tuần, tháng, quý, nửa năm, năm); không định kỳ thì trả null */
 export function computeNextDueDate(
   frequency: ControlFrequency,
   fromDate: Date = new Date(),
@@ -76,6 +79,7 @@ export function computeNextDueDate(
   }
 }
 
+/** Đếm số ngày còn lại đến hạn, số âm là đã quá hạn; không có hạn thì trả null */
 export function computeDaysUntil(
   targetDate: Date | null | undefined,
   now: Date = new Date(),
@@ -85,6 +89,7 @@ export function computeDaysUntil(
   return Math.ceil(diffMs / MS_PER_DAY);
 }
 
+/** Xếp tình trạng hạn: chưa đặt lịch, quá hạn, sắp đến hạn hoặc còn xa */
 export function classifyDueStatus(
   targetDate: Date | null | undefined,
   reminderDaysBefore: number,
@@ -97,10 +102,12 @@ export function classifyDueStatus(
   return COMPLIANCE_DUE_STATUS.ON_TRACK;
 }
 
+/** Đọc danh sách chữ lưu dạng JSON trong DB */
 export function parseJsonStringList(raw: string | null | undefined): string[] {
   return safeJsonParseStringArray(raw);
 }
 
+/** Đọc dữ liệu JSON dạng đối tượng trong DB; trống thì trả null */
 export function parseJsonObjectOrNull(
   raw: string | null | undefined,
 ): Readonly<Record<string, unknown>> | null {
@@ -109,6 +116,7 @@ export function parseJsonObjectOrNull(
   return parsed && Object.keys(parsed).length > 0 ? parsed : null;
 }
 
+/** Đọc danh sách ID lưu dạng JSON trong DB; dữ liệu hỏng thì trả danh sách rỗng */
 export function parseJsonNumberList(raw: string | null | undefined): number[] {
   if (!raw) return [];
   try {
@@ -120,6 +128,7 @@ export function parseJsonNumberList(raw: string | null | undefined): number[] {
   }
 }
 
+/** Kiểm tra nhà cung cấp đã có bên thay thế hoặc phương án dự phòng chưa */
 export function hasVendorFallbackPlan(vendor: {
   readonly fallbackVendorName?: string | null;
   readonly fallbackStrategy?: string | null;
@@ -127,6 +136,7 @@ export function hasVendorFallbackPlan(vendor: {
   return Boolean(vendor.fallbackVendorName?.trim() || vendor.fallbackStrategy?.trim());
 }
 
+/** Tính số liệu tổng hợp cho báo cáo tuân thủ: tỷ lệ đạt, quá hạn, thiếu bằng chứng, rủi ro nhà cung cấp */
 export function buildComplianceReportSummary(input: {
   readonly controls: readonly ComplianceControlView[];
   readonly evidences: readonly ComplianceEvidenceView[];
@@ -263,6 +273,7 @@ export function buildComplianceReportSummary(input: {
   };
 }
 
+/** Đổi yêu cầu kiểm soát và nhà cung cấp thành các dòng trong file báo cáo tuân thủ */
 export function buildComplianceReportRows(
   controls: readonly ComplianceControlView[],
   vendors: readonly ComplianceVendorView[],

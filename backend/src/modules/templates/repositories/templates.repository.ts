@@ -36,18 +36,22 @@ export class TemplatesRepository extends BaseTypeOrmRepository<NotificationTempl
     return this.repository;
   }
 
+  /** Trả về nơi đọc ghi bảng phiên bản mẫu, dùng chung transaction đang mở */
   public get templateVersionRepo(): Repository<NotificationTemplateVersionEntity> {
     return this.manager.getRepository(NotificationTemplateVersionEntity);
   }
 
+  /** Trả về nơi đọc ghi bảng ghi nhận nơi dùng mẫu, dùng chung transaction đang mở */
   public get templateUsageRepo(): Repository<NotificationTemplateUsageEntity> {
     return this.manager.getRepository(NotificationTemplateUsageEntity);
   }
 
+  /** Tìm mẫu nội dung theo id */
   public async findTemplateById(id: number): Promise<NotificationTemplateEntity | null> {
     return this.templateRepo.findOne({ where: { id } });
   }
 
+  /** Tìm mẫu đang bật theo mã, kênh, ngôn ngữ; không có thì lấy bản tiếng Việt, rồi tới bản bất kỳ cùng mã */
   public async findTemplateByCodeChannelLocale(
     code: string,
     channel: number,
@@ -70,6 +74,7 @@ export class TemplatesRepository extends BaseTypeOrmRepository<NotificationTempl
     });
   }
 
+  /** Lấy danh sách mẫu có phân trang, lọc theo kênh, loại, ngôn ngữ, trạng thái hoặc từ khóa */
   public async findPaginatedTemplates(
     options: NotificationTemplateFilterOptions,
   ): Promise<PaginatedQueryBuilderResult<NotificationTemplateEntity>> {
@@ -106,6 +111,7 @@ export class TemplatesRepository extends BaseTypeOrmRepository<NotificationTempl
     });
   }
 
+  /** Tìm đúng mẫu theo mã, kênh và ngôn ngữ, không lấy bản thay thế; tính cả mẫu đang tắt */
   public async findExactTemplateByCodeChannelLocale(
     code: string,
     channel: number,
@@ -118,6 +124,7 @@ export class TemplatesRepository extends BaseTypeOrmRepository<NotificationTempl
     });
   }
 
+  /** Lấy mọi mẫu có mã nằm trong danh sách, ở mọi kênh và ngôn ngữ */
   public async findTemplatesByCodes(
     codes: readonly string[],
   ): Promise<NotificationTemplateEntity[]> {
@@ -129,6 +136,7 @@ export class TemplatesRepository extends BaseTypeOrmRepository<NotificationTempl
     });
   }
 
+  /** Lưu mẫu: đã có cùng mã, kênh, ngôn ngữ thì cập nhật, chưa có thì thêm mới */
   public async upsertTemplate(
     data: Partial<NotificationTemplateEntity> & {
       code: string;
@@ -157,11 +165,13 @@ export class TemplatesRepository extends BaseTypeOrmRepository<NotificationTempl
     return this.templateRepo.save(created);
   }
 
+  /** Xóa hẳn một mẫu cùng mọi phiên bản của nó */
   public async deleteTemplateById(id: number): Promise<void> {
     await this.templateVersionRepo.delete({ templateId: id });
     await this.templateRepo.delete({ id });
   }
 
+  /** Lấy các phiên bản của một mẫu, mới nhất trước */
   public async findTemplateVersions(
     templateId: number,
   ): Promise<NotificationTemplateVersionEntity[]> {
@@ -171,6 +181,7 @@ export class TemplatesRepository extends BaseTypeOrmRepository<NotificationTempl
     });
   }
 
+  /** Lấy phiên bản của nhiều mẫu trong một lần truy vấn */
   public async findTemplateVersionsByTemplateIds(
     templateIds: readonly number[],
   ): Promise<NotificationTemplateVersionEntity[]> {
@@ -182,6 +193,7 @@ export class TemplatesRepository extends BaseTypeOrmRepository<NotificationTempl
     });
   }
 
+  /** Tìm một phiên bản của mẫu theo số phiên bản */
   public async findTemplateVersionByNumber(
     templateId: number,
     version: number,
@@ -191,6 +203,7 @@ export class TemplatesRepository extends BaseTypeOrmRepository<NotificationTempl
     });
   }
 
+  /** Lưu một phiên bản mẫu: số phiên bản đã có thì cập nhật, chưa có thì thêm mới */
   public async saveTemplateVersion(
     data: Partial<NotificationTemplateVersionEntity> & {
       templateId: number;
@@ -211,6 +224,7 @@ export class TemplatesRepository extends BaseTypeOrmRepository<NotificationTempl
     return this.templateVersionRepo.save(created);
   }
 
+  /** Tìm các module đang dùng mẫu theo mã; có chỉ định kênh thì chỉ lấy kênh đó và loại dùng cho mọi kênh */
   public async findTemplateUsagesByCode(
     templateCode: string,
     channel?: number | null,
@@ -228,6 +242,7 @@ export class TemplatesRepository extends BaseTypeOrmRepository<NotificationTempl
     );
   }
 
+  /** Tìm các module đang dùng nhiều mẫu trong một lần truy vấn */
   public async findTemplateUsagesByCodes(
     templateCodes: readonly string[],
   ): Promise<NotificationTemplateUsageEntity[]> {
@@ -241,6 +256,7 @@ export class TemplatesRepository extends BaseTypeOrmRepository<NotificationTempl
     });
   }
 
+  /** Lưu ghi nhận module đang dùng mẫu; đã có thì cập nhật và bật lại, chưa có thì thêm mới */
   public async upsertTemplateUsage(params: {
     templateCode: string;
     channel?: number | null | undefined;
@@ -283,6 +299,7 @@ export class TemplatesRepository extends BaseTypeOrmRepository<NotificationTempl
     return this.templateUsageRepo.save(created);
   }
 
+  /** Đánh dấu một module không còn dùng mẫu, vẫn giữ dòng trong bảng; không tìm thấy thì trả null */
   public async removeTemplateUsageById(
     usageId: number,
   ): Promise<NotificationTemplateUsageEntity | null> {

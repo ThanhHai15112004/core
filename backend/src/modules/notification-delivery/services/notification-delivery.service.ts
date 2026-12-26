@@ -132,6 +132,7 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     this.registerChannelHealthProbes();
   }
 
+  /** Đăng ký cách kiểm tra sức khỏe cho nhà cung cấp email và SMS; chưa có bộ gửi thì báo DOWN */
   private registerChannelHealthProbes(): void {
     const createProbe =
       (channel: NotificationChannelCode) =>
@@ -179,6 +180,7 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     );
   }
 
+  /** Đăng ký bộ đếm nơi đang dùng mã trạng thái gửi và lý do chặn; hiện luôn trả về 0 */
   private registerCodeUsageCheckers(): void {
     defaultCodeRegistry.registerUsageChecker(
       NOTIFICATION_DELIVERY_CODE_TYPES.DELIVERY_STATUS,
@@ -192,6 +194,7 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     );
   }
 
+  /** Tìm mẫu thông báo theo mã, kênh, ngôn ngữ; không có thì lấy mẫu mặc định hệ thống, hết thì null */
   public async resolveTemplateByCode(
     code: string,
     channel: NotificationChannelCode,
@@ -580,6 +583,7 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     };
   }
 
+  /** Gửi một lượt thông báo tới một địa chỉ: chống gửi trùng, điền mẫu, kiểm tra chặn và hạn mức */
   private async executeSingleDeliveryTask(params: {
     task: PendingChannelDeliveryTask;
     batchKey: string;
@@ -851,6 +855,7 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     return { entity: updatedEntity, deduplicated: false };
   }
 
+  /** Gọi nhà cung cấp gửi thật rồi lưu kết quả; lỗi tạm thời thì hẹn gửi lại, lỗi hẳn thì đánh dấu hỏng */
   private async attemptProviderSend(params: {
     delivery: NotificationDeliveryEntity;
     renderedHtml?: string | null | undefined;
@@ -1127,6 +1132,7 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     return this.mapper.toDeliveryItemView(updated, locale);
   }
 
+  /** Gửi lại các lượt đã đến hạn thử lại rồi trả về số thành công, số hẹn tiếp và số hỏng hẳn */
   public async retryDueDeliveries(
     now: Date = new Date(),
     actor?: UserIdentity,
@@ -1221,6 +1227,7 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     };
   }
 
+  /** Cập nhật trạng thái một lượt gửi theo kết quả nhà cung cấp báo về */
   public async updateDeliveryStatusWebhook(
     deliveryId: number,
     input: UpdateDeliveryStatusWebhookRequest,
@@ -1230,6 +1237,7 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     return this.governanceService.updateDeliveryStatusWebhook(deliveryId, input, actor, locale);
   }
 
+  /** Lấy danh sách lượt gửi thông báo có lọc và phân trang */
   public async listDeliveries(
     query: ListNotificationDeliveriesQuery,
     locale = 'vi',
@@ -1237,6 +1245,7 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     return this.governanceService.listDeliveries(query, locale);
   }
 
+  /** Lấy mọi lượt gửi qua các kênh của một thông báo */
   public async listDeliveriesForNotification(
     notificationId: number,
     locale = 'vi',
@@ -1253,6 +1262,7 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     return this.governanceService.listSuppressions(query, locale);
   }
 
+  /** Thêm một địa chỉ vào danh sách chặn gửi do quản trị viên chọn */
   public async addSuppression(
     input: CreateNotificationSuppressionRequest,
     actor?: UserIdentity,
@@ -1261,6 +1271,7 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     return this.governanceService.addSuppression(input, actor, locale);
   }
 
+  /** Gỡ một địa chỉ khỏi danh sách chặn gửi; không tìm thấy thì báo lỗi */
   public async removeSuppression(
     id: number,
     actor?: UserIdentity,
@@ -1276,6 +1287,7 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     return this.governanceService.listUserPushSubscriptions(userId);
   }
 
+  /** Đăng ký hoặc cập nhật một thiết bị nhận thông báo đẩy cho người dùng */
   public async registerPushSubscription(
     userId: number,
     input: RegisterPushSubscriptionRequest,
@@ -1284,6 +1296,7 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     return this.governanceService.registerPushSubscription(userId, input, actor);
   }
 
+  /** Xóa một thiết bị nhận thông báo đẩy của người dùng; không tìm thấy thì báo lỗi */
   public async unregisterPushSubscription(
     userId: number,
     subscriptionId: number,
@@ -1301,12 +1314,14 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     return this.governanceService.getQuotaAndCostSummary(organizationUnitId, now);
   }
 
+  /** Đổi kênh thông báo sang loại nhà cung cấp; chỉ có với email và SMS, kênh khác trả về null */
   private mapChannelToProviderType(channel: NotificationChannelCode): ProviderTypeName | null {
     if (channel === NOTIFICATION_CHANNEL.EMAIL) return PROVIDER_TYPE.EMAIL;
     if (channel === NOTIFICATION_CHANNEL.SMS) return PROVIDER_TYPE.SMS;
     return null;
   }
 
+  /** Chọn nhà cung cấp cho kênh theo đơn vị; bị chính sách chặn thì trả kèm lý do chặn */
   private resolveChannelProviderSelection(
     channel: NotificationChannelCode,
     runtimeConfig: ResolvedNotificationRuntimeConfig,
@@ -1340,6 +1355,7 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     };
   }
 
+  /** Lấy mã nhà cung cấp của kênh theo cấu hình; chưa cấu hình thì dùng CONSOLE */
   private resolveProviderCodeForChannel(
     channel: NotificationChannelCode,
     runtimeConfig: ResolvedNotificationRuntimeConfig,
@@ -1427,6 +1443,7 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     );
   }
 
+  /** Kiểm tra cờ tính năng của một kênh thông báo có đang bật không */
   private isChannelFeatureFlagEnabled(
     channel: NotificationChannelCode,
     runtimeConfig: ResolvedNotificationRuntimeConfig,
@@ -1437,6 +1454,7 @@ export class NotificationDeliveryService implements INotificationDeliveryPublicS
     return runtimeConfig.inAppFeatureEnabled;
   }
 
+  /** Ghi nhật ký kiểm toán cho việc gửi thông báo; lỗi khi ghi được bỏ qua */
   private async recordAudit(
     actor: UserIdentity | undefined,
     action: string,

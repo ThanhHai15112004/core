@@ -21,14 +21,17 @@ export class ScimGroupRepository extends BaseTypeOrmRepository<ScimGroupEntity> 
     super(ScimGroupEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tạo đối tượng nhóm SCIM từ dữ liệu truyền vào, chưa lưu xuống database */
   public create(data: DeepPartial<ScimGroupEntity>): ScimGroupEntity {
     return this.repository.create(data);
   }
 
+  /** Xóa mềm một nhóm SCIM */
   public async softDeleteEntity(entity: ScimGroupEntity): Promise<ScimGroupEntity> {
     return this.repository.softRemove(entity);
   }
 
+  /** Tìm nhóm SCIM theo id trong phạm vi một client; nhóm của client khác thì trả null */
   public async findByClientAndId(
     clientId: number,
     groupId: number,
@@ -39,6 +42,7 @@ export class ScimGroupRepository extends BaseTypeOrmRepository<ScimGroupEntity> 
     });
   }
 
+  /** Tìm nhóm SCIM theo mã do hệ thống bên ngoài đặt, trong phạm vi một client */
   public async findByClientAndExternalId(
     clientId: number,
     externalId: string,
@@ -49,6 +53,7 @@ export class ScimGroupRepository extends BaseTypeOrmRepository<ScimGroupEntity> 
     });
   }
 
+  /** Tìm nhóm SCIM theo đúng tên hiển thị trong phạm vi một client */
   public async findByClientAndDisplayName(
     clientId: number,
     displayName: string,
@@ -59,6 +64,7 @@ export class ScimGroupRepository extends BaseTypeOrmRepository<ScimGroupEntity> 
     });
   }
 
+  /** Lấy tất cả nhóm SCIM của một client, theo thứ tự id */
   public async findByClient(clientId: number): Promise<ScimGroupEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -67,6 +73,7 @@ export class ScimGroupRepository extends BaseTypeOrmRepository<ScimGroupEntity> 
     });
   }
 
+  /** Lấy danh sách nhóm SCIM có phân trang, lọc theo client và tìm theo tên hoặc mã ngoài */
   public async listPaginated(
     filter: ListScimGroupsFilter,
   ): Promise<PaginatedResult<ScimGroupEntity>> {

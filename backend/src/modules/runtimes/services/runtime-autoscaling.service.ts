@@ -97,15 +97,18 @@ const PUBLISHED_METRICS_CATALOG: readonly AutoscalingMetricCatalogItemDto[] = [
   },
 ];
 
+/** Làm tròn số đến 2 chữ số thập phân */
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+/** Tính trung bình cộng, làm tròn 2 chữ số; danh sách rỗng thì trả null */
 function avgOrNull(values: readonly number[]): number | null {
   if (values.length === 0) return null;
   return round2(values.reduce((sum, v) => sum + v, 0) / values.length);
 }
 
+/** Đổi tín hiệu sống của một tiến trình sang dòng số liệu CPU, RAM, số request đang chạy để xét co giãn */
 function toInstanceSnapshot(
   hb: RuntimeHeartbeat,
   includeInFlight: boolean,
@@ -313,6 +316,7 @@ export class RuntimeAutoscalingService {
     };
   }
 
+  /** Đọc một chỉ số đo ngay trên tiến trình hiện tại; không đọc được thì trả null */
   private async readLocalGauge(metricName: string): Promise<number | null> {
     if (!this.metricsRegistry) return null;
     const json = await this.metricsRegistry.getMetricsJson().catch(() => []);
@@ -321,6 +325,7 @@ export class RuntimeAutoscalingService {
     return typeof val === 'number' && Number.isFinite(val) ? round2(val) : null;
   }
 
+  /** Đếm số request API đang xử lý: hỏi Prometheus trước, rồi tín hiệu sống, rồi số đo tại chỗ; không có thì 0 */
   private async resolveInFlightRequests(
     apiInstances: readonly AutoscalingInstanceSnapshotDto[],
   ): Promise<number> {
@@ -348,6 +353,7 @@ export class RuntimeAutoscalingService {
     return 0;
   }
 
+  /** Đếm job đang chờ ở từng hàng đợi; không đọc được thì lấy tổng từ Prometheus, vẫn không có thì null */
   private async collectQueueBacklog(): Promise<{
     items: AutoscalingQueueBacklogItemDto[];
     total: number | null;
@@ -384,6 +390,7 @@ export class RuntimeAutoscalingService {
     return { items: [], total: null };
   }
 
+  /** Lấy tổng job tồn đọng; hàng đợi không cho số thì dùng số worker tự báo, không ai báo thì null */
   private resolveBacklogTotal(
     queueBacklog: { total: number | null },
     workerHbs: readonly RuntimeHeartbeat[],
@@ -396,6 +403,7 @@ export class RuntimeAutoscalingService {
     return null;
   }
 
+  /** Đọc số kết nối database đang dùng, đang chờ và tổng phiên; mục nào không đo được thì để null */
   private async collectDatabaseObserved(): Promise<{
     poolUsed: number | null;
     poolWaiting: number | null;

@@ -12,10 +12,12 @@ export class DataRepairExecutionRepository extends BaseTypeOrmRepository<DataRep
     super(DataRepairExecutionEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Kiểm tra database đã sẵn sàng hoặc đang trong transaction để đọc/ghi lần thực thi sửa dữ liệu */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Lấy các lần thực thi của một yêu cầu sửa dữ liệu, theo thứ tự thời gian */
   public async listByRepairRequestId(
     repairRequestId: number,
   ): Promise<DataRepairExecutionEntity[]> {

@@ -34,10 +34,12 @@ export class WorkflowInstanceRepository extends BaseTypeOrmRepository<WorkflowIn
     super(WorkflowInstanceEntity, dataSource, transactionManager);
   }
 
+  /** Tìm một hồ sơ quy trình theo id; không có thì trả null */
   public override async findById(id: number): Promise<WorkflowInstanceEntity | null> {
     return this.executeReadOnly((repo) => repo.findOne({ where: { id: Number(id) } }));
   }
 
+  /** Lấy mọi hồ sơ quy trình của một bản ghi nghiệp vụ, mới nhất trước */
   public async findByEntity(
     entityType: string,
     entityId: string,
@@ -53,6 +55,7 @@ export class WorkflowInstanceRepository extends BaseTypeOrmRepository<WorkflowIn
     );
   }
 
+  /** Lấy các hồ sơ đang chạy có hạn xử lý, hạn gần nhất trước, để quét quá hạn */
   public async findRunningInstancesWithDueDate(): Promise<WorkflowInstanceEntity[]> {
     return this.executeReadOnly((repo) =>
       repo
@@ -64,6 +67,7 @@ export class WorkflowInstanceRepository extends BaseTypeOrmRepository<WorkflowIn
     );
   }
 
+  /** Tìm hồ sơ quy trình có phân trang, mới nhất trước, chỉ trong phạm vi dữ liệu được phép */
   public async searchPaginated(filter: SearchWorkflowInstancesFilter = {}): Promise<{
     readonly items: WorkflowInstanceEntity[];
     readonly total: number;

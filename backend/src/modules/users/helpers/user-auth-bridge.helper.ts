@@ -49,6 +49,7 @@ import type { UserEntity } from '../entities/user.entity.js';
 import type { UserProfileRepository } from '../repositories/user-profile.repository.js';
 import type { UserRepository } from '../repositories/user.repository.js';
 
+/** Gom thông tin để kiểm tra đăng nhập: mật khẩu đã băm, trạng thái, khóa tài khoản và xác thực hai lớp */
 export async function buildUserAuthCredentialsView(params: {
   user: UserEntity;
   getUserProfile: (userId: number, user?: UserEntity) => Promise<UserProfileView>;
@@ -92,6 +93,7 @@ export async function buildUserAuthCredentialsView(params: {
   };
 }
 
+/** Gom danh tính người dùng sau đăng nhập: vai trò, quyền, đơn vị, quản lý, kể cả quyền tạm; đã lưu trữ thì trả null */
 export async function buildUserAuthIdentityView(params: {
   userId: number;
   userRepository: UserRepository;
@@ -222,6 +224,7 @@ export async function buildUserAuthIdentityView(params: {
   };
 }
 
+/** Đăng ký tài khoản mới bằng email hoặc số điện thoại; trùng tên đăng nhập, email, số điện thoại thì báo lỗi */
 export async function executeSelfRegisterUser(params: {
   input: SelfRegisterUserInput;
   userRepository: UserRepository;
@@ -382,6 +385,7 @@ export async function executeSelfRegisterUser(params: {
   return identity!;
 }
 
+/** Lấy ngôn ngữ và múi giờ của người dùng; chưa chọn hoặc không hợp lệ thì dùng mặc định của hệ thống */
 export async function resolveUserPreferencesView(params: {
   userId: number;
   userRepository: UserRepository;
@@ -410,6 +414,7 @@ export async function resolveUserPreferencesView(params: {
   };
 }
 
+/** Lưu ngôn ngữ và múi giờ người dùng chọn, áp dụng ngay cho request này và ghi nhật ký kiểm toán */
 export async function updateUserPreferencesRecord(params: {
   userId: number;
   input: UpdateUserPreferencesInput;
@@ -504,6 +509,7 @@ export async function updateUserPreferencesRecord(params: {
   };
 }
 
+/** Đánh dấu email hoặc số điện thoại đã xác minh; tài khoản chưa kích hoạt thì kích hoạt luôn và ghi lịch sử */
 export async function markUserChannelVerified(params: {
   userId: number;
   channel: 'EMAIL' | 'PHONE';
@@ -559,6 +565,7 @@ export async function markUserChannelVerified(params: {
   await invalidateIdentityCache(userId);
 }
 
+/** Ghi kết quả đăng nhập: sai đủ số lần cho phép thì khóa tạm, đúng thì đếm lại từ 0, hết hạn khóa thì mở */
 export async function recordUserLoginAttemptState(params: {
   userId: number;
   outcome: 'SUCCESS' | 'FAILURE' | 'AUTO_UNLOCK';
@@ -663,6 +670,7 @@ export async function recordUserLoginAttemptState(params: {
   };
 }
 
+/** Lấy hồ sơ cá nhân của người dùng để hiển thị; phần chưa nhập thì để trống hoặc dùng mặc định */
 export async function resolveUserProfileView(params: {
   userId: number;
   user?: UserEntity | undefined;
@@ -693,6 +701,7 @@ export async function resolveUserProfileView(params: {
   };
 }
 
+/** Lưu mật khẩu mới (đã băm) và giờ đổi; không tìm thấy người dùng thì báo lỗi */
 export async function executeUpdateUserPasswordHash(params: {
   userId: number;
   newPasswordHash: string;

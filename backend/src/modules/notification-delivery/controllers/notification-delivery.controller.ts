@@ -47,10 +47,12 @@ const quotaSummaryQuerySchema = z.object({
 export class NotificationDeliveryController {
   constructor(private readonly deliveryService: NotificationDeliveryService) {}
 
+  /** Lấy id của người đang đăng nhập; không xác định được thì dùng người dùng số 1 */
   private resolveCurrentUserId(actor?: UserIdentity): number {
     return parseNumericUserId(actor?.id) ?? 1;
   }
 
+  /** Lấy ngôn ngữ của người đang đăng nhập; không có thì theo ngôn ngữ của request, cuối cùng là tiếng Việt */
   private resolveCurrentLocale(actor?: UserIdentity): string {
     return actor?.preferredLocale || LocaleContext.get() || 'vi';
   }

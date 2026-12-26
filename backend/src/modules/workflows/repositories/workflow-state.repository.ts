@@ -21,6 +21,7 @@ export class WorkflowStateRepository extends BaseTypeOrmRepository<WorkflowState
     super(WorkflowStateEntity, dataSource, transactionManager);
   }
 
+  /** Lấy các trạng thái của một hoặc nhiều mẫu quy trình, đúng thứ tự hiển thị */
   public async findByDefinitionIds(
     definitionIds: readonly number[],
   ): Promise<WorkflowStateEntity[]> {
@@ -33,6 +34,7 @@ export class WorkflowStateRepository extends BaseTypeOrmRepository<WorkflowState
     );
   }
 
+  /** Xóa hết trạng thái cũ của mẫu quy trình rồi lưu danh sách mới; trùng mã thì lấy dòng sau */
   public async replaceStatesForDefinition(
     workflowDefinitionId: number,
     inputs: readonly UpsertWorkflowStateInput[],

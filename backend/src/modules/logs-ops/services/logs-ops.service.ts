@@ -143,10 +143,12 @@ export class LogsOpsService {
     @Optional() private readonly tracing?: TracingService,
   ) {}
 
+  /** Cho biết kho log có đang đọc được hay không (Redis đã kết nối) */
   public get available(): boolean {
     return this.store.isAvailable();
   }
 
+  /** Cho biết cấu hình có bật xem nhật ký thao tác quản trị hay không */
   public get auditEnabled(): boolean {
     return this.config.logs.audit;
   }
@@ -311,6 +313,7 @@ export class LogsOpsService {
     return { status, fatal, errors, hasDebugOverride };
   }
 
+  /** Tổng hợp tình hình log trong khoảng thời gian: số lỗi, cảnh báo, nguồn log, lỗi hay gặp nhất, vấn đề */
   public async getOverview(range: LogsRange, now = Date.now()): Promise<LogsOverviewDto> {
     if (!this.store.isAvailable())
       return {
@@ -798,6 +801,7 @@ export class LogsOpsService {
     return this.tracing.getRecentTraces(limit);
   }
 
+  /** Dựng lại đường đi của một yêu cầu qua các dịch vụ từ log và trace theo id; không thấy thì báo lỗi */
   public async getTrace(id: string): Promise<TraceDto> {
     const storeAvailable = this.store.isAvailable();
     const snap = storeAvailable ? await this.store.logs() : null;

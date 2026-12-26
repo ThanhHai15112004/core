@@ -15,6 +15,7 @@ const hasher = new PasswordHasherService();
 
 export { calculateSmsSegments, type SmsSegmentCalculationResult };
 
+/** Tính chi phí ước tính khi gửi một tin: SMS tính theo số đoạn tin, email và thông báo đẩy tính theo tin */
 export function calculateChannelEstimatedCost(
   channel: NotificationChannelCode,
   segmentsCount: number,
@@ -33,6 +34,7 @@ export function calculateChannelEstimatedCost(
   return 0;
 }
 
+/** Tạo khóa chống gửi trùng cho một tin theo người nhận, kênh và địa chỉ nhận */
 export function buildDeliveryIdempotencyKey(params: {
   callerIdempotencyKey?: string | null | undefined;
   notificationId?: number | null | undefined;
@@ -59,6 +61,7 @@ export interface DestinationValidationResult {
 const EMAIL_FORMAT_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_FORMAT_REGEX = /^\+?[0-9]{8,15}$/;
 
+/** Kiểm tra và chuẩn hóa email, số điện thoại, token thiết bị trước khi gửi; số 0xxx đổi sang +84 */
 export function validateAndNormalizeDestination(
   channel: NotificationChannelCode,
   rawDestination: string | null | undefined,
@@ -123,6 +126,7 @@ export function validateAndNormalizeDestination(
   return { valid: true, normalizedDestination: trimmed };
 }
 
+/** Tính thời điểm gửi lại sau khi lỗi: mỗi lần thử chờ lâu gấp đôi lần trước, tối đa 6 giờ */
 export function computeExponentialBackoffRetryAt(
   attemptCount: number,
   baseDelaySec: number,
@@ -139,6 +143,7 @@ export interface BatchChunkItem<T> {
   readonly items: readonly T[];
 }
 
+/** Chia danh sách thành nhiều lô nhỏ để gửi dần, mỗi lô có mã riêng */
 export function chunkItemsIntoBatches<T>(
   items: readonly T[],
   batchSize: number,
@@ -159,6 +164,7 @@ export function chunkItemsIntoBatches<T>(
   return batches;
 }
 
+/** Lấy khóa ngày và khóa tháng hiện tại (theo giờ UTC) để tính hạn mức gửi tin */
 export function resolveCurrentQuotaPeriodKeys(now: Date = new Date()): {
   readonly dailyPeriodKey: string;
   readonly monthlyPeriodKey: string;

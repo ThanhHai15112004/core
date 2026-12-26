@@ -115,6 +115,7 @@ export class PrivilegedAccessModule implements OnModuleInit {
     });
   }
 
+  /** Khi khởi động, đăng ký với phần bảo mật các chốt kiểm tra quyền đặc biệt, đăng nhập khẩn cấp và quyền tạm */
   public onModuleInit(): void {
     this.hooks.registerGuardEvaluator(this.policyEvaluator);
     this.hooks.registerLoginPolicy(this.breakGlassService);

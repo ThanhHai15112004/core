@@ -56,6 +56,7 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
     this.ensureInjectedReportAdaptersRegistered();
   }
 
+  /** Khi khởi động, nạp các lịch gửi báo cáo định kỳ từ database vào RAM */
   public async onModuleInit(): Promise<void> {
     await this.hydrateSchedulesFromDb();
   }
@@ -74,6 +75,7 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
     return entities.length;
   }
 
+  /** Nạp danh mục báo cáo mà các module khai báo trong file manifest vào sổ đăng ký báo cáo */
   private ensureInjectedReportAdaptersRegistered(): void {
     this.reportRegistry.syncFromManifests();
   }
@@ -504,10 +506,12 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
     };
   }
 
+  /** Lưu một lịch gửi báo cáo đang giữ trong RAM xuống database; lỗi thì bỏ qua */
   public async persistScheduleToDb(record: ReportScheduleRecord): Promise<void> {
     await this.persistScheduleRecordToDb(record);
   }
 
+  /** Thêm mới hoặc cập nhật lịch gửi báo cáo trong database; lưu lỗi thì trả null, không ném lỗi */
   private async persistScheduleRecordToDb(
     record: ReportScheduleRecord,
   ): Promise<ReportScheduleEntity | null> {
@@ -543,6 +547,7 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
     }
   }
 
+  /** Lưu lịch sử chạy báo cáo xuống database, kèm file kết quả để tải về; lỗi thì bỏ qua */
   public async persistHistoryToDb(record: ReportExecutionHistoryRecord): Promise<void> {
     if (this.historyRepository) {
       try {
@@ -624,6 +629,7 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
     }
   }
 
+  /** Đổi lịch gửi báo cáo từ dạng lưu database sang dạng dùng trong hệ thống */
   private mapScheduleEntityToRecord(entity: ReportScheduleEntity): ReportScheduleRecord {
     const rawParams = safeJsonParseObject<Record<string, unknown>>(entity.parametersJson);
     const channels = safeJsonParse<ReportDeliveryChannel[]>(entity.channelsJson, []) ?? [];
@@ -671,6 +677,7 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
     };
   }
 
+  /** Đổi lịch sử chạy báo cáo từ dạng lưu database sang dạng dùng trong hệ thống */
   private mapHistoryEntityToRecord(entity: ReportHistoryEntity): ReportExecutionHistoryRecord {
     const rawParams = safeJsonParseObject<Record<string, unknown>>(entity.parametersJson);
     const summary = safeJsonParseObject<Record<string, unknown>>(entity.summaryJson);

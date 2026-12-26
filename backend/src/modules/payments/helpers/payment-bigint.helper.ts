@@ -27,6 +27,7 @@ export const nullableBigintNumberTransformer: ValueTransformer = {
   },
 };
 
+/** Kiểm tra số tiền là số nguyên dương hợp lệ (có thể cho phép 0), sai thì báo lỗi */
 export function assertSafeMinorAmount(amount: number, allowZero = false): number {
   if (
     typeof amount !== 'number' ||

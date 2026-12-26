@@ -24,10 +24,12 @@ export class WorkflowDefinitionRepository extends BaseTypeOrmRepository<Workflow
     super(WorkflowDefinitionEntity, dataSource, transactionManager);
   }
 
+  /** Tìm một mẫu quy trình theo id; không có thì trả null */
   public override async findById(id: number): Promise<WorkflowDefinitionEntity | null> {
     return this.executeReadOnly((repo) => repo.findOne({ where: { id: Number(id) } }));
   }
 
+  /** Lấy nhiều mẫu quy trình một lượt theo danh sách id */
   public async findByIds(ids: readonly number[]): Promise<WorkflowDefinitionEntity[]> {
     if (ids.length === 0) return [];
     return this.executeReadOnly((repo) =>
@@ -38,6 +40,7 @@ export class WorkflowDefinitionRepository extends BaseTypeOrmRepository<Workflow
     );
   }
 
+  /** Tìm mẫu quy trình theo mã và số phiên bản, không phân biệt hoa thường */
   public async findByCodeAndVersion(
     code: string,
     version: number,
@@ -54,6 +57,7 @@ export class WorkflowDefinitionRepository extends BaseTypeOrmRepository<Workflow
     );
   }
 
+  /** Lấy phiên bản mới nhất đang dùng của một mã quy trình; không có thì trả null */
   public async findLatestActiveByCode(code: string): Promise<WorkflowDefinitionEntity | null> {
     const normalizedCode = code.trim().toUpperCase();
     return this.executeReadOnly((repo) =>
@@ -68,6 +72,7 @@ export class WorkflowDefinitionRepository extends BaseTypeOrmRepository<Workflow
     );
   }
 
+  /** Lấy số phiên bản lớn nhất của một mã quy trình; chưa có phiên bản nào thì trả 0 */
   public async findMaxVersionByCode(code: string): Promise<number> {
     const normalizedCode = code.trim().toUpperCase();
     const rows = await this.executeReadOnly((repo) =>
@@ -82,6 +87,7 @@ export class WorkflowDefinitionRepository extends BaseTypeOrmRepository<Workflow
     return rows[0]?.version ? Number(rows[0].version) : 0;
   }
 
+  /** Tìm mẫu quy trình có phân trang, lọc theo từ khóa, mã, loại bản ghi, trạng thái */
   public async searchPaginated(filter: SearchWorkflowDefinitionsFilter = {}): Promise<{
     readonly items: WorkflowDefinitionEntity[];
     readonly total: number;

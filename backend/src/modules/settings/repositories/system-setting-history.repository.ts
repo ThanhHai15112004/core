@@ -10,6 +10,7 @@ export class SystemSettingHistoryRepository extends BaseTypeOrmRepository<System
     super(SystemSettingHistoryEntity, dataSource, transactionManager);
   }
 
+  /** Lấy lịch sử đổi cài đặt mới nhất trước, lọc theo cài đặt, môi trường, đơn vị, người sửa, tối đa 200 dòng */
   public async searchFiltered(params?: {
     settingId?: number | undefined;
     environment?: number | undefined;

@@ -144,16 +144,19 @@ export class CalendarService implements ICalendarPublicService {
       );
   }
 
+  /** Trả về danh sách kết nối lịch ngoài (Google, Microsoft) đang dùng */
   public getAdapterRegistry(): CalendarProviderAdapterRegistry {
     return this.adapterRegistry;
   }
 
+  /** Liệt kê lịch ngoài nào đang bật và làm được gì, theo cài đặt của đơn vị */
   public listIntegrationProviders(
     organizationUnitId?: number | null,
   ): CalendarProviderStatusView[] {
     return this.adapterRegistry.listStatuses(organizationUnitId);
   }
 
+  /** Liệt kê sự kiện lịch trong phạm vi dữ liệu người dùng được xem, có lọc và phân trang */
   public async listEventsPaginated(
     query: ListCalendarEventsQuery,
     actor?: UserIdentity,
@@ -197,6 +200,7 @@ export class CalendarService implements ICalendarPublicService {
     return createPaginatedResult(hydrated, countMode === 'none' ? null : total, page, limit);
   }
 
+  /** Liệt kê từng buổi trong khoảng ngày, tách cả lịch lặp; mặc định chỉ xét khoảng 100 sự kiện bắt đầu sớm nhất */
   public async listOccurrencesInRange(
     query: ListCalendarOccurrencesQuery,
     _actor?: UserIdentity,
@@ -241,6 +245,7 @@ export class CalendarService implements ICalendarPublicService {
     );
   }
 
+  /** Lấy chi tiết sự kiện kèm người tham gia, lời nhắc và lịch sử; không được xem thì báo lỗi */
   public async getEventById(id: number, actor?: UserIdentity): Promise<CalendarEventDetailView> {
     const event = await this.eventRepository.findById(id);
     if (!event) {
@@ -279,6 +284,7 @@ export class CalendarService implements ICalendarPublicService {
     });
   }
 
+  /** Cho biết người dùng được xem, sửa, xóa hay phản hồi sự kiện này không và vì sao */
   public async evaluateAccess(
     id: number,
     actor?: UserIdentity,
@@ -297,6 +303,7 @@ export class CalendarService implements ICalendarPublicService {
     });
   }
 
+  /** Dò xem khung giờ định đặt có trùng lịch phòng hoặc người tham gia không, chỉ báo chứ không chặn */
   public async checkConflicts(
     dto: CheckCalendarConflictsRequest,
   ): Promise<CalendarConflictCheckResultView> {
@@ -332,6 +339,7 @@ export class CalendarService implements ICalendarPublicService {
     });
   }
 
+  /** Tạo sự kiện kèm lời nhắc, đồng bộ lịch ngoài nếu chọn, ghi lịch sử; sai giờ thì báo lỗi, trùng lịch thì tùy cài đặt */
   public async createEvent(
     dto: CreateCalendarEventRequest,
     actor?: UserIdentity,
@@ -474,6 +482,7 @@ export class CalendarService implements ICalendarPublicService {
     );
   }
 
+  /** Sửa sự kiện sau khi kiểm tra quyền và trùng lịch; đổi giờ thì đặt lại lời nhắc, có ghi lịch sử */
   public async updateEvent(
     id: number,
     dto: UpdateCalendarEventRequest,
@@ -650,6 +659,7 @@ export class CalendarService implements ICalendarPublicService {
     return this.getEventById(Number(updatedEvent.id), actor);
   }
 
+  /** Thêm hoặc thay người tham gia sự kiện rồi trả về chi tiết mới nhất */
   public async addOrUpdateParticipants(
     id: number,
     dto: AddCalendarParticipantsRequest,
@@ -660,6 +670,7 @@ export class CalendarService implements ICalendarPublicService {
     );
   }
 
+  /** Xóa một người tham gia khỏi sự kiện rồi trả về chi tiết mới nhất */
   public async removeParticipant(
     id: number,
     participantId: number,
@@ -670,6 +681,7 @@ export class CalendarService implements ICalendarPublicService {
     );
   }
 
+  /** Lưu câu trả lời có tham gia hay không của người đang đăng nhập */
   public async updateParticipantRsvp(
     id: number,
     dto: UpdateCalendarRsvpRequest,
@@ -680,6 +692,7 @@ export class CalendarService implements ICalendarPublicService {
     );
   }
 
+  /** Hủy sự kiện kèm lý do, bỏ lời nhắc chưa gửi và hủy cả trên lịch ngoài đã liên kết */
   public async cancelEvent(
     id: number,
     dto: CancelCalendarEventRequest,
@@ -694,6 +707,7 @@ export class CalendarService implements ICalendarPublicService {
     );
   }
 
+  /** Đẩy một sự kiện lên các lịch ngoài được chọn (Google, Microsoft) */
   public async syncEventWithExternalProviders(
     id: number,
     dto: SyncCalendarExternalRequest,
@@ -707,6 +721,7 @@ export class CalendarService implements ICalendarPublicService {
     );
   }
 
+  /** Nhận thay đổi từ lịch Google hoặc Microsoft gửi về và cập nhật vào sự kiện */
   public async handleInboundExternalSync(
     provider: CalendarExternalProvider,
     dto: InboundExternalCalendarSyncRequest,
@@ -721,6 +736,7 @@ export class CalendarService implements ICalendarPublicService {
     );
   }
 
+  /** Xem lịch sử thay đổi của sự kiện, có lọc; không được xem sự kiện thì báo lỗi */
   public async listEventHistories(
     id: number,
     query: ListCalendarHistoriesQuery,
@@ -734,6 +750,7 @@ export class CalendarService implements ICalendarPublicService {
     });
   }
 
+  /** Xem các lời nhắc của sự kiện; không được xem sự kiện thì báo lỗi */
   public async listEventReminders(
     id: number,
     actor?: UserIdentity,
@@ -742,6 +759,7 @@ export class CalendarService implements ICalendarPublicService {
     return [...detail.reminders];
   }
 
+  /** Quét lời nhắc đã đến giờ và gửi thông báo; bỏ qua sự kiện đã hủy, đã xong hoặc không có người nhận */
   public async scanAndDispatchReminders(
     nowOrDto?: Date | ScanCalendarRemindersRequest,
   ): Promise<CalendarReminderScanResultView> {
@@ -761,6 +779,7 @@ export class CalendarService implements ICalendarPublicService {
     });
   }
 
+  /** Sinh mã sự kiện tiếp theo theo bộ đánh số tự động của đơn vị */
   private async generateEventCode(organizationUnitId?: number | null): Promise<string> {
     const generated = await this.effectiveSequenceRegistry.nextCode(
       CALENDAR_SEQUENCE_KEYS.EVENT_CODE,

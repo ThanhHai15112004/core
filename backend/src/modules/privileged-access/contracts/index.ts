@@ -21,6 +21,7 @@ import type {
 export * from '../enum/privileged-access.enum.js';
 export * from '../types/privileged-access.types.js';
 
+/** Đổi mã số trạng thái lượt cấp quyền tạm thời sang tên chữ; mã lạ coi là chờ duyệt */
 export function getGrantStatusName(code: number): PrivilegedGrantStatusName {
   switch (Number(code)) {
     case PRIVILEGED_GRANT_STATUS.ACTIVE:
@@ -39,6 +40,7 @@ export function getGrantStatusName(code: number): PrivilegedGrantStatusName {
   }
 }
 
+/** Đọc trạng thái lượt cấp quyền từ số hoặc tên chữ thành mã 1–6; không hợp lệ thì trả undefined */
 export function parseGrantStatusCode(value: unknown): PrivilegedGrantStatusCode | undefined {
   if (typeof value === 'number' && value >= 1 && value <= 6) {
     return value as PrivilegedGrantStatusCode;
@@ -56,6 +58,7 @@ export function parseGrantStatusCode(value: unknown): PrivilegedGrantStatusCode 
   return undefined;
 }
 
+/** Đổi mã số trạng thái tài khoản khẩn cấp sang tên chữ; mã lạ coi là đang niêm phong */
 export function getBreakGlassStatusName(code: number): BreakGlassStatusName {
   switch (Number(code)) {
     case BREAK_GLASS_STATUS.ACTIVE:
@@ -70,6 +73,7 @@ export function getBreakGlassStatusName(code: number): BreakGlassStatusName {
   }
 }
 
+/** Đổi mã số trạng thái đợt rà soát quyền sang tên chữ; mã lạ coi là đang mở */
 export function getAccessReviewStatusName(code: number): AccessReviewStatusName {
   switch (Number(code)) {
     case ACCESS_REVIEW_STATUS.COMPLETED:
@@ -82,6 +86,7 @@ export function getAccessReviewStatusName(code: number): AccessReviewStatusName 
   }
 }
 
+/** Đổi mã số quyết định rà soát (giữ/thu hồi/chờ) sang tên chữ; mã lạ coi là đang chờ */
 export function getAccessReviewDecisionName(code: number): AccessReviewDecisionName {
   switch (Number(code)) {
     case ACCESS_REVIEW_DECISION.KEEP:

@@ -38,6 +38,7 @@ export function evaluateRtoCompliance(
   return { met, status: met ? 'MET' : 'BREACHED' };
 }
 
+/** Tạo một bước chưa làm trong danh sách việc cần làm khi chuyển hệ thống */
 function makeStep(
   order: number,
   stepKey: string,

@@ -4,6 +4,7 @@ import { BaseTypeOrmRepository, TransactionManager } from '@packages/database/in
 import { normalizeSearchText, type SearchQueryInput } from '@packages/kernel/index.js';
 import { SearchDocumentEntity } from '../entities/search-document.entity.js';
 
+/** Vô hiệu các ký tự !, %, _ trong từ khóa để câu LIKE của SQL coi chúng là ký tự bình thường */
 function escapeSqlLikePattern(value: string): string {
   return value.replace(/[!%_]/g, (ch) => `!${ch}`);
 }
@@ -17,10 +18,12 @@ export class SearchDocumentRepository extends BaseTypeOrmRepository<SearchDocume
     super(SearchDocumentEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Cho biết database đã kết nối xong và dùng được chưa */
   public isDbAvailable(): boolean {
     return Boolean(this.dataSource?.isInitialized);
   }
 
+  /** Đếm tài liệu tìm kiếm trong database theo module, loại và mã đối tượng; chưa nối database thì trả null */
   public async countByFilter(filter?: {
     readonly module?: string | undefined;
     readonly entityType?: string | undefined;
@@ -119,11 +122,13 @@ export class SearchDocumentRepository extends BaseTypeOrmRepository<SearchDocume
     return qb.getMany();
   }
 
+  /** Tìm một tài liệu tìm kiếm theo khóa của nó; không có hoặc chưa nối database thì trả null */
   public async findByDocumentKey(documentKey: string): Promise<SearchDocumentEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { documentKey: documentKey.trim() } });
   }
 
+  /** Lưu tài liệu tìm kiếm: khóa đã có thì cập nhật, chưa có thì thêm mới; chưa nối database thì bỏ qua */
   public async upsertDocument(
     payload: Partial<SearchDocumentEntity> & { readonly documentKey: string },
   ): Promise<SearchDocumentEntity | null> {
@@ -135,12 +140,14 @@ export class SearchDocumentRepository extends BaseTypeOrmRepository<SearchDocume
     });
   }
 
+  /** Xóa hẳn một tài liệu tìm kiếm theo khóa, trả về có xóa được hay không */
   public async deleteByDocumentKey(documentKey: string): Promise<boolean> {
     if (!this.dataSource?.isInitialized) return false;
     const res = await this.repository.delete({ documentKey: documentKey.trim() });
     return (res.affected ?? 0) > 0;
   }
 
+  /** Xóa tài liệu tìm kiếm của các bản ghi chỉ định; không đưa id thì xóa hết tài liệu của loại đối tượng đó */
   public async deleteByEntityAndIds(
     entityCode: string,
     entityIds?: readonly (string | number)[],
@@ -163,6 +170,7 @@ export class SearchDocumentRepository extends BaseTypeOrmRepository<SearchDocume
     return res.affected ?? 0;
   }
 
+  /** Xóa tài liệu tìm kiếm theo module, loại, mã đối tượng; không có bộ lọc thì xóa toàn bộ */
   public async deleteByFilter(filter?: {
     readonly module?: string | undefined;
     readonly entityType?: string | undefined;

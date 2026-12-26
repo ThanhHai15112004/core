@@ -150,10 +150,12 @@ export class WorkerOpsService {
     private readonly i18n: CoreI18nService,
   ) {}
 
+  /** Xóa số liệu tổng quan worker đang nhớ tạm trong RAM để lần sau tính lại */
   public clearCache(): void {
     this.cachedOverviewByKey.clear();
   }
 
+  /** Trả về phần cấu hình hàng đợi (queue) */
   private get cfg() {
     return this.config.queue;
   }
@@ -461,6 +463,7 @@ export class WorkerOpsService {
     };
   }
 
+  /** Lấy số liệu tổng quan worker và hàng đợi; nhớ tạm 5 giây, nhiều người hỏi cùng lúc chỉ tính một lần */
   public async getOverview(range: WorkerRange): Promise<WorkerOverviewDto> {
     const key = `${range}:${LocaleContext.get() ?? 'default'}`;
     const now = Date.now();
@@ -490,6 +493,7 @@ export class WorkerOpsService {
     }
   }
 
+  /** Gom số liệu tổng quan worker và hàng đợi: việc đang chờ, lỗi, tốc độ, cảnh báo, hôm nay và hôm qua */
   private async buildOverview(range: WorkerRange): Promise<WorkerOverviewDto> {
     const now = Date.now();
     const today = startOfDay(now);

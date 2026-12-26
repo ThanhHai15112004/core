@@ -18,15 +18,18 @@ export class PrivilegedAccessReviewRepository extends BaseTypeOrmRepository<Priv
     super(PrivilegedAccessReviewEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tạo đợt rà soát quyền trong bộ nhớ, chưa lưu xuống database */
   public create(data: DeepPartial<PrivilegedAccessReviewEntity>): PrivilegedAccessReviewEntity {
     return this.repository.create(data);
   }
 
+  /** Đếm số đợt rà soát quyền đặc biệt đang mở; chưa kết nối database thì trả 0 */
   public async countOpen(): Promise<number> {
     if (!this.dataSource?.isInitialized) return 0;
     return this.repository.count({ where: { status: ACCESS_REVIEW_STATUS.OPEN } });
   }
 
+  /** Lấy đợt rà soát quyền được tạo gần nhất; chưa có đợt nào thì trả null */
   public async findLatest(): Promise<PrivilegedAccessReviewEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     const rows = await this.repository.find({
@@ -36,6 +39,7 @@ export class PrivilegedAccessReviewRepository extends BaseTypeOrmRepository<Priv
     return rows[0] ?? null;
   }
 
+  /** Lấy danh sách phân trang các đợt rà soát quyền, lọc theo trạng thái, mới nhất trước */
   public async paginateFiltered(filter: {
     readonly status?: AccessReviewStatusCode | undefined;
     readonly page?: number | undefined;

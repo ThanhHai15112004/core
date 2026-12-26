@@ -22,6 +22,7 @@ export interface DataGovernanceRuntimeConfig {
   readonly defaultRetentionDays: number;
 }
 
+/** Kiểm tra một tính năng đang bật hay tắt; chưa khai báo thì dùng giá trị mặc định */
 function isFlagEnabledOrDefault(
   registry: FeatureFlagRegistryService,
   flagKey: string,
@@ -34,6 +35,7 @@ function isFlagEnabledOrDefault(
   return evaluation.enabled;
 }
 
+/** Đọc các cờ bật tắt và cấu hình của module quản trị dữ liệu, thiếu thì dùng mặc định */
 export function resolveDataGovernanceRuntimeConfig(
   settingRegistry: SettingRegistryService = defaultSettingRegistry,
   featureFlagRegistry: FeatureFlagRegistryService = defaultFeatureFlagRegistry,
@@ -92,6 +94,7 @@ export function resolveDataGovernanceRuntimeConfig(
   };
 }
 
+/** Báo lỗi từ chối truy cập nếu module quản trị dữ liệu đang tắt */
 export function assertDataGovernanceEnabled(config: DataGovernanceRuntimeConfig): void {
   if (!config.moduleEnabled) {
     throw new ForbiddenAppException('data-governance.moduleDisabled');

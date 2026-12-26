@@ -10,6 +10,7 @@ const errorsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
+/** Kiểm tra dữ liệu gửi lên theo schema; sai thì báo lỗi kèm danh sách trường không hợp lệ */
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
   if (!result.success) {

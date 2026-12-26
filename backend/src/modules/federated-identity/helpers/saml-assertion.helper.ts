@@ -21,11 +21,13 @@ export interface ValidatedSamlAssertion {
   readonly attributes: Readonly<Record<string, readonly string[]>>;
 }
 
+/** Lấy tên thẻ XML, bỏ phần tiền tố phía trước */
 function getLocalName(node: Node): string {
   const el = node as Element;
   return el.localName ?? node.nodeName.split(':').pop() ?? '';
 }
 
+/** Lấy các thẻ con trực tiếp có tên cho trước, không tìm sâu hơn */
 function getDirectChildren(parent: Node, localName: string): Element[] {
   const out: Element[] = [];
   for (let i = 0; i < parent.childNodes.length; i += 1) {
@@ -37,16 +39,19 @@ function getDirectChildren(parent: Node, localName: string): Element[] {
   return out;
 }
 
+/** Đổi mốc thời gian trong SAML sang Date; trống hoặc sai dạng thì trả về null */
 function parseSamlTimestamp(raw: string | null): Date | null {
   if (!raw || !raw.trim()) return null;
   const date = new Date(raw.trim());
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/** Băm mã của phản hồi SAML để nhận ra khi bị gửi lại lần hai */
 export function sha256AssertionId(assertionId: string): string {
   return createHash('sha256').update(assertionId.trim(), 'utf8').digest('hex');
 }
 
+/** Kiểm tra phản hồi SAML: trạng thái, nơi phát hành, nơi nhận, hạn dùng, rồi lấy thông tin người dùng */
 export function parseAndValidateSamlAssertion(params: {
   readonly responseNode: Element;
   readonly assertionNode: Element;

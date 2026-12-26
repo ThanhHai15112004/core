@@ -18,14 +18,17 @@ export interface DrStandbyLagProbeResult {
   readonly note: string;
 }
 
+/** Kiểm tra đã cấu hình kho file S3 riêng cho site dự phòng chưa */
 export function hasSecondaryDrS3Bucket(storageCfg: DrConfig['storage']): boolean {
   return storageCfg.driver === 's3' && storageCfg.s3Bucket.trim().length > 0;
 }
 
+/** Kiểm tra đã khai báo đủ máy chủ, tên DB và tài khoản của DB dự phòng chưa */
 export function hasDrDbCredentials(drDbCfg: DrConfig['db']): boolean {
   return Boolean(drDbCfg.host.trim() && drDbCfg.database.trim() && drDbCfg.username.trim());
 }
 
+/** Tạo kết nối tới kho file S3 của site dự phòng theo cấu hình */
 export function createDrS3Client(storageCfg: DrConfig['storage']): S3Client {
   const endpoint = storageCfg.s3Endpoint.trim();
   const region = storageCfg.s3Region.trim() || 'us-east-1';
@@ -39,6 +42,7 @@ export function createDrS3Client(storageCfg: DrConfig['storage']): S3Client {
   });
 }
 
+/** Kiểm tra một file đã có trên S3 dự phòng chưa và lấy dung lượng; lỗi khác 404 thì ném ra */
 export async function headDrS3Object(
   client: S3Client,
   bucket: string,
@@ -61,6 +65,7 @@ export async function headDrS3Object(
   }
 }
 
+/** Tải một file lên kho S3 của site dự phòng */
 export async function putDrS3Object(
   client: S3Client,
   bucket: string,
@@ -76,6 +81,7 @@ export async function putDrS3Object(
   );
 }
 
+/** Liệt kê file và dung lượng trên S3 dự phòng để đối soát, khoảng 2000 file; chưa cấu hình thì trả về rỗng */
 export async function listDrS3Objects(
   storageCfg: DrConfig['storage'],
   maxKeys = 2000,
@@ -114,6 +120,7 @@ export async function listDrS3Objects(
   }
 }
 
+/** Thử kết nối kho S3 dự phòng và đo độ trễ; lỗi thì trả về lý do, không ném lỗi */
 export async function probeDrS3Bucket(
   storageCfg: DrConfig['storage'],
 ): Promise<{ readonly reachable: boolean; readonly latencyMs: number; readonly note: string }> {

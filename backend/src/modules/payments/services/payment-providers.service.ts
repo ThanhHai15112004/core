@@ -60,11 +60,13 @@ export class PaymentProvidersService implements OnModuleDestroy {
     this.registerHealthProbe();
   }
 
+  /** Gỡ đăng ký kiểm tra sức khỏe cổng thanh toán khi ứng dụng tắt */
   public onModuleDestroy(): void {
     this.unregisterProbe?.();
     this.unregisterProbe = null;
   }
 
+  /** Đăng ký cách kiểm tra sức khỏe cổng thanh toán: có tồn tại, đang bật và đã điền khóa bí mật chưa */
   private registerHealthProbe(): void {
     this.unregisterProbe = this.providerRegistry.registerHealthProbe(
       PROVIDER_TYPE.PAYMENT,
@@ -122,6 +124,7 @@ export class PaymentProvidersService implements OnModuleDestroy {
     );
   }
 
+  /** Lấy danh sách cổng thanh toán có lọc và phân trang, không lộ khóa bí mật */
   public async listProvidersPaginated(
     query: ListPaymentProvidersQuery,
   ): Promise<PaginatedResult<PaymentProviderView>> {
@@ -134,11 +137,13 @@ export class PaymentProvidersService implements OnModuleDestroy {
     );
   }
 
+  /** Lấy tất cả cổng thanh toán, không lộ khóa bí mật */
   public async listAllProviders(): Promise<PaymentProviderView[]> {
     const list = await this.providerRepo.listAll();
     return list.map((entity) => this.toSafeProviderView(entity));
   }
 
+  /** Lấy một cổng thanh toán theo ID, không lộ khóa bí mật; không tìm thấy thì báo lỗi */
   public async getProviderById(id: number): Promise<PaymentProviderView> {
     const entity = await this.providerRepo.findByIdSafe(id);
     if (!entity) {
@@ -147,6 +152,7 @@ export class PaymentProvidersService implements OnModuleDestroy {
     return this.toSafeProviderView(entity);
   }
 
+  /** Thêm cổng thanh toán, mã hóa khóa bí mật trước khi lưu; trùng mã thì báo lỗi */
   public async createProvider(
     input: CreatePaymentProviderRequest,
     actor?: UserIdentity,
@@ -214,6 +220,7 @@ export class PaymentProvidersService implements OnModuleDestroy {
     return view;
   }
 
+  /** Sửa cổng thanh toán; cấu hình và khóa mới được gộp vào cái cũ chứ không thay hết */
   public async updateProvider(
     id: number,
     input: UpdatePaymentProviderRequest,
@@ -277,6 +284,7 @@ export class PaymentProvidersService implements OnModuleDestroy {
     return afterView;
   }
 
+  /** Xóa mềm một cổng thanh toán và ghi nhật ký kiểm toán; không tìm thấy thì báo lỗi */
   public async deleteProvider(
     id: number,
     actor?: UserIdentity,
@@ -305,6 +313,7 @@ export class PaymentProvidersService implements OnModuleDestroy {
     return { deleted: true, id: Number(existing.id) };
   }
 
+  /** Chọn cổng để thanh toán: cổng được yêu cầu, cổng theo đơn vị hoặc mặc định; đang tắt thì báo lỗi */
   public async resolveActiveProviderEntity(
     providerCode?: string,
     organizationUnitId?: number | null,
@@ -363,6 +372,7 @@ export class PaymentProvidersService implements OnModuleDestroy {
     return entity;
   }
 
+  /** Tìm cổng thanh toán theo mã, kể cả cổng đang tắt; không tìm thấy thì báo lỗi */
   public async resolveProviderEntityByCode(providerCode: string): Promise<PaymentProviderEntity> {
     const entity = await this.providerRepo.findByCode(providerCode.trim().toLowerCase());
     if (!entity) {
@@ -371,6 +381,7 @@ export class PaymentProvidersService implements OnModuleDestroy {
     return entity;
   }
 
+  /** Gom cấu hình và khóa đã giải mã của cổng để kết nối sang bên thanh toán */
   public buildAdapterResolvedConfig(entity: PaymentProviderEntity): PaymentAdapterResolvedConfig {
     const runtimeConfig = resolvePaymentRuntimeConfig(this.settingRegistry);
     const meta = this.adapterRegistry.getAdapterOrThrow(entity.driverCode).getMetadata();
@@ -392,12 +403,14 @@ export class PaymentProvidersService implements OnModuleDestroy {
     };
   }
 
+  /** Đổi cổng thanh toán sang dữ liệu trả về: nêu khóa nào đã điền kèm gợi ý đã che, không lộ khóa đầy đủ */
   public toSafeProviderView(entity: PaymentProviderEntity): PaymentProviderView {
     const secrets = this.decryptSecrets(entity.secretsEncrypted);
     const configuredSecretKeys = Object.keys(secrets).filter((k) => Boolean(secrets[k]));
     return PaymentResponseMapper.toProviderView(entity, configuredSecretKeys);
   }
 
+  /** Mã hóa các khóa bí mật để lưu và tạo gợi ý đã che; không có khóa nào thì trả về null */
   private encryptSecrets(secrets: Record<string, string>): {
     readonly secretsEncrypted: string | null;
     readonly secretHint: string | null;
@@ -419,6 +432,7 @@ export class PaymentProvidersService implements OnModuleDestroy {
     };
   }
 
+  /** Giải mã các khóa bí mật của cổng thanh toán; giải mã hỏng thì trả về rỗng, không ném lỗi */
   private decryptSecrets(encrypted: string | null | undefined): Record<string, string> {
     if (!encrypted) return {};
     try {

@@ -60,6 +60,7 @@ import type {
 } from '../types/inbound-webhooks.types.js';
 import { InboundWebhooksProvidersService } from './inbound-webhooks-providers.service.js';
 
+/** Nhận biết lỗi database có phải do trùng dữ liệu không, đúng cho PostgreSQL, MySQL và SQLite */
 function isUniqueConstraintViolation(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   const record = err as Record<string, unknown>;
@@ -100,6 +101,7 @@ export class InboundWebhooksReceiveService {
     this.idempotencyRegistry = idempotencyRegistry ?? defaultIdempotencyRegistry;
   }
 
+  /** Nhận webhook: xác thực, chống trùng, lưu đã che dữ liệu nhạy cảm rồi đưa vào hàng đợi xử lý */
   public async receiveWebhook(
     input: ReceiveInboundWebhookInput,
     options?: { readonly nowSec?: number | undefined },
@@ -315,6 +317,7 @@ export class InboundWebhooksReceiveService {
     };
   }
 
+  /** Tự gửi thử một webhook có ký đúng vào nguồn này để kiểm tra luồng nhận, có ghi nhật ký */
   public async simulateProviderWebhook(
     providerId: number,
     input: SimulateInboundWebhookRequest,
@@ -387,6 +390,7 @@ export class InboundWebhooksReceiveService {
     };
   }
 
+  /** Đưa nội dung webhook về dạng object: mảng thì bọc trong items, không đọc được thì giữ nguyên trong raw */
   private resolveParsedPayload(parsedBody: unknown, rawBody: string): Record<string, unknown> {
     if (parsedBody && typeof parsedBody === 'object' && !Array.isArray(parsedBody)) {
       return parsedBody as Record<string, unknown>;
@@ -402,6 +406,7 @@ export class InboundWebhooksReceiveService {
     return {};
   }
 
+  /** Kiểm tra chữ ký hoặc token và giờ gửi của webhook; sai thì ghi nhận bị từ chối và báo lỗi 401 */
   private async verifySecurityAndReplayWindow(params: {
     readonly provider: InboundWebhookProviderEntity;
     readonly plainSecret: string;
@@ -552,6 +557,7 @@ export class InboundWebhooksReceiveService {
     return tsValidation.timestampSec;
   }
 
+  /** Ghi nhận webhook bị từ chối kèm lý do, không tự báo lỗi */
   private async rejectWithReason(
     params: {
       readonly provider: InboundWebhookProviderEntity;
@@ -585,6 +591,7 @@ export class InboundWebhooksReceiveService {
     });
   }
 
+  /** Webhook gửi trùng: cùng nội dung thì chỉ đếm, trả về sự kiện cũ, không xử lý lại; khác nội dung thì báo lỗi 409 */
   private async handleExistingIdempotentEvent(params: {
     readonly existing: InboundWebhookEventEntity;
     readonly provider: InboundWebhookProviderEntity;
@@ -664,6 +671,7 @@ export class InboundWebhooksReceiveService {
     ]);
   }
 
+  /** Lưu webhook bị từ chối (đã che dữ liệu nhạy cảm); cấu hình tắt thì chỉ ghi giờ từ chối gần nhất */
   private async recordRejectedEvent(params: {
     readonly provider: InboundWebhookProviderEntity;
     readonly headers: Readonly<Record<string, string>>;
@@ -723,6 +731,7 @@ export class InboundWebhooksReceiveService {
     });
   }
 
+  /** Đưa sự kiện webhook vào hàng đợi xử lý; gửi không được thì đánh dấu lỗi và báo lỗi cho bên gửi */
   private async enqueueEventProcessing(
     event: InboundWebhookEventEntity,
     externalEventId: string,

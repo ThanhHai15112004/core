@@ -73,6 +73,7 @@ export class PaymentRefundsService {
     this.sequenceRegistry = sequenceRegistry ?? defaultSequenceRegistry;
   }
 
+  /** Hoàn tiền toàn phần hoặc một phần qua cổng; gửi trùng thì trả kết quả cũ, quá số dư thì báo lỗi */
   public async refundPayment(
     transactionId: number,
     input: RefundPaymentInput,
@@ -323,6 +324,7 @@ export class PaymentRefundsService {
     }
   }
 
+  /** Lấy danh sách yêu cầu hoàn tiền có lọc và phân trang để hiển thị */
   public async listRefunds(
     query: ListPaymentRefundsQuery,
   ): Promise<PaginatedResult<PaymentRefundView>> {
@@ -335,6 +337,7 @@ export class PaymentRefundsService {
     );
   }
 
+  /** Phát sự kiện hoàn tiền ra hàng đợi; gửi hỏng chỉ ghi cảnh báo, không ném lỗi */
   private async publishEventSafe(topic: string, payload: Record<string, unknown>): Promise<void> {
     if (!this.messagePublisher) return;
     try {

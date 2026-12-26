@@ -57,6 +57,7 @@ export class LegalHoldService implements ILegalHoldGuardEvaluator {
     this.eventBus = eventBus ?? defaultDomainEventBus;
   }
 
+  /** Tìm các lệnh tạm giữ pháp lý khớp với người dùng, loại dữ liệu hoặc bản ghi; tính năng tắt thì coi như không có */
   public async checkLegalHold(query: LegalHoldCheckQuery): Promise<LegalHoldCheckDecision> {
     const cfg = resolveDataGovernanceRuntimeConfig(this.settingRegistry, this.featureFlagRegistry);
     if (!cfg.moduleEnabled || !cfg.legalHoldEnabled) {
@@ -111,6 +112,7 @@ export class LegalHoldService implements ILegalHoldGuardEvaluator {
     };
   }
 
+  /** Báo lỗi nếu đối tượng đang bị tạm giữ pháp lý, dùng để chặn trước khi xóa dữ liệu */
   public async assertNotOnLegalHold(query: LegalHoldCheckQuery): Promise<void> {
     const decision = await this.checkLegalHold(query);
     if (decision.onHold) {
@@ -121,12 +123,14 @@ export class LegalHoldService implements ILegalHoldGuardEvaluator {
     }
   }
 
+  /** Đếm số lệnh tạm giữ pháp lý còn hiệu lực, không tính lệnh đã quá hạn */
   public async countActiveHolds(): Promise<number> {
     const active = await this.legalHoldRepo.findAllActive();
     const nowMs = Date.now();
     return active.filter((h) => !h.expiresAt || new Date(h.expiresAt).getTime() > nowMs).length;
   }
 
+  /** Tìm lệnh tạm giữ pháp lý theo bộ lọc và từ khóa, có phân trang */
   public async listLegalHolds(query: ListLegalHoldsQuery): Promise<PaginatedResult<LegalHoldView>> {
     const page = await this.legalHoldRepo.paginateFiltered({
       scopeType: query.scopeType,
@@ -142,6 +146,7 @@ export class LegalHoldService implements ILegalHoldGuardEvaluator {
     };
   }
 
+  /** Tạo lệnh tạm giữ pháp lý cho người dùng, loại dữ liệu hoặc bản ghi; thiếu đối tượng thì báo lỗi */
   public async createLegalHold(
     dto: CreateLegalHoldRequest,
     actor: UserIdentity,
@@ -213,6 +218,7 @@ export class LegalHoldService implements ILegalHoldGuardEvaluator {
     return mapLegalHoldToView(saved);
   }
 
+  /** Gỡ lệnh tạm giữ pháp lý kèm lý do và ghi nhật ký kiểm toán; lệnh không còn hiệu lực thì báo lỗi */
   public async releaseLegalHold(
     id: number,
     dto: ReleaseLegalHoldRequest,
@@ -261,6 +267,7 @@ export class LegalHoldService implements ILegalHoldGuardEvaluator {
     return mapLegalHoldToView(saved);
   }
 
+  /** Chuyển các lệnh tạm giữ pháp lý đã quá hạn sang trạng thái hết hạn và trả về số lượng */
   public async expireElapsedHolds(now: Date = new Date()): Promise<number> {
     const expired = await this.legalHoldRepo.findExpiredActiveHolds(now);
     for (const h of expired) {

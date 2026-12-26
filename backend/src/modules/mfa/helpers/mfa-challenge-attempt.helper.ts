@@ -14,6 +14,7 @@ export class MfaChallengeAttemptTracker {
     private readonly settingRegistry: SettingRegistryService = defaultSettingRegistry,
   ) {}
 
+  /** Lấy thời gian nhớ số lần nhập sai mã xác thực theo cài đặt, tối thiểu 60 giây */
   private getAttemptTtlSeconds(): number {
     return Math.max(
       60,
@@ -25,10 +26,12 @@ export class MfaChallengeAttemptTracker {
     );
   }
 
+  /** Tạo tên khóa cache lưu số lần nhập sai của một phiên xác thực hai lớp */
   private buildCacheKey(challengeHash: string): string {
     return `auth:mfa:challenge:attempts:${challengeHash}`;
   }
 
+  /** Dọn bớt bộ đếm trong RAM khi đầy: xóa mục hết hạn, vẫn đầy thì xóa mục cũ nhất */
   private pruneExpiredL1(nowMs: number): void {
     if (this.l1Store.size < MFA_CHALLENGE_MAX_L1_ENTRIES) {
       return;
@@ -46,6 +49,7 @@ export class MfaChallengeAttemptTracker {
     }
   }
 
+  /** Lấy số lần đã nhập sai mã, chọn số lớn hơn giữa RAM và cache chung; cache lỗi thì dùng RAM */
   public async getAttempts(challengeHash: string): Promise<number> {
     const nowMs = Date.now();
     const local = this.l1Store.get(challengeHash);
@@ -68,6 +72,7 @@ export class MfaChallengeAttemptTracker {
     return localCount;
   }
 
+  /** Tăng số lần nhập sai mã thêm 1, lưu vào RAM và cache chung; cache lỗi thì bỏ qua */
   public async incrementAttempts(challengeHash: string, currentAttempts: number): Promise<number> {
     const nextAttempts = currentAttempts + 1;
     const nowMs = Date.now();
@@ -89,6 +94,7 @@ export class MfaChallengeAttemptTracker {
     return nextAttempts;
   }
 
+  /** Xóa số lần nhập sai mã của một phiên xác thực ở cả RAM và cache chung */
   public async clearAttempts(challengeHash: string): Promise<void> {
     this.l1Store.delete(challengeHash);
     const cache = this.getCacheProvider?.();

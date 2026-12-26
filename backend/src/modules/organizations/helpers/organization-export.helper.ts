@@ -317,6 +317,7 @@ export function buildOrganizationsImportTemplatePayload(
   };
 }
 
+/** Đăng ký cách nhập và xuất danh sách đơn vị để trang nhập xuất chung và worker dùng */
 export function registerOrganizationImportExportAdapters(params: {
   importRegistry: ImportRegistryService;
   exportRegistry: ExportRegistryService;

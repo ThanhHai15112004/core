@@ -45,6 +45,7 @@ export class StripePaymentAdapter implements IPaymentProviderAdapter {
     this.httpClient = httpClient ?? new BaseHttpClientProvider();
   }
 
+  /** Trả về thông tin cổng Stripe: tên, tiền tệ hỗ trợ và các khóa cần điền */
   public getMetadata(): PaymentDriverMetadata {
     return {
       driverCode: this.driverCode,
@@ -58,6 +59,7 @@ export class StripePaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Tạo phiên thanh toán trên Stripe, trả về link để khách trả tiền */
   public async createPayment(
     params: AdapterCreatePaymentParams,
   ): Promise<AdapterCreatePaymentResult> {
@@ -98,6 +100,7 @@ export class StripePaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Kiểm tra chữ ký và thời hạn thông báo từ Stripe rồi đọc trạng thái; không hợp lệ thì từ chối */
   public async verifyCallback(
     params: AdapterVerifyCallbackParams,
   ): Promise<VerifiedPaymentCallback> {
@@ -223,6 +226,7 @@ export class StripePaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Gửi yêu cầu hoàn tiền toàn phần hoặc một phần sang Stripe, trả về trạng thái hoàn */
   public async refund(params: AdapterRefundParams): Promise<AdapterRefundResult> {
     const secretKey = this.requireString(params.config.secrets['secretKey'], 'secretKey');
     const apiBase = this.resolveApiBase(params.config.config['apiBaseUrl']);
@@ -282,6 +286,7 @@ export class StripePaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Hỏi Stripe trạng thái thật của giao dịch để đối soát; chưa có mã giao dịch thì trả về null */
   public async queryTransaction(
     params: AdapterQueryTransactionParams,
   ): Promise<ProviderTransactionSnapshot | null> {
@@ -338,6 +343,7 @@ export class StripePaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Lấy phần dữ liệu chính trong sự kiện Stripe gửi về, không có thì trả về rỗng */
   private extractEventObject(event: Record<string, unknown>): Record<string, unknown> {
     const data = event['data'];
     if (data && typeof data === 'object' && !Array.isArray(data)) {
@@ -349,6 +355,7 @@ export class StripePaymentAdapter implements IPaymentProviderAdapter {
     return {};
   }
 
+  /** Đổi loại sự kiện Stripe sang trạng thái giao dịch; loại lạ coi là đang xử lý */
   private mapStripeEventToStatus(
     eventType: string,
     dataObj: Record<string, unknown>,
@@ -381,6 +388,7 @@ export class StripePaymentAdapter implements IPaymentProviderAdapter {
     return PAYMENT_TRANSACTION_STATUS.PROCESSING;
   }
 
+  /** Tạo kết quả từ chối cho thông báo Stripe không hợp lệ, kèm lý do */
   private invalidCallback(
     rejectionCode: string,
     rejectionReason: string,
@@ -408,6 +416,7 @@ export class StripePaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Lấy địa chỉ API Stripe từ cấu hình, không khai báo thì dùng địa chỉ mặc định */
   private resolveApiBase(raw: unknown): string {
     if (typeof raw === 'string' && raw.trim()) {
       return raw.trim().replace(/\/+$/, '');
@@ -415,6 +424,7 @@ export class StripePaymentAdapter implements IPaymentProviderAdapter {
     return STRIPE_DEFAULT_API_BASE;
   }
 
+  /** Lấy một khóa Stripe bắt buộc; để trống thì báo lỗi thiếu cấu hình */
   private requireString(val: unknown, field: string): string {
     if (typeof val === 'string' && val.trim()) {
       return val.trim();

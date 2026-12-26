@@ -57,6 +57,7 @@ import type {
   UnlinkFederatedIdentityResult,
 } from '../types/federated-identity.types.js';
 
+/** Lấy địa chỉ IP và trình duyệt của người gọi API đăng nhập bên ngoài */
 function extractRequestMeta(req?: FastifyRequest): {
   readonly ipAddress: string | null;
   readonly userAgent: string | null;
@@ -77,6 +78,7 @@ function extractRequestMeta(req?: FastifyRequest): {
 export class FederatedIdentityController {
   constructor(private readonly federatedIdentityService: FederatedIdentityService) {}
 
+  /** Danh sách nhà cung cấp đăng nhập ngoài đang bật cho màn hình đăng nhập */
   @Public()
   @Get(FEDERATED_IDENTITY_ROUTES.PUBLIC_PROVIDERS)
   @ApiDoc({ summary: 'Danh sách nhà cung cấp đăng nhập ngoài đang bật cho màn hình đăng nhập' })
@@ -84,6 +86,7 @@ export class FederatedIdentityController {
     return this.federatedIdentityService.listPublicProviders();
   }
 
+  /** Bắt đầu đăng nhập bằng tài khoản ngoài: tạo mã chống giả mạo và link sang trang đăng nhập bên ngoài */
   @Public()
   @Post(FEDERATED_IDENTITY_ROUTES.PROVIDER_AUTHORIZE)
   @HttpCode(HttpStatus.OK)
@@ -100,6 +103,7 @@ export class FederatedIdentityController {
     );
   }
 
+  /** Hoàn tất đăng nhập bằng tài khoản ngoài: kiểm tra token rồi cấp phiên, hoặc đòi xác thực hai lớp nếu cần */
   @Public()
   @Post(FEDERATED_IDENTITY_ROUTES.PROVIDER_CALLBACK)
   @HttpCode(HttpStatus.OK)
@@ -121,6 +125,7 @@ export class FederatedIdentityController {
     });
   }
 
+  /** Danh sách tài khoản ngoài đã liên kết của người dùng hiện tại */
   @Get(FEDERATED_IDENTITY_ROUTES.MY_ACCOUNTS)
   @ApiDoc({ summary: 'Danh sách tài khoản ngoài đã liên kết của người dùng hiện tại' })
   public async listMyAccounts(
@@ -129,6 +134,7 @@ export class FederatedIdentityController {
     return this.federatedIdentityService.listUserIdentities(actor.id);
   }
 
+  /** Khởi tạo luồng liên kết tài khoản ngoài vào tài khoản đang đăng nhập */
   @Post(FEDERATED_IDENTITY_ROUTES.LINK_AUTHORIZE)
   @HttpCode(HttpStatus.OK)
   @ApiDoc({ summary: 'Khởi tạo luồng liên kết tài khoản ngoài vào tài khoản đang đăng nhập' })
@@ -146,6 +152,7 @@ export class FederatedIdentityController {
     );
   }
 
+  /** Hoàn tất callback liên kết tài khoản ngoài cho người dùng đang đăng nhập */
   @Post(FEDERATED_IDENTITY_ROUTES.LINK_CALLBACK)
   @HttpCode(HttpStatus.OK)
   @ApiDoc({ summary: 'Hoàn tất callback liên kết tài khoản ngoài cho người dùng đang đăng nhập' })
@@ -164,6 +171,7 @@ export class FederatedIdentityController {
     });
   }
 
+  /** Gỡ liên kết một tài khoản ngoài của chính mình (chặn nếu không còn mật khẩu hoặc phương thức khác) */
   @Delete(FEDERATED_IDENTITY_ROUTES.UNLINK_ACCOUNT)
   @ApiDoc({
     summary:
@@ -185,6 +193,7 @@ export class FederatedIdentityController {
     });
   }
 
+  /** Liệt kê các kiểu đăng nhập ngoài mà hệ thống hỗ trợ: Google, Microsoft, OIDC, SAML */
   @Get(FEDERATED_IDENTITY_ROUTES.DRIVERS)
   @RequirePermissions('federated-identity.read')
   @ApiDoc({ summary: 'Danh sách OAuth Adapter Drivers được hỗ trợ (Google, Microsoft...)' })
@@ -192,6 +201,7 @@ export class FederatedIdentityController {
     return this.federatedIdentityService.listDrivers();
   }
 
+  /** Xem chính sách đăng nhập ngoài đang áp dụng và tên các mục cài đặt liên quan */
   @Get(FEDERATED_IDENTITY_ROUTES.POLICY)
   @RequirePermissions('federated-identity.read')
   @ApiDoc({ summary: 'Xem chính sách runtime hiện hành và các setting keys cấu hình OAuth' })
@@ -199,6 +209,7 @@ export class FederatedIdentityController {
     return this.federatedIdentityService.getPolicy();
   }
 
+  /** Danh sách cấu hình nhà cung cấp OAuth (Admin) */
   @Get(FEDERATED_IDENTITY_ROUTES.PROVIDERS)
   @RequirePermissions('federated-identity.read')
   @ApiDoc({ summary: 'Danh sách cấu hình nhà cung cấp OAuth (Admin)' })
@@ -206,6 +217,7 @@ export class FederatedIdentityController {
     return this.federatedIdentityService.listProviders();
   }
 
+  /** Chi tiết cấu hình một nhà cung cấp OAuth (Admin) */
   @Get(FEDERATED_IDENTITY_ROUTES.PROVIDER_BY_CODE)
   @RequirePermissions('federated-identity.read')
   @ApiDoc({ summary: 'Chi tiết cấu hình một nhà cung cấp OAuth (Admin)' })
@@ -215,6 +227,7 @@ export class FederatedIdentityController {
     return this.federatedIdentityService.getProviderByCode(params.providerCode);
   }
 
+  /** Tạo hoặc cập nhật cấu hình nhà cung cấp đăng nhập ngoài: Google, Microsoft, OIDC chung hoặc SAML */
   @Put(FEDERATED_IDENTITY_ROUTES.PROVIDER_BY_CODE)
   @RequirePermissions('federated-identity.manage')
   @ApiDoc({ summary: 'Tạo hoặc cập nhật cấu hình nhà cung cấp OAuth (Google / Microsoft)' })
@@ -226,6 +239,7 @@ export class FederatedIdentityController {
     return this.federatedIdentityService.upsertProvider(params.providerCode, body, actor);
   }
 
+  /** Xóa mềm cấu hình nhà cung cấp OAuth */
   @Delete(FEDERATED_IDENTITY_ROUTES.PROVIDER_BY_CODE)
   @RequirePermissions('federated-identity.manage')
   @ApiDoc({ summary: 'Xóa mềm cấu hình nhà cung cấp OAuth' })
@@ -236,6 +250,7 @@ export class FederatedIdentityController {
     return this.federatedIdentityService.deleteProvider(params.providerCode, actor);
   }
 
+  /** Kiểm tra kết nối JWKS và thông số cấu hình của nhà cung cấp OAuth */
   @Post(FEDERATED_IDENTITY_ROUTES.PROVIDER_TEST)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('federated-identity.manage')
@@ -246,6 +261,7 @@ export class FederatedIdentityController {
     return this.federatedIdentityService.testProviderConnection(params.providerCode);
   }
 
+  /** Tải và kiểm tra tài liệu cấu hình OIDC Discovery của nhà cung cấp */
   @Post(FEDERATED_IDENTITY_ROUTES.PROVIDER_DISCOVER)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions('federated-identity.manage')
@@ -256,6 +272,7 @@ export class FederatedIdentityController {
     return this.federatedIdentityService.discoverProviderConfiguration(params.providerCode);
   }
 
+  /** Danh sách liên kết tài khoản ngoài của một người dùng cụ thể (Admin) */
   @Get(FEDERATED_IDENTITY_ROUTES.USER_ACCOUNTS)
   @RequirePermissions('federated-identity.read')
   @ApiDoc({ summary: 'Danh sách liên kết tài khoản ngoài của một người dùng cụ thể (Admin)' })
@@ -265,6 +282,7 @@ export class FederatedIdentityController {
     return this.federatedIdentityService.listUserIdentities(params.userId);
   }
 
+  /** Quản trị viên gỡ liên kết tài khoản ngoài của người dùng (vẫn bảo vệ chống khóa phương thức cuối) */
   @Delete(FEDERATED_IDENTITY_ROUTES.ADMIN_UNLINK_ACCOUNT)
   @RequirePermissions('federated-identity.manage')
   @ApiDoc({
@@ -285,6 +303,7 @@ export class FederatedIdentityController {
     });
   }
 
+  /** Thống kê tỷ lệ thành công/lỗi và độ trễ từ nhà cung cấp OAuth */
   @Get(FEDERATED_IDENTITY_ROUTES.MONITORING_SUMMARY)
   @RequirePermissions('federated-identity.read')
   @ApiDoc({ summary: 'Thống kê tỷ lệ thành công/lỗi và độ trễ từ nhà cung cấp OAuth' })
@@ -297,6 +316,7 @@ export class FederatedIdentityController {
     );
   }
 
+  /** Nhật ký sự kiện và lỗi xác thực từ nhà cung cấp OAuth (đã che bí mật) */
   @Get(FEDERATED_IDENTITY_ROUTES.MONITORING_ERRORS)
   @RequirePermissions('federated-identity.read')
   @ApiDoc({ summary: 'Nhật ký sự kiện và lỗi xác thực từ nhà cung cấp OAuth (đã che bí mật)' })

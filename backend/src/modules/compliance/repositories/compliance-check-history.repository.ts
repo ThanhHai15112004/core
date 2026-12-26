@@ -15,15 +15,18 @@ export class ComplianceCheckHistoryRepository extends BaseTypeOrmRepository<Comp
     super(ComplianceCheckHistoryEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tạo đối tượng lịch sử kiểm tra trên RAM, chưa lưu vào DB */
   public create(data: DeepPartial<ComplianceCheckHistoryEntity>): ComplianceCheckHistoryEntity {
     return this.repository.create(data);
   }
 
+  /** Lấy toàn bộ lịch sử kiểm tra tuân thủ, mới nhất trước; chưa kết nối DB thì trả rỗng */
   public async findAll(): Promise<ComplianceCheckHistoryEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({ order: { checkedAt: 'DESC', id: 'DESC' } });
   }
 
+  /** Tìm lịch sử kiểm tra theo người kiểm tra, kết quả, khoảng ngày; có phân trang */
   public async paginateFiltered(filter: {
     readonly controlId?: number | undefined;
     readonly checkedByUserId?: number | undefined;

@@ -152,6 +152,7 @@ export class MigrationDeployService {
     @Optional() private readonly auditLog?: AuditLogService,
   ) {}
 
+  /** Kiểm tra các migration trước khi chạy: rủi ro, lỗi và bản sao lưu đã sẵn sàng chưa; không thay đổi DB */
   public async runPreflight(
     options: {
       offline?: boolean | undefined;
@@ -179,6 +180,7 @@ export class MigrationDeployService {
     };
   }
 
+  /** Chạy migration an toàn: kiểm tra trước, đòi phê duyệt và sao lưu khi cần, rồi kiểm tra lại sau khi chạy */
   public async deployMigrations(
     input: SafeMigrationDeployInput = {},
   ): Promise<SafeMigrationDeployResult> {
@@ -500,6 +502,7 @@ export class MigrationDeployService {
     };
   }
 
+  /** Kiểm tra lại cấu trúc, dữ liệu và sức khỏe hệ thống sau khi chạy migration; chưa nối DB thì báo lỗi */
   public async verifyPostMigration(
     options: {
       healthUrl?: string | null | undefined;
@@ -511,6 +514,7 @@ export class MigrationDeployService {
     return this.verifierService.verify({ healthUrl: options.healthUrl ?? null });
   }
 
+  /** Xem lịch sử các lần triển khai migration, lọc theo môi trường và trạng thái */
   public async listRolloutHistory(
     query: {
       limit?: number | undefined;
@@ -522,6 +526,7 @@ export class MigrationDeployService {
     return rows.map((r) => this.toHistoryDto(r));
   }
 
+  /** Kiểm tra có bản sao lưu DB đủ mới và đã được kiểm chứng để chạy migration chưa; không ném lỗi */
   public async evaluateBackupReadiness(required: boolean): Promise<MigrationBackupReadinessDto> {
     if (!this.backupOps) {
       return {
@@ -603,6 +608,7 @@ export class MigrationDeployService {
     }
   }
 
+  /** Bật tạm công tắc cho phép chạy migration trong lúc thực hiện việc được giao, xong thì tắt lại */
   private async runWithOpsBypassIfNeeded<T>(bypass: boolean, fn: () => Promise<T>): Promise<T> {
     if (!bypass || this.config.database.migrationsEnabled) {
       return fn();
@@ -616,6 +622,7 @@ export class MigrationDeployService {
     }
   }
 
+  /** Ghi kết quả cuối của một lần triển khai migration: trạng thái, thời gian chạy, kết quả hậu kiểm, lỗi */
   private async finalizeRolloutRecord(
     existing: DbMigrationRolloutEntity | null,
     payload: {
@@ -650,6 +657,7 @@ export class MigrationDeployService {
     });
   }
 
+  /** Ghi nhật ký kiểm toán cho một lần triển khai migration; ghi lỗi thì bỏ qua */
   private async recordAudit(
     rolloutCode: string,
     releaseVersion: string,
@@ -674,6 +682,7 @@ export class MigrationDeployService {
       .catch(() => undefined);
   }
 
+  /** Đổi dòng lịch sử triển khai migration trong DB sang dữ liệu trả về API */
   private toHistoryDto(row: DbMigrationRolloutEntity): MigrationRolloutHistoryDto {
     const executedMigrations =
       safeJsonParse<MigrationExecutionMetric[]>(row.executedMigrationsJson, []) ?? [];

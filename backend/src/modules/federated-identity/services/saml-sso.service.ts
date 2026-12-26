@@ -126,6 +126,7 @@ export class SamlSsoService {
     this.httpClient = httpClient ?? new BaseHttpClientProvider();
   }
 
+  /** Xuất metadata XML của hệ thống mình để khai báo bên nhà cung cấp SAML */
   public async getSpMetadataXml(rawProviderCode: string): Promise<string> {
     const providerCode = rawProviderCode.trim().toLowerCase();
     const provider = await this.providersService.getProviderEntityOrThrow(providerCode);
@@ -138,6 +139,7 @@ export class SamlSsoService {
     return buildSpMetadataXml(config);
   }
 
+  /** Nhập metadata của nhà cung cấp SAML từ XML hoặc link, cập nhật địa chỉ và chứng chỉ */
   public async importIdpMetadata(
     rawProviderCode: string,
     input: ImportSamlMetadataRequest,
@@ -256,6 +258,7 @@ export class SamlSsoService {
     };
   }
 
+  /** Mở phiên đăng nhập hoặc liên kết SAML, trả về link hoặc dữ liệu gửi sang nhà cung cấp */
   public async initiateAuthorize(
     rawProviderCode: string,
     flowType: 'LOGIN' | 'LINK',
@@ -358,6 +361,7 @@ export class SamlSsoService {
     };
   }
 
+  /** Nhận phản hồi SAML, kiểm tra chữ ký và chống dùng lại, rồi đăng nhập hoặc chuyển về trang kèm mã */
   public async handleAcs(
     rawProviderCode: string,
     input: SamlAcsRequest,
@@ -605,6 +609,7 @@ export class SamlSsoService {
     }
   }
 
+  /** Đổi mã SAML dùng một lần lấy phiên đăng nhập hoặc liên kết tài khoản; mã hết hạn thì báo lỗi */
   public async exchangeSamlCode(
     rawProviderCode: string,
     input: SamlExchangeRequest,
@@ -686,6 +691,7 @@ export class SamlSsoService {
     });
   }
 
+  /** Khớp phản hồi SAML với yêu cầu đã gửi rồi đánh dấu đã dùng; hết hạn hoặc dùng lại thì báo lỗi */
   private async consumeSamlAuthnTransaction(params: {
     readonly providerCode: string;
     readonly inResponseTo: string;
@@ -746,6 +752,7 @@ export class SamlSsoService {
     return tx;
   }
 
+  /** Lấy nhà cung cấp SAML đang bật, cấu hình đủ và còn chứng chỉ dùng được; không thì báo lỗi */
   private async requireEnabledConfiguredSamlProvider(
     providerCode: string,
     flowType: FederatedFlowType,
@@ -865,6 +872,7 @@ export class SamlSsoService {
     return { provider, samlConfig };
   }
 
+  /** Tải metadata của nhà cung cấp SAML từ link; chỉ nhận https (localhost được dùng http), lỗi thì báo lỗi */
   private async fetchMetadataFromUrl(providerCode: string, metadataUrl: string): Promise<string> {
     let parsed: URL;
     try {
@@ -905,6 +913,7 @@ export class SamlSsoService {
     }
   }
 
+  /** Chọn địa chỉ chuyển người dùng về sau khi đăng nhập SAML, chỉ dùng địa chỉ được phép */
   private resolveTargetRedirectUri(
     provider: FederatedIdentityProviderEntity,
     tx: FederatedAuthTransactionEntity | null,
@@ -915,6 +924,7 @@ export class SamlSsoService {
     return assertRedirectUriAllowed(candidate, providerAllowlist, globalAllowlist);
   }
 
+  /** Gắn thêm tham số vào cuối một địa chỉ web */
   private appendQueryParams(baseUrl: string, params: Record<string, string>): string {
     const url = new URL(baseUrl);
     for (const [k, v] of Object.entries(params)) {

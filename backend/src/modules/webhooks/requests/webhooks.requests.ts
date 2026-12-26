@@ -9,6 +9,7 @@ import {
 } from '../enum/webhooks.enum.js';
 import { isValidWebhookEventPattern } from '../helpers/webhook-event-matcher.helper.js';
 
+/** Đổi trạng thái địa chỉ nhận webhook từ chữ (ACTIVE, PAUSED…) sang mã số; để trống thì bỏ qua */
 function parseEndpointStatus(val: unknown): unknown {
   if (val === undefined || val === null || val === '') return undefined;
   if (typeof val === 'number') return val;
@@ -21,6 +22,7 @@ function parseEndpointStatus(val: unknown): unknown {
   return val;
 }
 
+/** Đổi trạng thái lượt gửi webhook từ chữ (PENDING, FAILED…) sang mã số; để trống thì bỏ qua */
 function parseDeliveryStatus(val: unknown): unknown {
   if (val === undefined || val === null || val === '') return undefined;
   if (typeof val === 'number') return val;

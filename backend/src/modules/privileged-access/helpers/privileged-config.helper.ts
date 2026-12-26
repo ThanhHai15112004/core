@@ -12,6 +12,7 @@ import {
 } from '../enum/privileged-access.enum.js';
 import type { PrivilegedAccessRuntimeConfig } from '../types/privileged-access.types.js';
 
+/** Kiểm tra một cờ tính năng có bật không; cờ chưa khai báo thì dùng giá trị mặc định truyền vào */
 function isFlagEnabledOrDefault(
   registry: FeatureFlagRegistryService,
   flagKey: string,

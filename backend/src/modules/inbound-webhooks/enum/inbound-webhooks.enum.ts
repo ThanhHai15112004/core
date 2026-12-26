@@ -85,12 +85,14 @@ export const INBOUND_WEBHOOK_DEFAULTS = {
   SECRET_PREFIX: 'whin_',
 } as const;
 
+/** Đổi mã trạng thái nguồn webhook sang tên; khác PAUSED thì coi là ACTIVE */
 export function getInboundWebhookProviderStatusName(
   status: number,
 ): InboundWebhookProviderStatusName {
   return status === INBOUND_WEBHOOK_PROVIDER_STATUS.PAUSED ? 'PAUSED' : 'ACTIVE';
 }
 
+/** Đổi mã trạng thái sự kiện webhook sang tên; mã lạ thì coi là QUEUED */
 export function getInboundWebhookEventStatusName(status: number): InboundWebhookEventStatusName {
   switch (status) {
     case INBOUND_WEBHOOK_EVENT_STATUS.PROCESSING:

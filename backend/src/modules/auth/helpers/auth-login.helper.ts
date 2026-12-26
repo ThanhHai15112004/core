@@ -26,6 +26,7 @@ export interface LoginChallengeRequestLike {
   readonly trustedDeviceToken?: string | undefined;
 }
 
+/** Chặn đăng nhập khi tài khoản không có, đã lưu trữ, ngừng dùng hoặc bị khóa; hết hạn khóa thì tự mở */
 export async function verifyAndEnforceLoginAccountStatus(params: {
   credentials: UserAuthCredentialsView | null;
   dto: LoginChallengeRequestLike;
@@ -89,6 +90,7 @@ export async function verifyAndEnforceLoginAccountStatus(params: {
   return credentials;
 }
 
+/** Kiểm tra mật khẩu đăng nhập; sai quá số lần thì khóa tài khoản, đúng thì nâng cấp mã băm cũ nếu cần */
 export async function verifyLoginPasswordAndRehashIfNeeded(params: {
   credentials: UserAuthCredentialsView;
   dto: LoginChallengeRequestLike;
@@ -154,6 +156,7 @@ export async function verifyLoginPasswordAndRehashIfNeeded(params: {
   return activeSettings;
 }
 
+/** Tạo token cho bước xác thực thứ hai và gửi OTP qua email hoặc SMS nếu không dùng ứng dụng tạo mã */
 export async function issueLoginMfaStep2Challenge(params: {
   credentials: UserAuthCredentialsView;
   identity: UserAuthIdentityView;

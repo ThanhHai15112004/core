@@ -41,6 +41,7 @@ export {
   type SyncPermissionsSummary,
 };
 
+/** Đổi trạng thái vai trò dạng chữ hoặc số thành mã số; giá trị lạ coi là đang hoạt động */
 export function parseRoleStatus(val: unknown): RoleStatusCode {
   const resolved = defaultCodeRegistry.parseToNumericCode(
     ROLES_CODE_TYPES.STATUS,
@@ -50,6 +51,7 @@ export function parseRoleStatus(val: unknown): RoleStatusCode {
   return resolved === ROLE_STATUS.INACTIVE ? ROLE_STATUS.INACTIVE : ROLE_STATUS.ACTIVE;
 }
 
+/** Đổi mã số trạng thái vai trò sang tên chữ; mã lạ coi là đang hoạt động */
 export function getRoleStatusName(code: number): RoleStatusName {
   const name = defaultCodeRegistry.getCodeName(ROLES_CODE_TYPES.STATUS, code, 'ACTIVE');
   return name === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE';

@@ -53,6 +53,7 @@ export class InboundWebhooksProcessingService {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
   }
 
+  /** Lấy danh sách sự kiện webhook có lọc và phân trang, kèm tên nguồn gửi */
   public async listEvents(
     query: ListInboundWebhookEventsQuery,
   ): Promise<PaginatedResult<InboundWebhookEventView>> {
@@ -84,6 +85,7 @@ export class InboundWebhooksProcessingService {
     );
   }
 
+  /** Lấy chi tiết một sự kiện webhook kèm nguồn gửi và các lần thử; không có thì báo lỗi 404 */
   public async getEventById(id: number): Promise<InboundWebhookEventView> {
     const event = await this.eventRepo.findByIdSafe(Number(id));
     if (!event) {
@@ -96,6 +98,7 @@ export class InboundWebhooksProcessingService {
     return InboundWebhooksResponseMapper.toEventView(event, { provider, attempts });
   }
 
+  /** Worker xử lý một sự kiện webhook trong hàng đợi và ghi kết quả; lỗi tạm thời thì để job thử lại */
   public async processQueuedEvent(
     payload: QueuedInboundWebhookJobPayload,
     context?: ProcessQueuedInboundWebhookContext,
@@ -259,6 +262,7 @@ export class InboundWebhooksProcessingService {
     }
   }
 
+  /** Đưa sự kiện webhook bị lỗi vào hàng đợi chạy lại từ đầu; sự kiện không ở trạng thái lỗi thì từ chối */
   public async reprocessEvent(
     eventId: number,
     input: ReprocessInboundWebhookEventRequest,
@@ -340,6 +344,7 @@ export class InboundWebhooksProcessingService {
     return this.getEventById(Number(saved.id));
   }
 
+  /** Lấy mã lỗi ngắn từ lỗi bất kỳ để lưu; không có mã thì dùng tên lỗi */
   private extractErrorCode(err: unknown): string {
     if (err && typeof err === 'object' && 'code' in err) {
       const raw = (err as { code?: unknown }).code;
@@ -353,6 +358,7 @@ export class InboundWebhooksProcessingService {
     return 'INBOUND_PROCESSING_ERROR';
   }
 
+  /** Cho biết lỗi có đáng thử lại không; lỗi dữ liệu sai, không tìm thấy, cấm, trùng thì không thử lại */
   private isRetryableError(err: unknown): boolean {
     if (err instanceof JobError) {
       return err.retryable ?? true;

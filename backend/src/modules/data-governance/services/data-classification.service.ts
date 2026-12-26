@@ -74,12 +74,14 @@ export class DataClassificationService implements ISensitiveFieldPolicyEvaluator
     this.eventBus = eventBus ?? defaultDomainEventBus;
   }
 
+  /** Nạp lại danh sách trường nhạy cảm từ DB lên RAM và cập nhật các trường cần che trong log */
   public async refreshSensitiveFieldCache(): Promise<void> {
     this.cachedEnabledFields = await this.sensitiveFieldRepo.findAllEnabled();
     this.cacheLoaded = true;
     this.hookRegistry.notifyLogRedactSync();
   }
 
+  /** Lấy danh sách trường nhạy cảm từ RAM, lần đầu thì nạp từ DB */
   private async ensureSensitiveCache(): Promise<DataSensitiveFieldEntity[]> {
     if (!this.cacheLoaded) {
       await this.refreshSensitiveFieldCache();
@@ -87,6 +89,7 @@ export class DataClassificationService implements ISensitiveFieldPolicyEvaluator
     return this.cachedEnabledFields;
   }
 
+  /** Liệt kê tên các trường phải che khi ghi log; module đang tắt thì trả về rỗng */
   public getLogRedactFieldNames(): readonly string[] {
     const cfg = resolveDataGovernanceRuntimeConfig(this.settingRegistry, this.featureFlagRegistry);
     if (!cfg.moduleEnabled) return [];
@@ -99,6 +102,7 @@ export class DataClassificationService implements ISensitiveFieldPolicyEvaluator
     return [...names];
   }
 
+  /** Lấy các quy tắc che đang bật áp dụng cho một loại dữ liệu, gồm cả quy tắc chung cho mọi loại */
   public async listRulesForResource(
     resourceType: string,
   ): Promise<readonly SensitiveFieldPolicyRule[]> {
@@ -122,6 +126,7 @@ export class DataClassificationService implements ISensitiveFieldPolicyEvaluator
       }));
   }
 
+  /** Che các trường nhạy cảm của một bản ghi mà người xem không đủ quyền thấy */
   public async sanitizeRecordForActor<T extends Record<string, unknown>>(
     resourceType: string,
     record: T,
@@ -133,6 +138,7 @@ export class DataClassificationService implements ISensitiveFieldPolicyEvaluator
     return applySensitiveMaskToRecord(record, rules, actor, context);
   }
 
+  /** Che các cột nhạy cảm trong file CSV sắp xuất theo quy tắc của module và của mẫu xuất */
   public async sanitizeCsvExport(
     input: ExportDatasetSanitizeInput,
   ): Promise<ExportDatasetSanitizeResult> {
@@ -156,6 +162,7 @@ export class DataClassificationService implements ISensitiveFieldPolicyEvaluator
     });
   }
 
+  /** Tìm phân loại dữ liệu theo bộ lọc và từ khóa, có phân trang */
   public async listClassifications(
     query: ListDataClassificationsQuery,
   ): Promise<PaginatedResult<DataClassificationView>> {
@@ -173,6 +180,7 @@ export class DataClassificationService implements ISensitiveFieldPolicyEvaluator
     };
   }
 
+  /** Đếm số loại dữ liệu theo từng mức độ mật: công khai, nội bộ, bảo mật, hạn chế */
   public async getClassificationSummaryCounts(): Promise<{
     total: number;
     byLevel: Record<DataClassificationLevel, number>;
@@ -192,6 +200,7 @@ export class DataClassificationService implements ISensitiveFieldPolicyEvaluator
     return { total: all.length, byLevel };
   }
 
+  /** Lưu phân loại dữ liệu: đã có mã thì cập nhật, chưa có thì thêm; có ghi nhật ký kiểm toán */
   public async upsertClassification(
     dto: UpsertDataClassificationRequest,
     actor?: UserIdentity,
@@ -256,6 +265,7 @@ export class DataClassificationService implements ISensitiveFieldPolicyEvaluator
     return mapClassificationToView(saved);
   }
 
+  /** Sửa các trường được gửi lên của một phân loại dữ liệu theo id; không có thì báo lỗi */
   public async updateClassification(
     id: number,
     dto: UpdateDataClassificationRequest,
@@ -293,6 +303,7 @@ export class DataClassificationService implements ISensitiveFieldPolicyEvaluator
     return mapClassificationToView(saved);
   }
 
+  /** Tìm quy tắc trường nhạy cảm theo bộ lọc và từ khóa, có phân trang */
   public async listSensitiveFields(
     query: ListSensitiveFieldsQuery,
   ): Promise<PaginatedResult<SensitiveFieldView>> {
@@ -310,6 +321,7 @@ export class DataClassificationService implements ISensitiveFieldPolicyEvaluator
     };
   }
 
+  /** Đếm quy tắc trường nhạy cảm: tổng số, số che trong log và số che khi xuất file */
   public async getSensitiveFieldStats(): Promise<{
     total: number;
     logRedacted: number;
@@ -325,6 +337,7 @@ export class DataClassificationService implements ISensitiveFieldPolicyEvaluator
     return { total: all.length, logRedacted, exportMasked };
   }
 
+  /** Lưu quy tắc che một trường nhạy cảm (có thì cập nhật, chưa có thì thêm) và áp dụng ngay */
   public async upsertSensitiveField(
     dto: UpsertSensitiveFieldRequest,
     actor?: UserIdentity,
@@ -394,6 +407,7 @@ export class DataClassificationService implements ISensitiveFieldPolicyEvaluator
     return mapSensitiveFieldToView(saved);
   }
 
+  /** Sửa quy tắc che trường nhạy cảm theo id và áp dụng ngay; không có thì báo lỗi */
   public async updateSensitiveField(
     id: number,
     dto: UpdateSensitiveFieldRequest,
@@ -438,6 +452,7 @@ export class DataClassificationService implements ISensitiveFieldPolicyEvaluator
     return mapSensitiveFieldToView(saved);
   }
 
+  /** Dọn dữ liệu quá thời hạn lưu theo từng chính sách, bỏ qua loại đang bị tạm giữ pháp lý; có chế độ chạy thử */
   public async runRetentionSweep(options?: {
     readonly dataTypeCode?: string | undefined;
     readonly dryRun?: boolean | undefined;

@@ -87,16 +87,19 @@ export class BackfillOrchestratorService implements OnModuleInit {
     this.registerBuiltIns();
   }
 
+  /** Khi khởi động: đăng ký các script bổ sung dữ liệu có sẵn của hệ thống */
   public onModuleInit(): void {
     this.registerBuiltIns();
   }
 
+  /** Đăng ký script bổ sung mã đối chiếu cho migration; đã đăng ký rồi thì bỏ qua */
   private registerBuiltIns(): void {
     if (!this.runner.get('migration-checksum-backfill')) {
       this.runner.register(new MigrationChecksumBackfillScript(this.config, this.redis ?? null));
     }
   }
 
+  /** Liệt kê các script bổ sung dữ liệu có thể chạy và các job gần đây */
   public async getOverview(limit = 30): Promise<BackfillOverviewDto> {
     const definitions: BackfillDefinitionDto[] = this.runner.list().map((s) => ({
       name: s.name,
@@ -113,6 +116,7 @@ export class BackfillOrchestratorService implements OnModuleInit {
     };
   }
 
+  /** Tạo job bổ sung dữ liệu và đưa vào hàng đợi; không có hàng đợi hoặc gửi lỗi thì chạy ngay tại chỗ */
   public async enqueueOrRunBackfill(input: EnqueueBackfillInput): Promise<{
     job: BackfillJobDto;
     executionMode: 'queue' | 'inline';
@@ -196,6 +200,7 @@ export class BackfillOrchestratorService implements OnModuleInit {
     };
   }
 
+  /** Chạy một job bổ sung dữ liệu từ chỗ đang dở, lưu tiến độ liên tục và dừng nếu bị yêu cầu hủy */
   public async executeJobById(
     jobId: number,
     onExternalProgress?: (snapshot: {
@@ -285,6 +290,7 @@ export class BackfillOrchestratorService implements OnModuleInit {
     }
   }
 
+  /** Yêu cầu hủy job bổ sung dữ liệu; đang chờ thì hủy ngay, đã kết thúc thì báo lỗi */
   public async cancelJob(jobId: number): Promise<BackfillJobDto> {
     const existing = await this.jobRepo.findByIdSafe(jobId);
     if (!existing) {
@@ -312,6 +318,7 @@ export class BackfillOrchestratorService implements OnModuleInit {
     return this.toDto(updated ?? existing);
   }
 
+  /** Đổi dòng job bổ sung dữ liệu trong DB sang dữ liệu trả về API */
   private toDto(row: DbBackfillJobEntity): BackfillJobDto {
     return {
       id: row.id,

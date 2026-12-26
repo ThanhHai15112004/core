@@ -81,6 +81,7 @@ export class AlertDispatcherService {
     return records;
   }
 
+  /** Ghi cảnh báo ra log ứng dụng, mức log tùy theo độ nghiêm trọng của cảnh báo */
   private dispatchLog(input: AlertDispatchInput, at: string): AlertDeliveryRecord {
     const msg = `${input.kind === 'resolved' ? '[RESOLVED] ' : ''}${input.summary}`;
     if (input.kind === 'resolved' || input.severity === ALERT_SEVERITY.INFO) {
@@ -93,6 +94,7 @@ export class AlertDispatcherService {
     return { channel: ALERT_CHANNEL.LOG, status: 'sent', at };
   }
 
+  /** Phát sự kiện có cảnh báo hoặc cảnh báo đã hết cho module khác; lỗi thì trả về kết quả thất bại */
   private async dispatchDomainEvent(
     input: AlertDispatchInput,
     at: string,
@@ -138,6 +140,7 @@ export class AlertDispatcherService {
     }
   }
 
+  /** Chọn địa chỉ webhook nhận cảnh báo: ưu tiên của quy tắc, không có thì lấy theo mức độ trong cấu hình */
   private resolveWebhookUrl(input: AlertDispatchInput): string | null {
     const explicit = input.webhookUrl?.trim();
     if (explicit) return explicit;
@@ -147,6 +150,7 @@ export class AlertDispatcherService {
     return hooks.info || null;
   }
 
+  /** Gửi cảnh báo đến webhook, có ký nếu đã cấu hình khóa; thiếu địa chỉ thì bỏ qua, lỗi thì không ném lỗi */
   private async dispatchWebhook(
     input: AlertDispatchInput,
     at: string,
@@ -216,6 +220,7 @@ export class AlertDispatcherService {
     }
   }
 
+  /** Gửi thông báo cảnh báo đến người dùng và vai trò đã cấu hình; không có người nhận thì bỏ qua */
   private async dispatchNotification(
     input: AlertDispatchInput,
     at: string,

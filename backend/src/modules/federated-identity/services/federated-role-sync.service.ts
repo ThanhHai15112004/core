@@ -26,6 +26,7 @@ export interface SyncRolesForLoginInput {
   readonly ipAddress?: string | null | undefined;
 }
 
+/** Kiểm tra hai danh sách số có giống nhau không, không kể thứ tự */
 function sameSortedNumberArrays(a: readonly number[], b: readonly number[]): boolean {
   if (a.length !== b.length) return false;
   const sortedA = [...a].sort((x, y) => x - y);
@@ -44,6 +45,7 @@ export class FederatedRoleSyncService {
     @Optional() private readonly auditLogService?: AuditLogService,
   ) {}
 
+  /** Cập nhật vai trò theo nhóm ngoài khi đăng nhập; vai trò không được phép thì bỏ qua, thiếu nhóm bắt buộc thì báo lỗi */
   public async syncRolesForLogin(input: SyncRolesForLoginInput): Promise<FederatedRoleSyncSummary> {
     const { userId, providerCode, isNewUser, groups, policy } = input;
 
@@ -214,6 +216,7 @@ export class FederatedRoleSyncService {
     };
   }
 
+  /** Tìm vai trò ứng với các nhóm của người dùng theo bảng ghép, không phân biệt hoa thường */
   private matchGroupsToCandidateRoles(
     groups: readonly string[],
     mappings: Readonly<Record<string, readonly string[]>>,

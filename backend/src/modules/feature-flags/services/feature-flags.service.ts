@@ -122,6 +122,7 @@ export class FeatureFlagsService
     });
   }
 
+  /** Khi khởi động: nạp các cờ tính năng và lắng nghe server khác báo cờ đổi để làm mới; lỗi thì bỏ qua */
   public async onModuleInit(): Promise<void> {
     if (this.cacheInvalidation) {
       this.unsubscribeCacheInvalidation = this.cacheInvalidation.subscribe('feature-flags', (evt) =>
@@ -154,17 +155,20 @@ export class FeatureFlagsService
     defaultMenuRegistry.invalidateCache();
   }
 
+  /** Khi tắt ứng dụng: ngừng lắng nghe tin báo thay đổi cờ từ server khác */
   public onModuleDestroy(): void {
     this.unsubscribeCacheInvalidation?.();
     this.unsubscribeCacheInvalidation = null;
   }
 
+  /** Đặt lại danh sách module đang cài, rồi xóa cache cờ tính năng và cache menu */
   public setInstalledModules(modules: readonly string[]): void {
     this.registry.setInstalledModules(modules);
     this.evaluationCache.clear();
     defaultMenuRegistry.invalidateCache();
   }
 
+  /** Lấy danh sách module đang được cài */
   public getInstalledModules(): string[] {
     return this.registry.getInstalledModules();
   }
@@ -195,6 +199,7 @@ export class FeatureFlagsService
     return result;
   }
 
+  /** Tạo cờ tính năng mới; báo lỗi khi mã đã tồn tại hoặc module chưa cài */
   public async createFeatureFlag(
     input: CreateFeatureFlagRequest,
     actor?: UserIdentity,
@@ -323,6 +328,7 @@ export class FeatureFlagsService
     return summary;
   }
 
+  /** Sửa cờ tính năng và ghi lịch sử; không cho bật khi module của cờ chưa cài */
   public async updateFeatureFlag(
     flagKey: string,
     input: UpdateFeatureFlagRequest,
@@ -453,6 +459,7 @@ export class FeatureFlagsService
     return updatedSummary;
   }
 
+  /** Bật hoặc tắt một cờ tính năng và ghi lịch sử; không cho bật khi module của cờ chưa cài */
   public async toggleFeatureFlag(
     flagKey: string,
     input: ToggleFeatureFlagRequest,
@@ -534,6 +541,7 @@ export class FeatureFlagsService
     return updatedSummary;
   }
 
+  /** Liệt kê cờ tính năng theo module, trạng thái, từ khóa (lấy từ RAM) */
   public async listFeatureFlags(query?: ListFeatureFlagsQuery): Promise<FeatureFlagSummary[]> {
     await this.ensureLoadedFromDb();
     let definitions = this.registry.listDefinitions({
@@ -555,10 +563,12 @@ export class FeatureFlagsService
     return definitions.map((d) => this.toSummary(d));
   }
 
+  /** Lấy chi tiết một cờ tính năng; không có thì báo lỗi 404 */
   public async getFeatureFlagByKey(flagKey: string): Promise<FeatureFlagSummary> {
     return this.getFlagOrThrow(flagKey);
   }
 
+  /** Xét một cờ đang bật hay tắt với người dùng này, giữ kết quả trong cache 5 phút */
   public async evaluate(
     key: string,
     context?: FeatureFlagEvaluationContext,
@@ -617,11 +627,13 @@ export class FeatureFlagsService
     return fresh;
   }
 
+  /** Trả về true nếu cờ tính năng đang bật với người dùng này */
   public async isEnabled(key: string, context?: FeatureFlagEvaluationContext): Promise<boolean> {
     const result = await this.evaluate(key, context);
     return result.enabled;
   }
 
+  /** Xét nhiều cờ cùng lúc cho một người dùng; không nêu mã cờ thì xét tất cả */
   public async evaluateMany(
     query: EvaluateFeatureFlagsQuery,
     actor?: UserIdentity,
@@ -669,6 +681,7 @@ export class FeatureFlagsService
     return results;
   }
 
+  /** Lấy lịch sử thay đổi cờ, tối đa 200 dòng; database lỗi hoặc trống thì lấy từ RAM */
   public async listHistory(
     query?: ListFeatureFlagHistoryQuery,
   ): Promise<FeatureFlagHistoryRecord[]> {
@@ -707,6 +720,7 @@ export class FeatureFlagsService
       .slice(0, limit);
   }
 
+  /** Tìm cờ trong RAM rồi tới database; không thấy thì báo lỗi 404 */
   private async getFlagOrThrow(flagKey: string): Promise<FeatureFlagSummary> {
     await this.ensureLoadedFromDb();
     const normalizedKey = flagKey.trim().toLowerCase();
@@ -733,6 +747,7 @@ export class FeatureFlagsService
     return this.toSummary(def);
   }
 
+  /** Nạp cờ tính năng từ database vào RAM nếu chưa nạp; vẫn trống thì lấy từ khai báo trong code */
   private async ensureLoadedFromDb(): Promise<void> {
     if (this.flagRepository && !this.dbHydrated) {
       this.dbHydrated = true;
@@ -762,10 +777,12 @@ export class FeatureFlagsService
     }
   }
 
+  /** Đổi cờ tính năng trong RAM sang dạng trả cho API */
   private toSummary(def: RegisteredFeatureFlagDefinition): FeatureFlagSummary {
     return mapFeatureFlagDefinitionToSummary(def, this.registry);
   }
 
+  /** Ghi lịch sử thay đổi cờ vào database, RAM và nhật ký kiểm toán */
   private async recordHistory(params: {
     flagId: number;
     flagKey: string;

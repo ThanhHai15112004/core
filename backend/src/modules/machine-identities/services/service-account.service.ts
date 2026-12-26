@@ -92,6 +92,7 @@ export class ServiceAccountService {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
   }
 
+  /** Lấy thời hạn mặc định của token cấp cho API client theo cài đặt, tối thiểu 60 giây */
   private getDefaultClientTokenTtlSeconds(): number {
     return Math.max(
       60,
@@ -103,6 +104,7 @@ export class ServiceAccountService {
     );
   }
 
+  /** Lấy số lượt sử dụng gần nhất được giữ lại cho mỗi API client theo cài đặt, tối thiểu 5 */
   private getMaxUsageLogEntries(): number {
     return Math.max(
       5,
@@ -601,6 +603,7 @@ export class ServiceAccountService {
     };
   }
 
+  /** Kiểm tra API client có được cấp token không: trạng thái, IP, mã bí mật, quyền; sai thì ghi lại và báo lỗi */
   private async verifyClientTokenEligibility(params: {
     client: AuthApiClientEntity;
     serviceAccount: AuthServiceAccountEntity | null;
@@ -830,10 +833,12 @@ export class ServiceAccountService {
     return isCallerIpAllowed(callerIp, allowedIps);
   }
 
+  /** Làm gọn địa chỉ IP người gọi, bỏ tiền tố IPv6 bọc ngoài IPv4; IP trống thì trả về null */
   private normalizeCallerIp(ip?: string | null): string | null {
     return normalizeCallerIpHelper(ip);
   }
 
+  /** Ghi lại một lượt dùng API client (IP, kết quả, lý do), chỉ giữ các lượt gần nhất theo cài đặt */
   private async recordClientUsage(
     client: AuthApiClientEntity,
     serviceAccount: AuthServiceAccountEntity | null,
@@ -875,6 +880,7 @@ export class ServiceAccountService {
     }
   }
 
+  /** Báo lỗi nếu quyền xin cho API client vượt quyền của tài khoản dịch vụ; tài khoản không khai báo quyền thì cho qua */
   private ensureScopesWithinAllowed(
     requestedScopes: readonly string[],
     allowedSaScopes: readonly string[],
@@ -882,22 +888,27 @@ export class ServiceAccountService {
     ensureScopesWithinAllowedHelper(requestedScopes, allowedSaScopes);
   }
 
+  /** Làm sạch danh sách quyền: cắt khoảng trắng, bỏ mục trống và mục trùng */
   private normalizeScopes(scopes: readonly string[]): string[] {
     return normalizeScopesList(scopes);
   }
 
+  /** Làm sạch danh sách IP được phép: cắt khoảng trắng, bỏ mục trống và mục trùng */
   private normalizeIpList(ips: readonly string[]): string[] {
     return normalizeAllowedIpList(ips);
   }
 
+  /** Đọc danh sách chuỗi lưu dạng JSON trong database, dùng cho quyền và IP được phép */
   private parseStringArray(jsonStr?: string | null): string[] {
     return parseJsonStringArray(jsonStr);
   }
 
+  /** Đọc lịch sử sử dụng API client lưu dạng JSON; dữ liệu hỏng thì trả về danh sách rỗng */
   private parseUsageLogs(jsonStr?: string | null): ApiClientUsageLogItem[] {
     return parseApiClientUsageLogs(jsonStr);
   }
 
+  /** Đổi bản ghi tài khoản dịch vụ trong database sang dạng trả về cho API */
   private toServiceAccountResponse(entity: AuthServiceAccountEntity): ServiceAccountResponse {
     const status = parseServiceAccountStatus(entity.status);
     return {
@@ -919,6 +930,7 @@ export class ServiceAccountService {
     };
   }
 
+  /** Đổi bản ghi API client sang dạng trả về cho API, không kèm mã bí mật, chỉ có phần đầu để nhận diện */
   private toApiClientResponse(
     entity: AuthApiClientEntity,
     serviceAccount?: AuthServiceAccountEntity,
@@ -958,6 +970,7 @@ export class ServiceAccountService {
     };
   }
 
+  /** Tìm tài khoản dịch vụ theo id; chưa cấu hình repository thì báo lỗi */
   private async findServiceAccountByIdInternal(
     id: number,
   ): Promise<AuthServiceAccountEntity | null> {
@@ -967,6 +980,7 @@ export class ServiceAccountService {
     return await this.serviceAccountRepo.findById(Number(id));
   }
 
+  /** Tìm tài khoản dịch vụ theo mã; chưa cấu hình repository thì báo lỗi */
   private async findServiceAccountByCode(code: string): Promise<AuthServiceAccountEntity | null> {
     if (!this.serviceAccountRepo) {
       throw new Error('AuthServiceAccountRepository is not initialized');
@@ -974,6 +988,7 @@ export class ServiceAccountService {
     return await this.serviceAccountRepo.findByCode(code.trim().toUpperCase());
   }
 
+  /** Lấy toàn bộ tài khoản dịch vụ; chưa cấu hình repository thì báo lỗi */
   private async findAllServiceAccounts(): Promise<AuthServiceAccountEntity[]> {
     if (!this.serviceAccountRepo) {
       throw new Error('AuthServiceAccountRepository is not initialized');
@@ -981,6 +996,7 @@ export class ServiceAccountService {
     return await this.serviceAccountRepo.findAllOrdered();
   }
 
+  /** Lưu tài khoản dịch vụ xuống database; chưa cấu hình repository thì báo lỗi */
   private async saveServiceAccount(
     data: Partial<AuthServiceAccountEntity>,
   ): Promise<AuthServiceAccountEntity> {
@@ -990,6 +1006,7 @@ export class ServiceAccountService {
     return await this.serviceAccountRepo.saveEntity(data);
   }
 
+  /** Tìm API client theo id; chưa cấu hình repository thì báo lỗi */
   private async findApiClientByIdInternal(id: number): Promise<AuthApiClientEntity | null> {
     if (!this.apiClientRepo) {
       throw new Error('AuthApiClientRepository is not initialized');
@@ -997,6 +1014,7 @@ export class ServiceAccountService {
     return await this.apiClientRepo.findById(Number(id));
   }
 
+  /** Tìm API client theo client ID; chưa cấu hình repository thì báo lỗi */
   private async findApiClientByClientIdInternal(
     clientId: string,
   ): Promise<AuthApiClientEntity | null> {
@@ -1006,6 +1024,7 @@ export class ServiceAccountService {
     return await this.apiClientRepo.findByClientId(clientId.trim());
   }
 
+  /** Lấy danh sách API client, có thể chỉ lấy của một tài khoản dịch vụ; chưa cấu hình repository thì báo lỗi */
   private async findAllApiClients(serviceAccountId?: number): Promise<AuthApiClientEntity[]> {
     if (!this.apiClientRepo) {
       throw new Error('AuthApiClientRepository is not initialized');
@@ -1015,6 +1034,7 @@ export class ServiceAccountService {
       : await this.apiClientRepo.findAllOrdered();
   }
 
+  /** Lưu API client xuống database; chưa cấu hình repository thì báo lỗi */
   private async saveApiClient(data: Partial<AuthApiClientEntity>): Promise<AuthApiClientEntity> {
     if (!this.apiClientRepo) {
       throw new Error('AuthApiClientRepository is not initialized');

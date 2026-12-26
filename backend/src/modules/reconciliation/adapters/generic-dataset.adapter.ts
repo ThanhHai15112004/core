@@ -18,6 +18,7 @@ import {
 import { parseComparableRecordsFromCsv } from '../helpers/reconciliation-config.helper.js';
 import { computeFieldDiffs } from '../helpers/reconciliation-sensitivity.helper.js';
 
+/** Đổi mảng dữ liệu thô thành bản ghi đối soát chuẩn; bỏ qua dòng không có mã nhận diện */
 function normalizeRecordArray(raw: unknown): ReconciliationComparableRecord[] {
   if (!Array.isArray(raw)) return [];
   const results: ReconciliationComparableRecord[] = [];
@@ -79,6 +80,7 @@ export class GenericDatasetReconciliationAdapter implements IReconciliationSourc
     ignoreCaseOnStatus: true,
   };
 
+  /** Gom dữ liệu hai bên cần đối soát từ JSON hoặc CSV tải lên; không có thì lấy từ cấu hình job */
   public async fetchData(
     context: ReconciliationAdapterContext,
   ): Promise<ReconciliationDatasetPair> {
@@ -137,6 +139,7 @@ export class GenericDatasetRepairHandler implements IDataRepairHandler {
   public readonly alwaysSensitive = false;
   public readonly supportsRollback = true;
 
+  /** Xem trước việc sửa hoặc bù dữ liệu lệch: trước, sau, trường nào đổi; không ghi gì */
   public async preview(context: DataRepairHandlerContext): Promise<DataRepairPreviewOutcome> {
     const baseBefore: Record<string, unknown> = {
       entityType: context.target.targetEntityType,
@@ -195,6 +198,7 @@ export class GenericDatasetRepairHandler implements IDataRepairHandler {
     };
   }
 
+  /** Trả về dữ liệu sau khi sửa cùng người và giờ sửa; chỉ tạo ảnh chụp, không ghi vào bảng nghiệp vụ */
   public async apply(context: DataRepairHandlerContext): Promise<DataRepairApplyOutcome> {
     const preview = await this.preview({ ...context, dryRun: false });
     return {
@@ -211,6 +215,7 @@ export class GenericDatasetRepairHandler implements IDataRepairHandler {
     };
   }
 
+  /** Tạo bút toán bù cho bản ghi lệch mà không đổi dữ liệu cũ; không hoàn tác được */
   public async compensate(context: DataRepairCompensateContext): Promise<DataRepairApplyOutcome> {
     const baseBefore: Record<string, unknown> = {
       entityType: context.target.targetEntityType,
@@ -259,6 +264,7 @@ export class GenericDatasetRepairHandler implements IDataRepairHandler {
     };
   }
 
+  /** Lấy các trường cần sửa từ yêu cầu: dùng bản vá gửi lên hoặc chép theo dữ liệu bên ngoài */
   private extractPatchFields(context: DataRepairHandlerContext): Record<string, unknown> {
     const payload = context.payload;
     if (payload.patch && typeof payload.patch === 'object' && !Array.isArray(payload.patch)) {

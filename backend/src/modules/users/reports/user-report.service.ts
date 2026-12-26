@@ -764,6 +764,7 @@ export class UserReportService {
     });
   }
 
+  /** Gom điều kiện lọc báo cáo từ hai chỗ trong request về một dạng chung; ngày bắt đầu sau ngày kết thúc thì báo lỗi */
   private extractNormalizedParameters(
     request: Partial<RunUserReportRequest>,
   ): NormalizedReportParameters {
@@ -782,6 +783,7 @@ export class UserReportService {
     });
   }
 
+  /** Xác định gửi báo cáo qua kênh nào; có email nhận thì thêm EMAIL, có người nhận thì thêm thông báo trong ứng dụng */
   private resolveDeliveryChannels(request: Partial<RunUserReportRequest>): ReportDeliveryChannel[] {
     const channelSet = new Set<ReportDeliveryChannel>(request.notifyChannels ?? []);
     if (request.recipientEmails && request.recipientEmails.length > 0) {
@@ -793,6 +795,7 @@ export class UserReportService {
     return [...channelSet];
   }
 
+  /** Lấy người dùng theo điều kiện và phạm vi dữ liệu (tối đa 5000 người) rồi tính số liệu cho báo cáo */
   private async computeReportData(
     reportDef: RegisteredReportDefinition,
     params: NormalizedReportParameters,
@@ -911,6 +914,7 @@ export class UserReportService {
     };
   }
 
+  /** Tổng hợp số người dùng theo trạng thái, theo đơn vị và tỷ lệ bật xác thực hai lớp */
   private buildSummaryDashboardAggregation(
     users: readonly UserResponse[],
     params: NormalizedReportParameters,
@@ -1008,6 +1012,7 @@ export class UserReportService {
     };
   }
 
+  /** Liệt kê mọi tài khoản kèm rủi ro (chưa bật hai lớp, bị khóa, chưa đăng nhập, chưa xác minh email) và tỷ lệ đạt */
   private buildSecurityComplianceAggregation(
     users: readonly UserResponse[],
     params: NormalizedReportParameters,
@@ -1081,6 +1086,7 @@ export class UserReportService {
     };
   }
 
+  /** Tạo file báo cáo (Excel, PDF…) và lưu tạm, trả về link tải có thời hạn */
   private async buildAndStoreTemporaryReportFile(params: {
     readonly reportDef: RegisteredReportDefinition;
     readonly format: ExportFormat;
@@ -1154,6 +1160,7 @@ export class UserReportService {
     });
   }
 
+  /** Ghi nhận và gửi thông báo báo cáo đã xong kèm link tải; gửi lỗi thì chỉ ghi cảnh báo */
   private async deliverReportNotification(params: {
     readonly historyId: number;
     readonly scheduleId: number | null;

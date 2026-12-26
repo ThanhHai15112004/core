@@ -17,6 +17,7 @@ import type { WorkflowStateRepository } from '../repositories/workflow-state.rep
 import type { WorkflowSlaScanResultView } from '../types/workflows.types.js';
 import { parseStateApprovalConfig } from './workflow-condition-evaluator.helper.js';
 
+/** Quét hồ sơ đang chạy: nhắc khi sắp đến hạn, quá hạn thì báo và đổi người duyệt nếu có cấu hình */
 export async function executeWorkflowSlaScan(params: {
   now?: Date | undefined;
   definitionRepository: WorkflowDefinitionRepository;

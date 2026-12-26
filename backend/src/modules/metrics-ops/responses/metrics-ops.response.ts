@@ -17,6 +17,7 @@ import type {
 const CHANNEL_SET = new Set<string>(ALL_ALERT_CHANNELS);
 
 export class MetricsOpsResponseMapper {
+  /** Đổi bản ghi quy tắc cảnh báo trong database sang dạng trả về cho API */
   public static toRuleView(entity: AlertRuleEntity): AlertRuleView {
     const scopeRaw = safeJsonParse<AlertRuleScope | null>(entity.scopeJson, null);
     const channelsRaw = safeJsonParseStringArray(entity.channelsJson).filter((c) =>
@@ -49,6 +50,7 @@ export class MetricsOpsResponseMapper {
     };
   }
 
+  /** Đổi bản ghi cảnh báo đã phát sinh sang dạng trả về cho API, kèm kết quả gửi từng kênh */
   public static toEventView(entity: AlertEventEntity): AlertEventView {
     const labelsRaw = safeJsonParseObject(entity.labelsJson) ?? {};
     const labels: Record<string, string> = {};

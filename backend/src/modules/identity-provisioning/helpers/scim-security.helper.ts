@@ -21,10 +21,12 @@ export function generateScimBearerToken(): GeneratedScimToken {
   return { plainToken, tokenHash, tokenPrefix };
 }
 
+/** Băm token SCIM bằng SHA-256 để lưu và tra cứu mà không giữ token gốc */
 export function hashScimToken(plainToken: string): string {
   return createHash('sha256').update(plainToken.trim(), 'utf8').digest('hex');
 }
 
+/** Kiểm tra token SCIM có khớp bản băm đã lưu không, so sánh theo cách chống dò thời gian */
 export function verifyScimTokenHash(plainToken: string, expectedHash: string): boolean {
   const a = hashScimToken(plainToken);
   const b = expectedHash.trim();
@@ -46,6 +48,7 @@ export function normalizeCallerIp(ip?: string | null): string | null {
   return trimmed;
 }
 
+/** Đổi địa chỉ IPv4 sang một số nguyên để so sánh; địa chỉ sai định dạng thì trả null */
 export function ipv4ToUint32(ip: string): number | null {
   const parts = ip.split('.');
   if (parts.length !== 4) return null;
@@ -59,6 +62,7 @@ export function ipv4ToUint32(ip: string): number | null {
   return value >>> 0;
 }
 
+/** Kiểm tra một IPv4 có nằm trong dải mạng (ví dụ 10.0.0.0/8) không; dải sai thì trả false */
 export function matchIpv4Cidr(ip: string, cidr: string): boolean {
   const [rangeIp, prefixStr] = cidr.split('/');
   if (!rangeIp || !prefixStr) return false;
@@ -107,6 +111,7 @@ export function isScimClientIpAllowed(
   return false;
 }
 
+/** Làm sạch danh sách IP được phép: bỏ khoảng trắng, dòng trống và dòng trùng */
 export function normalizeAllowedIpList(ips: readonly string[]): string[] {
   return Array.from(
     new Set(
@@ -117,6 +122,7 @@ export function normalizeAllowedIpList(ips: readonly string[]): string[] {
   );
 }
 
+/** Sắp xếp lại thứ tự trường trong dữ liệu để cùng nội dung luôn ra cùng dấu vân tay */
 function canonicalizeForFingerprint(value: unknown): unknown {
   if (value === null || value === undefined) return value;
   if (Array.isArray(value)) {
@@ -144,6 +150,7 @@ export function computeScimPayloadFingerprint(payload: unknown): string {
     .digest('hex');
 }
 
+/** Tạo ETag từ số phiên bản để phát hiện sửa chồng nhau; số sai thì coi là phiên bản 1 */
 export function formatScimEtag(version: number): string {
   const safeVersion = Number.isInteger(version) && version > 0 ? version : 1;
   return `W/"${safeVersion}"`;
@@ -184,6 +191,7 @@ const EXTRA_SCIM_SENSITIVE_KEYS = new Set([
   'clientsecret',
 ]);
 
+/** Che mật khẩu, token, secret trong dữ liệu SCIM ở mọi cấp lồng nhau, sâu tối đa 8 cấp */
 function stripExtraScimSecrets(value: unknown, depth = 0): unknown {
   if (depth > 8 || value === null || value === undefined) return value;
   if (Array.isArray(value)) {

@@ -68,6 +68,7 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
     private readonly featureFlagRegistry: FeatureFlagRegistryService = defaultFeatureFlagRegistry,
   ) {}
 
+  /** Tổng hợp số liệu màn hình quyền đặc biệt: lượt chờ duyệt, đang mở, tài khoản khẩn cấp, cảnh báo, rà soát */
   public async getOverview(): Promise<PrivilegedAccessOverviewView> {
     const runtimeConfig = resolvePrivilegedAccessRuntimeConfig(
       this.settingRegistry,
@@ -105,22 +106,26 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
     };
   }
 
+  /** Liệt kê người dùng có phân trang, đánh dấu ai giữ vai trò đặc biệt hoặc gắn tài khoản khẩn cấp */
   public async listExistingUsersDirectory(
     query: ListDirectoryUsersQuery,
   ): Promise<PaginatedResult<PrivilegedUserDirectoryItemView>> {
     return this.targetsService.listExistingUsersDirectory(query);
   }
 
+  /** Liệt kê người dùng đang giữ cố định vai trò đặc biệt, trừ tài khoản đã lưu trữ */
   public async listStandingPrivilegedUsers(): Promise<PrivilegedUserDirectoryItemView[]> {
     return this.targetsService.listStandingPrivilegedUsers();
   }
 
+  /** Lấy danh sách phân trang vai trò/quyền đặc biệt cần kiểm soát, dạng trả về API */
   public async listTargets(
     query: ListPrivilegedTargetsQuery,
   ): Promise<PaginatedResult<PrivilegedTargetView>> {
     return this.targetsService.listTargets(query);
   }
 
+  /** Khai báo vai trò/quyền đặc biệt cần kiểm soát, đã có thì cập nhật; mã không tồn tại thì báo lỗi */
   public async upsertTarget(
     dto: UpsertPrivilegedTargetRequest,
     actor?: UserIdentity,
@@ -128,6 +133,7 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
     return this.targetsService.upsertTarget(dto, actor);
   }
 
+  /** Sửa các quy định kiểm soát của một vai trò/quyền đặc biệt; chỉ đổi trường được gửi lên */
   public async updateTarget(
     id: number,
     dto: UpdatePrivilegedTargetRequest,
@@ -136,6 +142,7 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
     return this.targetsService.updateTarget(id, dto, actor);
   }
 
+  /** Xóa mềm một vai trò/quyền khỏi danh sách đặc biệt cần kiểm soát; không tìm thấy thì báo lỗi */
   public async deleteTarget(
     id: number,
     actor?: UserIdentity,
@@ -143,12 +150,14 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
     return this.targetsService.deleteTarget(id, actor);
   }
 
+  /** Lấy danh sách phân trang các lượt cấp quyền tạm thời, kèm tên người được cấp */
   public async listGrants(
     query: ListPrivilegedGrantsQuery,
   ): Promise<PaginatedResult<PrivilegedGrantView>> {
     return this.grantsService.listGrants(query);
   }
 
+  /** Gửi yêu cầu xin quyền đặc biệt tạm thời; quyền không cần duyệt thì có hiệu lực ngay */
   public async requestGrant(
     dto: CreatePrivilegedGrantRequest,
     actor?: UserIdentity,
@@ -157,6 +166,7 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
     return this.grantsService.requestGrant(dto, actor, { stepUpVerified });
   }
 
+  /** Duyệt yêu cầu xin quyền tạm, bắt đầu tính giờ hết hạn; không cho tự duyệt yêu cầu của mình */
   public async approveGrant(
     id: number,
     dto: GrantDecisionRequest,
@@ -165,6 +175,7 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
     return this.grantsService.approveGrant(id, dto, actor);
   }
 
+  /** Từ chối yêu cầu xin quyền tạm đang chờ duyệt; không cho tự xử lý yêu cầu của mình */
   public async rejectGrant(
     id: number,
     dto: GrantDecisionRequest,
@@ -173,6 +184,7 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
     return this.grantsService.rejectGrant(id, dto, actor);
   }
 
+  /** Thu hồi sớm một lượt cấp quyền tạm đang hoạt động, trước khi tự hết hạn */
   public async revokeGrant(
     id: number,
     dto: GrantDecisionRequest,
@@ -181,10 +193,12 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
     return this.grantsService.revokeGrant(id, dto, actor);
   }
 
+  /** Hủy yêu cầu xin quyền tạm còn chờ duyệt; chỉ người liên quan hoặc quản trị mới hủy được */
   public async cancelGrant(id: number, actor: UserIdentity): Promise<PrivilegedGrantView> {
     return this.grantsService.cancelGrant(id, actor);
   }
 
+  /** Dọn quyền quá hạn: thu hồi lượt cấp quyền tạm và niêm phong lại tài khoản khẩn cấp hết giờ */
   public async sweepExpiredAccess(
     now: Date = new Date(),
   ): Promise<PrivilegedExpirationSweepResult> {
@@ -200,12 +214,14 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
     };
   }
 
+  /** Lấy danh sách phân trang tài khoản khẩn cấp, kèm thông tin người dùng liên kết */
   public async listBreakGlassAccounts(
     query: ListBreakGlassAccountsQuery,
   ): Promise<PaginatedResult<BreakGlassAccountView>> {
     return this.breakGlassService.listBreakGlassAccounts(query);
   }
 
+  /** Đăng ký tài khoản khẩn cấp từ người dùng có sẵn hoặc tạo mới, mặc định khóa niêm phong ngay */
   public async createBreakGlassAccount(
     dto: CreateBreakGlassAccountRequest,
     actor?: UserIdentity,
@@ -213,6 +229,7 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
     return this.breakGlassService.createBreakGlassAccount(dto, actor);
   }
 
+  /** Mở khóa tài khoản khẩn cấp trong số phút giới hạn và gửi cảnh báo mức nghiêm trọng */
   public async activateBreakGlass(
     id: number,
     dto: ActivateBreakGlassRequest,
@@ -221,6 +238,7 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
     return this.breakGlassService.activateBreakGlass(id, dto, actor);
   }
 
+  /** Niêm phong lại tài khoản khẩn cấp: khóa người dùng và đăng xuất mọi phiên đang mở */
   public async sealBreakGlass(
     id: number,
     dto: SealBreakGlassRequest,
@@ -229,12 +247,14 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
     return this.breakGlassService.sealBreakGlass(id, dto, actor);
   }
 
+  /** Lấy danh sách phân trang các cảnh báo về việc dùng quyền đặc biệt */
   public async listAlerts(
     query: ListPrivilegedAlertsQuery,
   ): Promise<PaginatedResult<PrivilegedUsageAlertView>> {
     return this.alertsService.listAlerts(query);
   }
 
+  /** Đánh dấu một cảnh báo dùng quyền đặc biệt là đã có người xem, kèm ghi chú */
   public async acknowledgeAlert(
     id: number,
     dto: AcknowledgeAlertRequest,
@@ -243,16 +263,19 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
     return this.alertsService.acknowledgeAlert(id, dto, actor);
   }
 
+  /** Lấy danh sách phân trang các đợt rà soát quyền đặc biệt */
   public async listReviews(
     query: ListPrivilegedReviewsQuery,
   ): Promise<PaginatedResult<PrivilegedAccessReviewView>> {
     return this.reviewsService.listReviews(query);
   }
 
+  /** Lấy chi tiết một đợt rà soát quyền cùng tất cả các dòng cần quyết định */
   public async getReviewDetail(id: number): Promise<PrivilegedAccessReviewDetailView> {
     return this.reviewsService.getReviewDetail(id);
   }
 
+  /** Mở đợt rà soát quyền đặc biệt do người dùng tạo tay, gom mọi người đang giữ quyền để xét lại */
   public async createReviewCampaign(
     dto: CreatePrivilegedReviewRequest,
     actor?: UserIdentity,
@@ -260,6 +283,7 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
     return this.reviewsService.createReviewCampaign(dto, actor, 'MANUAL');
   }
 
+  /** Quyết định giữ hay thu hồi quyền của một người khi rà soát; thu hồi thì gỡ quyền ngay */
   public async decideReviewItem(
     reviewId: number,
     itemId: number,
@@ -269,6 +293,7 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
     return this.reviewsService.decideReviewItem(reviewId, itemId, dto, actor);
   }
 
+  /** Đóng đợt rà soát quyền đang mở, kể cả khi còn dòng chưa quyết định */
   public async closeReview(
     id: number,
     actor?: UserIdentity,
@@ -276,6 +301,7 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
     return this.reviewsService.closeReview(id, actor);
   }
 
+  /** Tự mở đợt rà soát quyền mới khi đến chu kỳ; bỏ qua nếu đang tắt hoặc còn đợt chưa xong */
   public async runScheduledReviewCheck(
     now: Date = new Date(),
   ): Promise<PrivilegedReviewScheduleResult> {

@@ -24,20 +24,24 @@ export class IncidentRunbookRepository extends BaseTypeOrmRepository<IncidentRun
     super(IncidentRunbookEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Cho biết database đã sẵn sàng để đọc ghi tài liệu xử lý sự cố hay chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm tài liệu xử lý sự cố theo id; database chưa sẵn sàng thì trả null */
   public async findByIdSafe(id: number): Promise<IncidentRunbookEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Tìm tài liệu xử lý sự cố theo mã, dùng để chặn trùng mã khi tạo */
   public async findByCode(code: string): Promise<IncidentRunbookEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { code } });
   }
 
+  /** Tìm tài liệu xử lý đang dùng cho một mã cảnh báo; có nhiều thì lấy cái tạo trước */
   public async findActiveByAlertCode(alertCode: string): Promise<IncidentRunbookEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({
@@ -46,6 +50,7 @@ export class IncidentRunbookRepository extends BaseTypeOrmRepository<IncidentRun
     });
   }
 
+  /** Lấy danh sách tài liệu xử lý sự cố có lọc và phân trang, tài liệu của hệ thống đứng trước */
   public async listPaginated(
     filter: ListRunbooksFilter,
   ): Promise<PaginatedResult<IncidentRunbookEntity>> {

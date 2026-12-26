@@ -42,6 +42,7 @@ export class PerformanceEventsService {
     this.keys = performanceKeys(redis);
   }
 
+  /** Lấy kết nối Redis để nơi khác dùng trực tiếp, như đặt khóa để tránh hai máy cùng quét điểm nghẽn */
   public get client() {
     return this.redis.client;
   }

@@ -59,15 +59,18 @@ export class IdempotencyRecordRepository extends BaseTypeOrmRepository<Idempoten
     super(IdempotencyRecordEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Cho biết database đã sẵn sàng để đọc ghi bản ghi chống trùng hay chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm bản ghi chống trùng theo id; database chưa sẵn sàng thì trả null thay vì báo lỗi */
   public async findByIdSafe(id: number): Promise<IdempotencyRecordEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Tìm bản ghi chống trùng theo phạm vi, đích và khóa; không có hoặc database chưa sẵn sàng thì trả null */
   public async findByScopeAndKey(
     scope: IdempotencyScope,
     scopeTarget: string,
@@ -179,6 +182,7 @@ export class IdempotencyRecordRepository extends BaseTypeOrmRepository<Idempoten
     return Number(res.affected ?? 0) > 0;
   }
 
+  /** Đánh dấu yêu cầu đã xử lý xong, mở khóa và lưu kết quả để trả lại nếu bị gửi trùng */
   public async markCompleted(params: {
     readonly id?: number | null | undefined;
     readonly scope: IdempotencyScope;
@@ -215,6 +219,7 @@ export class IdempotencyRecordRepository extends BaseTypeOrmRepository<Idempoten
     await qb.execute();
   }
 
+  /** Đánh dấu yêu cầu xử lý thất bại, mở khóa và lưu mã lỗi để lần sau được chạy lại */
   public async markFailed(params: {
     readonly id?: number | null | undefined;
     readonly scope: IdempotencyScope;
@@ -248,6 +253,7 @@ export class IdempotencyRecordRepository extends BaseTypeOrmRepository<Idempoten
     await qb.execute();
   }
 
+  /** Cộng thêm một lần gửi trùng cho bản ghi và ghi lại thời điểm trùng gần nhất */
   public async incrementDuplicateHit(id: number, now: Date): Promise<void> {
     if (!this.isDatabaseReady()) return;
     await this.repository
@@ -261,6 +267,7 @@ export class IdempotencyRecordRepository extends BaseTypeOrmRepository<Idempoten
       .execute();
   }
 
+  /** Cộng thêm một lần dùng lại khóa cũ nhưng khác dữ liệu, kèm thời điểm và nội dung lỗi nếu có */
   public async incrementConflictHit(
     id: number,
     now: Date,
@@ -284,6 +291,7 @@ export class IdempotencyRecordRepository extends BaseTypeOrmRepository<Idempoten
       .execute();
   }
 
+  /** Lấy danh sách bản ghi chống trùng có lọc, tìm kiếm và phân trang, mới nhất trước */
   public async listPaginated(
     filter: ListIdempotencyRecordsInput,
   ): Promise<PaginatedResult<IdempotencyRecordEntity>> {
@@ -344,6 +352,7 @@ export class IdempotencyRecordRepository extends BaseTypeOrmRepository<Idempoten
     return createPaginatedResult(result.items, result.nullableTotal, result.page, result.limit);
   }
 
+  /** Xóa hẳn một bản ghi chống trùng khỏi database; trả về có xóa được dòng nào không */
   public async hardDeleteById(id: number): Promise<boolean> {
     if (!this.isDatabaseReady()) return false;
     const res = await this.repository

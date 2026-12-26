@@ -118,10 +118,12 @@ export class SystemInfoService implements OnModuleDestroy {
     });
   }
 
+  /** Khi tắt ứng dụng: ngừng theo dõi thay đổi bật/tắt module */
   public onModuleDestroy(): void {
     this.unsubscribeModuleState();
   }
 
+  /** Xóa cache thông tin hệ thống (mã commit, danh sách module, phiên bản) để lần sau đọc lại */
   public clearCache(): void {
     this.cachedCommit = undefined;
     this.cachedModules = null;
@@ -254,6 +256,7 @@ export class SystemInfoService implements OnModuleDestroy {
     };
   }
 
+  /** Lấy mã commit Git đang chạy, chỉ đọc đĩa một lần; không có thư mục .git thì trả null */
   private resolveGitCommit(): string | null {
     if (this.cachedCommit !== undefined) {
       return this.cachedCommit;

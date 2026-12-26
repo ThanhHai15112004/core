@@ -24,6 +24,7 @@ import type {
 
 @Injectable()
 export class NotificationDeliveryMapper {
+  /** Đổi bản ghi lượt gửi tin trong database sang dạng trả về cho API, kèm tên trạng thái và loại lỗi */
   public toDeliveryItemView(
     entity: NotificationDeliveryEntity,
     locale = 'vi',
@@ -74,6 +75,7 @@ export class NotificationDeliveryMapper {
     };
   }
 
+  /** Đổi bản ghi địa chỉ bị chặn gửi tin sang dạng trả về cho API, kèm tên lý do chặn */
   public toSuppressionItemView(
     entity: NotificationSuppressionEntity,
     locale = 'vi',
@@ -102,6 +104,7 @@ export class NotificationDeliveryMapper {
     };
   }
 
+  /** Đổi bản ghi thiết bị nhận thông báo đẩy sang dạng trả về cho API */
   public toPushSubscriptionItemView(
     entity: NotificationPushSubscriptionEntity,
   ): NotificationPushSubscriptionItemView {

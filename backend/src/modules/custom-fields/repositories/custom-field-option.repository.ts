@@ -12,6 +12,7 @@ export class CustomFieldOptionRepository extends BaseTypeOrmRepository<CustomFie
     super(CustomFieldOptionEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Lấy các lựa chọn của một trường tùy chỉnh theo thứ tự hiển thị */
   public async findByFieldId(fieldId: string): Promise<CustomFieldOptionEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -20,6 +21,7 @@ export class CustomFieldOptionRepository extends BaseTypeOrmRepository<CustomFie
     });
   }
 
+  /** Lấy mọi lựa chọn của tất cả trường tùy chỉnh, xếp theo trường rồi thứ tự hiển thị */
   public async findAllOrdered(): Promise<CustomFieldOptionEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -27,6 +29,7 @@ export class CustomFieldOptionRepository extends BaseTypeOrmRepository<CustomFie
     });
   }
 
+  /** Thay toàn bộ lựa chọn của một trường tùy chỉnh: xóa hẳn các lựa chọn cũ rồi lưu danh sách mới */
   public async replaceOptionsForField(
     fieldId: string,
     options: Array<Partial<CustomFieldOptionEntity>>,

@@ -10,6 +10,7 @@ export class MenuRepository extends BaseTypeOrmRepository<MenuEntity> {
     super(MenuEntity, dataSource, transactionManager);
   }
 
+  /** Tìm menu theo mã, tự đổi mã sang chữ hoa */
   public async findByCode(code: string): Promise<MenuEntity | null> {
     const normalized = code.trim().toUpperCase();
     return this.executeReadOnly(async (repo) =>
@@ -19,6 +20,7 @@ export class MenuRepository extends BaseTypeOrmRepository<MenuEntity> {
     );
   }
 
+  /** Lấy menu theo cấp và thứ tự, có thể lọc theo trạng thái, loại, menu cha, vị trí, từ khóa */
   public async findFiltered(params?: {
     status?: number | undefined;
     type?: number | undefined;

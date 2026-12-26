@@ -36,6 +36,7 @@ const ALLOWED_TRANSITIONS: Readonly<
   [PAYMENT_TRANSACTION_STATUS.REFUNDED]: new Set([PAYMENT_TRANSACTION_STATUS.REFUNDED]),
 };
 
+/** Kiểm tra giao dịch có được phép chuyển từ trạng thái này sang trạng thái kia không */
 export function canTransitionPaymentStatus(
   fromStatus: PaymentTransactionStatusCode,
   toStatus: PaymentTransactionStatusCode,
@@ -44,6 +45,7 @@ export function canTransitionPaymentStatus(
   return Boolean(allowed?.has(toStatus));
 }
 
+/** Kiểm tra giao dịch đã kết thúc hẳn chưa: thất bại, hủy, hết hạn hoặc đã hoàn hết tiền */
 export function isTerminalPaymentStatus(status: PaymentTransactionStatusCode): boolean {
   return (
     status === PAYMENT_TRANSACTION_STATUS.FAILED ||
@@ -53,6 +55,7 @@ export function isTerminalPaymentStatus(status: PaymentTransactionStatusCode): b
   );
 }
 
+/** Kiểm tra giao dịch còn hoàn tiền được không: đã trả tiền hoặc mới hoàn một phần */
 export function isRefundablePaymentStatus(status: PaymentTransactionStatusCode): boolean {
   return (
     status === PAYMENT_TRANSACTION_STATUS.SUCCEEDED ||

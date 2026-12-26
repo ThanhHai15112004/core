@@ -23,11 +23,13 @@ export class InboundWebhookProviderRepository extends BaseTypeOrmRepository<Inbo
     super(InboundWebhookProviderEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm nguồn gửi webhook theo id; database chưa sẵn sàng thì trả null thay vì báo lỗi */
   public async findByIdSafe(id: number): Promise<InboundWebhookProviderEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Tìm nguồn gửi webhook theo mã, không phân biệt hoa thường */
   public async findByCode(providerCode: string): Promise<InboundWebhookProviderEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({
@@ -35,6 +37,7 @@ export class InboundWebhookProviderRepository extends BaseTypeOrmRepository<Inbo
     });
   }
 
+  /** Lấy nhiều nguồn gửi webhook theo danh sách id, bỏ id sai và id trùng */
   public async findByIds(ids: readonly number[]): Promise<InboundWebhookProviderEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     const uniqueIds = [...new Set(ids.map(Number).filter((n) => Number.isFinite(n) && n > 0))];
@@ -42,6 +45,7 @@ export class InboundWebhookProviderRepository extends BaseTypeOrmRepository<Inbo
     return this.repository.find({ where: { id: In(uniqueIds) } });
   }
 
+  /** Lấy danh sách nguồn gửi webhook có lọc theo trạng thái, tìm kiếm và phân trang */
   public async listPaginated(
     filter: ListInboundWebhookProvidersFilter,
   ): Promise<PaginatedResult<InboundWebhookProviderEntity>> {

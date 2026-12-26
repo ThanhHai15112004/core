@@ -24,6 +24,7 @@ export interface SamlCertificatesHealth {
   readonly warnings: readonly string[];
 }
 
+/** Bỏ dòng đầu, dòng cuối và khoảng trắng của chứng chỉ, chỉ giữ phần mã */
 export function stripPemHeaders(pemOrBase64: string): string {
   return pemOrBase64
     .replace(/-----BEGIN CERTIFICATE-----/g, '')
@@ -32,6 +33,7 @@ export function stripPemHeaders(pemOrBase64: string): string {
     .trim();
 }
 
+/** Đưa chứng chỉ về đúng định dạng PEM; nội dung không hợp lệ thì báo lỗi 400 */
 export function normalizePemCertificate(rawCert: string): string {
   const base64 = stripPemHeaders(rawCert);
   if (!base64 || !/^[A-Za-z0-9+/=]+$/.test(base64)) {
@@ -44,6 +46,7 @@ export function normalizePemCertificate(rawCert: string): string {
   return `-----BEGIN CERTIFICATE-----\n${lines.join('\n')}\n-----END CERTIFICATE-----`;
 }
 
+/** Đọc chứng chỉ để lấy dấu vân tay, chủ sở hữu và ngày hiệu lực; không đọc được thì báo lỗi 400 */
 export function inspectX509Certificate(rawCert: string): InspectedX509Certificate {
   const pem = normalizePemCertificate(rawCert);
   try {
@@ -71,6 +74,7 @@ export function inspectX509Certificate(rawCert: string): InspectedX509Certificat
   }
 }
 
+/** Tạo bản ghi chứng chỉ của nhà cung cấp SAML từ nội dung PEM, mặc định đang hoạt động */
 export function buildIdpCertificateRecord(input: {
   readonly id?: string | undefined;
   readonly label?: string | null | undefined;
@@ -92,6 +96,7 @@ export function buildIdpCertificateRecord(input: {
   };
 }
 
+/** Kiểm tra chứng chỉ còn dùng được không: chưa thu hồi, còn hạn, chưa hết thời gian chuyển tiếp */
 export function isCertificateEligibleAt(
   cert: SamlIdpCertificateConfig,
   now: Date,
@@ -115,6 +120,7 @@ export function isCertificateEligibleAt(
   return true;
 }
 
+/** Lọc các chứng chỉ còn dùng được để kiểm tra chữ ký SAML, chứng chỉ đang hoạt động xếp trước */
 export function getEligibleIdpVerificationCerts(
   certs: readonly SamlIdpCertificateConfig[],
   now: Date = new Date(),
@@ -127,6 +133,7 @@ export function getEligibleIdpVerificationCerts(
   });
 }
 
+/** Thay chứng chỉ SAML mới; chứng chỉ cũ được giữ thêm một thời gian, trừ khi chọn không gộp thì bỏ ngay */
 export function mergeIdpCertificatesForRotation(
   existingCerts: readonly SamlIdpCertificateConfig[],
   incomingPems: readonly string[],
@@ -203,6 +210,7 @@ export function mergeIdpCertificatesForRotation(
   return { certificates, transitionedCount, activeCount };
 }
 
+/** Đếm chứng chỉ SAML theo tình trạng và cảnh báo cái hết hạn hoặc sắp hết trong 30 ngày */
 export function evaluateCertificatesHealth(
   certs: readonly SamlIdpCertificateConfig[],
   now: Date = new Date(),

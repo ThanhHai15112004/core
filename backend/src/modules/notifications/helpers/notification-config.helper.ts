@@ -22,6 +22,7 @@ export const DEFAULT_NOTIFICATION_PREFERENCE_MATRIX: DefaultCategoryChannelMatri
 
 const VALID_CHANNEL_NAMES = new Set<NotificationChannelName>(['IN_APP', 'EMAIL', 'SMS', 'PUSH']);
 
+/** Lọc danh sách kênh trong cấu hình: bỏ kênh lạ và trùng; rỗng thì dùng danh sách mặc định */
 function normalizeChannelNameList(
   raw: unknown,
   fallback: readonly NotificationChannelName[],
@@ -39,6 +40,7 @@ function normalizeChannelNameList(
   return result.length > 0 ? result : [...fallback];
 }
 
+/** Ghép bảng bật/tắt kênh theo loại thông báo trong cấu hình với giá trị mặc định cho ô thiếu */
 function normalizeDefaultPreferenceMatrix(raw: unknown): DefaultCategoryChannelMatrix {
   const result: DefaultCategoryChannelMatrix = {
     SYSTEM: { ...DEFAULT_NOTIFICATION_PREFERENCE_MATRIX.SYSTEM! },
@@ -67,6 +69,7 @@ function normalizeDefaultPreferenceMatrix(raw: unknown): DefaultCategoryChannelM
   return result;
 }
 
+/** Đọc toàn bộ cấu hình và cờ tính năng của thông báo theo đơn vị, thiếu thì dùng mặc định */
 export function resolveNotificationRuntimeConfig(
   organizationUnitId?: number | null,
   actorContext?: {

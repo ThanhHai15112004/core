@@ -26,6 +26,7 @@ import {
 import { parseComparableRecordsFromCsv } from '../helpers/reconciliation-config.helper.js';
 import { computeFieldDiffs } from '../helpers/reconciliation-sensitivity.helper.js';
 
+/** Đổi giao dịch thanh toán sang bản ghi đối soát để so với dữ liệu của cổng thanh toán */
 function mapPaymentTxToComparable(tx: PaymentTransactionView): ReconciliationComparableRecord {
   return {
     recordKey: tx.paymentCode,
@@ -83,6 +84,7 @@ export class PaymentsBridgeReconciliationAdapter implements IReconciliationSourc
     private readonly paymentsPublicService: IPaymentsPublicService | null = null,
   ) {}
 
+  /** Lấy giao dịch thanh toán trong kỳ và số liệu bên ngoài được tải lên để đối soát; thiếu module thanh toán thì báo lỗi */
   public async fetchData(
     context: ReconciliationAdapterContext,
   ): Promise<ReconciliationDatasetPair> {
@@ -177,6 +179,7 @@ export class PaymentsBridgeRepairHandler implements IDataRepairHandler {
     private readonly paymentsPublicService: IPaymentsPublicService | null = null,
   ) {}
 
+  /** Xem trước việc bù hoặc hoàn tiền cho giao dịch thanh toán lệch; không ghi gì, luôn cần người khác duyệt */
   public async preview(context: DataRepairHandlerContext): Promise<DataRepairPreviewOutcome> {
     const tx = await this.resolvePaymentTransaction(context.target.targetEntityId);
     const beforeSnapshot: Record<string, unknown> = tx
@@ -247,6 +250,7 @@ export class PaymentsBridgeRepairHandler implements IDataRepairHandler {
     };
   }
 
+  /** Xử lý giao dịch thanh toán lệch bằng bút toán bù hoặc hoàn tiền, không sửa thẳng giao dịch gốc */
   public async apply(context: DataRepairHandlerContext): Promise<DataRepairApplyOutcome> {
     return this.compensate({
       ...context,
@@ -256,6 +260,7 @@ export class PaymentsBridgeRepairHandler implements IDataRepairHandler {
     });
   }
 
+  /** Bù cho giao dịch thanh toán lệch: hoàn tiền thật qua cổng hoặc lập bút toán điều chỉnh; không hoàn tác được */
   public async compensate(context: DataRepairCompensateContext): Promise<DataRepairApplyOutcome> {
     const tx = await this.resolvePaymentTransaction(context.target.targetEntityId);
     const beforeSnapshot: Record<string, unknown> = tx
@@ -357,6 +362,7 @@ export class PaymentsBridgeRepairHandler implements IDataRepairHandler {
     };
   }
 
+  /** Tìm giao dịch thanh toán theo id số hoặc mã giao dịch; không có hoặc lỗi thì trả null */
   private async resolvePaymentTransaction(
     targetId: string,
   ): Promise<PaymentTransactionView | null> {

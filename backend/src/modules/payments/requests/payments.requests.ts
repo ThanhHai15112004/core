@@ -22,6 +22,7 @@ import {
 const PROVIDER_CODE_REGEX = /^[a-z0-9][a-z0-9-_]{1,63}$/;
 const CURRENCY_REGEX = /^[A-Za-z]{3}$/;
 
+/** Đổi trạng thái cổng trong request (số hoặc chữ) sang mã số; giá trị lạ giữ nguyên */
 function parseProviderStatus(val: unknown): unknown {
   if (val === undefined || val === null || val === '') return undefined;
   if (typeof val === 'number') return val;
@@ -33,6 +34,7 @@ function parseProviderStatus(val: unknown): unknown {
   return val;
 }
 
+/** Đổi trạng thái giao dịch trong request (số hoặc chữ) sang mã số; giá trị lạ giữ nguyên */
 function parseTransactionStatus(val: unknown): unknown {
   if (val === undefined || val === null || val === '') return undefined;
   if (typeof val === 'number') return val;

@@ -50,6 +50,7 @@ export class ProviderUnitAssignmentsService {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
   }
 
+  /** Lấy danh sách phân trang cấu hình gán theo đơn vị, kèm tên nhà cung cấp chính và dự phòng */
   public async listUnitAssignments(
     query: Partial<ListProviderUnitAssignmentsQuery> = {},
   ): Promise<PaginatedResult<ProviderUnitAssignmentView>> {
@@ -70,6 +71,7 @@ export class ProviderUnitAssignmentsService {
     );
   }
 
+  /** Gán nhà cung cấp chính/dự phòng cho đơn vị; báo lỗi nếu tính năng tắt, sai loại hoặc hai bên trùng nhau */
   public async upsertUnitAssignment(
     input: UpsertProviderUnitAssignmentRequest,
     actor?: UserIdentity,
@@ -182,6 +184,7 @@ export class ProviderUnitAssignmentsService {
     return afterView;
   }
 
+  /** Tắt và xóa mềm cấu hình gán nhà cung cấp của một đơn vị, lưu lịch sử thay đổi */
   public async deleteUnitAssignment(
     id: number,
     reason?: string,

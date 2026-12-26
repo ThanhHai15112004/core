@@ -17,20 +17,24 @@ export class OutboxEventRepository extends BaseTypeOrmRepository<OutboxEventEnti
     super(OutboxEventEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Kiểm tra database đã kết nối hoặc đang ở trong transaction chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm một sự kiện outbox theo ID; database chưa sẵn sàng thì trả về null */
   public async findByIdSafe(id: number): Promise<OutboxEventEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Tìm một sự kiện outbox theo mã sự kiện (eventId); database chưa sẵn sàng thì trả về null */
   public async findByEventId(eventId: string): Promise<OutboxEventEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { eventId } });
   }
 
+  /** Lấy danh sách sự kiện outbox có lọc và phân trang, mới nhất trước */
   public async listPaginated(
     filter: ListOutboxEventsInput,
   ): Promise<PaginatedResult<OutboxEventEntity>> {
@@ -163,6 +167,7 @@ export class OutboxEventRepository extends BaseTypeOrmRepository<OutboxEventEnti
       .getMany();
   }
 
+  /** Đánh dấu sự kiện đã gửi xong và nhả khóa; chỉ worker đang giữ khóa mới ghi được */
   public async markPublished(
     id: number,
     workerId: string,
@@ -188,6 +193,7 @@ export class OutboxEventRepository extends BaseTypeOrmRepository<OutboxEventEnti
       .execute();
   }
 
+  /** Đánh dấu sự kiện gửi hỏng, lưu lỗi và giờ gửi lại; chỉ worker đang giữ khóa mới ghi được */
   public async markFailed(params: {
     readonly id: number;
     readonly workerId: string;
@@ -215,6 +221,7 @@ export class OutboxEventRepository extends BaseTypeOrmRepository<OutboxEventEnti
       .execute();
   }
 
+  /** Đánh dấu sự kiện hỏng hẳn, không tự gửi lại nữa, kèm lý do để xử lý tay */
   public async markDeadLetter(params: {
     readonly id: number;
     readonly workerId: string;

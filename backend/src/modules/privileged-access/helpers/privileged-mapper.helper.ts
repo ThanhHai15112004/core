@@ -21,6 +21,7 @@ import type {
   PrivilegedUsageAlertView,
 } from '../types/privileged-access.types.js';
 
+/** Đổi ngày giờ sang chuỗi ISO; không có giá trị thì trả null */
 function toIso(d: Date | string | null | undefined): string | null {
   if (!d) return null;
   return d instanceof Date ? d.toISOString() : new Date(d).toISOString();
@@ -34,6 +35,7 @@ export interface BasicUserSummaryLike {
   readonly status?: number;
 }
 
+/** Đổi bản ghi vai trò/quyền đặc biệt cần kiểm soát từ database sang dạng trả về API */
 export function mapTargetEntityToView(entity: PrivilegedAccessTargetEntity): PrivilegedTargetView {
   return {
     id: Number(entity.id),
@@ -54,6 +56,7 @@ export function mapTargetEntityToView(entity: PrivilegedAccessTargetEntity): Pri
   };
 }
 
+/** Đổi bản ghi lượt cấp quyền tạm thời sang dạng trả về API, kèm tên và email người được cấp */
 export function mapGrantEntityToView(
   entity: PrivilegedAccessGrantEntity,
   user?: BasicUserSummaryLike | null,
@@ -96,6 +99,7 @@ export function mapGrantEntityToView(
   };
 }
 
+/** Đổi bản ghi tài khoản khẩn cấp sang dạng trả về API, kèm thông tin người dùng đang liên kết */
 export function mapBreakGlassEntityToView(
   entity: PrivilegedBreakGlassAccountEntity,
   user?: BasicUserSummaryLike | null,
@@ -137,6 +141,7 @@ export function mapBreakGlassEntityToView(
   };
 }
 
+/** Đổi bản ghi cảnh báo dùng quyền đặc biệt sang dạng trả về API, đọc luôn phần chi tiết JSON */
 export function mapAlertEntityToView(entity: PrivilegedUsageAlertEntity): PrivilegedUsageAlertView {
   const parsedDetails = entity.detailsJson ? safeJsonParseObject(entity.detailsJson) : null;
   return {
@@ -174,6 +179,7 @@ export function mapAlertEntityToView(entity: PrivilegedUsageAlertEntity): Privil
   };
 }
 
+/** Đổi một dòng trong đợt rà soát quyền sang dạng trả về API, kèm quyết định giữ hay thu hồi */
 export function mapReviewItemEntityToView(
   entity: PrivilegedAccessReviewItemEntity,
 ): PrivilegedAccessReviewItemView {
@@ -206,6 +212,7 @@ export function mapReviewItemEntityToView(
   };
 }
 
+/** Đổi bản ghi đợt rà soát quyền sang dạng trả về API, kèm số dòng đã quyết, giữ và thu hồi */
 export function mapReviewEntityToView(
   entity: PrivilegedAccessReviewEntity,
 ): PrivilegedAccessReviewView {
@@ -231,6 +238,7 @@ export function mapReviewEntityToView(
   };
 }
 
+/** Ghép thông tin đợt rà soát quyền với toàn bộ các dòng cần quyết định để trả về API */
 export function mapReviewDetailToView(
   entity: PrivilegedAccessReviewEntity,
   items: readonly PrivilegedAccessReviewItemEntity[],

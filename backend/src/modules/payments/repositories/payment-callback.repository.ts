@@ -25,11 +25,13 @@ export class PaymentCallbackRepository extends BaseTypeOrmRepository<PaymentCall
     super(PaymentCallbackEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm một thông báo từ cổng thanh toán theo ID; database chưa sẵn sàng thì trả về null */
   public async findByIdSafe(id: number): Promise<PaymentCallbackEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { id: Number(id) } });
   }
 
+  /** Tìm thông báo giống hệt đã xử lý trước đó, theo mã sự kiện hoặc mã băm nội dung */
   public async findVerifiedDuplicate(params: {
     readonly providerCode: string;
     readonly providerEventId?: string | null | undefined;
@@ -56,6 +58,7 @@ export class PaymentCallbackRepository extends BaseTypeOrmRepository<PaymentCall
     });
   }
 
+  /** Lấy mọi thông báo từ cổng thanh toán của một giao dịch, mới nhất trước */
   public async listByTransactionId(paymentTransactionId: number): Promise<PaymentCallbackEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -64,6 +67,7 @@ export class PaymentCallbackRepository extends BaseTypeOrmRepository<PaymentCall
     });
   }
 
+  /** Lấy danh sách thông báo từ cổng thanh toán, có lọc, tìm kiếm và phân trang */
   public async listPaginated(
     filter: ListPaymentCallbacksFilter,
   ): Promise<PaginatedResult<PaymentCallbackEntity>> {

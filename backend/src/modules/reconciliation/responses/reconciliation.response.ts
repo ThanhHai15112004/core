@@ -26,17 +26,20 @@ import type {
   ReconciliationRunView,
 } from '../types/reconciliation.types.js';
 
+/** Đổi ngày giờ sang chuỗi ISO; trống hoặc ngày không hợp lệ thì trả null */
 function toIsoOrNull(val: Date | string | null | undefined): string | null {
   if (!val) return null;
   const d = val instanceof Date ? val : new Date(val);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
+/** Đổi ngày giờ sang chuỗi ISO; trống hoặc không hợp lệ thì lấy thời điểm hiện tại */
 function toIso(val: Date | string | null | undefined): string {
   return toIsoOrNull(val) ?? new Date().toISOString();
 }
 
 export class ReconciliationResponseMapper {
+  /** Đổi job đối soát từ database sang dạng trả về API, kèm quy tắc so khớp và lịch chạy */
   public static toJobView(entity: ReconciliationJobEntity): ReconciliationJobView {
     return {
       id: Number(entity.id),
@@ -61,6 +64,7 @@ export class ReconciliationResponseMapper {
     };
   }
 
+  /** Đổi phiên chạy đối soát sang dạng trả về API, kèm số dòng khớp, số dòng lệch và tổng tiền lệch */
   public static toRunView(entity: ReconciliationRunEntity): ReconciliationRunView {
     return {
       id: Number(entity.id),
@@ -98,6 +102,7 @@ export class ReconciliationResponseMapper {
     };
   }
 
+  /** Đổi một chênh lệch đối soát sang dạng trả về API, kèm dữ liệu hai bên và trường bị lệch */
   public static toDiscrepancyView(
     entity: ReconciliationDiscrepancyEntity,
   ): ReconciliationDiscrepancyView {
@@ -138,6 +143,7 @@ export class ReconciliationResponseMapper {
     };
   }
 
+  /** Đổi một lần thực thi sửa dữ liệu sang dạng trả về API, kèm dữ liệu trước và sau */
   public static toRepairExecutionView(entity: DataRepairExecutionEntity): DataRepairExecutionView {
     return {
       id: Number(entity.id),
@@ -161,6 +167,7 @@ export class ReconciliationResponseMapper {
     };
   }
 
+  /** Đổi yêu cầu sửa dữ liệu sang dạng trả về API, kèm bản xem trước, người duyệt và các lần thực thi */
   public static toRepairRequestView(
     entity: DataRepairRequestEntity,
     executions?: readonly DataRepairExecutionEntity[],

@@ -48,6 +48,7 @@ export class DrProfileService {
     @Optional() private readonly auditLog?: AuditLogService,
   ) {}
 
+  /** Xóa cache trang tổng quan DR trong RAM để lần xem sau lấy số liệu mới */
   public invalidateOverviewCache(): void {
     this.overviewCache.clear();
   }
@@ -102,11 +103,13 @@ export class DrProfileService {
     return this.profileRepo.saveEntity(draft);
   }
 
+  /** Lấy cấu hình DR hiện tại; chưa có thì tạo cấu hình mặc định */
   public async getProfile(): Promise<DrProfileView> {
     const entity = await this.getOrCreateDefaultProfile();
     return DrOpsResponseMapper.toProfileView(entity);
   }
 
+  /** Sửa cấu hình DR (chỉ các trường được gửi lên), báo sự kiện và ghi nhật ký kiểm toán */
   public async updateProfile(
     input: UpdateDrProfileRequest,
     actor?: { userId?: number | null | undefined; name?: string | null | undefined },
@@ -173,10 +176,12 @@ export class DrProfileService {
     return after;
   }
 
+  /** Lấy số liệu tổng quan DR, giữ trong cache RAM 20 giây */
   public getOverview(): Promise<DrOverviewView> {
     return this.overviewCache.getOrLoad('overview', () => this.computeOverview());
   }
 
+  /** Gom số liệu DR mới nhất rồi xếp mức sức khỏe: tắt, tốt, cảnh báo, nghiêm trọng hoặc chưa rõ */
   private async computeOverview(): Promise<DrOverviewView> {
     const [profileEntity, latestSync, latestReconcile, latestDrill, activeSwitch] =
       await Promise.all([
@@ -249,6 +254,7 @@ export class DrProfileService {
     };
   }
 
+  /** Trả về tài liệu hướng dẫn xử lý khi chuyển site dự phòng (nội dung viết sẵn trong code) */
   public getRunbook(): DrRunbookView {
     return buildDrRunbook();
   }

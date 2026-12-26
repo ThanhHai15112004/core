@@ -27,6 +27,7 @@ import type { UserResponse, UserStatusHistoryItemResponse } from '../responses/u
 
 export const USERS_SEARCH_ENTITY_CODE = 'users.account';
 
+/** Soạn dữ liệu tìm kiếm cho một người dùng: tên, email, mã nhân viên, số điện thoại, vai trò, đơn vị */
 export function buildUserSearchDocument(
   user: UserResponse,
   overrides?: {
@@ -82,6 +83,7 @@ export function buildUserSearchDocument(
   };
 }
 
+/** Cập nhật người dùng vào dữ liệu tìm kiếm trong RAM, và máy tìm kiếm ngoài nếu có cấu hình; lỗi thì bỏ qua, không báo */
 export async function syncUserSearchDocumentSafe(
   user: UserResponse,
   actorId?: number,
@@ -96,6 +98,7 @@ export async function syncUserSearchDocumentSafe(
   }
 }
 
+/** Cho module vai trò, đơn vị và phân quyền dữ liệu mượn các hàm đếm, tìm người dùng của module này */
 export function registerUsersCrossModuleDelegates(params: {
   rolesPublicService: IRolesPublicService;
   organizationsPublicService: IOrganizationsPublicService | null;
@@ -221,6 +224,7 @@ export function registerUsersCrossModuleDelegates(params: {
   });
 }
 
+/** Lấy lịch sử đổi trạng thái của người dùng: từ đâu sang đâu, lý do và ai đổi */
 export async function executeGetStatusHistoryFlow(params: {
   userId: number;
   statusHistoryRepository: UserStatusHistoryRepository | null;

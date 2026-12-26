@@ -58,6 +58,7 @@ export class ImportsService implements IImportsPublicService {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
   }
 
+  /** Không làm gì: các mẫu nhập file nay do từng module tự đăng ký */
   private ensureDefaultProfilesRegistered(): void {
     // Profiles are registered declaratively by each module via ImportRegistryService
   }
@@ -309,6 +310,7 @@ export class ImportsService implements IImportsPublicService {
     };
   }
 
+  /** Chặn người thiếu quyền dùng mẫu nhập file; không có thông tin người dùng thì cho qua */
   private assertProfilePermission(requiredPermission?: string, actor?: UserIdentity): void {
     if (!requiredPermission || !actor || !Array.isArray(actor.permissions)) {
       return;
@@ -696,6 +698,7 @@ export class ImportsService implements IImportsPublicService {
     }
   }
 
+  /** Đổi lịch sử nhập file trong database sang dữ liệu trả về API, kèm số dòng còn lại và danh sách lỗi */
   private mapEntityToRecord(entity: ImportHistoryEntity): ImportHistoryRecord {
     const errors = safeJsonParse<ImportCellIssue[]>(entity.errorsJson, []) ?? [];
     const columnMapping = entity.columnMappingJson

@@ -50,6 +50,7 @@ const sequenceKeyParamSchema = z.object({
 export class SequencesController {
   constructor(private readonly sequencesService: SequencesService) {}
 
+  /** Đồng bộ quy tắc sinh mã module khai báo vào database và RAM; chạy lại không tạo trùng, không đè phần admin sửa */
   @Post(SEQUENCES_ROUTES.SYNC)
   @HttpCode(HttpStatus.OK)
   @RequireAnyPermission('sequences.manage', 'settings.manage')
@@ -62,6 +63,7 @@ export class SequencesController {
     return this.sequencesService.syncManifests();
   }
 
+  /** Xem trước mẫu mã nghiệp vụ (kèm 3 mã liên tiếp) trước khi áp dụng mà không làm tăng số thứ tự thật */
   @Post(SEQUENCES_ROUTES.PREVIEW)
   @HttpCode(HttpStatus.OK)
   @RequireAnyPermission('sequences.read', 'settings.read')
@@ -77,6 +79,7 @@ export class SequencesController {
     return this.sequencesService.preview(body);
   }
 
+  /** Danh sách các quy tắc sinh mã theo module, chính sách reset, phạm vi đơn vị và từ khóa */
   @Get()
   @RequireAnyPermission('sequences.read', 'settings.read')
   @ApiDoc({
@@ -90,6 +93,7 @@ export class SequencesController {
     return this.sequencesService.listSequences(query);
   }
 
+  /** Tra cứu lịch sử thay đổi cấu hình mã nghiệp vụ toàn hệ thống */
   @Get(SEQUENCES_ROUTES.HISTORY)
   @RequireAnyPermission('sequences.read', 'settings.read')
   @ApiDoc({
@@ -102,6 +106,7 @@ export class SequencesController {
     return this.sequencesService.listHistory(query);
   }
 
+  /** Tạo mới quy tắc sinh mã nghiệp vụ với cấu hình tiền tố, hậu tố, ngày/tháng/năm, kỳ reset và đơn vị */
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @RequireAnyPermission('sequences.manage', 'settings.manage')
@@ -118,6 +123,7 @@ export class SequencesController {
     return this.sequencesService.createSequenceRule(body, actor);
   }
 
+  /** Xem chi tiết cấu hình một quy tắc sinh mã nghiệp vụ và trạng thái bộ đếm */
   @Get(SEQUENCES_ROUTES.DETAIL)
   @RequireAnyPermission('sequences.read', 'settings.read')
   @ApiDoc({
@@ -130,6 +136,7 @@ export class SequencesController {
     return this.sequencesService.getSequenceByKey(params.key);
   }
 
+  /** Cập nhật tiền tố, hậu tố, định dạng ngày tháng, kỳ reset và phạm vi đơn vị (không ảnh hưởng mã đã cấp) */
   @Put(SEQUENCES_ROUTES.DETAIL)
   @RequireAnyPermission('sequences.manage', 'settings.manage')
   @ApiDoc({
@@ -145,6 +152,7 @@ export class SequencesController {
     return this.sequencesService.updateSequenceRule(params.key, body, actor);
   }
 
+  /** Sinh một hoặc nhiều mã tiếp theo, nhiều người gọi cùng lúc vẫn không trùng, hỗ trợ đếm riêng theo đơn vị và kỳ */
   @Post(SEQUENCES_ROUTES.NEXT)
   @HttpCode(HttpStatus.OK)
   @RequireAnyPermission('sequences.read', 'settings.read')
@@ -175,6 +183,7 @@ export class SequencesController {
     });
   }
 
+  /** Tra cứu lịch sử thay đổi cấu hình của một quy tắc sinh mã cụ thể */
   @Get(SEQUENCES_ROUTES.KEY_HISTORY)
   @RequireAnyPermission('sequences.read', 'settings.read')
   @ApiDoc({

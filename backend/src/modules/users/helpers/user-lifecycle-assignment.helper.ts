@@ -23,6 +23,7 @@ import type {
 } from '../requests/users.requests.js';
 import type { UserResponse } from '../responses/users.response.js';
 
+/** Đổi trạng thái người dùng (khóa, mở, lưu trữ, khôi phục), lưu kèm lịch sử và nhật ký kiểm toán */
 export async function executeUserStatusTransition(params: {
   id: number;
   toStatus: UserStatusCode;
@@ -135,6 +136,7 @@ export async function executeUserStatusTransition(params: {
   return updated;
 }
 
+/** Thay toàn bộ vai trò của người dùng sau khi xác thực lại; chỉ tác vụ nội bộ mới được bỏ qua bước xác thực */
 export async function executeAssignUserRolesFlow(params: {
   id: number;
   dto: AssignUserRolesRequest;
@@ -234,6 +236,7 @@ export async function executeAssignUserRolesFlow(params: {
   return updated;
 }
 
+/** Thay toàn bộ đơn vị của người dùng và ghi lịch sử vào, chuyển, rời đơn vị trong cùng transaction */
 export async function executeAssignUserOrganizationsFlow(params: {
   id: number;
   dto: AssignUserOrganizationsRequest;

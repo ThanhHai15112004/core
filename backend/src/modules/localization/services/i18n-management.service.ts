@@ -85,6 +85,7 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
     );
   }
 
+  /** Khi khởi động, đồng bộ ngôn ngữ, múi giờ, bản dịch với database; lỗi thì dùng tạm dữ liệu trong RAM */
   public async onModuleInit(): Promise<void> {
     try {
       await this.syncDatabaseCatalog();
@@ -93,6 +94,7 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
     }
   }
 
+  /** Bổ sung dữ liệu ngôn ngữ chuẩn còn thiếu vào database, nạp lại lên RAM và trả về tổng số từng loại */
   public async syncDatabaseCatalog(): Promise<SyncI18nResult> {
     return syncI18nDatabaseCatalog({
       localeRepository: this.localeRepository,
@@ -103,6 +105,7 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
     });
   }
 
+  /** Nạp lại ngôn ngữ, múi giờ và bản dịch mới nhất từ database lên RAM, không ném lỗi */
   public async hydrateFromDatabaseSafe(): Promise<void> {
     await hydrateI18nCatalogFromDatabase({
       localeRepository: this.localeRepository,
@@ -113,6 +116,7 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
     });
   }
 
+  /** Lấy danh sách ngôn ngữ sau khi nạp lại từ database, có thể lọc theo trạng thái */
   public async listLocales(query: ListI18nLocalesQuery = {}): Promise<I18nLocaleSummary[]> {
     await this.hydrateFromDatabaseSafe();
     let locales = listRegisteredLocales(true);
@@ -122,6 +126,7 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
     return locales.map((l, idx) => mapLocaleMetadataToSummary(l, idx + 1));
   }
 
+  /** Thêm ngôn ngữ mới, có thể đặt làm mặc định, và ghi nhật ký kiểm toán; trùng mã thì báo lỗi */
   public async createLocale(
     dto: CreateI18nLocaleRequest,
     actor?: UserIdentity | null,
@@ -221,6 +226,7 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
     return mapLocaleMetadataToSummary(registered);
   }
 
+  /** Sửa một ngôn ngữ và ghi nhật ký kiểm toán; đặt ngôn ngữ đang tắt làm mặc định thì báo lỗi */
   public async updateLocale(
     codeParam: string,
     dto: UpdateI18nLocaleRequest,
@@ -329,6 +335,7 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
     return mapLocaleMetadataToSummary(saved);
   }
 
+  /** Lấy danh sách múi giờ sau khi nạp lại từ database, có thể lọc theo trạng thái, khu vực, từ khóa */
   public async listTimezones(query: ListI18nTimezonesQuery = {}): Promise<I18nTimezoneSummary[]> {
     await this.hydrateFromDatabaseSafe();
     let timezones = listRegisteredTimezones(true);
@@ -351,6 +358,7 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
     return timezones.map((t, idx) => mapTimezoneMetadataToSummary(t, idx + 1));
   }
 
+  /** Thêm múi giờ mới, có thể đặt làm mặc định, và ghi nhật ký kiểm toán; trùng mã thì báo lỗi */
   public async createTimezone(
     dto: CreateI18nTimezoneRequest,
     actor?: UserIdentity | null,
@@ -440,6 +448,7 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
     return mapTimezoneMetadataToSummary(registered);
   }
 
+  /** Sửa một múi giờ và ghi nhật ký kiểm toán; đặt múi giờ đang tắt làm mặc định thì báo lỗi */
   public async updateTimezone(
     codeParam: string,
     dto: UpdateI18nTimezoneRequest,
@@ -534,6 +543,7 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
     return mapTimezoneMetadataToSummary(saved);
   }
 
+  /** Lấy danh sách bản dịch sau khi nạp lại từ database, có thể lọc theo ngôn ngữ, nhóm, từ khóa */
   public async listTranslations(
     query: ListI18nTranslationsQuery = {},
   ): Promise<I18nTranslationSummary[]> {
@@ -562,6 +572,7 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
     return items.map((t, idx) => mapTranslationItemToSummary(t, idx + 1));
   }
 
+  /** Thêm hoặc sửa bản dịch của một khóa, áp dụng ngay khi đang chạy và ghi nhật ký kiểm toán */
   public async upsertTranslation(
     dto: UpsertI18nTranslationRequest,
     actor?: UserIdentity | null,

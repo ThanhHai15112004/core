@@ -12,11 +12,13 @@ export class ReportScheduleRepository extends BaseTypeOrmRepository<ReportSchedu
     super(ReportScheduleEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm một lịch gửi báo cáo theo id; không có hoặc chưa kết nối database thì trả null */
   public override async findById(id: number): Promise<ReportScheduleEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Thêm một lịch gửi báo cáo định kỳ; chưa kết nối database thì trả null */
   public async createRecord(
     payload: Partial<ReportScheduleEntity>,
   ): Promise<ReportScheduleEntity | null> {
@@ -24,6 +26,7 @@ export class ReportScheduleRepository extends BaseTypeOrmRepository<ReportSchedu
     return this.saveEntity(payload);
   }
 
+  /** Cập nhật một lịch gửi báo cáo, giữ nguyên các trường không gửi; không tìm thấy thì trả null */
   public async updateById(
     id: number,
     patch: Partial<ReportScheduleEntity>,
@@ -38,12 +41,14 @@ export class ReportScheduleRepository extends BaseTypeOrmRepository<ReportSchedu
     });
   }
 
+  /** Xóa hẳn một lịch gửi báo cáo, trả về có xóa được hay không */
   public async deleteById(id: number): Promise<boolean> {
     if (!this.dataSource?.isInitialized) return false;
     const res = await this.repository.delete({ id });
     return (res.affected ?? 0) > 0;
   }
 
+  /** Lấy các lịch gửi báo cáo theo module, báo cáo, chu kỳ và bật/tắt, mới nhất trước */
   public async listFiltered(filter?: {
     readonly module?: string | undefined;
     readonly reportCode?: string | undefined;

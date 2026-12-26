@@ -15,6 +15,7 @@ import { CustomFieldResponseMapper } from '../responses/custom-fields.response.j
 import { CUSTOM_FIELDS_ROUTES } from '../routes/custom-fields.routes.js';
 import { CustomFieldsService } from '../services/custom-fields.service.js';
 
+/** Lấy id, vai trò và quyền của người gọi API; super_admin hoặc quyền * thì được bỏ qua kiểm tra quyền */
 function toActorContext(user?: UserIdentity): CustomFieldActorContext {
   return {
     id: user?.id ? Number(user.id) : null,

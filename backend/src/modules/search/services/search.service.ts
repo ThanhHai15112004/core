@@ -58,11 +58,13 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
     this.autoConfigureExternalSearchClient();
   }
 
+  /** Khi khởi động: nối phần tìm kiếm với database và kết nối máy tìm kiếm ngoài nếu có cấu hình */
   public onModuleInit(): void {
     this.registerDatabaseSearchDelegates();
     this.autoConfigureExternalSearchClient();
   }
 
+  /** Đăng ký máy tìm kiếm ngoài theo cấu hình; đang dùng database hoặc thiếu địa chỉ thì bỏ qua */
   private autoConfigureExternalSearchClient(): void {
     const searchCfg = this.config?.integrations.search;
     if (!searchCfg || searchCfg.driver === 'DATABASE' || !searchCfg.url) {
@@ -84,6 +86,7 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
     );
   }
 
+  /** Đăng ký hai hàm tìm và đếm tài liệu trong database để bộ tìm kiếm chung dùng */
   private registerDatabaseSearchDelegates(): void {
     if (!this.documentRepository) return;
 
@@ -122,6 +125,7 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
     }
   }
 
+  /** Nạp lại danh sách đối tượng cho phép tìm kiếm mà các module đã khai báo */
   private ensureInjectedSearchAdaptersRegistered(): void {
     this.searchRegistry.syncFromManifests();
   }
@@ -501,6 +505,7 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
     return { deleted: true, target };
   }
 
+  /** Lưu các tài liệu tìm kiếm vào database, kèm bản chữ không dấu để dễ tìm; lỗi thì bỏ qua, không báo */
   public async persistSearchDocumentsToDb(docs: readonly SearchDocumentInput[]): Promise<void> {
     if (!this.documentRepository || docs.length === 0) return;
     try {
@@ -547,6 +552,7 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
     }
   }
 
+  /** Xóa tài liệu tìm kiếm trong database theo bộ lọc, trả về số dòng đã xóa; lỗi thì trả 0 */
   public async clearSearchDocumentsInDb(filter?: {
     readonly module?: string | undefined;
     readonly entityType?: string | undefined;
@@ -556,6 +562,7 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
     return this.documentRepository.deleteByFilter(filter).catch(() => 0);
   }
 
+  /** Lưu kết quả một lần đồng bộ tìm kiếm vào database, đã có thì cập nhật; lỗi thì bỏ qua, không báo */
   public async persistSyncHistoryToDb(record: SearchSyncHistoryRecord): Promise<void> {
     if (!this.syncHistoryRepository) return;
     try {
@@ -588,6 +595,7 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
     }
   }
 
+  /** Lưu số lần tìm của từ khóa không ra kết quả vào database; lỗi thì bỏ qua, không báo */
   private async persistZeroResultStatToDb(
     stat: ZeroResultKeywordStat,
     actorId: number | null,
@@ -615,6 +623,7 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
     }
   }
 
+  /** Đổi dòng tài liệu tìm kiếm trong database sang dạng dùng chung, đọc JSON và trả id, trạng thái về số nếu được */
   private mapDocumentEntityToRecord(entity: SearchDocumentEntity): SearchDocumentRecord {
     const keywords = safeJsonParseStringArray(entity.keywordsJson ?? '[]');
     const metadata = safeJsonParseObject<Record<string, unknown>>(entity.metadataJson ?? '{}');
@@ -657,6 +666,7 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
     };
   }
 
+  /** Đổi dòng lịch sử đồng bộ tìm kiếm trong database sang dạng trả về, ngày giờ thành chuỗi ISO */
   private mapSyncHistoryEntityToRecord(entity: SearchSyncHistoryEntity): SearchSyncHistoryRecord {
     return {
       id: Number(entity.id),
@@ -685,6 +695,7 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
     };
   }
 
+  /** Đổi dòng thống kê từ khóa không ra kết quả trong database sang dạng trả về cho báo cáo */
   private mapZeroResultEntityToStat(entity: SearchZeroResultKeywordEntity): ZeroResultKeywordStat {
     return {
       sampleKeyword: entity.keyword,

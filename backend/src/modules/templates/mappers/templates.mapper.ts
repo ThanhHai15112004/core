@@ -24,6 +24,7 @@ import type {
 
 @Injectable()
 export class TemplatesMapper {
+  /** Đổi dòng mẫu trong database sang dạng trả về, kèm danh sách biến và nơi đang dùng mẫu */
   public toTemplateItemView(
     entity: NotificationTemplateEntity,
     extra?: {
@@ -96,6 +97,7 @@ export class TemplatesMapper {
     };
   }
 
+  /** Đổi dòng phiên bản mẫu trong database sang dạng trả về, kèm danh sách biến có trong nội dung */
   public toTemplateVersionItemView(
     entity: NotificationTemplateVersionEntity,
   ): NotificationTemplateVersionItemView {
@@ -147,6 +149,7 @@ export class TemplatesMapper {
     };
   }
 
+  /** Đổi dòng ghi nhận nơi dùng mẫu sang dạng trả về; không gắn kênh gửi nào thì ghi là ALL */
   public toTemplateUsageItemView(
     entity: NotificationTemplateUsageEntity,
   ): NotificationTemplateUsageItemView {

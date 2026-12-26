@@ -124,6 +124,7 @@ export class PasswordService implements ICredentialsPublicService {
     }
   }
 
+  /** Đặt mật khẩu đầu tiên cho người dùng mới, lưu dạng đã băm và không ghi vào lịch sử mật khẩu */
   public async initializeUserPassword(userId: number, plainPassword: string): Promise<void> {
     const passwordHash = await this.passwordHasher.hash(plainPassword);
     await this.usersPublicService.updatePasswordHash(userId, passwordHash, {
@@ -131,6 +132,7 @@ export class PasswordService implements ICredentialsPublicService {
     });
   }
 
+  /** Lấy số giây hiệu lực của yêu cầu đặt lại mật khẩu từ cấu hình, tối thiểu 60 giây */
   private getPasswordResetTtlSeconds(): number {
     return Math.max(
       60,
@@ -535,6 +537,7 @@ export class PasswordService implements ICredentialsPublicService {
     }
   }
 
+  /** Lấy thông tin đăng nhập của người dùng theo id, gồm mật khẩu đã băm; không có thì trả về null */
   public async resolveUserCredentialsById(userId: number): Promise<UserAuthCredentialsView | null> {
     return resolveUserCredentialsById(this.usersPublicService, userId);
   }
@@ -555,22 +558,26 @@ export class PasswordService implements ICredentialsPublicService {
     return Boolean(credentials?.passwordHash && credentials.passwordHash.trim().length > 0);
   }
 
+  /** Tìm yêu cầu đặt lại mật khẩu mới nhất của một người dùng */
   private async findLatestResetRecordForUser(
     userId: number,
   ): Promise<AuthPasswordResetEntity | null> {
     return await this.passwordResetRepository.findLatestByUserId(userId);
   }
 
+  /** Tìm yêu cầu đặt lại mật khẩu theo mã OTP đã băm, trùng thì lấy cái mới nhất */
   private async findResetRecordByOtpHash(
     otpCodeHash: string,
   ): Promise<AuthPasswordResetEntity | null> {
     return await this.passwordResetRepository.findByOtpCodeHash(otpCodeHash);
   }
 
+  /** Lưu thay đổi của một yêu cầu đặt lại mật khẩu vào DB */
   private async persistResetRecordUpdate(record: AuthPasswordResetEntity): Promise<void> {
     await this.passwordResetRepository.saveEntity(record);
   }
 
+  /** Che bớt địa chỉ email trước khi hiển thị ra ngoài */
   private maskEmail(email: string): string {
     return sharedMaskEmail(email);
   }

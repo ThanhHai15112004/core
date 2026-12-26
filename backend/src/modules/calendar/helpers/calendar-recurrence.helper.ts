@@ -18,6 +18,7 @@ import type {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Đọc quy tắc lặp đã lưu của sự kiện và làm sạch; không lặp hoặc sai kiểu lặp thì trả null */
 export function parseRecurrenceRule(raw: string | null | undefined): CalendarRecurrenceRule | null {
   if (!raw || !raw.trim()) return null;
   const parsed = safeJsonParseObject<Partial<CalendarRecurrenceRule>>(raw, {});
@@ -62,6 +63,7 @@ export function parseRecurrenceRule(raw: string | null | undefined): CalendarRec
   };
 }
 
+/** Kiểm tra quy tắc lặp người dùng nhập (chu kỳ, số lần, ngày kết thúc); sai thì báo lỗi */
 export function validateRecurrenceRule(
   rule: CalendarRecurrenceRule | null | undefined,
   eventStartAt: Date,
@@ -113,6 +115,7 @@ export function validateRecurrenceRule(
   return parseRecurrenceRule(JSON.stringify(rule));
 }
 
+/** Tính ra từng buổi của sự kiện lặp trong khoảng ngày cần xem, bỏ các ngày ngoại lệ */
 export function expandEventOccurrences(params: {
   event: CalendarEventEntity;
   rangeStart?: Date | undefined;
@@ -260,6 +263,7 @@ export function expandEventOccurrences(params: {
   return occurrences;
 }
 
+/** Đọc cài đặt nhắc lịch của sự kiện; chưa cài thì nhắc trong ứng dụng trước 15 phút */
 export function parseReminderRules(
   raw: string | null | undefined,
   defaultMinutesBefore = 15,
@@ -285,6 +289,7 @@ export function parseReminderRules(
   return normalized.sort((a, b) => b.minutesBefore - a.minutesBefore);
 }
 
+/** Tính giờ gửi từng lời nhắc cho tối đa 12 buổi đầu của sự kiện */
 export function buildScheduledReminderInputs(params: {
   event: CalendarEventEntity;
   reminderRules: readonly CalendarReminderRule[];

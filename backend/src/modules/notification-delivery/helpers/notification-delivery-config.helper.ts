@@ -22,6 +22,7 @@ export const DEFAULT_NOTIFICATION_PREFERENCE_MATRIX: DefaultCategoryChannelMatri
 
 const VALID_CHANNEL_NAMES = new Set<NotificationChannelName>(['IN_APP', 'EMAIL', 'SMS', 'PUSH']);
 
+/** Làm sạch danh sách kênh gửi tin trong cài đặt, bỏ tên sai và trùng; rỗng thì dùng danh sách mặc định */
 function normalizeChannelNameList(
   raw: unknown,
   fallback: readonly NotificationChannelName[],
@@ -39,6 +40,7 @@ function normalizeChannelNameList(
   return result.length > 0 ? result : [...fallback];
 }
 
+/** Ghép cài đặt kênh nhận mặc định theo từng loại thông báo với bảng mặc định có sẵn trong code */
 function normalizeDefaultPreferenceMatrix(raw: unknown): DefaultCategoryChannelMatrix {
   const result: DefaultCategoryChannelMatrix = {
     SYSTEM: { ...DEFAULT_NOTIFICATION_PREFERENCE_MATRIX.SYSTEM! },
@@ -67,6 +69,7 @@ function normalizeDefaultPreferenceMatrix(raw: unknown): DefaultCategoryChannelM
   return result;
 }
 
+/** Gom mọi cài đặt gửi thông báo đang áp dụng cho đơn vị, người dùng: bật tắt, kênh, hạn mức, chi phí */
 export function resolveNotificationRuntimeConfig(
   organizationUnitId?: number | null,
   actorContext?: {

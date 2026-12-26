@@ -20,6 +20,7 @@ import type {
 export class SamlProviderAdapter implements IOAuthProviderAdapter {
   public readonly driverCode = FEDERATED_DRIVER_CODE.SAML;
 
+  /** Thông tin mặc định của kiểu đăng nhập SAML: chỉ có tên, các địa chỉ để trống */
   public getMetadata(): FederatedDriverMetadata {
     return {
       driverCode: this.driverCode,
@@ -35,6 +36,7 @@ export class SamlProviderAdapter implements IOAuthProviderAdapter {
     };
   }
 
+  /** Đưa cấu hình SAML vào khung chung với OAuth: ô token chứa địa chỉ ACS, ô khóa chứa mã ứng dụng */
   public resolveEndpoints(config: OAuthAdapterResolvedConfig): OidcResolvedEndpoints {
     const samlConfig = parseSamlConfig(config.extraConfig, config.providerCode);
     return {
@@ -47,6 +49,7 @@ export class SamlProviderAdapter implements IOAuthProviderAdapter {
     };
   }
 
+  /** Luôn báo lỗi: link đăng nhập SAML phải tạo qua SamlSsoService */
   public buildAuthorizationUrl(): string {
     throw new FederatedStageError({
       i18nKey: 'federated-identity.unsupportedDriver',
@@ -56,6 +59,7 @@ export class SamlProviderAdapter implements IOAuthProviderAdapter {
     });
   }
 
+  /** Luôn báo lỗi: phản hồi SAML phải kiểm tra ở địa chỉ ACS, không qua đây */
   public async exchangeCodeAndVerify(): Promise<VerifiedExternalProfile> {
     throw new FederatedStageError({
       i18nKey: 'federated-identity.unsupportedDriver',
@@ -65,6 +69,7 @@ export class SamlProviderAdapter implements IOAuthProviderAdapter {
     });
   }
 
+  /** Kiểm tra cấu hình SAML đã đủ và còn chứng chỉ dùng được; không gọi ra mạng */
   public async testConnection(params: {
     readonly config: OAuthAdapterResolvedConfig;
     readonly jwksCacheTtlSeconds: number;

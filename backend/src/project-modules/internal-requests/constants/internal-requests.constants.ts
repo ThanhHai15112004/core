@@ -77,6 +77,7 @@ export const INTERNAL_REQUEST_ALLOWED_TRANSITIONS: Readonly<
   CANCELLED: [],
 };
 
+/** Đổi tên nhóm yêu cầu người dùng gõ (kể cả tiếng Việt) sang mã chuẩn; không nhận ra thì là IT */
 export function normalizeCategoryCode(raw?: string | null): InternalRequestCategoryCode {
   const upper = (raw ?? '').trim().toUpperCase();
   if ((INTERNAL_REQUEST_CATEGORIES as readonly string[]).includes(upper)) {
@@ -96,6 +97,7 @@ export function normalizeCategoryCode(raw?: string | null): InternalRequestCateg
   return INTERNAL_REQUEST_CATEGORY.IT_SUPPORT;
 }
 
+/** Đổi mức ưu tiên người dùng gõ (THẤP, CAO, KHẨN…) sang mã chuẩn; không nhận ra thì là bình thường */
 export function normalizePriorityCode(raw?: string | null): InternalRequestPriorityCode {
   const upper = (raw ?? '').trim().toUpperCase();
   if ((INTERNAL_REQUEST_PRIORITIES as readonly string[]).includes(upper)) {

@@ -22,6 +22,7 @@ export class ProviderHealthCheckRepository extends BaseTypeOrmRepository<Provide
     super(ProviderHealthCheckEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Lấy danh sách phân trang các lần kiểm tra sức khỏe của một nhà cung cấp, mới nhất trước */
   public async listPaginated(
     filter: ListProviderHealthChecksFilter,
   ): Promise<PaginatedResult<ProviderHealthCheckEntity>> {

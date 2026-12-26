@@ -150,6 +150,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     });
   }
 
+  /** Báo cho các nơi đang theo dõi rằng một cài đặt vừa đổi, đánh dấu để không lưu database lặp lại */
   private async publishSettingChanged(event: {
     key: string;
     module: string;
@@ -166,6 +167,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     }
   }
 
+  /** Khi khởi động: nghe tin cài đặt thay đổi từ tiến trình khác và nạp cài đặt các module khai báo */
   public async onModuleInit(): Promise<void> {
     if (this.cacheInvalidation) {
       this.unsubscribeCacheInvalidation = this.cacheInvalidation.subscribe('settings', (evt) =>
@@ -192,6 +194,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     }
   }
 
+  /** Khi tắt ứng dụng: ngừng nghe tin cài đặt thay đổi */
   public onModuleDestroy(): void {
     this.unsubscribeCacheInvalidation?.();
     this.unsubscribeCacheInvalidation = null;
@@ -898,6 +901,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     return items.slice(0, limit);
   }
 
+  /** Ghép khóa cache cho giá trị cài đặt theo môi trường và đơn vị */
   private buildCacheKey(settingKey: string, environment: string, unitId: number | null): string {
     return `settings:resolved:${environment}:${unitId ?? 0}:${settingKey}`;
   }
@@ -945,6 +949,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     }
   }
 
+  /** Giải mã giá trị cài đặt nếu đang được mã hóa; giải mã không được thì trả nguyên chuỗi gốc */
   private decryptIfNeeded(raw: string, isEncrypted: boolean): string {
     if (!raw) return raw;
     if (isEncrypted || this.encryptionService.isEncrypted(raw)) {
@@ -957,10 +962,12 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     return raw;
   }
 
+  /** Lấy ngôn ngữ của request hiện tại; không có thì dùng ngôn ngữ mặc định của hệ thống */
   private getCurrentLocale(): string {
     return this.i18n?.getCurrentLocale() ?? 'vi';
   }
 
+  /** Đổi tên và mô tả cài đặt sang ngôn ngữ đang dùng, kèm dấu hiệu giá trị có lấy từ cache không */
   private localizeResolvedView<T>(
     def: RegisteredSettingDefinition,
     entry: ResolvedSettingView<T>,
@@ -977,6 +984,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     };
   }
 
+  /** Gom thông tin một cài đặt để trả về màn quản trị, theo ngôn ngữ đang dùng và che giá trị nhạy cảm */
   private toSettingSummary(
     def: RegisteredSettingDefinition,
     context?: SettingResolveContext,
@@ -993,6 +1001,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     });
   }
 
+  /** Ghi lịch sử và nhật ký kiểm toán cho một lần đổi cài đặt, che giá trị nhạy cảm */
   private async recordSettingHistory(input: {
     settingId: number;
     settingKey: string;
@@ -1016,6 +1025,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     });
   }
 
+  /** Nạp lại toàn bộ cài đặt từ database vào RAM; database chưa sẵn sàng thì giữ dữ liệu đang có */
   private async hydrateRegistryFromDbSafe(): Promise<void> {
     await hydrateSettingRegistryFromDatabase({
       groupRepository: this.groupRepository,

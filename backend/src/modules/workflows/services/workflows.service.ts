@@ -193,6 +193,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     );
   }
 
+  /** Lấy các quy tắc ủy quyền duyệt từ DB; DB chưa có quy tắc nào thì dùng danh sách trong RAM */
   private async resolveDelegationRules(): Promise<readonly WorkflowApprovalDelegationRule[]> {
     const effectiveApprovals =
       this.approvalsPublicService ??
@@ -220,6 +221,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     return this.fallbackDelegationRules;
   }
 
+  /** Đổi lịch sử quy trình của một bản ghi thành các dòng cho dòng thời gian hoạt động */
   private async buildWorkflowTimelineEntries(params: {
     readonly entityType: string;
     readonly entityId: string;
@@ -282,6 +284,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     });
   }
 
+  /** Lấy danh sách mẫu quy trình có phân trang, kèm trạng thái và bước chuyển */
   public async listDefinitionsPaginated(
     query: ListWorkflowDefinitionsQuery,
   ): Promise<PaginatedResult<WorkflowDefinitionItemView>> {
@@ -305,6 +308,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     return createPaginatedResult(hydrated, countMode === 'none' ? null : total, page, limit);
   }
 
+  /** Xem chi tiết một mẫu quy trình kèm trạng thái và bước chuyển; không có thì báo lỗi */
   public async getDefinitionById(id: number): Promise<WorkflowDefinitionItemView> {
     const def = await this.definitionRepository.findById(id);
     if (!def) {
@@ -318,6 +322,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     return hydrated!;
   }
 
+  /** Tạo mẫu quy trình cùng trạng thái và bước chuyển; trùng mã và phiên bản thì báo lỗi */
   public async createDefinition(
     dto: CreateWorkflowDefinitionRequest,
     actorId?: number,
@@ -334,6 +339,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     });
   }
 
+  /** Sửa mẫu quy trình; có gửi trạng thái hoặc bước chuyển thì thay toàn bộ danh sách cũ */
   public async updateDefinition(
     id: number,
     dto: UpdateWorkflowDefinitionRequest,
@@ -350,6 +356,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     });
   }
 
+  /** Tạo phiên bản mới của mẫu quy trình bằng cách chép phiên bản đang xem */
   public async createNewVersion(id: number, actorId?: number): Promise<WorkflowDefinitionItemView> {
     const current = await this.getDefinitionById(id);
     const nextVersion = (await this.definitionRepository.findMaxVersionByCode(current.code)) + 1;
@@ -359,6 +366,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     );
   }
 
+  /** Thay toàn bộ trạng thái của một mẫu quy trình, không kiểm tra lại các bước chuyển đang có */
   public async replaceStates(
     id: number,
     dto: ReplaceWorkflowStatesRequest,
@@ -371,6 +379,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     return this.getDefinitionById(Number(def.id));
   }
 
+  /** Thay toàn bộ bước chuyển của mẫu quy trình; trỏ tới trạng thái chưa khai báo thì báo lỗi */
   public async replaceTransitions(
     id: number,
     dto: ReplaceWorkflowTransitionsRequest,
@@ -391,6 +400,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     return this.getDefinitionById(Number(def.id));
   }
 
+  /** Lấy danh sách hồ sơ quy trình có phân trang, chỉ trong phạm vi dữ liệu của người gọi */
   public async listInstancesPaginated(
     query: ListWorkflowInstancesQuery,
     actor?: UserIdentity,
@@ -424,6 +434,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     return createPaginatedResult(hydrated, countMode === 'none' ? null : total, page, limit);
   }
 
+  /** Lấy mọi hồ sơ quy trình của một bản ghi nghiệp vụ, mới nhất trước */
   public async findInstancesByEntity(
     entityType: string,
     entityId: string,
@@ -442,6 +453,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     });
   }
 
+  /** Xem chi tiết hồ sơ: bước chuyển kế tiếp (được phép hay bị chặn), người duyệt, lịch sử; không có thì báo lỗi */
   public async getInstanceById(
     id: number,
     actor?: UserIdentity,
@@ -471,6 +483,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     });
   }
 
+  /** Mở hồ sơ quy trình cho một bản ghi, báo người duyệt nếu trạng thái đầu cần duyệt; không có mẫu đang dùng thì báo lỗi */
   public async startWorkflowForEntity(
     input: StartWorkflowPublicInput,
     actor?: UserIdentity,
@@ -492,6 +505,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     });
   }
 
+  /** Chuyển hồ sơ sang trạng thái khác, tính lại hạn, tạo bước duyệt mới; không đủ điều kiện thì báo lỗi */
   public async executeTransition(
     id: number,
     dto: ExecuteWorkflowTransitionRequest,
@@ -516,6 +530,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     });
   }
 
+  /** Lưu quyết định duyệt, từ chối hoặc trả lại; hết bước chờ duyệt thì tự chuyển trạng thái hồ sơ */
   public async decideApproval(
     id: number,
     dto: DecideWorkflowApprovalRequest,
@@ -537,6 +552,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     });
   }
 
+  /** Giao bước đang chờ duyệt cho người khác; có chọn thời hạn thì tạo luôn quy tắc ủy quyền */
   public async delegateApproval(
     id: number,
     dto: DelegateWorkflowApprovalRequest,
@@ -568,10 +584,12 @@ export class WorkflowsService implements IWorkflowsPublicService {
     });
   }
 
+  /** Liệt kê các quy tắc ủy quyền duyệt, gồm cả quy tắc đã hết hạn hoặc đã thu hồi */
   public async listDelegationRules(): Promise<readonly WorkflowApprovalDelegationRule[]> {
     return this.resolveDelegationRules();
   }
 
+  /** Tạo quy tắc ủy quyền duyệt trong một khoảng thời gian; lưu DB lỗi thì chỉ giữ trong RAM */
   public async createDelegationRule(
     dto: CreateWorkflowDelegationRuleRequest,
     actor?: UserIdentity,
@@ -641,6 +659,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     return rule;
   }
 
+  /** Thu hồi một quy tắc ủy quyền duyệt; không có trong danh sách ở RAM thì báo lỗi */
   public async revokeDelegationRule(id: number): Promise<WorkflowApprovalDelegationRule> {
     if (this.approvalsPublicService) {
       await this.approvalsPublicService.revokeDelegation(Number(id)).catch(() => undefined);
@@ -657,6 +676,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     return updated;
   }
 
+  /** Hủy hồ sơ đang chạy và các bước chờ duyệt; chỉ người khởi tạo hoặc người có quyền hủy làm được */
   public async cancelInstance(
     id: number,
     dto: CancelWorkflowInstanceRequest,
@@ -674,6 +694,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     });
   }
 
+  /** Lấy lịch sử xử lý của một hồ sơ quy trình; không có hồ sơ thì báo lỗi */
   public async getInstanceHistories(
     id: number,
     actor?: UserIdentity,
@@ -682,6 +703,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     return detail.histories;
   }
 
+  /** Quét hồ sơ sắp đến hạn hoặc quá hạn để nhắc người liên quan; mặc định nhắc trước 120 phút */
   public async scanSlaAndNotifyOverdue(now?: Date): Promise<WorkflowSlaScanResultView> {
     const warningMinutes = Number(
       defaultSettingRegistry.getNumber(
@@ -703,6 +725,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     });
   }
 
+  /** Lấy bình luận của một bản ghi; ghi chú nội bộ chỉ hiện với người có quyền xem */
   public async listRecordComments(
     query: ListWorkflowCommentsQuery,
     actor?: UserIdentity,
@@ -711,6 +734,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     return items as unknown as WorkflowCommentItemView[];
   }
 
+  /** Thêm bình luận vào một bản ghi, kèm tệp đính kèm và báo cho người được nhắc tên */
   public async addRecordComment(
     dto: CreateWorkflowCommentRequest,
     actor?: UserIdentity,
@@ -731,6 +755,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     return created as unknown as WorkflowCommentItemView;
   }
 
+  /** Sửa bình luận và giữ lại nội dung cũ; chỉ người viết còn trong giờ cho sửa hoặc người có quyền quản lý làm được */
   public async updateRecordComment(
     id: number,
     dto: UpdateWorkflowCommentRequest,
@@ -753,6 +778,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     return updated as unknown as WorkflowCommentItemView;
   }
 
+  /** Xóa mềm bình luận; chỉ người viết còn trong giờ cho sửa hoặc người có quyền quản lý làm được */
   public async deleteRecordComment(
     id: number,
     actor?: UserIdentity,
@@ -765,6 +791,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
     };
   }
 
+  /** Lấy dòng thời gian của một bản ghi: bình luận, quy trình và nhật ký kiểm toán gộp lại */
   public async getRecordActivityTimeline(
     query: ListWorkflowTimelineQuery,
     actor?: UserIdentity,

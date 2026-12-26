@@ -25,6 +25,7 @@ export interface ParsedIdpMetadata {
   readonly signingCertificatesPem: readonly string[];
 }
 
+/** Đổi các ký tự đặc biệt để chèn chữ vào XML an toàn */
 function escapeXml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -34,6 +35,7 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
+/** Chặn XML trống, quá lớn hoặc chứa khai báo DTD, ENTITY dùng để tấn công */
 export function assertSafeXmlPayload(
   xml: string,
   maxBytes: number = SAML_DEFAULTS.MAX_RESPONSE_BYTES,
@@ -64,6 +66,7 @@ export function assertSafeXmlPayload(
   }
 }
 
+/** Đọc XML sau khi kiểm tra an toàn; sai cấu trúc thì báo lỗi */
 export function parseXmlStrict(xml: string): Document {
   assertSafeXmlPayload(xml, SAML_DEFAULTS.MAX_RESPONSE_BYTES);
   let parseFailure: string | null = null;
@@ -86,6 +89,7 @@ export function parseXmlStrict(xml: string): Document {
   return doc;
 }
 
+/** Lấy các thẻ con trực tiếp có tên cho trước, bỏ qua tiền tố */
 function getChildElementsByLocalName(parent: Node, localName: string): Element[] {
   const out: Element[] = [];
   for (let i = 0; i < parent.childNodes.length; i += 1) {
@@ -100,6 +104,7 @@ function getChildElementsByLocalName(parent: Node, localName: string): Element[]
   return out;
 }
 
+/** Tìm mọi thẻ có tên cho trước, ở bất kỳ tầng nào bên trong */
 function findElementsByLocalName(root: Node, localName: string): Element[] {
   const out: Element[] = [];
   const walk = (node: Node) => {
@@ -118,6 +123,7 @@ function findElementsByLocalName(root: Node, localName: string): Element[] {
   return out;
 }
 
+/** Tạo file metadata XML của hệ thống mình để gửi cho nhà cung cấp SAML khai báo */
 export function buildSpMetadataXml(config: SamlProviderConfig): string {
   const signingSpCerts = config.spCertificates.filter((c) => c.status !== SAML_CERT_STATUS.REVOKED);
   const keyDescriptors = signingSpCerts
@@ -148,6 +154,7 @@ export function buildSpMetadataXml(config: SamlProviderConfig): string {
   return lines.join('\n');
 }
 
+/** Đọc metadata của nhà cung cấp SAML để lấy mã, địa chỉ đăng nhập, chứng chỉ; thiếu mục nào thì báo lỗi */
 export function parseIdpMetadataXml(xml: string): ParsedIdpMetadata {
   assertSafeXmlPayload(xml, SAML_DEFAULTS.MAX_METADATA_BYTES);
   const doc = parseXmlStrict(xml);

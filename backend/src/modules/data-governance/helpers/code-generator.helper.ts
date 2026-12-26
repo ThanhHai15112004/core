@@ -7,6 +7,7 @@ import {
 } from '@packages/kernel/index.js';
 import { DATA_GOVERNANCE_SEQUENCES } from '../enum/data-governance.enum.js';
 
+/** Đăng ký quy tắc sinh mã dạng TIỀN TỐ-ngày-0001, đánh số lại mỗi ngày; đã có thì bỏ qua */
 function ensureSequenceRuleRegistered(
   sequenceRegistry: SequenceRegistryService,
   key: string,
@@ -39,6 +40,7 @@ function ensureSequenceRuleRegistered(
   );
 }
 
+/** Sinh mã kế tiếp cho yêu cầu dữ liệu cá nhân (DSAR), dạng DSAR-ngày-số thứ tự */
 export async function nextDsarRequestCode(
   sequenceRegistry: SequenceRegistryService = defaultSequenceRegistry,
 ): Promise<string> {
@@ -47,6 +49,7 @@ export async function nextDsarRequestCode(
   return generated.code;
 }
 
+/** Sinh mã kế tiếp cho lệnh tạm giữ pháp lý, dạng LHOLD-ngày-số thứ tự */
 export async function nextLegalHoldCode(
   sequenceRegistry: SequenceRegistryService = defaultSequenceRegistry,
 ): Promise<string> {

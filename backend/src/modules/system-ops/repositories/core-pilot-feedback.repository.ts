@@ -12,10 +12,12 @@ export class CorePilotFeedbackRepository extends BaseTypeOrmRepository<CorePilot
     super(CorePilotFeedbackEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Cho biết database đã sẵn sàng để đọc ghi góp ý dùng thử chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm góp ý dùng thử theo id hoặc mã góp ý; không có hoặc lỗi database thì trả null */
   public async findByCodeOrIdSafe(ref: string | number): Promise<CorePilotFeedbackEntity | null> {
     if (!this.isDatabaseReady()) return null;
     try {
@@ -30,6 +32,7 @@ export class CorePilotFeedbackRepository extends BaseTypeOrmRepository<CorePilot
     }
   }
 
+  /** Lưu góp ý dùng thử; lỗi database thì trả null chứ không ném lỗi */
   public async saveSafe(
     data: Partial<CorePilotFeedbackEntity>,
   ): Promise<CorePilotFeedbackEntity | null> {
@@ -41,6 +44,7 @@ export class CorePilotFeedbackRepository extends BaseTypeOrmRepository<CorePilot
     }
   }
 
+  /** Lấy mọi góp ý dùng thử, mới nhất trước; lỗi database thì trả danh sách rỗng */
   public async listAllSafe(): Promise<CorePilotFeedbackEntity[]> {
     if (!this.isDatabaseReady()) return [];
     try {

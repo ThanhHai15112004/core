@@ -851,6 +851,7 @@ export class AuthService implements IAuthPublicService {
     return this.sessionService.revokeAllUserSessions(userId, reason, exceptSessionId);
   }
 
+  /** Kiểm tra người dùng có phải quản trị viên không, theo vai trò cấu hình hoặc quyền sửa user, vai trò, hệ thống */
   private isAdministrativeUser(identity: UserAuthIdentityView): boolean {
     const adminRoles = this.settingRegistry.getJson<string[]>(
       'security.mfa.admin_role_codes',
@@ -875,6 +876,7 @@ export class AuthService implements IAuthPublicService {
     return false;
   }
 
+  /** Tìm ID người đang xác thực MFA từ phiên đăng nhập hoặc token MFA; không có cả hai thì báo lỗi 401 */
   private async resolveMfaTargetUserId(
     authenticatedUserId?: number,
     mfaChallengeToken?: string,
@@ -895,6 +897,7 @@ export class AuthService implements IAuthPublicService {
     return targetUserId;
   }
 
+  /** Kiểm tra mật khẩu mới đủ dài, có chữ hoa, số, ký tự đặc biệt theo cấu hình; thiếu thì báo lỗi */
   private validatePasswordPolicy(
     password: string,
     settings?: {

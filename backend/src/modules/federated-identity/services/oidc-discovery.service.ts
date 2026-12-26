@@ -30,6 +30,7 @@ export class OidcDiscoveryService {
     this.httpClient = httpClient ?? new BaseHttpClientProvider();
   }
 
+  /** Tạo địa chỉ để hỏi cấu hình OIDC; chỉ nhận https, riêng localhost được dùng http */
   public buildDiscoveryUrl(issuerUrl: string, explicitDiscoveryUrl?: string | null): string {
     const rawCandidate = explicitDiscoveryUrl?.trim()
       ? explicitDiscoveryUrl.trim()
@@ -61,6 +62,7 @@ export class OidcDiscoveryService {
     return parsed.toString();
   }
 
+  /** Tải cấu hình OIDC từ nhà cung cấp, giữ trong cache RAM; thiếu mục hoặc sai nơi phát hành thì báo lỗi */
   public async getDiscoveryDocument(params: {
     readonly serviceName: string;
     readonly issuerUrl: string;
@@ -137,6 +139,7 @@ export class OidcDiscoveryService {
     return doc;
   }
 
+  /** Xóa cache cấu hình OIDC, một địa chỉ hoặc tất cả */
   public clearCache(discoveryUrl?: string): void {
     if (!discoveryUrl) {
       this.cache.clear();

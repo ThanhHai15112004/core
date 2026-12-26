@@ -130,12 +130,14 @@ export class DatabaseOpsService {
     @Optional() private readonly routing?: DatabaseRoutingService,
   ) {}
 
+  /** Xóa cache của trang giám sát DB để lần xem sau lấy số liệu mới */
   public clearCache(): void {
     this.overviewCache.clear();
     this.tablesCache.clear();
     this.storageCache.clear();
   }
 
+  /** Lấy phần cấu hình liên quan đến DB */
   private get db() {
     return this.config.database;
   }
@@ -147,6 +149,7 @@ export class DatabaseOpsService {
     return this.overviewCache.getOrLoad(`${localeKey}:${range}`, () => this.computeOverview(range));
   }
 
+  /** Tính số liệu trang tổng quan DB: sức khỏe, kết nối, truy vấn đang chạy, cảnh báo, so với hôm qua */
   private async computeOverview(range: DbRange): Promise<DbOverviewDto> {
     const now = Date.now();
     const today = startOfDay(now);
@@ -595,6 +598,7 @@ export class DatabaseOpsService {
     return this.tablesCache.getOrLoad('tables', () => this.computeTables());
   }
 
+  /** Lấy danh sách bảng kèm dung lượng, mức tăng trưởng và lượng đọc ghi */
   private async computeTables(): Promise<DbTablesDto> {
     const now = Date.now();
     const [tables, storage, io] = await Promise.all([
@@ -645,6 +649,7 @@ export class DatabaseOpsService {
     return this.storageCache.getOrLoad('storage', () => this.computeStorage());
   }
 
+  /** Tính dung lượng DB hiện tại, phần trăm so với giới hạn và mức tăng hôm nay, 30 ngày qua */
   private async computeStorage(): Promise<DbStorageDto> {
     const now = Date.now();
     const [storage, snapshots] = await Promise.all([

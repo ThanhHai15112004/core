@@ -3,12 +3,14 @@ import { getOutboxEventStatusName } from '../enum/outbox.enum.js';
 import type { OutboxEventEntity } from '../entities/outbox-event.entity.js';
 import type { OutboxEventDetailView, OutboxEventView } from '../types/outbox.types.js';
 
+/** Đổi ngày giờ sang chuỗi ISO, không có thì trả về null */
 function toIso(date: Date | null | undefined): string | null {
   if (!date) return null;
   return date instanceof Date ? date.toISOString() : new Date(date).toISOString();
 }
 
 export class OutboxResponseMapper {
+  /** Đổi sự kiện outbox từ database sang dữ liệu hiển thị, kèm thời gian chờ đến lúc gửi xong */
   public static toEventView(entity: OutboxEventEntity): OutboxEventView {
     const publishLagMs =
       entity.publishedAt && entity.createdAt
@@ -57,6 +59,7 @@ export class OutboxResponseMapper {
     };
   }
 
+  /** Đổi sự kiện outbox sang bản chi tiết, có thêm nội dung gửi, metadata và header */
   public static toEventDetailView(entity: OutboxEventEntity): OutboxEventDetailView {
     const rawHeaders = (entity.headersJson ? safeJsonParseObject(entity.headersJson) : null) ?? {};
     const headers: Record<string, string> = {};

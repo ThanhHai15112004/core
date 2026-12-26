@@ -31,6 +31,7 @@ import type {
 
 @Injectable()
 export class NotificationsMapper {
+  /** Đổi thông báo và dòng người nhận từ database sang một mục hiển thị trong hộp thư */
   public toInboxItemView(
     recipient: NotificationRecipientEntity,
     notification: NotificationEntity,
@@ -88,6 +89,7 @@ export class NotificationsMapper {
     };
   }
 
+  /** Đổi thông báo từ database sang một dòng lịch sử gửi, kèm số đã đọc, đã lưu trữ, đã xóa */
   public toDispatchHistoryItemView(
     notification: NotificationEntity,
     stats?: NotificationDispatchAggregateStats,
@@ -151,6 +153,7 @@ export class NotificationsMapper {
     };
   }
 
+  /** Đổi dòng người nhận từ database sang thông tin ai nhận, qua kênh nào, đã đọc chưa */
   public toDispatchRecipientDetailView(
     recipient: NotificationRecipientEntity,
   ): NotificationDispatchRecipientDetailView {
@@ -174,6 +177,7 @@ export class NotificationsMapper {
     };
   }
 
+  /** Gộp thông tin một lần gửi, danh sách người nhận và kết quả gửi từng kênh thành trang chi tiết */
   public toDispatchDetailView(
     notification: NotificationEntity,
     recipients: readonly NotificationRecipientEntity[],

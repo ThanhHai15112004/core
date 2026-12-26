@@ -16,6 +16,7 @@ export class FederatedIdentityProviderRepository extends BaseTypeOrmRepository<F
     super(FederatedIdentityProviderEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm nhà cung cấp đăng nhập theo mã; có thể tính cả cái đã xóa mềm */
   public async findByCode(
     providerCode: string,
     withDeleted = false,
@@ -27,6 +28,7 @@ export class FederatedIdentityProviderRepository extends BaseTypeOrmRepository<F
     });
   }
 
+  /** Liệt kê tất cả nhà cung cấp đăng nhập bên ngoài */
   public async listAll(): Promise<FederatedIdentityProviderEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -34,6 +36,7 @@ export class FederatedIdentityProviderRepository extends BaseTypeOrmRepository<F
     });
   }
 
+  /** Lấy nhà cung cấp đang bật để hiện nút đăng nhập; chưa có Client ID thì bỏ, trừ SAML */
   public async findEnabledPublicProviders(): Promise<FederatedIdentityProviderEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     const list = await this.repository.find({
@@ -48,6 +51,7 @@ export class FederatedIdentityProviderRepository extends BaseTypeOrmRepository<F
     );
   }
 
+  /** Lưu lần đăng nhập thành công hoặc lỗi gần nhất của nhà cung cấp */
   public async updateTelemetry(
     providerId: number,
     payload: {

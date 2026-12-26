@@ -81,10 +81,12 @@ export class ProjectFleetService {
     private readonly projectRepo: CoreProjectVersionRepository,
   ) {}
 
+  /** Trả về số lần có dự án báo cáo phiên bản, để nơi khác biết cache của mình đã cũ */
   public getVersion(): number {
     return this.mutationVersion;
   }
 
+  /** Đánh giá dự án chậm phiên bản ở mức nào, dính lỗ hổng nào và cần nâng cấp gấp đến đâu */
   public evaluateProjectRisk(
     input: {
       coreVersion: string;
@@ -150,6 +152,7 @@ export class ProjectFleetService {
     };
   }
 
+  /** Nhận báo cáo phiên bản từ một dự án, đánh giá rủi ro rồi lưu; số phiên bản sai định dạng thì báo lỗi */
   public async reportProject(input: ReportProjectVersionInput): Promise<ProjectFleetItemDto> {
     if (!isValidSemver(input.coreVersion)) {
       throw new BadRequestAppException('ops.versioning.invalidSemver', undefined, {
@@ -216,6 +219,7 @@ export class ProjectFleetService {
     };
   }
 
+  /** Lấy các dự án dùng Core theo bộ lọc, gấp nhất trước, có xét cả chính dự án này, kèm số đếm theo mức ưu tiên */
   public async listProjects(
     options: {
       priority?: ProjectUpgradePriority | undefined;
@@ -285,6 +289,7 @@ export class ProjectFleetService {
     };
   }
 
+  /** Đổi dòng phiên bản dự án trong database sang dạng trả về cho API, kèm danh sách lỗ hổng bảo mật */
   private toDto(
     row: CoreProjectVersionEntity,
     latestCoreVersion: string,

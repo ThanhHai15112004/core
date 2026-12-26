@@ -21,10 +21,12 @@ export class DrOrchestratorService implements IDrOpsPublicService {
     private readonly drillService: DrDrillService,
   ) {}
 
+  /** Lấy bức tranh chung về DR: sức khỏe, lần đồng bộ, đối soát và diễn tập gần nhất */
   public getOverview(): Promise<DrOverviewView> {
     return this.profileService.getOverview();
   }
 
+  /** Chép file sang site dự phòng ngay, còn DB thì chỉ đo độ trễ; trả về kết quả lần chạy */
   public runSync(input?: {
     scope?: DrSyncScope | undefined;
     triggerSource?: DrSyncTrigger | undefined;
@@ -34,16 +36,19 @@ export class DrOrchestratorService implements IDrOpsPublicService {
     return this.syncService.runSync(input);
   }
 
+  /** Đồng bộ sang site dự phòng theo lịch; DR đang tắt thì bỏ qua */
   public runScheduledSync(): Promise<DrSyncRunView | { skipped: true; reason: string }> {
     return this.syncService.runScheduledSync();
   }
 
+  /** Kiểm tra hạn diễn tập DR; quá hạn thì tự chạy diễn tập hoặc gửi cảnh báo, tùy cấu hình */
   public runScheduledDrillCheck(): Promise<
     DrDrillView | { overdue: boolean; action: string; nextDrillDueAt: string | null }
   > {
     return this.drillService.runScheduledDrillCheck();
   }
 
+  /** So dữ liệu giữa site chính và site dự phòng, trả về báo cáo phần thiếu, trùng, lệch */
   public runReconciliation(input?: {
     scope?: DrSyncScope | undefined;
     switchExecutionId?: number | null | undefined;
@@ -53,6 +58,7 @@ export class DrOrchestratorService implements IDrOpsPublicService {
     return this.reconciliationService.runReconciliation(input);
   }
 
+  /** Chạy một buổi diễn tập DR và trả về kết quả đo được */
   public runDrill(input?: {
     drillType?: DrDrillType | undefined;
     scenario?: string | undefined;

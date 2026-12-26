@@ -49,20 +49,24 @@ export const DEFAULT_ROLE_SYNC_POLICY: FederatedRoleSyncPolicy = {
   requireMatchedGroup: false,
 };
 
+/** Bỏ dấu gạch chéo cuối địa chỉ nhà cung cấp để so sánh cho khớp */
 export function normalizeIssuerUrl(url: string): string {
   return url.trim().replace(/\/+$/, '');
 }
 
+/** Trả về object nếu đúng kiểu, còn lại trả về object rỗng */
 function asRecord(val: unknown): Record<string, unknown> {
   return val && typeof val === 'object' && !Array.isArray(val)
     ? (val as Record<string, unknown>)
     : {};
 }
 
+/** Lấy chuỗi đã cắt khoảng trắng; trống hoặc sai kiểu thì dùng giá trị mặc định */
 function toStringOrDefault(val: unknown, fallback: string): string {
   return typeof val === 'string' && val.trim().length > 0 ? val.trim() : fallback;
 }
 
+/** Lấy danh sách chuỗi, bỏ mục trống, mục trùng và mục không phải chữ */
 function toStringArray(val: unknown): string[] {
   if (!Array.isArray(val)) return [];
   const seen = new Set<string>();
@@ -77,6 +81,7 @@ function toStringArray(val: unknown): string[] {
   return out;
 }
 
+/** Chuẩn hóa danh sách tên miền email: bỏ dấu @ ở đầu, đổi chữ thường, bỏ trùng */
 function normalizeEmailDomains(val: unknown): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -89,6 +94,7 @@ function normalizeEmailDomains(val: unknown): string[] {
   return out;
 }
 
+/** Chuẩn hóa danh sách mã vai trò: đổi chữ hoa, bỏ trùng */
 function normalizeRoleCodes(val: unknown): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -101,6 +107,7 @@ function normalizeRoleCodes(val: unknown): string[] {
   return out;
 }
 
+/** Lọc các cặp tên và giá trị dạng chữ, bỏ mục trống và tên có thể gây hại như __proto__ */
 function normalizeStringRecord(val: unknown): Record<string, string> {
   const obj = asRecord(val);
   const out: Record<string, string> = {};
@@ -114,6 +121,7 @@ function normalizeStringRecord(val: unknown): Record<string, string> {
   return out;
 }
 
+/** Chuẩn hóa bảng ghép nhóm bên ngoài với vai trò; nhóm không có vai trò nào thì bỏ */
 function normalizeGroupRoleMappings(val: unknown): Record<string, readonly string[]> {
   const obj = asRecord(val);
   const out: Record<string, readonly string[]> = {};
@@ -128,6 +136,7 @@ function normalizeGroupRoleMappings(val: unknown): Record<string, readonly strin
   return out;
 }
 
+/** Đọc cách đồng bộ vai trò khi đăng nhập ngoài; giá trị lạ thì chỉ thêm vai trò, không gỡ */
 function normalizeRoleSyncMode(val: unknown): FederatedRoleSyncMode {
   if (typeof val !== 'string') return DEFAULT_ROLE_SYNC_POLICY.mode;
   const upper = val.trim().toUpperCase();
@@ -140,6 +149,7 @@ function normalizeRoleSyncMode(val: unknown): FederatedRoleSyncMode {
   return FEDERATED_ROLE_SYNC_MODE.ADDITIVE;
 }
 
+/** Đọc cấu hình mở rộng của nhà cung cấp, điền phần thiếu; luôn cấm gán các vai trò được bảo vệ */
 export function parseFederatedExtraConfig(
   raw: Record<string, unknown> | string | null | undefined,
   driverCode?: string,
@@ -242,6 +252,7 @@ export interface PartialFederatedExtraConfigPatch {
   readonly samlConfig?: SamlProviderConfig | undefined;
 }
 
+/** Ghép phần cấu hình vừa sửa vào cấu hình mở rộng cũ rồi chuẩn hóa lại */
 export function mergeFederatedExtraConfig(
   existing: FederatedProviderExtraConfig,
   patch: PartialFederatedExtraConfigPatch,
@@ -266,6 +277,7 @@ export function mergeFederatedExtraConfig(
   return parseFederatedExtraConfig(mergedRaw, driverCode);
 }
 
+/** Lấy một giá trị trong token theo tên, hoặc theo đường dẫn có dấu chấm nếu nằm lồng bên trong */
 export function getClaimByPath(claims: Record<string, unknown>, path: string): unknown {
   const cleanPath = path.trim();
   if (!cleanPath) return undefined;
@@ -290,6 +302,7 @@ export function getClaimByPath(claims: Record<string, unknown>, path: string): u
   return current;
 }
 
+/** Lấy danh sách nhóm từ token, dù là danh sách chữ, danh sách object hay chuỗi ngăn cách; dạng khác trả về rỗng */
 export function extractGroupsFromClaimValue(raw: unknown): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -329,6 +342,7 @@ export function extractGroupsFromClaimValue(raw: unknown): string[] {
   return out;
 }
 
+/** Lấy giá trị từ token; trống thì lấy từ thông tin người dùng nhà cung cấp trả thêm */
 function resolveClaimWithFallback(
   claims: Record<string, unknown>,
   userInfoClaims: Record<string, unknown> | null | undefined,
@@ -342,10 +356,12 @@ function resolveClaimWithFallback(
   return getClaimByPath(userInfoClaims, path);
 }
 
+/** Lấy chuỗi đã cắt khoảng trắng; trống hoặc không phải chữ thì trả về null */
 function toCleanString(val: unknown): string | null {
   return typeof val === 'string' && val.trim().length > 0 ? val.trim() : null;
 }
 
+/** Hiểu true, 1, "true", "1" là đúng; mọi giá trị khác là sai */
 function toBooleanClaim(val: unknown): boolean {
   if (val === true || val === 1) return true;
   if (typeof val === 'string') {
@@ -355,6 +371,7 @@ function toBooleanClaim(val: unknown): boolean {
   return false;
 }
 
+/** Đổi giá trị trong token thành kiểu đơn giản; danh sách thì nối bằng dấu phẩy, object thì bỏ */
 function toPrimitiveAttribute(val: unknown): string | number | boolean | null {
   if (val === null || val === undefined) return null;
   if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') {
@@ -366,6 +383,7 @@ function toPrimitiveAttribute(val: unknown): string | number | boolean | null {
   return null;
 }
 
+/** Đổi thông tin trong token sang hồ sơ người dùng theo bảng ghép trường của nhà cung cấp */
 export function mapOidcClaimsWithConfig(params: {
   readonly claims: Record<string, unknown>;
   readonly userInfoClaims?: Record<string, unknown> | null | undefined;
@@ -457,6 +475,7 @@ export function mapOidcClaimsWithConfig(params: {
   };
 }
 
+/** Kiểm tra email có thuộc tên miền được phép đăng nhập; danh sách trống thì cho tất cả */
 export function isEmailDomainAllowed(
   email: string | null | undefined,
   allowedEmailDomains: readonly string[],

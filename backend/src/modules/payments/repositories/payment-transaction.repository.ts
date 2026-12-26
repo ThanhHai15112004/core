@@ -28,11 +28,13 @@ export class PaymentTransactionRepository extends BaseTypeOrmRepository<PaymentT
     super(PaymentTransactionEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm một giao dịch thanh toán theo ID; database chưa sẵn sàng thì trả về null */
   public async findByIdSafe(id: number): Promise<PaymentTransactionEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { id: Number(id) } });
   }
 
+  /** Tìm giao dịch theo ID và khóa dòng lại nếu đang trong transaction, tránh hai nơi cùng sửa */
   public async findByIdForUpdate(id: number): Promise<PaymentTransactionEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     const qb = this.repository.createQueryBuilder('tx').where('tx.id = :id', { id: Number(id) });
@@ -42,6 +44,7 @@ export class PaymentTransactionRepository extends BaseTypeOrmRepository<PaymentT
     return qb.getOne();
   }
 
+  /** Tìm giao dịch theo khóa chống gửi trùng, để không tạo hai lần */
   public async findByIdempotencyKey(
     idempotencyKey: string,
   ): Promise<PaymentTransactionEntity | null> {
@@ -49,11 +52,13 @@ export class PaymentTransactionRepository extends BaseTypeOrmRepository<PaymentT
     return this.repository.findOne({ where: { idempotencyKey: idempotencyKey.trim() } });
   }
 
+  /** Tìm giao dịch theo mã thanh toán của hệ thống */
   public async findByPaymentCode(paymentCode: string): Promise<PaymentTransactionEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { paymentCode: paymentCode.trim() } });
   }
 
+  /** Tìm giao dịch theo cổng thanh toán và mã giao dịch bên cổng đó */
   public async findByProviderTransactionId(
     providerCode: string,
     providerTransactionId: string,
@@ -67,6 +72,7 @@ export class PaymentTransactionRepository extends BaseTypeOrmRepository<PaymentT
     });
   }
 
+  /** Tìm giao dịch mới nhất của một đơn hàng trên một cổng thanh toán */
   public async findLatestByMerchantOrderRef(
     providerCode: string,
     merchantOrderRef: string,
@@ -81,6 +87,7 @@ export class PaymentTransactionRepository extends BaseTypeOrmRepository<PaymentT
     });
   }
 
+  /** Lấy các giao dịch của một cổng được tạo trong khoảng thời gian cần đối soát */
   public async listForReconciliationWindow(params: {
     readonly providerCode: string;
     readonly periodStart: Date;
@@ -98,6 +105,7 @@ export class PaymentTransactionRepository extends BaseTypeOrmRepository<PaymentT
       .getMany();
   }
 
+  /** Lấy danh sách giao dịch thanh toán có lọc, tìm kiếm và phân trang, mới nhất trước */
   public async listPaginated(
     filter: ListPaymentTransactionsFilter,
   ): Promise<PaginatedResult<PaymentTransactionEntity>> {

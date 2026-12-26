@@ -3,6 +3,7 @@ import { BadRequestAppException } from '@packages/kernel/index.js';
 const HEADER_NAME_REGEX = /^[a-zA-Z0-9-]+$/;
 const FORBIDDEN_PATH_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
 
+/** Kiểm tra và viết thường tên header do người dùng cấu hình; tên sai thì báo lỗi 400 */
 export function normalizeAndValidateHeaderName(name: string): string {
   const trimmed = name.trim().toLowerCase();
   if (!trimmed || trimmed.length > 120 || !HEADER_NAME_REGEX.test(trimmed)) {
@@ -13,6 +14,7 @@ export function normalizeAndValidateHeaderName(name: string): string {
   return trimmed;
 }
 
+/** Đưa header nhận được về dạng tên viết thường, mỗi header một giá trị chuỗi */
 export function normalizeIncomingHeaders(
   headers: Readonly<Record<string, unknown>>,
 ): Record<string, string> {
@@ -32,6 +34,7 @@ export function normalizeIncomingHeaders(
   return normalized;
 }
 
+/** Lấy giá trị theo đường dẫn dạng a.b.c trong dữ liệu; không có hoặc không phải chuỗi/số thì trả null */
 export function extractNestedString(
   payload: unknown,
   dotPath: string | null | undefined,
@@ -72,6 +75,7 @@ export function extractNestedString(
   return null;
 }
 
+/** Lấy mã sự kiện do bên gửi cấp, tìm trong header trước rồi mới tới nội dung, để chống xử lý trùng */
 export function extractExternalEventId(
   headers: Readonly<Record<string, string>>,
   parsedPayload: unknown,
@@ -87,6 +91,7 @@ export function extractExternalEventId(
   return extractNestedString(parsedPayload, config.eventIdPayloadPath, 160);
 }
 
+/** Lấy loại sự kiện webhook, tìm trong header trước rồi mới tới nội dung */
 export function extractEventType(
   headers: Readonly<Record<string, string>>,
   parsedPayload: unknown,

@@ -79,6 +79,7 @@ const updatePilotFeedbackSchema = z.object({
   resolvedBy: z.string().trim().max(120).nullable().optional(),
 });
 
+/** Kiểm tra dữ liệu gửi lên có đúng khuôn mẫu không; sai thì báo lỗi 400 kèm chi tiết từng trường */
 function parseOrThrowValidation<T>(schema: z.ZodType<T>, value: unknown): T {
   const parsed = schema.safeParse(value);
   if (!parsed.success) {

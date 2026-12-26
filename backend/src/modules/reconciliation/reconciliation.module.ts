@@ -105,10 +105,12 @@ export class ReconciliationModule implements OnModuleInit {
     this.registerBuiltIns();
   }
 
+  /** Khi khởi động, đăng ký các nguồn dữ liệu và cách sửa lệch có sẵn cho chức năng đối soát */
   public onModuleInit(): void {
     this.registerBuiltIns();
   }
 
+  /** Đăng ký sẵn hai nguồn đối soát (dữ liệu chung, thanh toán) và cách sửa lệch tương ứng */
   private registerBuiltIns(): void {
     this.registry.registerAdapter(this.genericAdapter);
     this.registry.registerAdapter(this.paymentsBridgeAdapter);

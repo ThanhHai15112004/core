@@ -12,10 +12,12 @@ export class CoreProjectVersionRepository extends BaseTypeOrmRepository<CoreProj
     super(CoreProjectVersionEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Cho biết database đã sẵn sàng để đọc ghi phiên bản các dự án chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm bản ghi phiên bản của một dự án theo mã; không có hoặc lỗi database thì trả null */
   public async findByProjectCodeSafe(
     projectCode: string,
   ): Promise<CoreProjectVersionEntity | null> {
@@ -27,6 +29,7 @@ export class CoreProjectVersionRepository extends BaseTypeOrmRepository<CoreProj
     }
   }
 
+  /** Lưu phiên bản Core mà một dự án đang dùng; lỗi database thì trả null chứ không ném lỗi */
   public async saveSafe(
     data: Partial<CoreProjectVersionEntity>,
   ): Promise<CoreProjectVersionEntity | null> {
@@ -38,6 +41,7 @@ export class CoreProjectVersionRepository extends BaseTypeOrmRepository<CoreProj
     }
   }
 
+  /** Lấy phiên bản của mọi dự án, báo cáo gần nhất trước; lỗi database thì trả danh sách rỗng */
   public async listAllSafe(): Promise<CoreProjectVersionEntity[]> {
     if (!this.isDatabaseReady()) return [];
     try {

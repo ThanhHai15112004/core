@@ -93,6 +93,7 @@ export class SequencesService implements ISequencesPublicService {
     });
   }
 
+  /** Đồng bộ quy tắc sinh mã do các module khai báo vào database và RAM, trả về số quy tắc đang có */
   public async syncManifests(
     customSequences?: readonly SequenceManifestItem[],
   ): Promise<SyncSequencesResult> {
@@ -103,6 +104,7 @@ export class SequencesService implements ISequencesPublicService {
     });
   }
 
+  /** Lấy danh sách quy tắc sinh mã theo bộ lọc, kèm số đếm hiện tại của từng quy tắc */
   public async listSequences(query?: ListSequenceRulesQuery): Promise<SequenceRuleSummary[]> {
     await this.ensureRulesLoaded();
     const rules = await this.ruleRepository.findFiltered(query);
@@ -110,6 +112,7 @@ export class SequencesService implements ISequencesPublicService {
     return rules.map((rule) => mapSequenceEntityToSummary(rule, counters));
   }
 
+  /** Xem chi tiết một quy tắc sinh mã kèm số đếm hiện tại */
   public async getSequenceByKey(key: string): Promise<SequenceRuleSummary> {
     return this.addCurrentCounters(await this.getSavedRule(key));
   }
@@ -124,6 +127,7 @@ export class SequencesService implements ISequencesPublicService {
     return this.registry.preview(input);
   }
 
+  /** Tạo quy tắc sinh mã mới và ghi lịch sử; khóa đã tồn tại thì báo lỗi trùng */
   public async createSequenceRule(
     dto: CreateSequenceRuleRequest,
     actor?: UserIdentity,
@@ -186,6 +190,7 @@ export class SequencesService implements ISequencesPublicService {
     );
   }
 
+  /** Sửa hoặc ngừng dùng một quy tắc sinh mã và ghi lịch sử; trường không gửi lên thì giữ như cũ */
   public async updateSequenceRule(
     key: string,
     dto: UpdateSequenceRuleRequest,
@@ -252,6 +257,7 @@ export class SequencesService implements ISequencesPublicService {
     );
   }
 
+  /** Cấp một mã mới theo quy tắc; quy tắc đã ngừng dùng thì báo lỗi */
   public async nextCode(
     key: string,
     context?: SequenceGenerateContext,
@@ -260,6 +266,7 @@ export class SequencesService implements ISequencesPublicService {
     return batch[0]!;
   }
 
+  /** Cấp liền một lúc nhiều mã nối tiếp nhau theo quy tắc; quy tắc đã ngừng dùng thì báo lỗi */
   public async nextBatch(
     key: string,
     count = 1,
@@ -275,6 +282,7 @@ export class SequencesService implements ISequencesPublicService {
     return this.registry.nextBatch(rule.sequenceKey, count, context);
   }
 
+  /** Xem lịch sử thay đổi quy tắc sinh mã, lọc theo quy tắc, thao tác và người sửa */
   public async listHistory(query?: ListSequenceHistoryQuery): Promise<SequenceRuleHistoryRecord[]> {
     const rows = await this.historyRepository.findFiltered({
       sequenceKey: query?.sequenceKey,

@@ -28,6 +28,7 @@ import { BACKUP_OPS_ROUTES as R } from '../routes/backup-ops.routes.js';
 import { BackupOrchestratorService } from '../services/backup-orchestrator.service.js';
 import { BackupRestoreDrillService } from '../services/backup-restore-drill.service.js';
 
+/** Lấy ID và tên người đang thao tác từ request; không rõ ai thì ghi tên mặc định của hệ thống */
 function resolveActor(req: FastifyRequest): { userId: number | null; name: string } {
   const reqWithUser = req as FastifyRequest & {
     user?: { id?: number; email?: string; username?: string };
@@ -51,22 +52,26 @@ export class BackupOpsController {
     private readonly restoreDrill: BackupRestoreDrillService,
   ) {}
 
+  /** Trả về tình hình sao lưu chung: sức khỏe, số bản lưu, bản mới nhất và các chính sách */
   @Get(R.OVERVIEW)
   public overview() {
     return this.orchestrator.getOverview();
   }
 
+  /** Liệt kê tất cả chính sách sao lưu */
   @Get(R.POLICIES)
   public listPolicies() {
     return this.orchestrator.listPolicies();
   }
 
+  /** Tạo chính sách sao lưu mới; trùng mã thì báo lỗi */
   @Post(R.POLICIES)
   public createPolicy(@Body() body: unknown) {
     const input = parseOrThrow(CreateBackupPolicySchema, body ?? {}, 'body');
     return this.orchestrator.createPolicy(input);
   }
 
+  /** Cập nhật một chính sách sao lưu; chỉ đổi những trường được gửi lên */
   @Patch(R.POLICY_BY_ID)
   public updatePolicy(@Param('id') rawId: string, @Body() body: unknown) {
     const id = parseOrThrow(PositiveIdParamSchema, rawId, 'params');
@@ -74,18 +79,21 @@ export class BackupOpsController {
     return this.orchestrator.updatePolicy(id, input);
   }
 
+  /** Liệt kê các bản sao lưu, có lọc và phân trang */
   @Get(R.RECORDS)
   public listRecords(@Query() raw: Record<string, unknown>) {
     const filter = parseOrThrow(ListBackupRecordsQuerySchema, raw, 'query');
     return this.orchestrator.listRecords(filter);
   }
 
+  /** Xem chi tiết một bản sao lưu; không có thì báo lỗi */
   @Get(R.RECORD_BY_ID)
   public getRecord(@Param('id') rawId: string) {
     const id = parseOrThrow(PositiveIdParamSchema, rawId, 'params');
     return this.orchestrator.getRecordById(id);
   }
 
+  /** Chạy sao lưu ngay theo yêu cầu của người quản trị và ghi lại ai đã bấm */
   @Post(R.RUN)
   @HttpCode(HttpStatus.OK)
   public runBackup(@Body() body: unknown, @Req() req: FastifyRequest) {
@@ -99,12 +107,14 @@ export class BackupOpsController {
     });
   }
 
+  /** Xóa các bản sao lưu hết hạn hoặc vượt số lượng giữ lại, luôn chừa bản thành công mới nhất */
   @Post(R.PRUNE)
   @HttpCode(HttpStatus.OK)
   public pruneExpired() {
     return this.orchestrator.pruneExpiredBackups();
   }
 
+  /** Kiểm tra bản sao lưu dùng được không: database thì khôi phục thử hoặc soát nội dung, kho file thì so mã kiểm tra */
   @Post(R.RECORD_VERIFY)
   @HttpCode(HttpStatus.OK)
   public verifyRecord(
@@ -122,11 +132,13 @@ export class BackupOpsController {
     });
   }
 
+  /** Xem kho lưu trữ file có hỗ trợ và đang bật giữ nhiều phiên bản hay không */
   @Get(R.STORAGE_VERSIONING)
   public storageVersioning() {
     return this.orchestrator.getStorageVersioningStatus();
   }
 
+  /** Bật giữ nhiều phiên bản file cho kho lưu trữ và ghi lại người bật */
   @Post(R.STORAGE_VERSIONING_ENABLE)
   @HttpCode(HttpStatus.OK)
   public enableStorageVersioning(@Body() body: unknown, @Req() req: FastifyRequest) {
@@ -135,12 +147,14 @@ export class BackupOpsController {
     return this.orchestrator.enableStorageVersioning(actor);
   }
 
+  /** Liệt kê lịch sử khôi phục dữ liệu, có lọc và phân trang */
   @Get(R.RESTORES)
   public listRestores(@Query() raw: Record<string, unknown>) {
     const filter = parseOrThrow(ListRestoreHistoriesQuerySchema, raw, 'query');
     return this.restoreDrill.listRestoreHistories(filter);
   }
 
+  /** Khôi phục dữ liệu thật từ bản sao lưu, hoặc chỉ ghi lại lần khôi phục đã làm bằng tay */
   @Post(R.RESTORES)
   @HttpCode(HttpStatus.CREATED)
   public executeOrRecordRestore(@Body() body: unknown, @Req() req: FastifyRequest) {
@@ -153,6 +167,7 @@ export class BackupOpsController {
     });
   }
 
+  /** Trả về tài liệu hướng dẫn các bước sao lưu và khôi phục */
   @Get(R.RUNBOOK)
   public runbook() {
     return this.orchestrator.getRunbook();

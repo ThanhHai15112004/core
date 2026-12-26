@@ -70,6 +70,7 @@ export class CalendarCollaborationService {
     private readonly organizationsPublicService: IOrganizationsPublicService | null = null,
   ) {}
 
+  /** Thêm hoặc thay người tham gia sự kiện sau khi kiểm tra quyền và trùng lịch, có ghi lịch sử */
   public async addOrUpdateParticipants(
     id: number,
     dto: AddCalendarParticipantsRequest,
@@ -150,6 +151,7 @@ export class CalendarCollaborationService {
     return getEventByIdFn(Number(event.id), actor);
   }
 
+  /** Xóa một người tham gia khỏi sự kiện sau khi kiểm tra quyền sửa, có ghi lịch sử */
   public async removeParticipant(
     id: number,
     participantId: number,
@@ -196,6 +198,7 @@ export class CalendarCollaborationService {
     return getEventByIdFn(Number(event.id), actor);
   }
 
+  /** Lưu câu trả lời có tham gia hay không của người dùng; không được mời thì báo lỗi */
   public async updateParticipantRsvp(
     id: number,
     dto: UpdateCalendarRsvpRequest,
@@ -266,6 +269,7 @@ export class CalendarCollaborationService {
     return getEventByIdFn(Number(event.id), actor);
   }
 
+  /** Hủy sự kiện kèm lý do, bỏ lời nhắc chưa gửi và hủy luôn trên Google, Microsoft nếu đã liên kết */
   public async cancelEvent(
     id: number,
     dto: CancelCalendarEventRequest,
@@ -322,6 +326,7 @@ export class CalendarCollaborationService {
     return getEventByIdFn(Number(savedEvent.id), actor);
   }
 
+  /** Đẩy sự kiện lên các lịch ngoài được chọn (Google, Microsoft) sau khi kiểm tra quyền, có ghi lịch sử */
   public async syncEventWithExternalProviders(
     id: number,
     dto: SyncCalendarExternalRequest,
@@ -370,6 +375,7 @@ export class CalendarCollaborationService {
     };
   }
 
+  /** Nhận thay đổi từ lịch Google, Microsoft và cập nhật vào sự kiện trong hệ thống, có ghi lịch sử */
   public async handleInboundExternalSync(
     provider: CalendarExternalProvider,
     dto: InboundExternalCalendarSyncRequest,
@@ -466,6 +472,7 @@ export class CalendarCollaborationService {
     return getEventByIdFn(Number(saved.id), actor);
   }
 
+  /** Làm sạch danh sách người tham gia, bỏ người trùng; dòng thiếu người hoặc đơn vị thì báo lỗi */
   public normalizeParticipantInputs(
     items: readonly {
       participantType?: string | undefined;
@@ -532,6 +539,7 @@ export class CalendarCollaborationService {
     return result;
   }
 
+  /** Báo lỗi nếu trùng lịch phòng hoặc người tham gia theo cài đặt; bỏ qua khi được phép ghi đè */
   public async enforceConflictPolicy(params: {
     startAt: Date;
     endAt: Date;
@@ -603,6 +611,7 @@ export class CalendarCollaborationService {
     }
   }
 
+  /** Đẩy sự kiện lên từng lịch ngoài được chọn rồi lưu lại mã liên kết và trạng thái đồng bộ */
   public async syncWithExternalProvidersInternal(
     event: Awaited<ReturnType<CalendarEventRepository['findById']>> & object,
     providers: readonly CalendarExternalProvider[],
@@ -643,6 +652,7 @@ export class CalendarCollaborationService {
     return bindings;
   }
 
+  /** Hủy sự kiện trên các lịch ngoài đã liên kết và lưu kết quả; lịch ngoài đang tắt thì bỏ qua */
   public async syncCancelWithExternalProvidersInternal(
     event: Awaited<ReturnType<CalendarEventRepository['findById']>> & object,
     providers: readonly CalendarExternalProvider[],

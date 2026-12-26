@@ -3,6 +3,7 @@ import { PasswordHasherService } from '@packages/security/index.js';
 
 const hasher = new PasswordHasherService();
 
+/** Sắp xếp khóa của dữ liệu theo thứ tự cố định để cùng nội dung luôn cho cùng kết quả */
 function canonicalizeValue(value: unknown): unknown {
   if (value === null || value === undefined) return null;
   if (value instanceof Date) return value.toISOString();
@@ -23,11 +24,13 @@ function canonicalizeValue(value: unknown): unknown {
   return value;
 }
 
+/** Tính mã băm của nội dung yêu cầu để biết hai lần gửi có giống hệt nhau không */
 export function computeIdempotencyFingerprint(payload: Record<string, unknown>): string {
   const canonicalJson = JSON.stringify(canonicalizeValue(payload));
   return hasher.sha256(canonicalJson);
 }
 
+/** Lấy khóa chống gửi trùng từ header hoặc nội dung; thiếu hoặc hai nơi khác nhau thì báo lỗi */
 export function resolveIdempotencyKey(headerKey?: string | null, bodyKey?: string | null): string {
   const cleanHeader = headerKey?.trim() || '';
   const cleanBody = bodyKey?.trim() || '';

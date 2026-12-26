@@ -27,6 +27,7 @@ export class CalendarEventHistoryRepository extends BaseTypeOrmRepository<Calend
     super(CalendarEventHistoryEntity, dataSource, transactionManager);
   }
 
+  /** Lấy lịch sử thay đổi của một sự kiện, có thể lọc theo nguồn thay đổi và loại thao tác */
   public async findByEventId(
     calendarEventId: number,
     filter?: {
@@ -47,6 +48,7 @@ export class CalendarEventHistoryRepository extends BaseTypeOrmRepository<Calend
     });
   }
 
+  /** Ghi một dòng lịch sử thay đổi sự kiện, kèm dữ liệu trước và sau khi sửa */
   public async recordHistory(
     input: RecordCalendarEventHistoryInput,
   ): Promise<CalendarEventHistoryEntity> {

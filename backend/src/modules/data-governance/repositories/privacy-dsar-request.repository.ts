@@ -15,20 +15,24 @@ export class PrivacyDsarRequestRepository extends BaseTypeOrmRepository<PrivacyD
     super(PrivacyDsarRequestEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tạo đối tượng yêu cầu dữ liệu cá nhân (DSAR) trong bộ nhớ, chưa lưu DB */
   public create(data: DeepPartial<PrivacyDsarRequestEntity>): PrivacyDsarRequestEntity {
     return this.repository.create(data);
   }
 
+  /** Tìm yêu cầu dữ liệu cá nhân theo token trong link tải; không kiểm tra hết hạn ở đây */
   public async findByExportToken(token: string): Promise<PrivacyDsarRequestEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { exportToken: token.trim() } });
   }
 
+  /** Lấy toàn bộ yêu cầu dữ liệu cá nhân (DSAR), mới nhất đứng trước, không phân trang */
   public async findAll(): Promise<PrivacyDsarRequestEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({ order: { id: 'DESC' } });
   }
 
+  /** Tìm các yêu cầu xuất dữ liệu cá nhân có link tải đã hết hạn để dọn token */
   public async findExpiredExportTokens(now: Date): Promise<PrivacyDsarRequestEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository
@@ -39,6 +43,7 @@ export class PrivacyDsarRequestRepository extends BaseTypeOrmRepository<PrivacyD
       .getMany();
   }
 
+  /** Đếm yêu cầu dữ liệu cá nhân đang chờ (kể cả chờ duyệt) và riêng số yêu cầu xóa đang chờ duyệt */
   public async countByStatuses(): Promise<{ pending: number; pendingApprovalErasure: number }> {
     if (!this.dataSource?.isInitialized) {
       return { pending: 0, pendingApprovalErasure: 0 };
@@ -54,6 +59,7 @@ export class PrivacyDsarRequestRepository extends BaseTypeOrmRepository<PrivacyD
     return { pending, pendingApprovalErasure };
   }
 
+  /** Tìm yêu cầu dữ liệu cá nhân theo loại, chủ dữ liệu và trạng thái, có phân trang */
   public async paginateFiltered(filter: {
     readonly requestType?: DsarRequestType | undefined;
     readonly subjectUserId?: number | undefined;

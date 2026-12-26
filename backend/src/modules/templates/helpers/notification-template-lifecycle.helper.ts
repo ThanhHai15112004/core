@@ -65,6 +65,7 @@ export type TemplateLifecycleMapper = Pick<
   'toTemplateItemView' | 'toTemplateVersionItemView' | 'toTemplateUsageItemView'
 >;
 
+/** Bổ sung cho danh sách mẫu: bản nháp mới nhất, module nào đang dùng, có những ngôn ngữ nào */
 export async function enrichTemplateItemsView(params: {
   entities: readonly NotificationTemplateEntity[];
   channelsRepo: TemplatesRepository;
@@ -147,6 +148,7 @@ export async function enrichTemplateItemsView(params: {
   });
 }
 
+/** Lưu nội dung mẫu đang dùng thành một phiên bản trong lịch sử nếu chưa có, để sau này quay lại được */
 async function ensureBaselineVersionSnapshot(
   template: NotificationTemplateEntity,
   channelsRepo: TemplatesRepository,
@@ -183,6 +185,7 @@ async function ensureBaselineVersionSnapshot(
   }
 }
 
+/** Tạo hoặc sửa mẫu; mẫu đang dùng thì chỉ tạo bản nháp mới, trừ khi yêu cầu áp dụng ngay */
 export async function executeUpsertVersionedTemplate(params: {
   input: UpsertNotificationTemplateRequest;
   actor?: UserIdentity | undefined;
@@ -393,6 +396,7 @@ export async function executeUpsertVersionedTemplate(params: {
   return enriched!;
 }
 
+/** Lấy mọi phiên bản của một mẫu; không tìm thấy mẫu thì báo lỗi */
 export async function executeListTemplateVersions(params: {
   templateId: number;
   channelsRepo: TemplatesRepository;
@@ -410,6 +414,7 @@ export async function executeListTemplateVersions(params: {
   return versions.map((v) => mapper.toTemplateVersionItemView(v));
 }
 
+/** Tạo phiên bản nháp mới cho mẫu, không đụng bản đang dùng; có thể yêu cầu áp dụng ngay */
 export async function executeCreateTemplateVersion(params: {
   templateId: number;
   input: CreateNotificationTemplateVersionRequest;
@@ -511,6 +516,7 @@ export async function executeCreateTemplateVersion(params: {
   return mapper.toTemplateVersionItemView(createdVersion);
 }
 
+/** Đưa một phiên bản mẫu vào sử dụng, cất bản cũ vào lưu trữ và ghi nhật ký kiểm toán */
 export async function executePublishTemplateVersion(params: {
   templateId: number;
   input: PublishNotificationTemplateVersionRequest;
@@ -629,6 +635,7 @@ export async function executePublishTemplateVersion(params: {
   };
 }
 
+/** Đưa mẫu về một phiên bản cũ, cất bản đang dùng vào lưu trữ và ghi nhật ký kiểm toán kèm lý do */
 export async function executeRollbackTemplateVersion(params: {
   templateId: number;
   input: RollbackNotificationTemplateVersionRequest;
@@ -750,6 +757,7 @@ export async function executeRollbackTemplateVersion(params: {
   };
 }
 
+/** Xem thử mẫu với dữ liệu mẫu, báo biến còn thiếu và số tin SMS cần gửi; không gửi đi đâu */
 export async function executePreviewTemplate(params: {
   input: PreviewNotificationTemplateRequest;
   channelsRepo: TemplatesRepository;
@@ -890,6 +898,7 @@ export async function executePreviewTemplate(params: {
   };
 }
 
+/** Điền dữ liệu vào mẫu để ra file tài liệu (HTML, PDF…), ghi nhật ký kiểm toán; không có mẫu thì báo lỗi */
 export async function executeRenderDocumentFromTemplate(params: {
   input: RenderDocumentFromTemplateRequest;
   actor?: UserIdentity | undefined;
@@ -1050,6 +1059,7 @@ export async function executeRenderDocumentFromTemplate(params: {
   return payload;
 }
 
+/** Liệt kê module, tính năng đang dùng mẫu, gồm cả những chỗ hệ thống dùng sẵn (id là số âm) */
 export async function executeListTemplateUsages(params: {
   templateId: number;
   channelsRepo: TemplatesRepository;
@@ -1101,6 +1111,7 @@ export async function executeListTemplateUsages(params: {
   return views;
 }
 
+/** Ghi nhận một module đang dùng mẫu này, để không ai xóa nhầm mẫu */
 export async function executeRegisterTemplateUsage(params: {
   templateId: number;
   input: RegisterNotificationTemplateUsageRequest;
@@ -1143,6 +1154,7 @@ export async function executeRegisterTemplateUsage(params: {
   return mapper.toTemplateUsageItemView(saved);
 }
 
+/** Gỡ ghi nhận module đang dùng mẫu; không tìm thấy thì báo lỗi */
 export async function executeUnregisterTemplateUsage(params: {
   usageId: number;
   actor?: UserIdentity | undefined;
@@ -1171,6 +1183,7 @@ export async function executeUnregisterTemplateUsage(params: {
   return { removed: true, id: usageId };
 }
 
+/** Xóa hẳn một mẫu; mẫu của hệ thống hoặc đang có module dùng thì báo lỗi, không cho xóa */
 export async function executeSafeDeleteTemplate(params: {
   id: number;
   actor?: UserIdentity | undefined;

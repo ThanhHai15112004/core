@@ -25,6 +25,7 @@ export class ProviderConfigHistoryRepository extends BaseTypeOrmRepository<Provi
     super(ProviderConfigHistoryEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Lấy danh sách phân trang lịch sử thay đổi cấu hình nhà cung cấp, có lọc và tìm kiếm, mới nhất trước */
   public async listPaginated(
     filter: ListProviderConfigHistoriesFilter,
   ): Promise<PaginatedResult<ProviderConfigHistoryEntity>> {

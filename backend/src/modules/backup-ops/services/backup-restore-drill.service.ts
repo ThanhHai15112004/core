@@ -393,6 +393,7 @@ export class BackupRestoreDrillService {
     return BackupOpsResponseMapper.toRestoreHistoryView(history);
   }
 
+  /** Lấy lịch sử khôi phục dữ liệu theo bộ lọc, có phân trang */
   public async listRestoreHistories(
     filter: ListRestoreHistoriesFilter,
   ): Promise<PaginatedResult<BackupRestoreHistoryView>> {

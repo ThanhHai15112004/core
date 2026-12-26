@@ -38,6 +38,7 @@ import type {
 export class IdempotencyController {
   constructor(private readonly idempotencyService: IdempotencyService) {}
 
+  /** Thống kê tỷ lệ request/event bị trùng theo 4 luồng và 20 client/nguồn gửi lặp nhiều nhất */
   @Get(IDEMPOTENCY_ROUTES.METRICS)
   @RequireAnyPermission('idempotency.read', 'idempotency.manage', 'settings.read', 'settings.manage')
   @ApiDoc({
@@ -50,6 +51,7 @@ export class IdempotencyController {
     return this.idempotencyService.getMetrics(query.windowHours);
   }
 
+  /** Danh sách khóa chống xử lý trùng, lọc theo luồng, trạng thái, chỉ khóa bị gửi trùng hoặc bị xung đột dữ liệu */
   @Get(IDEMPOTENCY_ROUTES.RECORDS)
   @RequireAnyPermission('idempotency.read', 'idempotency.manage', 'settings.read', 'settings.manage')
   @ApiDoc({
@@ -62,6 +64,7 @@ export class IdempotencyController {
     return this.idempotencyService.listRecords(query);
   }
 
+  /** Chi tiết một khóa chống xử lý trùng: dấu vân tay dữ liệu, hạn giữ, kết quả đã lưu và số lần bị gửi trùng */
   @Get(IDEMPOTENCY_ROUTES.RECORD_BY_ID)
   @RequireAnyPermission('idempotency.read', 'idempotency.manage', 'settings.read', 'settings.manage')
   @ApiDoc({
@@ -74,6 +77,7 @@ export class IdempotencyController {
     return this.idempotencyService.getRecordById(params.id);
   }
 
+  /** Thu hồi/xóa thủ công một khóa chống xử lý trùng (có ghi Audit Log) */
   @Delete(IDEMPOTENCY_ROUTES.RECORD_BY_ID)
   @RequireAnyPermission('idempotency.manage', 'settings.manage')
   @ApiDoc({
@@ -87,6 +91,7 @@ export class IdempotencyController {
     return this.idempotencyService.revokeRecord(params.id, query.reason, actor);
   }
 
+  /** Dọn dẹp thủ công các bản ghi khóa chống xử lý trùng đã hết hạn TTL */
   @Post(IDEMPOTENCY_ROUTES.PURGE_EXPIRED)
   @RequireAnyPermission('idempotency.manage', 'settings.manage')
   @ApiDoc({

@@ -93,6 +93,7 @@ export {
   type WorkflowTriggeredActionResult,
 };
 
+/** Đổi trạng thái mẫu quy trình (chữ hoặc số) sang mã số; giá trị lạ thì coi là đang dùng */
 export function parseWorkflowDefinitionStatus(val: unknown): WorkflowDefinitionStatusCode {
   const resolved = defaultCodeRegistry.parseToNumericCode(
     WORKFLOWS_CODE_TYPES.DEFINITION_STATUS,
@@ -110,6 +111,7 @@ export function parseWorkflowDefinitionStatus(val: unknown): WorkflowDefinitionS
   return WORKFLOW_DEFINITION_STATUS.ACTIVE;
 }
 
+/** Đổi mã số trạng thái mẫu quy trình thành tên; mã lạ thì coi là ACTIVE */
 export function getWorkflowDefinitionStatusName(code: number): WorkflowDefinitionStatusName {
   switch (code) {
     case WORKFLOW_DEFINITION_STATUS.INACTIVE:
@@ -123,6 +125,7 @@ export function getWorkflowDefinitionStatusName(code: number): WorkflowDefinitio
   }
 }
 
+/** Đổi trạng thái hồ sơ quy trình (chữ hoặc số) sang mã số; giá trị lạ thì coi là đang chạy */
 export function parseWorkflowInstanceStatus(val: unknown): WorkflowInstanceStatusCode {
   const resolved = defaultCodeRegistry.parseToNumericCode(
     WORKFLOWS_CODE_TYPES.INSTANCE_STATUS,
@@ -141,6 +144,7 @@ export function parseWorkflowInstanceStatus(val: unknown): WorkflowInstanceStatu
   return WORKFLOW_INSTANCE_STATUS.RUNNING;
 }
 
+/** Đổi mã số trạng thái hồ sơ quy trình thành tên; mã lạ thì coi là RUNNING */
 export function getWorkflowInstanceStatusName(code: number): WorkflowInstanceStatusName {
   switch (code) {
     case WORKFLOW_INSTANCE_STATUS.COMPLETED:

@@ -14,6 +14,7 @@ import type { CodeValueRepository } from '../repositories/code-value.repository.
 import type { UpdateCodeValueRequest } from '../requests/codes.requests.js';
 import type { CodeTypeSummaryBuildOptions } from '../types/codes.types.js';
 
+/** Kiểm tra có được đổi mã giá trị danh mục không; mã hệ thống, đang được dùng hoặc trùng thì báo lỗi */
 export async function validateCodeValueCodeChange(params: {
   normalizedType: string;
   numericCode: number;
@@ -71,6 +72,7 @@ export async function validateCodeValueCodeChange(params: {
   }
 }
 
+/** Ghi các trường được sửa vào giá trị danh mục, chưa lưu DB; đổi tên thì đổi luôn nhãn tiếng Việt */
 export function applyCodeValueUpdatesToEntity(
   entity: CodeValueEntity,
   dto: UpdateCodeValueRequest,
@@ -109,6 +111,7 @@ export function applyCodeValueUpdatesToEntity(
   }
 }
 
+/** Đổi nhóm danh mục trong DB sang dạng trả về cho API, kèm số giá trị đang có */
 export function mapEntityToCodeTypeSummary(
   ct: CodeTypeEntity,
   registry: CodeRegistryService,

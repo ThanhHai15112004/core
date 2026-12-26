@@ -13,6 +13,7 @@ export class ProviderMetricBucketRepository extends BaseTypeOrmRepository<Provid
     super(ProviderMetricBucketEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm ô số liệu của một nhà cung cấp trong một khung giờ; chưa có thì trả null */
   public async findBucket(
     providerId: number,
     bucketStart: Date,
@@ -26,6 +27,7 @@ export class ProviderMetricBucketRepository extends BaseTypeOrmRepository<Provid
     });
   }
 
+  /** Lấy số liệu gọi nhà cung cấp từ một thời điểm đến nay, lọc được theo nhà cung cấp hoặc loại */
   public async listBucketsSince(params: {
     readonly since: Date;
     readonly providerId?: number | undefined;

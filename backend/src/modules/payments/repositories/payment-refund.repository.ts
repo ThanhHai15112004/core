@@ -25,16 +25,19 @@ export class PaymentRefundRepository extends BaseTypeOrmRepository<PaymentRefund
     super(PaymentRefundEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm một yêu cầu hoàn tiền theo ID; database chưa sẵn sàng thì trả về null */
   public async findByIdSafe(id: number): Promise<PaymentRefundEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { id: Number(id) } });
   }
 
+  /** Tìm yêu cầu hoàn tiền theo khóa chống gửi trùng, để không hoàn hai lần */
   public async findByIdempotencyKey(idempotencyKey: string): Promise<PaymentRefundEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { idempotencyKey: idempotencyKey.trim() } });
   }
 
+  /** Lấy mọi yêu cầu hoàn tiền của một giao dịch, mới nhất trước */
   public async listByTransactionId(paymentTransactionId: number): Promise<PaymentRefundEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -43,6 +46,7 @@ export class PaymentRefundRepository extends BaseTypeOrmRepository<PaymentRefund
     });
   }
 
+  /** Cộng số tiền hoàn đang chờ hoặc đang xử lý của một giao dịch */
   public async getPendingOrProcessingAmount(paymentTransactionId: number): Promise<number> {
     if (!this.dataSource?.isInitialized) return 0;
     const rows = await this.repository.find({
@@ -60,6 +64,7 @@ export class PaymentRefundRepository extends BaseTypeOrmRepository<PaymentRefund
     return rows.reduce((sum, item) => sum + Number(item.amount ?? 0), 0);
   }
 
+  /** Lấy danh sách yêu cầu hoàn tiền có lọc, tìm kiếm và phân trang */
   public async listPaginated(
     filter: ListPaymentRefundsFilter,
   ): Promise<PaginatedResult<PaymentRefundEntity>> {

@@ -146,10 +146,12 @@ export class MessagingOpsService {
     private readonly domainEventBus: DomainEventBusService = defaultDomainEventBus,
   ) {}
 
+  /** Lấy phần cấu hình dành cho việc theo dõi hệ thống tin nhắn (messaging) */
   private get cfg() {
     return this.config.messaging;
   }
 
+  /** Lấy ngưỡng dung lượng (byte) để coi một tin nhắn là quá lớn */
   private get largeBytes() {
     return this.cfg.largeMessageKb * 1024;
   }

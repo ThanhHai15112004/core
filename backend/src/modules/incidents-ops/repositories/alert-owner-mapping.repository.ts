@@ -25,20 +25,24 @@ export class AlertOwnerMappingRepository extends BaseTypeOrmRepository<AlertOwne
     super(AlertOwnerMappingEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Cho biết database đã sẵn sàng để đọc ghi phân công người phụ trách hay chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm phân công người phụ trách theo id; database chưa sẵn sàng thì trả null */
   public async findByIdSafe(id: number): Promise<AlertOwnerMappingEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Tìm phân công người phụ trách theo mã cảnh báo */
   public async findByAlertCode(alertCode: string): Promise<AlertOwnerMappingEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { alertCode } });
   }
 
+  /** Lấy danh sách phân công người phụ trách có lọc và phân trang, mục của hệ thống đứng trước */
   public async listPaginated(
     filter: ListOwnerMappingsFilter,
   ): Promise<PaginatedResult<AlertOwnerMappingEntity>> {

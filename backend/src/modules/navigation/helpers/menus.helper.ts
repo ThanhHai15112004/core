@@ -24,6 +24,7 @@ import { NAVIGATION_AUDIT_META } from '../enum/navigation.enum.js';
 import type { MenuRepository } from '../repositories/menu.repository.js';
 import type { RecordMenuAuditParams, SyncManifestMenusParams } from '../types/navigation.types.js';
 
+/** Đưa một menu từ database lên danh sách menu trong RAM để dùng khi dựng cây menu */
 export function syncMenuEntityToRegistry(
   entity: MenuEntity,
   registry: MenuRegistryService,
@@ -56,6 +57,7 @@ export function syncMenuEntityToRegistry(
   );
 }
 
+/** Đổi menu trong bộ nhớ sang dạng trả về cho API */
 export function mapMenuDefinitionToSummary(def: RegisteredMenuDefinition): MenuSummary {
   return {
     id: def.id,
@@ -79,6 +81,7 @@ export function mapMenuDefinitionToSummary(def: RegisteredMenuDefinition): MenuS
   };
 }
 
+/** Chụp lại nội dung menu tại thời điểm hiện tại để ghi vào nhật ký kiểm toán */
 export function serializeMenuState(def: RegisteredMenuDefinition): Record<string, unknown> {
   return {
     id: def.id,
@@ -101,6 +104,7 @@ export function serializeMenuState(def: RegisteredMenuDefinition): Record<string
   };
 }
 
+/** Tìm menu cha theo mã hoặc id; để trống thì trả về null, có truyền mà không tìm thấy thì báo lỗi */
 export function resolveParentMenuFromRegistry(
   registry: MenuRegistryService,
   parentId?: number | null | undefined,
@@ -131,6 +135,7 @@ export function resolveParentMenuFromRegistry(
   return null;
 }
 
+/** Lưu thay đổi của một menu đã có xuống database; menu chưa có hoặc database lỗi thì bỏ qua */
 export async function persistSingleMenuToDatabaseSafe(
   def: RegisteredMenuDefinition,
   menuRepository?: MenuRepository | null,
@@ -159,6 +164,7 @@ export async function persistSingleMenuToDatabaseSafe(
   }
 }
 
+/** Lưu một menu và toàn bộ menu con cháu xuống database; database lỗi thì bỏ qua */
 export async function persistMenuAndDescendantsToDatabaseSafe(
   rootId: number,
   registry: MenuRegistryService,
@@ -174,6 +180,7 @@ export async function persistMenuAndDescendantsToDatabaseSafe(
   }
 }
 
+/** Ghi nhật ký kiểm toán khi menu thay đổi: ai làm, dữ liệu trước và sau; ghi lỗi thì bỏ qua */
 export async function recordMenuAuditLog(params: RecordMenuAuditParams): Promise<void> {
   if (!params.auditLogService) return;
   const reqCtx = RequestContextService.current();
@@ -213,6 +220,7 @@ export async function recordMenuAuditLog(params: RecordMenuAuditParams): Promise
   }
 }
 
+/** Đồng bộ menu khai báo trong code vào database và RAM: thêm menu thiếu, gắn lại menu cha; lỗi thì chỉ dùng RAM */
 export async function syncManifestMenusToDatabaseAndRegistry(
   params: SyncManifestMenusParams,
 ): Promise<SyncMenusResult> {

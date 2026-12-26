@@ -25,6 +25,7 @@ export class ScimReconciliationSourceAdapter implements IReconciliationSourceAda
 
   constructor(private readonly userLinkRepository: ScimUserLinkRepository) {}
 
+  /** Lấy liên kết người dùng SCIM trong hệ thống để đối soát với dữ liệu bên ngoài được truyền vào */
   public async fetchData(
     context: ReconciliationAdapterContext,
   ): Promise<ReconciliationDatasetPair> {

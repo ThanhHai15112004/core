@@ -56,14 +56,17 @@ export class WebhooksEndpointsService {
     this.encryptionService = encryptionService ?? defaultFieldEncryptionService;
   }
 
+  /** Thay cách tra DNS bằng bản giả khi chạy test */
   public setDnsLookupForTesting(fn?: WebhookDnsLookupFn): void {
     this.dnsLookupOverride = fn;
   }
 
+  /** Liệt kê các sự kiện hệ thống có thể đăng ký nhận qua webhook */
   public listEventCatalog(): WebhookEventCatalogItem[] {
     return collectWebhookEventCatalog();
   }
 
+  /** Lấy danh sách địa chỉ nhận webhook có phân trang, lọc theo trạng thái và từ khóa */
   public async listEndpoints(
     query: ListWebhookEndpointsQuery,
   ): Promise<PaginatedResult<WebhookEndpointView>> {
@@ -82,6 +85,7 @@ export class WebhooksEndpointsService {
     );
   }
 
+  /** Xem chi tiết một địa chỉ nhận webhook; không có thì báo lỗi */
   public async getEndpointById(id: number): Promise<WebhookEndpointView> {
     const entity = await this.endpointRepo.findByIdSafe(Number(id));
     if (!entity) {
@@ -90,6 +94,7 @@ export class WebhooksEndpointsService {
     return WebhooksResponseMapper.toEndpointView(entity);
   }
 
+  /** Thêm địa chỉ nhận webhook và trả khóa ký đầy đủ một lần; URL mạng nội bộ thì báo lỗi */
   public async createEndpoint(
     input: CreateWebhookEndpointRequest,
     actor?: UserIdentity,
@@ -153,6 +158,7 @@ export class WebhooksEndpointsService {
     };
   }
 
+  /** Sửa địa chỉ nhận webhook; bật lại thì xóa số lần lỗi, URL mạng nội bộ thì báo lỗi */
   public async updateEndpoint(
     id: number,
     input: UpdateWebhookEndpointRequest,
@@ -223,6 +229,7 @@ export class WebhooksEndpointsService {
     return afterView;
   }
 
+  /** Xóa mềm một địa chỉ nhận webhook và ghi nhật ký kiểm toán */
   public async deleteEndpoint(
     id: number,
     actor?: UserIdentity,
@@ -253,6 +260,7 @@ export class WebhooksEndpointsService {
     return { deleted: true, id: Number(existing.id) };
   }
 
+  /** Tạo khóa ký mới thay khóa cũ và trả khóa đầy đủ một lần; khóa cũ hết dùng ngay */
   public async rotateSecret(
     id: number,
     actor?: UserIdentity,
@@ -291,6 +299,7 @@ export class WebhooksEndpointsService {
     };
   }
 
+  /** Bật lại địa chỉ nhận webhook đang tắt và xóa số lần lỗi; đang bật sẵn thì báo lỗi */
   public async reactivateEndpoint(
     id: number,
     input: ReactivateWebhookEndpointRequest,

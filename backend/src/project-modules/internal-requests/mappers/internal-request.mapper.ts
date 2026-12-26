@@ -9,6 +9,7 @@ export class InternalRequestMapper implements EntityMapperContract<
   InternalRequestEntity,
   InternalRequestResponse
 > {
+  /** Đổi yêu cầu nội bộ từ DB sang dạng trả về cho API */
   public toResponse(entity: InternalRequestEntity): InternalRequestResponse {
     const rawIds =
       (entity.attachmentFileIdsJson
@@ -51,6 +52,7 @@ export class InternalRequestMapper implements EntityMapperContract<
     };
   }
 
+  /** Đổi danh sách yêu cầu nội bộ từ DB sang dạng trả về cho API */
   public toResponseList(entities: InternalRequestEntity[]): InternalRequestResponse[] {
     return entities.map((item) => this.toResponse(item));
   }

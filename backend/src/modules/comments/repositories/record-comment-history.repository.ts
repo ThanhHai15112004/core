@@ -18,6 +18,7 @@ export class RecordCommentHistoryRepository extends BaseTypeOrmRepository<Record
     super(RecordCommentHistoryEntity, dataSource, transactionManager);
   }
 
+  /** Lấy lịch sử sửa của nhiều bình luận cùng lúc, cũ nhất trước */
   public async findByCommentIds(
     commentIds: readonly number[],
   ): Promise<RecordCommentHistoryEntity[]> {
@@ -30,6 +31,7 @@ export class RecordCommentHistoryRepository extends BaseTypeOrmRepository<Record
     );
   }
 
+  /** Lưu nội dung và file đính kèm cũ của bình luận trước khi bị sửa */
   public async createHistory(
     data: CreateRecordCommentHistoryData,
   ): Promise<RecordCommentHistoryEntity> {

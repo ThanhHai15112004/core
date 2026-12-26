@@ -9,6 +9,7 @@ export const API_CLIENT_STATUS = {
 export type ApiClientStatusCode = (typeof API_CLIENT_STATUS)[keyof typeof API_CLIENT_STATUS];
 export type ApiClientStatusName = keyof typeof API_CLIENT_STATUS;
 
+/** Đổi mã trạng thái API client sang tên ACTIVE hoặc REVOKED; mã lạ coi như ACTIVE */
 export function getApiClientStatusName(code: number): ApiClientStatusName {
   return Number(code) === API_CLIENT_STATUS.REVOKED ? 'REVOKED' : 'ACTIVE';
 }

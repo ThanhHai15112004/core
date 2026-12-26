@@ -63,6 +63,7 @@ export class ComplianceControlService {
     this.eventBus = eventBus ?? defaultDomainEventBus;
   }
 
+  /** Liệt kê yêu cầu kiểm soát theo bộ lọc, có phân trang; module tuân thủ đang tắt thì báo lỗi */
   public async listControls(
     query: ListControlsQuery = {},
   ): Promise<PaginatedResult<ComplianceControlView>> {
@@ -91,6 +92,7 @@ export class ComplianceControlService {
     );
   }
 
+  /** Lấy chi tiết một yêu cầu kiểm soát tuân thủ theo id; không có thì báo lỗi không tìm thấy */
   public async getControlById(id: number): Promise<ComplianceControlView> {
     const cfg = resolveComplianceRuntimeConfig(this.settingRegistry, this.featureFlagRegistry);
     assertComplianceEnabled(cfg);
@@ -101,6 +103,7 @@ export class ComplianceControlService {
     return mapControlToView(entity, cfg.reviewReminderDaysBefore);
   }
 
+  /** Tạo yêu cầu kiểm soát tuân thủ, tự sinh mã và hạn kiểm tra nếu bỏ trống; trùng mã thì báo lỗi */
   public async createControl(
     dto: CreateControlRequest,
     actor?: UserIdentity,
@@ -184,6 +187,7 @@ export class ComplianceControlService {
     return view;
   }
 
+  /** Sửa các trường được gửi lên của yêu cầu kiểm soát; đổi tần suất thì tính lại hạn kiểm tra */
   public async updateControl(
     id: number,
     dto: UpdateControlRequest,
@@ -271,6 +275,7 @@ export class ComplianceControlService {
     return view;
   }
 
+  /** Xóa mềm một yêu cầu kiểm soát và ghi nhật ký kiểm toán */
   public async deleteControl(
     id: number,
     actor?: UserIdentity,
@@ -312,6 +317,7 @@ export class ComplianceControlService {
     return { deleted: true, id };
   }
 
+  /** Ghi kết quả một lần kiểm tra yêu cầu kiểm soát và dời hạn kiểm tra kế tiếp; bằng chứng sai thì báo lỗi */
   public async recordCheck(
     controlId: number,
     dto: RecordControlCheckRequest,
@@ -402,6 +408,7 @@ export class ComplianceControlService {
     return mapCheckHistoryToView(savedCheck, control);
   }
 
+  /** Tìm lịch sử các lần kiểm tra theo bộ lọc, có phân trang, kèm thông tin yêu cầu kiểm soát */
   public async listCheckHistories(
     query: ListCheckHistoriesQuery = {},
   ): Promise<PaginatedResult<ComplianceCheckHistoryView>> {
@@ -431,6 +438,7 @@ export class ComplianceControlService {
     );
   }
 
+  /** Lấy toàn bộ yêu cầu kiểm soát, không phân trang, để tính số liệu tổng quan và báo cáo */
   public async listAllControlsForAggregation(
     now: Date = new Date(),
   ): Promise<ComplianceControlView[]> {
@@ -439,6 +447,7 @@ export class ComplianceControlService {
     return entities.map((item) => mapControlToView(item, cfg.reviewReminderDaysBefore, now));
   }
 
+  /** Lấy toàn bộ lịch sử kiểm tra, không phân trang, để tính số liệu tổng quan và báo cáo */
   public async listAllChecksForAggregation(): Promise<ComplianceCheckHistoryView[]> {
     const [checks, controls] = await Promise.all([
       this.checkRepo.findAll(),

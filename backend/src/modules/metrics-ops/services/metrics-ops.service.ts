@@ -23,6 +23,7 @@ export class MetricsOpsService implements IMetricsOpsPublicService {
     private readonly evaluator: AlertEvaluatorService,
   ) {}
 
+  /** Lấy tổng quan số liệu hệ thống kèm số cảnh báo đang mở theo mức độ */
   public async getOverview(rangeMinutes = 15): Promise<MetricsOverviewView> {
     const [overview, activeAlerts] = await Promise.all([
       this.collector.getOverview(rangeMinutes),
@@ -34,10 +35,12 @@ export class MetricsOpsService implements IMetricsOpsPublicService {
     };
   }
 
+  /** Lấy số request và tỷ lệ lỗi của từng module trong khoảng thời gian, mặc định 15 phút */
   public async getErrorsByModule(rangeMinutes = 15): Promise<readonly ModuleErrorMetricItem[]> {
     return this.collector.getErrorsByModule(rangeMinutes);
   }
 
+  /** Lấy tốc độ phản hồi của Redis và dịch vụ bên ngoài trong khoảng thời gian, mặc định 15 phút */
   public async getDependencies(rangeMinutes = 15): Promise<{
     readonly redis: RedisDependencyLatencySummary;
     readonly providers: readonly ProviderLatencyMetricItem[];
@@ -45,14 +48,17 @@ export class MetricsOpsService implements IMetricsOpsPublicService {
     return this.collector.getDependencies(rangeMinutes);
   }
 
+  /** Lấy các quy tắc cảnh báo đang bật */
   public async listRules(): Promise<readonly AlertRuleView[]> {
     return this.rulesService.listAll();
   }
 
+  /** Lấy các cảnh báo chưa xử lý xong */
   public async listActiveEvents(): Promise<readonly AlertEventView[]> {
     return this.eventsService.listOpenViews();
   }
 
+  /** Kiểm tra ngay mọi quy tắc cảnh báo đang bật và trả về kết quả tóm tắt */
   public async evaluateAlerts(): Promise<AlertEvaluationSummaryView> {
     return this.evaluator.evaluateAll();
   }

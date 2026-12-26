@@ -92,6 +92,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     this.subscribeToCrossInstanceInvalidation();
   }
 
+  /** Khi khởi động, nghe tin báo menu thay đổi từ máy khác và đồng bộ menu khai báo trong code */
   public async onModuleInit(): Promise<void> {
     this.subscribeToCrossInstanceInvalidation();
     try {
@@ -101,6 +102,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     }
   }
 
+  /** Khi tắt ứng dụng, ngừng nghe tin báo menu thay đổi từ máy khác */
   public onModuleDestroy(): void {
     if (this.unsubscribeInvalidation) {
       this.unsubscribeInvalidation();
@@ -108,6 +110,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     }
   }
 
+  /** Nghe tin báo menu thay đổi từ máy khác để xóa cache và nạp lại menu từ database ở lần dùng sau */
   private subscribeToCrossInstanceInvalidation(): void {
     if (this.unsubscribeInvalidation || !this.cacheInvalidation) return;
     this.unsubscribeInvalidation = this.cacheInvalidation.subscribe(
@@ -125,11 +128,13 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     );
   }
 
+  /** Cập nhật danh sách module đang cài để ẩn, hiện menu tương ứng, đồng thời xóa cache menu */
   public setInstalledModules(modules: readonly string[]): void {
     this.registry.setInstalledModules(modules);
     void this.clearL2CacheSafe();
   }
 
+  /** Đồng bộ menu khai báo trong code (hoặc danh sách truyền vào) vào database và RAM */
   public async syncManifests(customMenus?: readonly MenuManifestItem[]): Promise<SyncMenusResult> {
     return syncManifestMenusToDatabaseAndRegistry({
       customMenus,
@@ -142,6 +147,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     });
   }
 
+  /** Lấy danh sách menu, có thể lọc theo module, trạng thái, loại, menu cha, cấp, vị trí, từ khóa */
   public async listMenus(query?: ListMenusQuery): Promise<MenuSummary[]> {
     await this.ensureHydrated();
     const items = this.registry.listMenus({
@@ -156,6 +162,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     return items.map((m) => mapMenuDefinitionToSummary(m));
   }
 
+  /** Lấy một menu theo mã; không tìm thấy thì báo lỗi */
   public async getMenuByCode(code: string): Promise<MenuSummary> {
     await this.ensureHydrated();
     const normCode = code.trim().toUpperCase();
@@ -166,6 +173,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     return mapMenuDefinitionToSummary(def);
   }
 
+  /** Dựng cây menu mà người dùng được thấy theo vai trò và quyền, ưu tiên lấy từ cache RAM rồi đến Redis */
   public async getAuthorizedMenuTree(
     options?: BuildAuthorizedMenuTreeOptions,
   ): Promise<MenuTreeEvaluationResult> {
@@ -234,6 +242,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     return result;
   }
 
+  /** Tạo menu mới, xóa cache menu và ghi nhật ký kiểm toán; trùng mã thì báo lỗi */
   public async createMenu(dto: CreateMenuRequest, actor?: UserIdentity): Promise<MenuSummary> {
     await this.ensureHydrated();
     const validated = validateMenuInput({
@@ -313,6 +322,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     return mapMenuDefinitionToSummary(registered);
   }
 
+  /** Sửa một menu, có thể đổi menu cha, và ghi nhật ký kiểm toán; chuyển vào menu con của nó thì báo lỗi */
   public async updateMenu(
     code: string,
     dto: UpdateMenuRequest,
@@ -392,6 +402,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     return mapMenuDefinitionToSummary(updated);
   }
 
+  /** Bật hoặc tắt một menu, có thể áp dụng cho mọi menu con cháu, và ghi nhật ký kiểm toán */
   public async toggleMenu(
     code: string,
     dto?: ToggleMenuRequest,
@@ -456,6 +467,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     return mapMenuDefinitionToSummary(this.registry.getMenuByCode(normCode)!);
   }
 
+  /** Sắp xếp lại thứ tự và menu cha của nhiều menu cùng lúc, có ghi nhật ký kiểm toán */
   public async reorderMenus(
     dto: ReorderMenusRequest,
     actor?: UserIdentity,
@@ -527,6 +539,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
       .map((m) => mapMenuDefinitionToSummary(m));
   }
 
+  /** Xóa mềm một menu và ghi nhật ký kiểm toán; menu còn menu con thì báo lỗi */
   public async deleteMenu(code: string, actor?: UserIdentity): Promise<DeleteMenuResult> {
     await this.ensureHydrated();
     const normCode = code.trim().toUpperCase();
@@ -573,6 +586,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     };
   }
 
+  /** Xóa cache cây menu ở RAM, Redis và báo các máy khác cùng xóa */
   public async invalidateCache(): Promise<InvalidateMenuCacheResult> {
     const cacheVersion = this.registry.invalidateCache({ action: 'INVALIDATE' });
     await this.clearL2CacheSafe();
@@ -582,6 +596,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     };
   }
 
+  /** Đảm bảo menu đã được nạp từ database trước khi dùng; chưa có menu nào thì đồng bộ từ code */
   private async ensureHydrated(): Promise<void> {
     if (this.dbHydrated) return;
 
@@ -619,6 +634,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     }
   }
 
+  /** Xóa cache cây menu trong Redis và báo các máy khác cùng xóa; lỗi thì bỏ qua */
   private async clearL2CacheSafe(): Promise<void> {
     if (this.cacheProvider) {
       const keys = Array.from(this.trackedL2CacheKeys);
@@ -646,6 +662,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     }
   }
 
+  /** Ghi nhật ký kiểm toán cho một thay đổi menu; ghi lỗi không làm hỏng thao tác chính */
   private async recordAudit(params: {
     action: MenuAuditActionType;
     code: string;

@@ -213,6 +213,7 @@ export const CODES_IMPORT_COLUMNS: readonly ImportColumnDefinition[] = [
   },
 ] as const;
 
+/** Đổi một giá trị danh mục thành một dòng trong file Excel hoặc CSV xuất ra */
 export function formatCodeExportRow(
   registry: CodeRegistryService,
   stt: number,
@@ -225,6 +226,7 @@ export function formatCodeExportRow(
   });
 }
 
+/** Đổi một dòng trong file nhập thành dữ liệu danh mục; dòng không có mã lẫn tên thì bỏ qua */
 export function mapExtractedCodeImportRow(
   rawByField: Readonly<Record<string, string>>,
   fallbackTypeCode = '',
@@ -280,6 +282,7 @@ export function mapExtractedCodeImportRow(
   };
 }
 
+/** Đổi bảng dữ liệu đọc từ file thành danh sách dòng danh mục cần nhập */
 export function mapMatrixToImportRows(
   matrix: ReadonlyArray<ReadonlyArray<string>>,
   fallbackTypeCode = '',
@@ -291,6 +294,7 @@ export function mapMatrixToImportRows(
   }).rows;
 }
 
+/** Đọc file Excel, CSV hoặc danh sách gửi lên thành các dòng danh mục cần nhập */
 export function parseImportPayloadToRows(
   dto: BulkImportCodesRequest,
   fallbackTypeCode: string,
@@ -309,6 +313,7 @@ export function parseImportPayloadToRows(
   }).rows;
 }
 
+/** Nhập hàng loạt giá trị danh mục; dòng lỗi được ghi lại và bỏ qua, các dòng khác vẫn được lưu */
 export async function executeBulkImportCodeValues(
   params: ExecuteBulkImportCodesParams,
 ): Promise<BulkImportCodesResultResponse> {
@@ -519,6 +524,7 @@ export async function executeBulkImportCodeValues(
   };
 }
 
+/** Tạo file Excel hoặc CSV chứa các danh mục dùng chung, dừng khi đủ số dòng tối đa */
 export function buildCodesExportPayload(
   params: BuildCodesExportPayloadParams,
 ): ExportCodesResponse {
@@ -606,6 +612,7 @@ export function buildCodesExportPayload(
   };
 }
 
+/** Tạo file mẫu để nhập danh mục, có sẵn vài dòng ví dụ */
 export function buildCodesImportTemplatePayload(
   registry: CodeRegistryService,
   format: 'csv' | 'xlsx' = 'xlsx',

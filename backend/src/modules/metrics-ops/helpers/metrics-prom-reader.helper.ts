@@ -17,14 +17,17 @@ import type {
 const H_DUR = 'http_request_duration_seconds';
 const H_REQ = 'http_requests_total';
 
+/** Làm tròn số đến 2 chữ số thập phân */
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+/** Đổi giây sang mili giây, làm tròn 2 chữ số; giá trị trống hoặc không hợp lệ thì trả về null */
 function toMs(sec: number | null | undefined): number | null {
   return sec === null || sec === undefined || !Number.isFinite(sec) ? null : round2(sec * 1000);
 }
 
+/** Đổi kết quả truy vấn Prometheus sang bảng tra theo khóa để ghép số liệu cho nhanh */
 function mapSamples(
   samples: readonly PromSample[],
   keyFn: (labels: Record<string, string>) => string,
@@ -50,6 +53,7 @@ export interface PromHttpSummary {
   errorsByModule: ModuleErrorMetricItem[];
 }
 
+/** Lấy từ Prometheus số request, tỷ lệ lỗi, tốc độ phản hồi của API; Prometheus lỗi thì trả về null */
 export async function queryPromHttpSummary(
   prom: PrometheusQueryClient,
   rangeMinutes: number,
@@ -204,6 +208,7 @@ export async function queryPromHttpSummary(
   };
 }
 
+/** Lấy từ Prometheus mức dùng CPU, bộ nhớ và độ trễ xử lý của từng tiến trình đang chạy */
 export async function queryPromInstances(
   prom: PrometheusQueryClient,
   defaultVersion: string,
@@ -262,6 +267,7 @@ export async function queryPromInstances(
   return [...map.values()];
 }
 
+/** Lấy từ Prometheus số kết nối database đang dùng, rảnh, chờ và phần trăm sử dụng; không có thì null */
 export async function queryPromDbPool(
   prom: PrometheusQueryClient,
   fallbackState: string,
@@ -292,6 +298,7 @@ export async function queryPromDbPool(
   };
 }
 
+/** Lấy từ Prometheus số job chờ, đang chạy, trì hoãn, lỗi của từng hàng đợi; không có số liệu thì null */
 export async function queryPromQueues(
   prom: PrometheusQueryClient,
 ): Promise<QueueMetricItem[] | null> {
@@ -349,6 +356,7 @@ export async function queryPromQueues(
   }));
 }
 
+/** Lấy từ Prometheus tốc độ phản hồi của Redis; không có số liệu nào thì trả về null */
 export async function queryPromRedisLatency(
   prom: PrometheusQueryClient,
   rangeMinutes: number,
@@ -375,6 +383,7 @@ export async function queryPromRedisLatency(
   };
 }
 
+/** Lấy từ Prometheus số lần gọi, tỷ lệ lỗi và tốc độ phản hồi của từng dịch vụ bên ngoài */
 export async function queryPromProviders(
   prom: PrometheusQueryClient,
   rangeMinutes: number,

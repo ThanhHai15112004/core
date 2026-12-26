@@ -47,6 +47,7 @@ export class ReconciliationJobsService {
     this.sequenceRegistry = sequenceRegistry ?? defaultSequenceRegistry;
   }
 
+  /** Liệt kê các nguồn dữ liệu đối soát và cách sửa lệch mà hệ thống đang hỗ trợ */
   public getCatalog(): ReconciliationCatalogView {
     return {
       adapters: this.registry.listAdapters(),
@@ -54,6 +55,7 @@ export class ReconciliationJobsService {
     };
   }
 
+  /** Lấy danh sách phân trang các job đối soát, dạng trả về API */
   public async listJobs(
     query: ListReconciliationJobsQuery,
   ): Promise<PaginatedResult<ReconciliationJobView>> {
@@ -66,6 +68,7 @@ export class ReconciliationJobsService {
     );
   }
 
+  /** Lấy bản ghi job đối soát theo id; không tìm thấy thì báo lỗi */
   public async getJobEntityOrThrow(id: number): Promise<ReconciliationJobEntity> {
     const entity = await this.jobRepo.findByIdSafe(id);
     if (!entity) {
@@ -74,11 +77,13 @@ export class ReconciliationJobsService {
     return entity;
   }
 
+  /** Lấy chi tiết một job đối soát để trả về API; không tìm thấy thì báo lỗi */
   public async getJobById(id: number): Promise<ReconciliationJobView> {
     const entity = await this.getJobEntityOrThrow(id);
     return ReconciliationResponseMapper.toJobView(entity);
   }
 
+  /** Tạo job đối soát mới, tính giờ chạy kế tiếp và lưu nhật ký kiểm toán; trùng mã thì báo lỗi */
   public async createJob(
     input: CreateReconciliationJobInput,
     actor?: UserIdentity,
@@ -143,6 +148,7 @@ export class ReconciliationJobsService {
     return view;
   }
 
+  /** Sửa job đối soát, chỉ đổi trường gửi lên, tính lại giờ chạy kế tiếp và lưu nhật ký kiểm toán */
   public async updateJob(
     id: number,
     input: UpdateReconciliationJobInput,
@@ -207,6 +213,7 @@ export class ReconciliationJobsService {
     }
   }
 
+  /** Lấy các job đối soát đã đến giờ tự chạy theo lịch */
   public async listDueScheduledJobs(now = new Date()): Promise<ReconciliationJobEntity[]> {
     return this.jobRepo.listDueScheduledJobs(now);
   }

@@ -53,6 +53,7 @@ export class ReconciliationDiscrepanciesService {
     private readonly notificationsService: INotificationsPublicService | null = null,
   ) {}
 
+  /** Lấy danh sách phân trang các chênh lệch đối soát, dạng trả về API */
   public async listDiscrepancies(
     query: ListDiscrepanciesQuery,
   ): Promise<PaginatedResult<ReconciliationDiscrepancyView>> {
@@ -65,6 +66,7 @@ export class ReconciliationDiscrepanciesService {
     );
   }
 
+  /** Lấy chi tiết một chênh lệch đối soát; không tìm thấy thì báo lỗi */
   public async getDiscrepancyById(id: number): Promise<ReconciliationDiscrepancyView> {
     const entity = await this.discrepancyRepo.findByIdSafe(id);
     if (!entity) {
@@ -369,6 +371,7 @@ export class ReconciliationDiscrepanciesService {
     return afterView;
   }
 
+  /** Gửi sự kiện về chênh lệch đối soát vào hàng đợi; gửi lỗi chỉ ghi log, không ném lỗi */
   private async publishEventSafe(topic: string, payload: Record<string, unknown>): Promise<void> {
     if (!this.messagePublisher) return;
     try {

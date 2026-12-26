@@ -8,6 +8,7 @@ import {
 } from '@packages/kernel/index.js';
 import { CustomFieldValueEntity } from '../entities/custom-field-value.entity.js';
 
+/** Thêm dấu ! trước các ký tự ! % _ để tìm bằng LIKE hiểu đúng nguyên văn, không coi là ký tự đại diện */
 function escapeSqlLike(value: string): string {
   return value.replace(/[!%_]/g, (ch) => `!${ch}`);
 }
@@ -28,10 +29,12 @@ export class CustomFieldValueRepository extends BaseTypeOrmRepository<CustomFiel
     super(CustomFieldValueEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Kiểm tra kết nối DB đã sẵn sàng chưa */
   public isDbAvailable(): boolean {
     return Boolean(this.dataSource?.isInitialized);
   }
 
+  /** Lấy toàn bộ giá trị trường tùy chỉnh của mọi bản ghi; chưa nối DB thì trả về rỗng */
   public async findAllValues(): Promise<CustomFieldValueEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -39,6 +42,7 @@ export class CustomFieldValueRepository extends BaseTypeOrmRepository<CustomFiel
     });
   }
 
+  /** Lấy các giá trị trường tùy chỉnh của một bản ghi */
   public async findByEntityAndRecord(
     entityCode: string,
     recordId: string,
@@ -52,6 +56,7 @@ export class CustomFieldValueRepository extends BaseTypeOrmRepository<CustomFiel
     });
   }
 
+  /** Lấy các giá trị trường tùy chỉnh của nhiều bản ghi cùng loại trong một lần truy vấn */
   public async findByEntityAndRecords(
     entityCode: string,
     recordIds: readonly string[],
@@ -115,6 +120,7 @@ export class CustomFieldValueRepository extends BaseTypeOrmRepository<CustomFiel
     return matchedRecordIds ?? [];
   }
 
+  /** Thêm một điều kiện lọc theo kiểu dữ liệu của trường vào câu SQL; điều kiện không hợp lệ thì trả về false */
   private applyIndexedConditionToQueryBuilder(
     qb: ReturnType<CustomFieldValueRepository['repository']['createQueryBuilder']>,
     cond: IndexedCustomFieldSqlCondition,
@@ -277,6 +283,7 @@ export class CustomFieldValueRepository extends BaseTypeOrmRepository<CustomFiel
     }
   }
 
+  /** Lưu giá trị một trường tùy chỉnh của bản ghi: đã có thì cập nhật, chưa có thì thêm */
   public async upsertValue(
     payload: Partial<CustomFieldValueEntity> & {
       readonly entityCode: string;

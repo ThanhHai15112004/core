@@ -15,6 +15,7 @@ import type {
 } from '../types/dr-ops.types.js';
 
 export class DrOpsResponseMapper {
+  /** Đổi hồ sơ dự phòng thảm họa từ DB sang dữ liệu trả về API */
   public static toProfileView(entity: DrProfileEntity): DrProfileView {
     return {
       id: Number(entity.id),
@@ -50,6 +51,7 @@ export class DrOpsResponseMapper {
     };
   }
 
+  /** Đổi một lần đồng bộ sang site dự phòng từ DB sang dữ liệu trả về API */
   public static toSyncRunView(entity: DrSyncRunEntity): DrSyncRunView {
     return {
       id: Number(entity.id),
@@ -76,6 +78,7 @@ export class DrOpsResponseMapper {
     };
   }
 
+  /** Đổi một lần chuyển hệ thống từ DB sang dữ liệu trả về API, kèm danh sách các bước */
   public static toSwitchExecutionView(entity: DrSwitchExecutionEntity): DrSwitchExecutionView {
     return {
       id: Number(entity.id),
@@ -102,6 +105,7 @@ export class DrOpsResponseMapper {
     };
   }
 
+  /** Đổi báo cáo đối soát từ DB sang dữ liệu trả về API, kèm các chỗ sai lệch tìm thấy */
   public static toReconciliationView(
     entity: DrReconciliationReportEntity,
   ): DrReconciliationReportView {
@@ -133,6 +137,7 @@ export class DrOpsResponseMapper {
     };
   }
 
+  /** Đổi một lần diễn tập từ DB sang dữ liệu trả về API, kèm kết quả từng bước */
   public static toDrillView(entity: DrDrillEntity): DrDrillView {
     return {
       id: Number(entity.id),

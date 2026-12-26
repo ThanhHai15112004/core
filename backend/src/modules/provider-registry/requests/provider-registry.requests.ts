@@ -18,18 +18,21 @@ import {
 const PROVIDER_CODE_REGEX = /^[a-z0-9][a-z0-9-_]{1,63}$/;
 const DRIVER_CODE_REGEX = /^[a-z0-9][a-z0-9-_]{1,63}$/;
 
+/** Đổi loại nhà cung cấp gửi lên thành chữ hoa; để trống thì coi như không gửi */
 function parseProviderTypeInput(val: unknown): unknown {
   if (val === undefined || val === null || val === '') return undefined;
   if (typeof val === 'string') return val.trim().toUpperCase();
   return val;
 }
 
+/** Chuẩn hóa vai trò nhà cung cấp (chính, dự phòng, chờ) thành chữ hoa; để trống thì bỏ qua */
 function parseProviderRoleInput(val: unknown): unknown {
   if (val === undefined || val === null || val === '') return undefined;
   if (typeof val === 'string') return val.trim().toUpperCase();
   return val;
 }
 
+/** Đổi trạng thái nhà cung cấp gửi lên dạng chữ hoặc số thành mã số; giá trị lạ giữ nguyên */
 function parseProviderStatusInput(val: unknown): unknown {
   if (val === undefined || val === null || val === '') return undefined;
   if (typeof val === 'number') return val;
@@ -42,6 +45,7 @@ function parseProviderStatusInput(val: unknown): unknown {
   return val;
 }
 
+/** Đổi tình trạng sức khỏe gửi lên dạng chữ hoặc số thành mã số; giá trị lạ giữ nguyên */
 function parseProviderHealthStatusInput(val: unknown): unknown {
   if (val === undefined || val === null || val === '') return undefined;
   if (typeof val === 'number') return val;

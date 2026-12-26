@@ -12,6 +12,7 @@ export class CustomFieldHistoryRepository extends BaseTypeOrmRepository<CustomFi
     super(CustomFieldHistoryEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Lấy lịch sử sửa trường tùy chỉnh mới nhất, mặc định 200 dòng */
   public async findAllOrdered(limit = 200): Promise<CustomFieldHistoryEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -20,6 +21,7 @@ export class CustomFieldHistoryRepository extends BaseTypeOrmRepository<CustomFi
     });
   }
 
+  /** Lưu một dòng lịch sử sửa trường tùy chỉnh; chưa nối DB thì bỏ qua */
   public async recordHistory(
     payload: Partial<CustomFieldHistoryEntity>,
   ): Promise<CustomFieldHistoryEntity | null> {

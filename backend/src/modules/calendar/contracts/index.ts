@@ -105,6 +105,7 @@ export {
   type CalendarReminderScanResultView,
 };
 
+/** Đổi giá trị bất kỳ sang mã trạng thái sự kiện; không hiểu được thì coi là đã lên lịch */
 export function parseCalendarEventStatus(val: unknown): CalendarEventStatusCode {
   const resolved = defaultCodeRegistry.parseToNumericCode(
     CALENDAR_CODE_TYPES.EVENT_STATUS,
@@ -123,6 +124,7 @@ export function parseCalendarEventStatus(val: unknown): CalendarEventStatusCode 
   return CALENDAR_EVENT_STATUS.SCHEDULED;
 }
 
+/** Đổi mã số trạng thái sự kiện sang tên chữ; mã lạ thì trả SCHEDULED */
 export function getCalendarEventStatusName(code: number): CalendarEventStatusName {
   switch (code) {
     case CALENDAR_EVENT_STATUS.IN_PROGRESS:

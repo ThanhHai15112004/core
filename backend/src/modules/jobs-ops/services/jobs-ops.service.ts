@@ -111,6 +111,7 @@ export class JobsOpsService {
       );
   }
 
+  /** Lấy phần cấu hình dành cho việc vận hành job */
   private get cfg() {
     return this.config.jobs;
   }

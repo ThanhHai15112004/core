@@ -163,10 +163,12 @@ export class FilesService implements IFilesPublicService {
     this.registerCodeUsageCheckers();
   }
 
+  /** Trả về chính service này để truyền cho các hàm hỗ trợ xử lý file */
   private get ctx(): FilesServiceContext {
     return this;
   }
 
+  /** Đăng ký cách đếm số file đang dùng một mã trạng thái, loại hoặc mức hiển thị trong danh mục */
   private registerCodeUsageCheckers(): void {
     const countField = async (
       field: 'status' | 'category' | 'visibility',
@@ -233,6 +235,7 @@ export class FilesService implements IFilesPublicService {
     });
   }
 
+  /** Lấy đơn vị đầu tiên của người dùng; không có thì trả về null */
   public resolvePrimaryOrgId(actor?: UserIdentity): number | null {
     const first = actor?.organizationUnitIds?.[0];
     return typeof first === 'number' && first > 0 ? first : null;
@@ -259,6 +262,7 @@ export class FilesService implements IFilesPublicService {
     return listFileFolders(this.ctx, organizationUnitId, actor);
   }
 
+  /** Tạo thư mục mới; trùng tên trong cùng thư mục cha thì báo lỗi */
   public async createFolder(
     input: CreateFileFolderRequest,
     actor?: UserIdentity,
@@ -266,6 +270,7 @@ export class FilesService implements IFilesPublicService {
     return createFileFolder(this.ctx, input, actor);
   }
 
+  /** Đổi tên hoặc chuyển thư mục, cập nhật luôn đường dẫn các thư mục con */
   public async updateFolder(
     id: number,
     input: UpdateFileFolderRequest,
@@ -274,6 +279,7 @@ export class FilesService implements IFilesPublicService {
     return updateFileFolder(this.ctx, id, input, actor);
   }
 
+  /** Xóa mềm thư mục trống; còn file hoặc thư mục con thì báo lỗi */
   public async deleteFolder(
     id: number,
     actor?: UserIdentity,
@@ -290,6 +296,7 @@ export class FilesService implements IFilesPublicService {
     return uploadSingleFile(this.ctx, input, actor);
   }
 
+  /** Tải lên nhiều file một lượt, lần lượt từng file; quá số lượng cho phép thì báo lỗi */
   public async uploadBatch(
     input: UploadBatchFilesRequest,
     actor?: UserIdentity,
@@ -297,6 +304,7 @@ export class FilesService implements IFilesPublicService {
     return uploadBatchFiles(this.ctx, input, actor);
   }
 
+  /** Mở phiên tải file lớn theo mảnh sau khi kiểm tra định dạng và dung lượng còn lại */
   public async initChunkedUpload(
     input: InitChunkedUploadRequest,
     actor?: UserIdentity,
@@ -304,6 +312,7 @@ export class FilesService implements IFilesPublicService {
     return initChunkedFileUpload(this.ctx, input, actor);
   }
 
+  /** Nhận một mảnh của file đang tải lên; mảnh đầu được quét mã độc, trả về phần trăm đã xong */
   public async uploadChunkPart(
     uploadId: string,
     input: UploadChunkPartRequest,
@@ -312,6 +321,7 @@ export class FilesService implements IFilesPublicService {
     return uploadFileChunkPart(this.ctx, uploadId, input, actor);
   }
 
+  /** Ghép các mảnh thành file và lưu bản ghi; thiếu mảnh thì hủy phiên và báo lỗi */
   public async completeChunkedUpload(
     uploadId: string,
     input?: CompleteChunkedUploadRequest,
@@ -342,6 +352,7 @@ export class FilesService implements IFilesPublicService {
     return entity;
   }
 
+  /** Liệt kê file trong phạm vi dữ liệu được xem, theo bộ lọc, có phân trang */
   public async listPaginated(
     query: ListFilesQuery,
     actor?: UserIdentity,
@@ -399,6 +410,7 @@ export class FilesService implements IFilesPublicService {
     );
   }
 
+  /** Lấy chi tiết một file kèm thư mục, nơi đang dùng và quyền; không được xem thì báo lỗi */
   public async getById(id: number, actor?: UserIdentity): Promise<FileRecordResponse> {
     const found = await this.filesRepo.findById(id);
     if (!found || found.status === FILE_STATUS.PURGED) {
@@ -427,6 +439,7 @@ export class FilesService implements IFilesPublicService {
     });
   }
 
+  /** Thống kê số file và dung lượng toàn hệ thống, kèm các cài đặt tải file đang áp dụng */
   public async getStats(actor?: UserIdentity): Promise<FileStatsResponse> {
     const orgId = this.resolvePrimaryOrgId(actor);
     const [allFiles, folders] = await Promise.all([
@@ -532,6 +545,7 @@ export class FilesService implements IFilesPublicService {
     return prepareFileDownload(this.ctx, id, actor);
   }
 
+  /** Mở file để xem hoặc phát trực tiếp, hỗ trợ tua video; không có quyền tải thì báo lỗi */
   public async prepareStream(
     id: number,
     rangeHeader?: string,
@@ -544,6 +558,7 @@ export class FilesService implements IFilesPublicService {
     return prepareFileStream(this.ctx, id, rangeHeader, actor);
   }
 
+  /** Mở file công khai không cần đăng nhập, ưu tiên chuyển sang link CDN; file không công khai thì báo lỗi */
   public async preparePublicAccess(id: number): Promise<{
     redirectUrl: string | null;
     stream: ObjectStream | null;
@@ -553,6 +568,7 @@ export class FilesService implements IFilesPublicService {
     return preparePublicFileAccess(this.ctx, id);
   }
 
+  /** Mở ảnh thu nhỏ của file; chưa có ảnh thu nhỏ thì trả về file gốc */
   public async prepareThumbnail(
     id: number,
     actor?: UserIdentity,
@@ -564,6 +580,7 @@ export class FilesService implements IFilesPublicService {
     return prepareFileThumbnail(this.ctx, id, actor);
   }
 
+  /** Tạo link tải file tự hết hạn; quá thời hạn tối đa cho phép thì báo lỗi */
   public async createTemporaryDownloadLink(
     fileId: number,
     input?: CreateTemporaryDownloadLinkRequest,
@@ -572,6 +589,7 @@ export class FilesService implements IFilesPublicService {
     return createSignedTemporaryDownloadLink(this.ctx, fileId, input, actor);
   }
 
+  /** Mở file từ link tải tạm; link sai hoặc hết hạn thì báo lỗi */
   public async prepareTemporaryDownload(token: string): Promise<{
     stream: ObjectStream;
     file: FileRecordResponse;
@@ -600,6 +618,7 @@ export class FilesService implements IFilesPublicService {
     return listFilePermissions(this.ctx, fileId, actor);
   }
 
+  /** Cấp quyền xem hoặc tải file cho người dùng, vai trò hay đơn vị; đã có thì cập nhật */
   public async grantPermission(
     fileId: number,
     input: GrantFilePermissionRequest,
@@ -608,6 +627,7 @@ export class FilesService implements IFilesPublicService {
     return grantFilePermission(this.ctx, fileId, input, actor);
   }
 
+  /** Thu hồi một quyền xem hoặc tải file đã cấp */
   public async revokePermission(
     fileId: number,
     permissionId: number,
@@ -622,10 +642,12 @@ export class FilesService implements IFilesPublicService {
     return moveFileToTrash(this.ctx, id, actor);
   }
 
+  /** Khôi phục file từ thùng rác; file gốc không còn trong kho lưu trữ thì báo lỗi */
   public async restoreFromTrash(id: number, actor?: UserIdentity): Promise<FileRecordResponse> {
     return restoreFileFromTrash(this.ctx, id, actor);
   }
 
+  /** Xóa vĩnh viễn một file, không khôi phục được; còn nơi đang dùng thì báo lỗi */
   public async purgeFile(
     id: number,
     actor?: UserIdentity,
@@ -633,6 +655,7 @@ export class FilesService implements IFilesPublicService {
     return purgeFilePermanently(this.ctx, id, actor);
   }
 
+  /** Xóa vĩnh viễn các file trong thùng rác đã quá hạn giữ, bỏ qua file còn nơi đang dùng */
   public async purgeExpiredTrash(
     actor?: UserIdentity,
     options?: { readonly skipQueuePublish?: boolean },
@@ -640,10 +663,12 @@ export class FilesService implements IFilesPublicService {
     return purgeExpiredTrashedFiles(this.ctx, actor, options);
   }
 
+  /** Quét lại mã độc rồi cho file dùng được; phát hiện mã độc thì cách ly và báo lỗi */
   public async publishStagedFile(id: number, actor?: UserIdentity): Promise<FileRecordResponse> {
     return publishStagedFileRecord(this.ctx, id, actor);
   }
 
+  /** Cách ly một file nghi có mã độc hoặc vi phạm, chặn tải trực tiếp; link tải tạm đã tạo trước đó vẫn mở được */
   public async quarantineFile(
     id: number,
     input?: QuarantineFileRequest | string,
@@ -652,6 +677,7 @@ export class FilesService implements IFilesPublicService {
     return quarantineFileRecord(this.ctx, id, input, actor);
   }
 
+  /** Kiểm tra file có bị sửa ngoài hệ thống bằng mã SHA-256; bị sửa thì cách ly file */
   public async verifyFileIntegrity(
     id: number,
     actor?: UserIdentity,
@@ -659,6 +685,7 @@ export class FilesService implements IFilesPublicService {
     return verifyFileIntegrityChecksum(this.ctx, id, actor);
   }
 
+  /** Dọn file không nơi nào dùng đã quá thời gian giữ: đưa vào thùng rác hoặc xóa vĩnh viễn */
   public async cleanupUnusedFiles(
     input?: CleanupUnusedFilesRequest,
     actor?: UserIdentity,
@@ -672,6 +699,7 @@ export class FilesService implements IFilesPublicService {
     return listFileUsages(this.ctx, fileId, actor);
   }
 
+  /** Ghi nhận một bản ghi đang dùng file (gọi từ API), trả về thông tin nơi dùng */
   public async attachUsageFromRequest(
     fileId: number,
     input: AttachFileUsageRequest,
@@ -680,6 +708,7 @@ export class FilesService implements IFilesPublicService {
     return attachFileUsageFromRequest(this.ctx, fileId, input, actor);
   }
 
+  /** Gỡ một nơi đang dùng file theo id, trả về số nơi còn dùng */
   public async removeUsageById(
     fileId: number,
     usageId: number,
@@ -697,6 +726,7 @@ export class FilesService implements IFilesPublicService {
       .map((e) => this.mapper.toFileSummary(e));
   }
 
+  /** Lấy thông tin các file theo id; có file không tồn tại hoặc không hoạt động thì báo lỗi 404 */
   public async ensureActiveFilesExist(ids: readonly number[]): Promise<FileSummary[]> {
     if (ids.length === 0) return [];
     const uniqueIds = [...new Set(ids)];
@@ -708,10 +738,12 @@ export class FilesService implements IFilesPublicService {
     return active.map((e) => this.mapper.toFileSummary(e));
   }
 
+  /** Ghi nhận một bản ghi nghiệp vụ đang dùng file, để file không bị xóa nhầm */
   public async attachUsage(input: AttachFileUsageInput): Promise<void> {
     return attachFileUsageRecord(this.ctx, input);
   }
 
+  /** Gỡ ghi nhận bản ghi nghiệp vụ đang dùng file; chưa ghi nhận thì bỏ qua */
   public async detachUsage(params: {
     readonly fileId: number;
     readonly moduleName: string;
@@ -722,6 +754,7 @@ export class FilesService implements IFilesPublicService {
     return detachFileUsageRecord(this.ctx, params);
   }
 
+  /** Cập nhật danh sách file mà một bản ghi đang dùng: thêm cái mới, gỡ cái không còn */
   public async syncEntityFileUsages(params: {
     readonly moduleName: string;
     readonly entityType: string;
@@ -760,6 +793,7 @@ export class FilesService implements IFilesPublicService {
     return map;
   }
 
+  /** Ghi nhật ký kiểm toán cho thao tác trên file; ghi lỗi thì bỏ qua, không làm hỏng thao tác chính */
   public async recordAudit(
     actor: UserIdentity | undefined,
     action: string,

@@ -31,6 +31,7 @@ import type {
   SyncManifestFeatureFlagsParams,
 } from '../types/feature-flags.types.js';
 
+/** Đổi dòng cờ tính năng trong database sang dạng dùng trong RAM: đọc danh sách từ JSON, chuẩn hóa mã */
 export function mapFeatureFlagEntityToDefinition(
   entity: FeatureFlagEntity,
 ): RegisteredFeatureFlagDefinition {
@@ -58,6 +59,7 @@ export function mapFeatureFlagEntityToDefinition(
   };
 }
 
+/** Đổi cờ tính năng sang dạng trả cho API, kèm thông tin còn hiệu lực, hết hạn, module đã cài chưa */
 export function mapFeatureFlagDefinitionToSummary(
   def: RegisteredFeatureFlagDefinition,
   registry: FeatureFlagRegistryService,
@@ -94,6 +96,7 @@ export function mapFeatureFlagDefinitionToSummary(
   };
 }
 
+/** Chụp lại các trường chính của cờ tính năng để lưu lịch sử trước và sau khi sửa */
 export function buildFeatureFlagSnapshot(summary: FeatureFlagSummary): Record<string, unknown> {
   return {
     key: summary.key,
@@ -112,6 +115,7 @@ export function buildFeatureFlagSnapshot(summary: FeatureFlagSummary): Record<st
   };
 }
 
+/** Đổi dòng lịch sử cờ tính năng trong database sang dạng trả cho API */
 export function mapFeatureFlagHistoryEntityToRecord(
   entity: FeatureFlagHistoryEntity,
 ): FeatureFlagHistoryRecord {
@@ -139,6 +143,7 @@ export function mapFeatureFlagHistoryEntityToRecord(
   };
 }
 
+/** Lưu lịch sử thay đổi cờ tính năng vào database, RAM và nhật ký kiểm toán; lỗi lưu thì bỏ qua */
 export async function recordFeatureFlagHistoryAndAudit(
   params: RecordFeatureFlagHistoryParams,
 ): Promise<void> {
@@ -226,6 +231,7 @@ export async function recordFeatureFlagHistoryAndAudit(
   }
 }
 
+/** Thêm cờ tính năng khai báo trong code vào database, giữ nguyên bật/tắt của cờ đã có, rồi nạp vào RAM */
 export async function syncManifestFeatureFlagsToDatabaseAndRegistry(
   params: SyncManifestFeatureFlagsParams,
 ): Promise<SyncFeatureFlagsResult> {
@@ -312,6 +318,7 @@ export async function syncManifestFeatureFlagsToDatabaseAndRegistry(
   };
 }
 
+/** Tạo khóa cache cho kết quả bật/tắt cờ, riêng theo người dùng, vai trò và đơn vị */
 export function buildFeatureFlagEvaluationCacheKey(
   flagKey: string,
   context?: FeatureFlagEvaluationContext,
@@ -341,6 +348,7 @@ export function buildFeatureFlagEvaluationCacheKey(
   return `ff:eval:${flagKey}:u=${userPart}:r=${rolesPart}:o=${orgPart}`;
 }
 
+/** Kiểm tra kết quả cờ trong cache còn đúng không; sai khi vừa qua giờ bắt đầu hoặc kết thúc */
 export function isCachedFeatureFlagWindowStillValid(
   entry: FeatureFlagEvaluationResult,
   nowMs: number,

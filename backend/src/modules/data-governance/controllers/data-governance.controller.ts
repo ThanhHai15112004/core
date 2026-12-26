@@ -81,6 +81,7 @@ import type {
 export class DataGovernanceController {
   constructor(private readonly governanceService: DataGovernanceService) {}
 
+  /** Tổng quan trạng thái Quyền riêng tư & Quản trị dữ liệu */
   @Get(DATA_GOVERNANCE_ROUTES.OVERVIEW)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.READ)
   @ApiDoc({ summary: 'Tổng quan trạng thái Quyền riêng tư & Quản trị dữ liệu (14.5)' })
@@ -88,6 +89,7 @@ export class DataGovernanceController {
     return this.governanceService.getOverview();
   }
 
+  /** Danh sách phân loại dữ liệu (Public, Internal, Confidential, Restricted) & Retention */
   @Get(DATA_GOVERNANCE_ROUTES.CLASSIFICATIONS)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.READ)
   @ApiDoc({
@@ -99,6 +101,7 @@ export class DataGovernanceController {
     return this.governanceService.listClassifications(query);
   }
 
+  /** Khởi tạo hoặc cập nhật phân loại dữ liệu & thời gian lưu (Retention) */
   @Post(DATA_GOVERNANCE_ROUTES.CLASSIFICATIONS)
   @HttpCode(HttpStatus.CREATED)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.MANAGE)
@@ -110,6 +113,7 @@ export class DataGovernanceController {
     return this.governanceService.upsertClassification(body, actor);
   }
 
+  /** Cập nhật phân loại dữ liệu hoặc chính sách lưu trữ theo ID */
   @Put(DATA_GOVERNANCE_ROUTES.CLASSIFICATION_BY_ID)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.MANAGE)
   @ApiDoc({ summary: 'Cập nhật phân loại dữ liệu hoặc chính sách lưu trữ theo ID' })
@@ -121,6 +125,7 @@ export class DataGovernanceController {
     return this.governanceService.updateClassification(params.id, body, actor);
   }
 
+  /** Danh sách trường dữ liệu nhạy cảm dùng cho Log, Export và Phân quyền */
   @Get(DATA_GOVERNANCE_ROUTES.SENSITIVE_FIELDS)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.READ)
   @ApiDoc({ summary: 'Danh sách trường dữ liệu nhạy cảm dùng cho Log, Export và Phân quyền' })
@@ -130,6 +135,7 @@ export class DataGovernanceController {
     return this.governanceService.listSensitiveFields(query);
   }
 
+  /** Đánh dấu hoặc cập nhật trường dữ liệu nhạy cảm */
   @Post(DATA_GOVERNANCE_ROUTES.SENSITIVE_FIELDS)
   @HttpCode(HttpStatus.CREATED)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.MANAGE)
@@ -141,6 +147,7 @@ export class DataGovernanceController {
     return this.governanceService.upsertSensitiveField(body, actor);
   }
 
+  /** Cập nhật cấu hình trường dữ liệu nhạy cảm theo ID */
   @Put(DATA_GOVERNANCE_ROUTES.SENSITIVE_FIELD_BY_ID)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.MANAGE)
   @ApiDoc({ summary: 'Cập nhật cấu hình trường dữ liệu nhạy cảm theo ID' })
@@ -152,6 +159,7 @@ export class DataGovernanceController {
     return this.governanceService.updateSensitiveField(params.id, body, actor);
   }
 
+  /** Kiểm tra che giấu (mask/redact) bản ghi theo quyền của người gọi */
   @Post(DATA_GOVERNANCE_ROUTES.SENSITIVE_FIELDS_EVALUATE)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.READ)
@@ -167,6 +175,7 @@ export class DataGovernanceController {
     return this.governanceService.evaluateSensitivePayload(body, actor);
   }
 
+  /** Thực thi hoặc chạy thử (dryRun) thu dọn dữ liệu theo chính sách Retention */
   @Post(DATA_GOVERNANCE_ROUTES.RETENTION_SWEEP)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.MANAGE)
@@ -182,6 +191,7 @@ export class DataGovernanceController {
     });
   }
 
+  /** Quét hết hạn các lệnh Legal Hold, Consent và liên kết tải DSAR đã quá hạn */
   @Post(DATA_GOVERNANCE_ROUTES.EXPIRATION_SWEEP)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.MANAGE)
@@ -190,6 +200,7 @@ export class DataGovernanceController {
     return this.governanceService.runExpirationSweep();
   }
 
+  /** Danh sách yêu cầu dữ liệu cá nhân DSAR (Quản trị xem toàn bộ, User xem của mình) */
   @Get(DATA_GOVERNANCE_ROUTES.DSAR)
   @ApiDoc({
     summary: 'Danh sách yêu cầu dữ liệu cá nhân DSAR (Quản trị xem toàn bộ, User xem của mình)',
@@ -201,12 +212,14 @@ export class DataGovernanceController {
     return this.governanceService.listDsarRequests(query, actor);
   }
 
+  /** Danh sách yêu cầu Xem / Xuất / Xóa dữ liệu cá nhân của chính tôi */
   @Get(DATA_GOVERNANCE_ROUTES.DSAR_ME)
   @ApiDoc({ summary: 'Danh sách yêu cầu Xem / Xuất / Xóa dữ liệu cá nhân của chính tôi' })
   public listMyDsarRequests(@CurrentUser() actor: UserIdentity): Promise<DsarRequestView[]> {
     return this.governanceService.listMyDsarRequests(actor);
   }
 
+  /** Chi tiết một yêu cầu dữ liệu cá nhân (bao gồm dữ liệu tổng hợp hoặc ngoại lệ giữ lại) */
   @Get(DATA_GOVERNANCE_ROUTES.DSAR_BY_ID)
   @ApiDoc({
     summary:
@@ -219,6 +232,7 @@ export class DataGovernanceController {
     return this.governanceService.getDsarRequestById(params.id, actor);
   }
 
+  /** Tạo yêu cầu Xem (ACCESS), Xuất máy đọc (EXPORT) hoặc Xóa dữ liệu cá nhân (ERASURE) */
   @Post(DATA_GOVERNANCE_ROUTES.DSAR)
   @HttpCode(HttpStatus.CREATED)
   @ApiDoc({
@@ -231,6 +245,7 @@ export class DataGovernanceController {
     return this.governanceService.createDsarRequest(body, actor);
   }
 
+  /** Phê duyệt và thực thi yêu cầu xóa dữ liệu cá nhân (hỗ trợ khai báo ngoại lệ giữ lại) */
   @Post(DATA_GOVERNANCE_ROUTES.DSAR_APPROVE)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.DSAR_APPROVE)
@@ -245,6 +260,7 @@ export class DataGovernanceController {
     return this.governanceService.approveDsarRequest(params.id, body, actor);
   }
 
+  /** Từ chối yêu cầu xóa dữ liệu cá nhân */
   @Post(DATA_GOVERNANCE_ROUTES.DSAR_REJECT)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.DSAR_APPROVE)
@@ -257,6 +273,7 @@ export class DataGovernanceController {
     return this.governanceService.rejectDsarRequest(params.id, body, actor);
   }
 
+  /** Tải gói dữ liệu cá nhân định dạng máy đọc được (JSON / CSV) */
   @Get(DATA_GOVERNANCE_ROUTES.DSAR_DOWNLOAD)
   @ApiDoc({ summary: 'Tải gói dữ liệu cá nhân định dạng máy đọc được (JSON / CSV)' })
   public downloadDsarExport(
@@ -266,6 +283,7 @@ export class DataGovernanceController {
     return this.governanceService.downloadDsarExport(params.token, actor);
   }
 
+  /** Danh mục mục đích và phiên bản đồng ý xử lý dữ liệu */
   @Get(DATA_GOVERNANCE_ROUTES.CONSENT_DEFINITIONS)
   @ApiDoc({ summary: 'Danh mục mục đích và phiên bản đồng ý xử lý dữ liệu' })
   public listConsentDefinitions(
@@ -274,6 +292,7 @@ export class DataGovernanceController {
     return this.governanceService.listConsentDefinitions(query);
   }
 
+  /** Thêm mục đích xin đồng ý hoặc phiên bản mới; trùng mã và phiên bản thì cập nhật bản đang có */
   @Post(DATA_GOVERNANCE_ROUTES.CONSENT_DEFINITIONS)
   @HttpCode(HttpStatus.CREATED)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.CONSENT_MANAGE)
@@ -285,6 +304,7 @@ export class DataGovernanceController {
     return this.governanceService.upsertConsentDefinition(body, actor);
   }
 
+  /** Tra cứu bản ghi đồng ý / rút lại của mọi người dùng, lọc theo người dùng, mục đích và trạng thái */
   @Get(DATA_GOVERNANCE_ROUTES.CONSENT_RECORDS)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.READ)
   @ApiDoc({ summary: 'Tra cứu lịch sử đồng ý / rút lại của người dùng theo mục đích & phiên bản' })
@@ -294,12 +314,14 @@ export class DataGovernanceController {
     return this.governanceService.listUserConsents(query);
   }
 
+  /** Danh sách mọi lần đồng ý của chính người đang đăng nhập, gồm cả lần đã rút hoặc hết hạn */
   @Get(DATA_GOVERNANCE_ROUTES.CONSENT_ME)
   @ApiDoc({ summary: 'Danh sách trạng thái đồng ý hiện tại của chính người dùng đang đăng nhập' })
   public listMyConsents(@CurrentUser() actor: UserIdentity): Promise<UserConsentView[]> {
     return this.governanceService.listMyConsents(actor);
   }
 
+  /** Ghi nhận sự đồng ý của người dùng theo mục đích, phiên bản và thời gian */
   @Post(DATA_GOVERNANCE_ROUTES.CONSENT_GRANT)
   @HttpCode(HttpStatus.CREATED)
   @ApiDoc({ summary: 'Ghi nhận sự đồng ý của người dùng theo mục đích, phiên bản và thời gian' })
@@ -314,6 +336,7 @@ export class DataGovernanceController {
     });
   }
 
+  /** Rút lại sự đồng ý đã cấp (chặn nếu là mục đích bắt buộc duy trì dịch vụ) */
   @Post(DATA_GOVERNANCE_ROUTES.CONSENT_WITHDRAW)
   @HttpCode(HttpStatus.OK)
   @ApiDoc({ summary: 'Rút lại sự đồng ý đã cấp (chặn nếu là mục đích bắt buộc duy trì dịch vụ)' })
@@ -324,6 +347,7 @@ export class DataGovernanceController {
     return this.governanceService.withdrawConsent(body, actor);
   }
 
+  /** Danh sách lệnh tạm giữ dữ liệu pháp lý (Legal Hold) */
   @Get(DATA_GOVERNANCE_ROUTES.LEGAL_HOLDS)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.READ)
   @ApiDoc({ summary: 'Danh sách lệnh tạm giữ dữ liệu pháp lý (Legal Hold)' })
@@ -333,6 +357,7 @@ export class DataGovernanceController {
     return this.governanceService.listLegalHolds(query);
   }
 
+  /** Kiểm tra một người dùng / loại dữ liệu / tài nguyên có đang bị Legal Hold không */
   @Get(DATA_GOVERNANCE_ROUTES.LEGAL_HOLD_CHECK)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.READ)
   @ApiDoc({
@@ -344,6 +369,7 @@ export class DataGovernanceController {
     return this.governanceService.checkLegalHold(query);
   }
 
+  /** Áp đặt lệnh tạm giữ dữ liệu không được xóa (Legal Hold) */
   @Post(DATA_GOVERNANCE_ROUTES.LEGAL_HOLDS)
   @HttpCode(HttpStatus.CREATED)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.LEGAL_HOLD_MANAGE)
@@ -355,6 +381,7 @@ export class DataGovernanceController {
     return this.governanceService.createLegalHold(body, actor);
   }
 
+  /** Giải phóng lệnh tạm giữ dữ liệu pháp lý (Release Legal Hold) */
   @Post(DATA_GOVERNANCE_ROUTES.LEGAL_HOLD_RELEASE)
   @HttpCode(HttpStatus.OK)
   @RequirePermissions(DATA_GOVERNANCE_PERMISSIONS.LEGAL_HOLD_MANAGE)

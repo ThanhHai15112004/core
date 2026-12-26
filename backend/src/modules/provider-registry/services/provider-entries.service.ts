@@ -75,6 +75,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     this.subscribeToCrossInstanceSync();
   }
 
+  /** Khi khởi động, nạp danh sách nhà cung cấp vào RAM và nghe tin thay đổi từ máy chủ khác; lỗi thì bỏ qua */
   public async onModuleInit(): Promise<void> {
     this.subscribeToCrossInstanceSync();
     try {
@@ -84,6 +85,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** Khi tắt ứng dụng, ngừng nghe tin thay đổi nhà cung cấp từ máy chủ khác */
   public onModuleDestroy(): void {
     if (this.unsubscribeInvalidation) {
       this.unsubscribeInvalidation();
@@ -91,6 +93,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** Nghe tin máy chủ khác vừa sửa nhà cung cấp để nạp lại danh sách trong RAM */
   private subscribeToCrossInstanceSync(): void {
     if (this.unsubscribeInvalidation || !this.cacheInvalidation) return;
     this.unsubscribeInvalidation = this.cacheInvalidation.subscribe(
@@ -101,6 +104,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
+  /** Đọc nhà cung cấp và cấu hình gán theo đơn vị từ database rồi thay toàn bộ bản đang giữ trong RAM */
   public async syncKernelSnapshot(): Promise<void> {
     const [entries, assignments] = await Promise.all([
       this.entryRepo.listAll(),
@@ -127,6 +131,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
+  /** Lấy danh sách phân trang nhà cung cấp để trả về API, đã che khóa bí mật */
   public async listProviders(
     query: Partial<ListProviderEntriesQuery> = {},
   ): Promise<PaginatedResult<ProviderRegistryEntryView>> {
@@ -139,10 +144,12 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
+  /** Lấy toàn bộ bản ghi nhà cung cấp để dùng nội bộ, không phân trang */
   public async listAllEntries(): Promise<ProviderRegistryEntryEntity[]> {
     return this.entryRepo.listAll();
   }
 
+  /** Lấy bản ghi nhà cung cấp theo id; không tìm thấy thì báo lỗi */
   public async getEntryOrThrow(id: number): Promise<ProviderRegistryEntryEntity> {
     const entity = await this.entryRepo.findByIdSafe(id);
     if (!entity) {
@@ -151,11 +158,13 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     return entity;
   }
 
+  /** Lấy chi tiết một nhà cung cấp để trả về API, đã che khóa bí mật; không tìm thấy thì báo lỗi */
   public async getProviderById(id: number): Promise<ProviderRegistryEntryView> {
     const entity = await this.getEntryOrThrow(id);
     return this.toSafeEntryView(entity);
   }
 
+  /** Đăng ký nhà cung cấp mới, mã hóa khóa bí mật và lưu lịch sử; trùng cả loại lẫn mã thì báo lỗi */
   public async createProvider(
     input: CreateProviderEntryRequest,
     actor?: UserIdentity,
@@ -243,6 +252,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     return afterView;
   }
 
+  /** Sửa nhà cung cấp, chỉ đổi trường gửi lên và lưu lịch sử; nhà cung cấp chính mà không đang hoạt động thì báo lỗi */
   public async updateProvider(
     id: number,
     input: UpdateProviderEntryRequest,
@@ -347,6 +357,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     return afterView;
   }
 
+  /** Chọn một nhà cung cấp làm chính cho loại dịch vụ của nó, thay nhà cung cấp chính cũ */
   public async setPrimary(
     id: number,
     reason?: string,
@@ -391,6 +402,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     return afterView;
   }
 
+  /** Tạm dừng một nhà cung cấp kèm lý do và lưu lịch sử; đang dừng sẵn thì báo lỗi */
   public async pauseProvider(
     id: number,
     reason?: string,
@@ -439,6 +451,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     return afterView;
   }
 
+  /** Cho nhà cung cấp đang tạm dừng hoạt động lại và lưu lịch sử; không ở trạng thái dừng thì báo lỗi */
   public async resumeProvider(
     id: number,
     reason?: string,
@@ -486,6 +499,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     return afterView;
   }
 
+  /** Tắt và xóa mềm nhà cung cấp, đồng thời gỡ nó khỏi vị trí dự phòng ở các đơn vị */
   public async deleteProvider(
     id: number,
     reason?: string,
@@ -519,12 +533,14 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     return { deleted: true, id: Number(existing.id) };
   }
 
+  /** Đổi bản ghi nhà cung cấp sang dạng an toàn để hiển thị: tên khóa bí mật và gợi ý đã che, không lộ khóa đầy đủ */
   public toSafeEntryView(entity: ProviderRegistryEntryEntity): ProviderRegistryEntryView {
     const secrets = this.decryptSecrets(entity.secretsEncrypted);
     const configuredSecretKeys = Object.keys(secrets).filter((k) => Boolean(secrets[k]));
     return ProviderRegistryResponseMapper.toEntryView(entity, configuredSecretKeys);
   }
 
+  /** Tìm nhà cung cấp theo loại và mã trong danh sách có sẵn, trả về bản đã che khóa bí mật */
   public getSafeEntryViewByIdFromList(
     providerType: ProviderTypeName,
     providerCode: string,
@@ -536,6 +552,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     return found ? this.toSafeEntryView(found) : null;
   }
 
+  /** Sau khi sửa nhà cung cấp, nạp lại danh sách trong RAM và báo các máy chủ khác cập nhật theo */
   public async afterEntryMutated(): Promise<void> {
     await this.syncKernelSnapshot();
     await this.cacheProvider?.delete(CACHE_KEY_SNAPSHOT_VERSION).catch(() => undefined);
@@ -544,6 +561,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
       .catch(() => false);
   }
 
+  /** Kiểm tra URL thăm dò sức khỏe trong cấu hình có an toàn không; URL trống thì bỏ khỏi cấu hình */
   private async validateAndNormalizeConfig(
     config: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
@@ -559,6 +577,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     return out;
   }
 
+  /** Mã hóa các khóa bí mật của nhà cung cấp trước khi lưu, kèm gợi ý đã che; bỏ qua giá trị trống */
   private encryptSecrets(secrets?: Record<string, string>): {
     readonly secretsEncrypted: string | null;
     readonly secretHint: string | null;
@@ -583,6 +602,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
+  /** Giải mã các khóa bí mật đã lưu của nhà cung cấp; giải mã lỗi thì trả về rỗng, không ném lỗi */
   private decryptSecrets(encrypted: string | null | undefined): Record<string, string> {
     if (!encrypted) return {};
     try {
@@ -600,6 +620,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** Gửi sự kiện thay đổi nhà cung cấp vào hàng đợi; gửi lỗi thì bỏ qua, không ảnh hưởng thao tác chính */
   private async publishEventSafe(topic: string, payload: Record<string, unknown>): Promise<void> {
     if (!this.messagePublisher) return;
     try {

@@ -23,11 +23,13 @@ export class WebhookEndpointRepository extends BaseTypeOrmRepository<WebhookEndp
     super(WebhookEndpointEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm một địa chỉ nhận webhook theo id; không có hoặc chưa nối DB thì trả null */
   public async findByIdSafe(id: number): Promise<WebhookEndpointEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Lấy nhiều địa chỉ nhận webhook một lượt theo danh sách id */
   public async findByIds(ids: readonly number[]): Promise<WebhookEndpointEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     const uniqueIds = [...new Set(ids.map(Number).filter((n) => Number.isFinite(n) && n > 0))];
@@ -35,6 +37,7 @@ export class WebhookEndpointRepository extends BaseTypeOrmRepository<WebhookEndp
     return this.repository.find({ where: { id: In(uniqueIds) } });
   }
 
+  /** Lấy mọi địa chỉ nhận webhook đang bật */
   public async findAllActive(): Promise<WebhookEndpointEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -43,6 +46,7 @@ export class WebhookEndpointRepository extends BaseTypeOrmRepository<WebhookEndp
     });
   }
 
+  /** Lấy danh sách địa chỉ nhận webhook có phân trang, mới nhất trước, lọc theo trạng thái, từ khóa */
   public async listPaginated(
     filter: ListWebhookEndpointsFilter,
   ): Promise<PaginatedResult<WebhookEndpointEntity>> {

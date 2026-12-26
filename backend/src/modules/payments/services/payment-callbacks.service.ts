@@ -70,6 +70,7 @@ export class PaymentCallbacksService {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
   }
 
+  /** Nhận báo kết quả từ cổng: kiểm tra chữ ký, trùng, số tiền rồi cập nhật giao dịch; sai thì từ chối */
   public async receiveCallback(
     input: ReceivePaymentCallbackInput,
   ): Promise<ReceivePaymentCallbackResult> {
@@ -394,6 +395,7 @@ export class PaymentCallbacksService {
     };
   }
 
+  /** Giả lập cổng thử nghiệm báo kết quả cho một giao dịch; cổng thật thì báo lỗi */
   public async simulateSandboxCallback(
     transactionId: number,
     input: SimulatePaymentCallbackInput,
@@ -452,6 +454,7 @@ export class PaymentCallbacksService {
     });
   }
 
+  /** Lấy danh sách thông báo đã nhận từ cổng thanh toán, có lọc và phân trang */
   public async listCallbacks(
     query: ListPaymentCallbacksQuery,
   ): Promise<PaginatedResult<PaymentCallbackView>> {
@@ -464,6 +467,7 @@ export class PaymentCallbacksService {
     );
   }
 
+  /** Lấy chi tiết một thông báo từ cổng thanh toán; không tìm thấy thì báo lỗi */
   public async getCallbackById(id: number): Promise<PaymentCallbackView> {
     const cb = await this.callbackRepo.findByIdSafe(id);
     if (!cb) {
@@ -472,6 +476,7 @@ export class PaymentCallbacksService {
     return PaymentResponseMapper.toCallbackView(cb);
   }
 
+  /** Tìm giao dịch ứng với thông báo từ cổng: theo mã thanh toán, mã bên cổng, rồi mã đơn hàng */
   private async findTargetTransaction(
     providerCode: string,
     verified: VerifiedPaymentCallback,
@@ -497,6 +502,7 @@ export class PaymentCallbacksService {
     return null;
   }
 
+  /** Ghi nhật ký kiểm toán và phát sự kiện khi từ chối một thông báo; có lưu lại hay không tùy cấu hình */
   private async recordRejectedCallback(params: {
     readonly providerId: number;
     readonly providerCode: string;
@@ -551,6 +557,7 @@ export class PaymentCallbacksService {
     });
   }
 
+  /** Lưu một thông báo từ cổng thanh toán vào database, đã che header và dữ liệu nhạy cảm */
   private async persistCallbackRow(params: {
     readonly providerId: number | null;
     readonly providerCode: string;
@@ -590,6 +597,7 @@ export class PaymentCallbacksService {
     });
   }
 
+  /** Đổi tên header về chữ thường và lấy giá trị dạng chuỗi; bỏ header không có giá trị, chuỗi rỗng vẫn giữ */
   private normalizeHeaders(headers: Record<string, unknown> | undefined): Record<string, string> {
     const out: Record<string, string> = {};
     if (!headers) return out;
@@ -600,6 +608,7 @@ export class PaymentCallbacksService {
     return out;
   }
 
+  /** Phát sự kiện nhận báo kết quả thanh toán ra hàng đợi; gửi hỏng chỉ ghi cảnh báo, không ném lỗi */
   private async publishEventSafe(topic: string, payload: Record<string, unknown>): Promise<void> {
     if (!this.messagePublisher) return;
     try {

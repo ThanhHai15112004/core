@@ -18,6 +18,7 @@ import {
 } from '../enum/payments.enum.js';
 import type { PaymentRuntimeConfig, ProviderStatementRecord } from '../types/payments.types.js';
 
+/** Đọc cấu hình thanh toán: tiền tệ mặc định, thời hạn trả tiền, giới hạn đối soát… */
 export function resolvePaymentRuntimeConfig(
   settingRegistry: SettingRegistryService = defaultSettingRegistry,
 ): PaymentRuntimeConfig {
@@ -56,6 +57,7 @@ export function resolvePaymentRuntimeConfig(
   };
 }
 
+/** Viết hoa mã tiền tệ và kiểm tra đủ 3 chữ cái, sai thì báo lỗi */
 export function normalizeCurrencyCode(raw: string): string {
   const clean = raw.trim().toUpperCase();
   if (!/^[A-Z]{3}$/.test(clean)) {
@@ -64,6 +66,7 @@ export function normalizeCurrencyCode(raw: string): string {
   return clean;
 }
 
+/** Cấp mã cho giao dịch, hoàn tiền hoặc đợt đối soát theo quy tắc đánh số; bộ đánh số lỗi thì tạo mã ngẫu nhiên */
 export async function allocatePaymentCode(
   sequenceRegistry: SequenceRegistryService | undefined,
   sequenceKey: string,
@@ -82,6 +85,7 @@ export async function allocatePaymentCode(
   }
 }
 
+/** Đổi trạng thái do cổng trả về (số hoặc chữ) sang trạng thái hệ thống; giá trị lạ là thất bại */
 export function parseProviderStatusInput(
   rawStatus: PaymentTransactionStatusCode | string | number,
 ): PaymentTransactionStatusCode {
@@ -137,6 +141,7 @@ export function parseProviderStatusInput(
   }
 }
 
+/** Đọc file CSV sao kê của cổng thanh toán thành danh sách giao dịch; dòng thiếu số tiền thì bỏ */
 export function parseProviderStatementCsv(csvText: string): ProviderStatementRecord[] {
   const matrix = parseCsvToMatrix(csvText);
   if (matrix.length < 2) return [];

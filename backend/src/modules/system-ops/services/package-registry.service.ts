@@ -45,6 +45,7 @@ export class PackageRegistryService implements OnModuleInit {
     private readonly events: OpsEventService,
   ) {}
 
+  /** Xóa cache bảng tóm tắt các package để lần xem sau lấy số mới */
   public clearCache(): void {
     this.summaryCache.clear();
   }

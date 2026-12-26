@@ -46,6 +46,7 @@ const flagKeyParamSchema = z.object({
 export class FeatureFlagsController {
   constructor(private readonly featureFlagsService: FeatureFlagsService) {}
 
+  /** Nạp cờ tính năng khai báo trong module.manifest.json vào DB và RAM; cờ đã có thì giữ nguyên bật/tắt */
   @Post(FEATURE_FLAGS_ROUTES.SYNC)
   @HttpCode(HttpStatus.OK)
   @RequireAnyPermission('feature-flags.manage', 'settings.manage')
@@ -58,6 +59,7 @@ export class FeatureFlagsController {
     return this.featureFlagsService.syncManifests();
   }
 
+  /** Danh sách Feature Flags theo module, trạng thái bật/tắt và từ khóa */
   @Get()
   @RequireAnyPermission('feature-flags.read', 'settings.read')
   @ApiDoc({
@@ -70,6 +72,7 @@ export class FeatureFlagsController {
     return this.featureFlagsService.listFeatureFlags(query);
   }
 
+  /** Cho biết cờ tính năng nào đang bật với người dùng, vai trò và đơn vị này */
   @Get(FEATURE_FLAGS_ROUTES.EVALUATE)
   @RequireAnyPermission('feature-flags.read', 'settings.read')
   @ApiDoc({
@@ -84,6 +87,7 @@ export class FeatureFlagsController {
     return this.featureFlagsService.evaluateMany(query, actor);
   }
 
+  /** Tra cứu lịch sử thay đổi Feature Flags toàn hệ thống */
   @Get(FEATURE_FLAGS_ROUTES.HISTORY)
   @RequireAnyPermission('feature-flags.read', 'settings.read')
   @ApiDoc({
@@ -96,6 +100,7 @@ export class FeatureFlagsController {
     return this.featureFlagsService.listHistory(query);
   }
 
+  /** Tạo mới Feature Flag kèm quy tắc nhắm mục tiêu và khung thời gian thử nghiệm */
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @RequireAnyPermission('feature-flags.manage', 'settings.manage')
@@ -112,6 +117,7 @@ export class FeatureFlagsController {
     return this.featureFlagsService.createFeatureFlag(body, actor);
   }
 
+  /** Xem chi tiết cấu hình một Feature Flag theo key */
   @Get(FEATURE_FLAGS_ROUTES.DETAIL)
   @RequireAnyPermission('feature-flags.read', 'settings.read')
   @ApiDoc({
@@ -124,6 +130,7 @@ export class FeatureFlagsController {
     return this.featureFlagsService.getFeatureFlagByKey(params.key);
   }
 
+  /** Sửa điều kiện bật cờ tính năng: người dùng, vai trò, đơn vị, tỷ lệ và thời gian */
   @Put(FEATURE_FLAGS_ROUTES.DETAIL)
   @RequireAnyPermission('feature-flags.manage', 'settings.manage')
   @ApiDoc({
@@ -139,6 +146,7 @@ export class FeatureFlagsController {
     return this.featureFlagsService.updateFeatureFlag(params.key, body, actor);
   }
 
+  /** Bật hoặc tắt nhanh một cờ tính năng; không cho bật khi module của cờ chưa cài */
   @Patch(FEATURE_FLAGS_ROUTES.TOGGLE)
   @RequireAnyPermission('feature-flags.manage', 'settings.manage')
   @ApiDoc({
@@ -153,6 +161,7 @@ export class FeatureFlagsController {
     return this.featureFlagsService.toggleFeatureFlag(params.key, body, actor);
   }
 
+  /** Tra cứu lịch sử thay đổi của một Feature Flag cụ thể */
   @Get(FEATURE_FLAGS_ROUTES.KEY_HISTORY)
   @RequireAnyPermission('feature-flags.read', 'settings.read')
   @ApiDoc({

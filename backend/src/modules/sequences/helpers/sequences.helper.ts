@@ -63,6 +63,7 @@ export function mapSequenceEntityToDefinition(
   };
 }
 
+/** Nạp một quy tắc sinh mã từ database vào RAM để dùng khi cấp mã */
 export function syncSequenceEntityToRegistry(
   entity: SequenceRuleEntity,
   registry: SequenceRegistryService,
@@ -70,6 +71,7 @@ export function syncSequenceEntityToRegistry(
   return registry.registerRule(mapSequenceEntityToDefinition(entity), { silent: true });
 }
 
+/** Đổi dòng bộ đếm sinh mã trong database sang dạng gọn: số hiện tại, kỳ và đơn vị áp dụng */
 function mapSequenceCounterEntityToSnapshot(
   entity: SequenceCounterEntity,
 ): SequenceCounterSnapshot {
@@ -141,6 +143,7 @@ export function mapSequenceEntityToSummary(
   };
 }
 
+/** Chụp lại toàn bộ cấu hình của quy tắc sinh mã để lưu vào lịch sử thay đổi */
 export function serializeSequenceRuleState(
   def: RegisteredSequenceRuleDefinition,
 ): Record<string, unknown> {
@@ -166,6 +169,7 @@ export function serializeSequenceRuleState(
   };
 }
 
+/** Đổi dòng lịch sử quy tắc sinh mã trong database sang dạng trả về, đọc lại cấu hình cũ và mới từ JSON */
 export function mapSequenceHistoryEntityToRecord(
   entity: SequenceRuleHistoryEntity,
 ): SequenceRuleHistoryRecord {
@@ -249,6 +253,7 @@ export async function recordSequenceAudit(
   }
 }
 
+/** Thêm vào database các quy tắc sinh mã module khai báo mà chưa có, giữ nguyên phần admin đã sửa, rồi nạp vào RAM */
 export async function syncManifestSequencesToDatabaseAndRegistry(
   params: SyncManifestSequencesParams,
 ): Promise<SyncSequencesResult> {

@@ -9,6 +9,7 @@ import type {
 type PromMetric = MetricObjectWithValues<MetricValue<string>>;
 type PromValueEntry = MetricValue<string> & { metricName?: string };
 
+/** Làm tròn số đến 2 chữ số thập phân */
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
@@ -45,6 +46,7 @@ interface BucketGroup {
   count: number;
 }
 
+/** Gom số liệu đo thời gian theo từng nhóm (ví dụ từng API) để tính tốc độ phản hồi */
 function collectHistogramGroups(
   metric: PromMetric | undefined,
   keyFn: (labels: Partial<Record<string, string | number>>) => string,

@@ -11,6 +11,7 @@ export type ServiceAccountStatusCode =
   (typeof SERVICE_ACCOUNT_STATUS)[keyof typeof SERVICE_ACCOUNT_STATUS];
 export type ServiceAccountStatusName = keyof typeof SERVICE_ACCOUNT_STATUS;
 
+/** Đổi mã trạng thái tài khoản dịch vụ sang tên; mã lạ coi như ACTIVE */
 export function getServiceAccountStatusName(code: number): ServiceAccountStatusName {
   switch (Number(code)) {
     case SERVICE_ACCOUNT_STATUS.INACTIVE:
@@ -23,6 +24,7 @@ export function getServiceAccountStatusName(code: number): ServiceAccountStatusN
   }
 }
 
+/** Đổi trạng thái dạng số hoặc chữ sang mã trạng thái tài khoản dịch vụ; giá trị lạ coi như đang hoạt động */
 export function parseServiceAccountStatus(val: unknown): ServiceAccountStatusCode {
   if (val === 2 || val === '2' || val === 'INACTIVE') return SERVICE_ACCOUNT_STATUS.INACTIVE;
   if (val === 3 || val === '3' || val === 'REVOKED') return SERVICE_ACCOUNT_STATUS.REVOKED;

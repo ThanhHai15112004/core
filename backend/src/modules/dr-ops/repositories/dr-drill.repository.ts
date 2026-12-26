@@ -22,10 +22,12 @@ export class DrDrillRepository extends BaseTypeOrmRepository<DrDrillEntity> {
     super(DrDrillEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Kiểm tra DB đã sẵn sàng để đọc ghi lịch sử diễn tập chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm lần diễn tập chuyển hệ thống gần nhất; chưa có thì trả về null */
   public async findLatest(profileCode = 'DEFAULT'): Promise<DrDrillEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({
@@ -34,6 +36,7 @@ export class DrDrillRepository extends BaseTypeOrmRepository<DrDrillEntity> {
     });
   }
 
+  /** Tìm các lần diễn tập theo loại và trạng thái, có phân trang, mới nhất đứng trước */
   public async listPaginated(filter: ListDrDrillsFilter): Promise<PaginatedResult<DrDrillEntity>> {
     if (!this.isDatabaseReady()) {
       return createPaginatedResult(

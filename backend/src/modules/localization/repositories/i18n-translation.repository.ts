@@ -9,6 +9,7 @@ export class I18nTranslationRepository extends BaseTypeOrmRepository<I18nTransla
     super(I18nTranslationEntity, dataSource, transactionManager);
   }
 
+  /** Tìm bản dịch của một khóa trong một ngôn ngữ */
   public async findByLocaleAndKey(
     locale: string,
     translationKey: string,
@@ -23,6 +24,7 @@ export class I18nTranslationRepository extends BaseTypeOrmRepository<I18nTransla
     );
   }
 
+  /** Lấy các bản dịch, có thể lọc theo ngôn ngữ, nhóm, trạng thái hoặc từ khóa trong khóa và nội dung */
   public async findFiltered(params?: {
     locale?: string | undefined;
     namespace?: string | undefined;

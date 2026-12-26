@@ -77,6 +77,7 @@ export class VerificationService {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
   }
 
+  /** Lấy thời hạn của mã xác minh email theo cấu hình, ít nhất 60 giây */
   private getEmailVerificationTtlSeconds(): number {
     return Math.max(
       60,
@@ -88,6 +89,7 @@ export class VerificationService {
     );
   }
 
+  /** Lấy thời hạn của mã OTP gửi qua điện thoại theo cấu hình, ít nhất 30 giây */
   private getPhoneOtpTtlSeconds(): number {
     return Math.max(
       30,
@@ -383,6 +385,7 @@ export class VerificationService {
     };
   }
 
+  /** Tìm người cần xác minh theo ID, không thấy thì tìm theo email, tên đăng nhập hoặc số điện thoại */
   private async resolveTargetUser(
     userId?: number,
     identifier?: string | null,
@@ -402,6 +405,7 @@ export class VerificationService {
     return null;
   }
 
+  /** Lấy giới hạn OTP từ cài đặt bảo mật: số lần gửi, số lần nhập sai và thời gian chờ gửi lại */
   private async getOtpPolicy(): Promise<{
     maxSends: number;
     maxAttempts: number;
@@ -415,6 +419,7 @@ export class VerificationService {
     };
   }
 
+  /** Lấy mã xác minh mới nhất chưa dùng của người dùng theo kênh gửi và mục đích */
   private async findLatestUnverified(
     userId: number,
     channel: VerificationChannelCode,
@@ -426,6 +431,7 @@ export class VerificationService {
     return await this.verificationRepo.findLatestUnverified(userId, channel, purpose);
   }
 
+  /** Tìm mã xác minh chưa dùng theo mã băm và kênh gửi */
   private async findByCandidateHash(
     candidateHash: string,
     channel: VerificationChannelCode,
@@ -436,6 +442,7 @@ export class VerificationService {
     return await this.verificationRepo.findByCodeHash(candidateHash, channel);
   }
 
+  /** Lưu mã xác minh: tạo mới hoặc cập nhật bản cũ, trường nào không truyền thì giữ giá trị cũ */
   private async saveVerificationRecord(
     existing: AuthVerificationCodeEntity | null,
     data: Partial<AuthVerificationCodeEntity>,
@@ -464,10 +471,12 @@ export class VerificationService {
     return await this.verificationRepo.saveEntity(payload);
   }
 
+  /** Che bớt email để hiển thị, chỉ giữ 2 ký tự đầu và tên miền */
   public maskEmail(email: string): string {
     return sharedMaskEmail(email);
   }
 
+  /** Che bớt số điện thoại để hiển thị, chỉ giữ 3 số đầu và 3 số cuối */
   public maskPhone(phone: string): string {
     return sharedMaskPhone(phone);
   }

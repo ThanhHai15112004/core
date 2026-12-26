@@ -31,6 +31,7 @@ import type {
   ScimClientView,
 } from '../types/identity-provisioning.types.js';
 
+/** Đọc bảng quy đổi tên nhóm sang mã vai trò từ JSON, bỏ dòng sai và mã trùng */
 function parseGroupRoleMappings(jsonStr?: string | null): Record<string, string[]> {
   const obj = safeJsonParseObject(jsonStr) ?? {};
   const result: Record<string, string[]> = {};
@@ -52,6 +53,7 @@ function parseGroupRoleMappings(jsonStr?: string | null): Record<string, string[
   return result;
 }
 
+/** Làm sạch danh sách mã vai trò: viết hoa, bỏ khoảng trắng, dòng trống và mã trùng */
 function normalizeRoleCodeList(codes?: readonly string[]): string[] {
   if (!codes) return [];
   return Array.from(new Set(codes.map((c) => c.trim().toUpperCase()).filter(Boolean)));
@@ -69,6 +71,7 @@ export class ScimClientsService {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
   }
 
+  /** Đổi client SCIM trong database sang dữ liệu trả về API, chỉ hiện vài ký tự đầu cuối của token */
   public toView(entity: ScimClientEntity): ScimClientView {
     return {
       id: Number(entity.id),
@@ -99,11 +102,13 @@ export class ScimClientsService {
     };
   }
 
+  /** Lấy tất cả client SCIM và đổi sang dữ liệu trả về API */
   public async listClients(): Promise<ScimClientView[]> {
     const entities = await this.clientRepository.listAll();
     return entities.map((e) => this.toView(e));
   }
 
+  /** Tìm client SCIM trong database theo id; không có thì báo lỗi 404 */
   public async getClientEntityOrThrow(clientId: number): Promise<ScimClientEntity> {
     const found = await this.clientRepository.findById(clientId);
     if (!found) {
@@ -112,11 +117,13 @@ export class ScimClientsService {
     return found;
   }
 
+  /** Lấy một client SCIM theo id để trả về API; không có thì báo lỗi 404 */
   public async getClientById(clientId: number): Promise<ScimClientView> {
     const found = await this.getClientEntityOrThrow(clientId);
     return this.toView(found);
   }
 
+  /** Đọc cấu hình cách xử lý mặc định khi người dùng nghỉ; giá trị lạ thì chọn khóa và thu hồi */
   private resolveDefaultDeprovisionMode(): ScimDeprovisionMode {
     const raw = String(
       this.settingRegistry.getString(
@@ -132,6 +139,7 @@ export class ScimClientsService {
       : SCIM_DEPROVISION_MODE.LOCK_AND_REVOKE;
   }
 
+  /** Tạo client SCIM kèm token mới; trùng mã thì báo lỗi, token gốc chỉ trả về lần này */
   public async createClient(
     dto: CreateScimClientRequest,
     actor?: UserIdentity,
@@ -191,6 +199,7 @@ export class ScimClientsService {
     return { client: view, plainToken: token.plainToken };
   }
 
+  /** Sửa client SCIM, chỉ đổi các trường được gửi lên, và ghi nhật ký kiểm toán trước/sau */
   public async updateClient(
     clientId: number,
     dto: UpdateScimClientRequest,
@@ -254,6 +263,7 @@ export class ScimClientsService {
     return after;
   }
 
+  /** Tạo token mới thay token cũ của client SCIM; database chỉ lưu bản băm, token gốc trả về một lần */
   public async rotateClientToken(
     clientId: number,
     actor?: UserIdentity,
@@ -283,6 +293,7 @@ export class ScimClientsService {
     return { client: view, plainToken: token.plainToken };
   }
 
+  /** Xóa mềm client SCIM và ghi nhật ký kiểm toán; không có client thì báo lỗi 404 */
   public async deleteClient(
     clientId: number,
     actor?: UserIdentity,

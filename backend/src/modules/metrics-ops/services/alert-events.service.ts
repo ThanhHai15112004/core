@@ -17,6 +17,7 @@ export class AlertEventsService {
     private readonly txManager: TransactionManager,
   ) {}
 
+  /** Lấy danh sách cảnh báo đã phát sinh theo bộ lọc, có phân trang */
   public async listPaginated(
     filter: ListAlertEventsFilter,
   ): Promise<PaginatedResult<AlertEventView>> {
@@ -27,11 +28,13 @@ export class AlertEventsService {
     };
   }
 
+  /** Lấy các cảnh báo chưa xử lý xong, mới nhất trước */
   public async listOpenViews(): Promise<AlertEventView[]> {
     const open = await this.eventRepo.listOpenEvents();
     return open.map((item) => MetricsOpsResponseMapper.toEventView(item));
   }
 
+  /** Đếm số cảnh báo chưa xử lý xong, chia theo mức nghiêm trọng, cảnh báo và thông tin */
   public async countActiveBySeverity(): Promise<{
     total: number;
     critical: number;
@@ -41,6 +44,7 @@ export class AlertEventsService {
     return this.eventRepo.countActiveBySeverity();
   }
 
+  /** Ghi nhận đã có người tiếp nhận cảnh báo; cảnh báo đã xử lý xong thì giữ nguyên */
   public async acknowledge(
     id: number,
     input?: { note?: string | undefined; actorUserId?: number | undefined },
@@ -62,6 +66,7 @@ export class AlertEventsService {
     return MetricsOpsResponseMapper.toEventView(saved);
   }
 
+  /** Đánh dấu cảnh báo đã xử lý xong; đã xong từ trước thì giữ nguyên, không tìm thấy thì báo lỗi */
   public async resolve(
     id: number,
     input?: { note?: string | undefined; actorUserId?: number | undefined },

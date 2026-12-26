@@ -41,6 +41,7 @@ export class GenericOidcAdapter extends BaseOidcOAuthAdapter {
     this.discoveryService = discoveryService ?? new OidcDiscoveryService(client);
   }
 
+  /** Thông tin mặc định của kiểu đăng nhập OIDC chung: tên, phạm vi xin quyền; địa chỉ để trống */
   public getMetadata(): FederatedDriverMetadata {
     return {
       driverCode: this.driverCode,
@@ -56,6 +57,7 @@ export class GenericOidcAdapter extends BaseOidcOAuthAdapter {
     };
   }
 
+  /** Lấy địa chỉ đăng nhập OIDC từ cấu hình nhập tay; thiếu địa chỉ bắt buộc thì báo lỗi */
   public resolveEndpoints(config: OAuthAdapterResolvedConfig): OidcResolvedEndpoints {
     const issuerUrl = config.issuerUrl?.trim() ? normalizeIssuerUrl(config.issuerUrl) : '';
     const authorizationEndpoint = config.authorizationEndpoint?.trim() ?? '';
@@ -84,6 +86,7 @@ export class GenericOidcAdapter extends BaseOidcOAuthAdapter {
     };
   }
 
+  /** Lấy địa chỉ đăng nhập OIDC; chưa nhập đủ thì tự hỏi nhà cung cấp, vẫn thiếu thì báo lỗi */
   public override async resolveEndpointsAsync(
     config: OAuthAdapterResolvedConfig,
     options?: {
@@ -142,6 +145,7 @@ export class GenericOidcAdapter extends BaseOidcOAuthAdapter {
     };
   }
 
+  /** Lấy các tham số thêm vào link đăng nhập từ cấu hình của nhà cung cấp */
   protected override getExtraAuthorizeParams(
     config?: OAuthAdapterResolvedConfig,
   ): Record<string, string> {
@@ -150,6 +154,7 @@ export class GenericOidcAdapter extends BaseOidcOAuthAdapter {
     return { ...extra.oidcOptions.extraAuthorizeParams };
   }
 
+  /** Kiểm tra token do đúng nhà cung cấp phát hành, hoặc thuộc danh sách được phép trong cấu hình */
   protected validateIssuerClaim(
     issuer: string,
     _claims: Record<string, unknown>,
@@ -167,6 +172,7 @@ export class GenericOidcAdapter extends BaseOidcOAuthAdapter {
     );
   }
 
+  /** Đổi thông tin trong token OIDC sang hồ sơ người dùng theo cách ghép trường đã cấu hình */
   protected mapVerifiedClaimsToProfile(params: {
     readonly claims: Record<string, unknown>;
     readonly userInfoClaims?: Record<string, unknown> | null | undefined;

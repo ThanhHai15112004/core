@@ -9,10 +9,12 @@ import {
   type InboundWebhookSignatureFormat,
 } from '../enum/inbound-webhooks.enum.js';
 
+/** Tạo khóa bí mật ngẫu nhiên để bên gửi ký webhook */
 export function generateInboundWebhookSecret(): string {
   return `${INBOUND_WEBHOOK_DEFAULTS.SECRET_PREFIX}${randomBytes(32).toString('hex')}`;
 }
 
+/** Che khóa bí mật webhook, chỉ để lại vài ký tự đầu để nhận ra khóa nào */
 export function maskInboundWebhookSecret(secret: string): string {
   const clean = secret.trim();
   if (!clean) return `${INBOUND_WEBHOOK_DEFAULTS.SECRET_PREFIX}••••`;
@@ -22,10 +24,12 @@ export function maskInboundWebhookSecret(secret: string): string {
   return `${visiblePrefix}••••••••`;
 }
 
+/** Tính mã băm SHA-256 của nội dung webhook để nhận ra nội dung bị đổi hoặc trùng */
 export function computePayloadSha256Hex(rawBody: string): string {
   return createHash('sha256').update(rawBody, 'utf8').digest('hex');
 }
 
+/** So sánh hai chuỗi bí mật theo cách chống dò thời gian */
 export function timingSafeEqualStrings(a: string, b: string): boolean {
   const bufA = Buffer.from(a, 'utf8');
   const bufB = Buffer.from(b, 'utf8');
@@ -71,6 +75,7 @@ export interface TimestampValidationResult {
   readonly reason: InboundWebhookRejectionReason | null;
 }
 
+/** Kiểm tra giờ gửi webhook có lệch quá mức cho phép không, để chặn yêu cầu cũ bị gửi lại */
 export function validateInboundWebhookTimestamp(params: {
   readonly rawTimestamp: unknown;
   readonly toleranceSec: number;
@@ -159,6 +164,7 @@ export function parseSignatureHeaderComponents(
   return { timestampRaw: null, signatures: [trimmed] };
 }
 
+/** Tính chữ ký HMAC của nội dung webhook, có thể ký kèm giờ gửi, để so với chữ ký nhận được */
 export function computeInboundHmacSignature(params: {
   readonly rawBody: string;
   readonly secret: string;
@@ -182,6 +188,7 @@ export interface VerifyInboundAuthResult {
   readonly reason: InboundWebhookRejectionReason | null;
 }
 
+/** Xác thực webhook bằng token cố định hoặc chữ ký HMAC; trả về hợp lệ hay lý do từ chối */
 export function verifyInboundWebhookAuth(params: {
   readonly authType: InboundWebhookAuthType;
   readonly rawBody: string;

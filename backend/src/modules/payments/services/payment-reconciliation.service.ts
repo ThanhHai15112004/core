@@ -99,6 +99,7 @@ export class PaymentReconciliationService {
     this.sequenceRegistry = sequenceRegistry ?? defaultSequenceRegistry;
   }
 
+  /** Đối soát giao dịch với cổng hoặc file sao kê, lưu lại các chỗ lệch, thiếu; kỳ sai thì báo lỗi */
   public async runReconciliation(
     input: RunReconciliationInput,
     actor?: UserIdentity,
@@ -420,6 +421,7 @@ export class PaymentReconciliationService {
     return view;
   }
 
+  /** Lấy danh sách các đợt đối soát đã chạy, có lọc và phân trang */
   public async listReconciliations(
     query: ListPaymentReconciliationsQuery,
   ): Promise<PaginatedResult<PaymentReconciliationView>> {
@@ -432,6 +434,7 @@ export class PaymentReconciliationService {
     );
   }
 
+  /** Lấy một đợt đối soát kèm từng dòng kết quả, lọc theo loại lệch và tình trạng; không có thì báo lỗi */
   public async getReconciliationDetail(
     id: number,
     query?: GetReconciliationDetailQuery,
@@ -448,6 +451,7 @@ export class PaymentReconciliationService {
     return PaymentResponseMapper.toReconciliationView(recon, items);
   }
 
+  /** Xử lý một dòng lệch: lấy trạng thái theo cổng, đánh dấu xong hoặc bỏ qua; đã xử lý thì báo lỗi */
   public async resolveReconciliationItem(
     reconciliationId: number,
     itemId: number,
@@ -546,6 +550,7 @@ export class PaymentReconciliationService {
     return afterState;
   }
 
+  /** Tìm dòng của cổng khớp với giao dịch, theo mã thanh toán, mã bên cổng, rồi mã đơn hàng */
   private findMatchingProviderIndex(
     tx: PaymentTransactionEntity,
     indexes: {
@@ -568,6 +573,7 @@ export class PaymentReconciliationService {
     return null;
   }
 
+  /** Tìm giao dịch nằm ngoài kỳ đối soát nhưng khớp với dòng của cổng */
   private async findOutsideWindowInternalTx(
     providerCode: string,
     snap: ProviderTransactionSnapshot,
@@ -586,6 +592,7 @@ export class PaymentReconciliationService {
     return null;
   }
 
+  /** So giao dịch của hệ thống với bên cổng: số tiền, tiền đã hoàn, trạng thái rồi trả về loại lệch */
   private comparePair(
     tx: PaymentTransactionEntity,
     snap: ProviderTransactionSnapshot,
@@ -638,6 +645,7 @@ export class PaymentReconciliationService {
     };
   }
 
+  /** Phát sự kiện đối soát ra hàng đợi; gửi hỏng chỉ ghi cảnh báo, không ném lỗi */
   private async publishEventSafe(topic: string, payload: Record<string, unknown>): Promise<void> {
     if (!this.messagePublisher) return;
     try {

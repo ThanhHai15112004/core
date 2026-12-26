@@ -32,6 +32,7 @@ export class NotificationRecipientsRepository extends BaseTypeOrmRepository<Noti
     super(NotificationRecipientEntity, dataSource, transactionManager);
   }
 
+  /** Tìm một mục trong hộp thư, chỉ khi nó thuộc về đúng người dùng đó */
   public async findInboxEntryForUser(
     entryId: number,
     recipientUserId: number,
@@ -46,6 +47,7 @@ export class NotificationRecipientsRepository extends BaseTypeOrmRepository<Noti
     );
   }
 
+  /** Lấy tất cả dòng người nhận của một thông báo */
   public async findByNotificationId(
     notificationId: number,
   ): Promise<NotificationRecipientEntity[]> {
@@ -57,6 +59,7 @@ export class NotificationRecipientsRepository extends BaseTypeOrmRepository<Noti
     );
   }
 
+  /** Lưu nhiều dòng người nhận cùng lúc, chia mỗi lượt 200 dòng */
   public async saveEntitiesBatch(
     items: readonly Partial<NotificationRecipientEntity>[],
   ): Promise<NotificationRecipientEntity[]> {
@@ -66,6 +69,7 @@ export class NotificationRecipientsRepository extends BaseTypeOrmRepository<Noti
     return repo.save(entities, { chunk: 200 });
   }
 
+  /** Lấy hộp thư của người dùng có lọc và phân trang, mới nhất trước; mặc định bỏ mục đã lưu trữ */
   public async findPaginatedUserInbox(
     options: NotificationInboxFilterOptions,
   ): Promise<PaginatedQueryBuilderResult<NotificationRecipientEntity>> {
@@ -110,6 +114,7 @@ export class NotificationRecipientsRepository extends BaseTypeOrmRepository<Noti
     });
   }
 
+  /** Đếm số thông báo chưa đọc (tổng và theo loại), số đang có và số đã lưu trữ của người dùng */
   public async getUnreadSummaryForUser(recipientUserId: number): Promise<{
     unreadCount: number;
     totalActiveCount: number;
@@ -166,6 +171,7 @@ export class NotificationRecipientsRepository extends BaseTypeOrmRepository<Noti
     });
   }
 
+  /** Đánh dấu đã đọc mọi thông báo chưa đọc của người dùng, có thể chỉ một loại; trả về số đã đổi */
   public async markAllAsReadForUser(recipientUserId: number, category?: number): Promise<number> {
     const entries = await this.executeReadOnly(async (repo) => {
       const qb = repo
@@ -197,6 +203,7 @@ export class NotificationRecipientsRepository extends BaseTypeOrmRepository<Noti
     return entries.length;
   }
 
+  /** Đếm số người đã đọc, đã lưu trữ và đã xóa khỏi hộp thư cho từng thông báo */
   public async aggregateStatsByNotificationIds(
     notificationIds: readonly number[],
   ): Promise<Map<number, NotificationDispatchAggregateStats>> {

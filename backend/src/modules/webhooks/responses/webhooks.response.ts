@@ -13,6 +13,7 @@ import type {
   WebhookEndpointWithSecretView,
 } from '../types/webhooks.types.js';
 
+/** Đổi ngày giờ sang chuỗi ISO; trống hoặc sai ngày thì trả null */
 function toIsoOrNull(val: Date | string | null | undefined): string | null {
   if (!val) return null;
   if (val instanceof Date) return Number.isNaN(val.getTime()) ? null : val.toISOString();
@@ -21,6 +22,7 @@ function toIsoOrNull(val: Date | string | null | undefined): string | null {
 }
 
 export class WebhooksResponseMapper {
+  /** Đổi địa chỉ nhận webhook trong DB sang dạng trả về cho API, không kèm khóa ký */
   public static toEndpointView(entity: WebhookEndpointEntity): WebhookEndpointView {
     return {
       id: Number(entity.id),
@@ -55,6 +57,7 @@ export class WebhooksResponseMapper {
     };
   }
 
+  /** Đổi địa chỉ nhận webhook sang dạng API kèm khóa ký đầy đủ; hiện chưa có chỗ nào gọi */
   public static toEndpointWithSecretView(
     entity: WebhookEndpointEntity,
     signingSecret: string,
@@ -65,6 +68,7 @@ export class WebhooksResponseMapper {
     };
   }
 
+  /** Đổi một lần thử gửi webhook trong DB sang dạng trả về cho API */
   public static toAttemptView(entity: WebhookDeliveryAttemptEntity): WebhookDeliveryAttemptView {
     return {
       id: Number(entity.id),
@@ -90,6 +94,7 @@ export class WebhooksResponseMapper {
     };
   }
 
+  /** Đổi một lượt gửi webhook trong DB sang dạng API, kèm nơi nhận và các lần thử nếu có */
   public static toDeliveryView(
     entity: WebhookDeliveryEntity,
     options?: {

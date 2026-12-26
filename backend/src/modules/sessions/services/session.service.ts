@@ -61,6 +61,7 @@ export class SessionService implements ISessionsPublicService {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
   }
 
+  /** Tính thời hạn của token truy cập và token làm mới: ưu tiên cài đặt đã chỉnh, rồi tới biến môi trường */
   private resolveTokenTtlSeconds(): { accessTtlSec: number; refreshTtlSec: number } {
     const envAccessTtlSec = parseDurationSeconds(
       this.configService?.auth.jwt.accessExpiration,

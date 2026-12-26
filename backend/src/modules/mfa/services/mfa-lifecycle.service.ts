@@ -76,6 +76,7 @@ export class MfaLifecycleService {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
   }
 
+  /** Lấy số ngày tin cậy mặc định của thiết bị theo cài đặt, giới hạn từ 1 đến 365 ngày */
   private getDefaultTrustedDeviceDays(): number {
     return Math.max(
       1,
@@ -90,6 +91,7 @@ export class MfaLifecycleService {
     );
   }
 
+  /** Lấy số thiết bị tin cậy tối đa của mỗi người dùng theo cài đặt, tối thiểu 1 */
   private getMaxTrustedDevices(): number {
     return Math.max(
       1,
@@ -101,6 +103,7 @@ export class MfaLifecycleService {
     );
   }
 
+  /** Lấy số mã khôi phục cần tạo theo cài đặt, giới hạn từ 4 đến 20 mã */
   public getRecoveryCodeCount(): number {
     return Math.max(
       4,
@@ -115,6 +118,7 @@ export class MfaLifecycleService {
     );
   }
 
+  /** Lấy tình trạng xác thực hai lớp của người dùng: cách nào đang bật, còn mấy mã khôi phục, mấy thiết bị */
   public async getStatus(userId: number): Promise<MfaStatusResponse> {
     const config = await this.findConfigByUserId(userId);
     if (!config) {
@@ -150,6 +154,7 @@ export class MfaLifecycleService {
     };
   }
 
+  /** Liệt kê các cách xác thực hai lớp người dùng có thể dùng; chưa bật cách nào thì cho dùng mã qua email */
   public async getAvailableMethodsForUser(userId: number): Promise<MfaMethodType[]> {
     const config = await this.findConfigByUserId(userId);
     if (!config) {
@@ -177,6 +182,7 @@ export class MfaLifecycleService {
     return methods;
   }
 
+  /** Kiểm tra mã bước hai khi đăng nhập, đúng thì tạo phiên và cấp token; mã sai hoặc sai quá số lần thì báo lỗi */
   public async verifyMfaChallenge(
     dto: VerifyMfaChallengeRequest,
     meta: { ipAddress?: string | null; userAgent?: string | null },
@@ -306,6 +312,7 @@ export class MfaLifecycleService {
     };
   }
 
+  /** Ghi nhớ một thiết bị tin cậy và trả về token cho thiết bị; quá số tối đa thì bỏ thiết bị cũ nhất */
   public async registerTrustedDevice(
     userId: number,
     options: {
@@ -370,6 +377,7 @@ export class MfaLifecycleService {
     };
   }
 
+  /** Kiểm tra token thiết bị tin cậy còn hiệu lực không; đúng thì cập nhật lần dùng gần nhất */
   public async verifyTrustedDevice(
     userId: number,
     rawTrustedDeviceToken?: string | null,
@@ -404,6 +412,7 @@ export class MfaLifecycleService {
     return true;
   }
 
+  /** Lấy các thiết bị tin cậy còn hạn của người dùng */
   public async listTrustedDevices(userId: number): Promise<TrustedDeviceItemResponse[]> {
     const config = await this.findConfigByUserId(userId);
     if (!config) {
@@ -415,6 +424,7 @@ export class MfaLifecycleService {
     return activeDevices.map((d) => toTrustedDeviceResponse(d));
   }
 
+  /** Gỡ một thiết bị khỏi danh sách tin cậy; không tìm thấy thì báo lỗi */
   public async revokeTrustedDevice(
     userId: number,
     deviceId: string,
@@ -439,6 +449,7 @@ export class MfaLifecycleService {
     return { revoked: true, deviceId };
   }
 
+  /** Gỡ toàn bộ thiết bị tin cậy của người dùng và trả về số thiết bị đã gỡ */
   public async revokeAllTrustedDevices(
     userId: number,
   ): Promise<{ revoked: true; revokedCount: number }> {
@@ -458,6 +469,7 @@ export class MfaLifecycleService {
     return { revoked: true, revokedCount };
   }
 
+  /** Quản trị viên tắt xác thực hai lớp cho người dùng, buộc có lý do, mặc định đăng xuất mọi phiên của họ */
   public async adminResetUserMfa(
     userId: number,
     input: AdminResetMfaInput,
@@ -555,6 +567,7 @@ export class MfaLifecycleService {
     };
   }
 
+  /** Người dùng tự tắt một hoặc mọi cách xác thực hai lớp; phải xác nhận lại bằng mật khẩu, mã hoặc token */
   public async disableMfa(
     userId: number,
     dto: DisableMfaRequest,
@@ -661,6 +674,7 @@ export class MfaLifecycleService {
     return this.getStatus(userId);
   }
 
+  /** Tạo bộ mã khôi phục mới thay bộ cũ, chỉ hiện mã gốc một lần; chưa bật xác thực hai lớp thì báo lỗi */
   public async regenerateRecoveryCodes(userId: number): Promise<{ recoveryCodes: string[] }> {
     const config = await this.findConfigByUserId(userId);
     const envelope = config ? parseExtendedMfaEnvelope(config.recoveryCodesHashJson) : null;
@@ -681,10 +695,12 @@ export class MfaLifecycleService {
     return { recoveryCodes: plainCodes };
   }
 
+  /** Lấy dịch vụ xử lý token; chưa được cấp sẵn thì tự tạo mới từ cấu hình hệ thống */
   private resolveTokenService(): TokenService {
     return this.tokenService ?? new TokenService(new CoreConfigService());
   }
 
+  /** Kiểm tra token xác thực lại có đúng người dùng, đúng thao tác không; token không ghi thao tác thì vẫn chấp nhận */
   public async verifyStepUpToken(
     userId: number,
     stepUpToken: string,
@@ -711,6 +727,7 @@ export class MfaLifecycleService {
     return true;
   }
 
+  /** Lấy cấu hình xác thực hai lớp của người dùng; người dùng chưa có cấu hình thì trả về null */
   private async findConfigByUserId(userId: number): Promise<AuthMfaConfigEntity | null> {
     if (!this.mfaRepository) {
       throw new Error('AuthMfaConfigRepository is not initialized');
@@ -718,6 +735,7 @@ export class MfaLifecycleService {
     return await this.mfaRepository.findByUserId(userId);
   }
 
+  /** Lưu cấu hình xác thực hai lớp của người dùng xuống database */
   private async saveConfig(
     data: Partial<AuthMfaConfigEntity> & { userId: number },
   ): Promise<AuthMfaConfigEntity> {

@@ -93,6 +93,7 @@ export class DataRepairService {
     this.sequenceRegistry = sequenceRegistry ?? defaultSequenceRegistry;
   }
 
+  /** Lấy danh sách phân trang các yêu cầu sửa dữ liệu, dạng trả về API */
   public async listRepairs(
     query: ListDataRepairsQuery,
   ): Promise<PaginatedResult<DataRepairRequestView>> {
@@ -105,6 +106,7 @@ export class DataRepairService {
     );
   }
 
+  /** Lấy chi tiết một yêu cầu sửa dữ liệu kèm các lần đã thực thi; không tìm thấy thì báo lỗi */
   public async getRepairById(id: number): Promise<DataRepairRequestView> {
     const entity = await this.getRepairEntityOrThrow(id);
     const executions = await this.executionRepo.listByRepairRequestId(Number(entity.id));
@@ -699,6 +701,7 @@ export class DataRepairService {
     );
   }
 
+  /** Lấy bản ghi yêu cầu sửa dữ liệu theo id; không tìm thấy thì báo lỗi */
   private async getRepairEntityOrThrow(id: number): Promise<DataRepairRequestEntity> {
     const entity = await this.repairRepo.findByIdSafe(id);
     if (!entity) {
@@ -707,6 +710,7 @@ export class DataRepairService {
     return entity;
   }
 
+  /** Tìm bộ xử lý sửa dữ liệu theo mã; không có hoặc không hỗ trợ cách sửa đã chọn thì báo lỗi */
   private resolveHandlerOrThrow(
     handlerCode: string,
     actionMode: DataRepairActionMode,
@@ -723,6 +727,7 @@ export class DataRepairService {
     return handler;
   }
 
+  /** Xác định bản ghi nào cần sửa, từ dữ liệu gửi lên hoặc từ chênh lệch đối soát; thiếu mã thì báo lỗi */
   private async resolveTarget(
     input: PreviewDataRepairInput,
     handler: IDataRepairHandler,
@@ -776,6 +781,7 @@ export class DataRepairService {
     };
   }
 
+  /** Bảo đảm người duyệt khác người gửi yêu cầu sửa dữ liệu; tự duyệt thì báo lỗi, trả về id người duyệt */
   private assertIndependentChecker(requestedBy: number | null, actor?: UserIdentity): number {
     const checkerUserId = parseNumericUserId(actor?.id);
     if (checkerUserId === null) {
@@ -787,6 +793,7 @@ export class DataRepairService {
     return checkerUserId;
   }
 
+  /** Gửi sự kiện sửa dữ liệu vào hàng đợi; gửi lỗi chỉ ghi log, không ném lỗi */
   private async publishEventSafe(topic: string, payload: Record<string, unknown>): Promise<void> {
     if (!this.messagePublisher) return;
     try {

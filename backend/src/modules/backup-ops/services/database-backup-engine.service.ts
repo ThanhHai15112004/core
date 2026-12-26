@@ -53,6 +53,7 @@ export class DatabaseBackupEngineService {
     @Optional() private readonly dataSource?: DataSource,
   ) {}
 
+  /** Che mật khẩu database trong thông báo của lệnh sao lưu và cắt còn 1000 ký tự */
   private sanitizeOutput(raw: string): string {
     const secrets = [this.config.database.password, this.config.backup.drillPassword].filter((s) =>
       Boolean(s),
@@ -64,6 +65,7 @@ export class DatabaseBackupEngineService {
     return out.slice(0, 1000);
   }
 
+  /** Chạy một lệnh ngoài (như mysqldump) và gom kết quả; quá giờ thì buộc dừng, không ném lỗi */
   private execSpawn(
     bin: string,
     args: string[],
@@ -193,6 +195,7 @@ export class DatabaseBackupEngineService {
     return this.dumpLogicalTypeOrm();
   }
 
+  /** Sao lưu database bằng câu lệnh SELECT từng bảng ra JSON, mỗi bảng tối đa 5000 dòng */
   private async dumpLogicalTypeOrm(): Promise<DatabaseDumpResult> {
     const ds = this.dataSource;
     if (!ds || !ds.isInitialized) {

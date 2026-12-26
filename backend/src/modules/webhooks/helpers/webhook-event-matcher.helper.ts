@@ -3,6 +3,7 @@ import type { WebhookEventCatalogItem } from '../types/webhooks.types.js';
 
 const EVENT_PATTERN_REGEX = /^(\*|[a-z0-9-]+(?:\.[a-z0-9_-]+)*(?:\.\*)?)$/;
 
+/** Làm sạch danh sách sự kiện webhook đăng ký nhận: chữ thường, bỏ dòng trống và dòng trùng */
 export function normalizeWebhookEventPatterns(patterns: readonly string[]): string[] {
   const unique = new Set<string>();
   for (const raw of patterns) {
@@ -14,6 +15,7 @@ export function normalizeWebhookEventPatterns(patterns: readonly string[]): stri
   return [...unique];
 }
 
+/** Kiểm tra mẫu sự kiện webhook có đúng dạng `*`, `user.*` hoặc `user.created` không */
 export function isValidWebhookEventPattern(pattern: string): boolean {
   const clean = pattern.trim().toLowerCase();
   if (!clean || clean.length > 160) return false;

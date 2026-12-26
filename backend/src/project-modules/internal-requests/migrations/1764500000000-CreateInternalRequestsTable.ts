@@ -9,6 +9,7 @@ export class CreateInternalRequestsTable1764500000000 implements MigrationInterf
   public readonly name = 'CreateInternalRequestsTable1764500000000';
   public readonly phase = 'expand' as const;
 
+  /** Tạo bảng internal_requests; riêng PostgreSQL thì tạo thêm các chỉ mục */
   public async up(queryRunner: QueryRunner): Promise<void> {
     const isPostgres = queryRunner.connection.options.type === 'postgres';
     const pkDef = isPostgres ? 'SERIAL PRIMARY KEY' : 'INT AUTO_INCREMENT PRIMARY KEY';
@@ -53,6 +54,7 @@ export class CreateInternalRequestsTable1764500000000 implements MigrationInterf
     }
   }
 
+  /** Hoàn tác migration: xóa bảng internal_requests cùng toàn bộ dữ liệu */
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query('DROP TABLE IF EXISTS internal_requests');
   }

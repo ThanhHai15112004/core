@@ -210,6 +210,7 @@ export class PrivilegedAlertsService {
     return mapAlertEntityToView(saved);
   }
 
+  /** Lấy danh sách phân trang cảnh báo quyền đặc biệt, lọc theo loại, mức độ và chưa xác nhận */
   public async listAlerts(
     query: ListPrivilegedAlertsQuery,
   ): Promise<PaginatedResult<PrivilegedUsageAlertView>> {
@@ -229,6 +230,7 @@ export class PrivilegedAlertsService {
     );
   }
 
+  /** Ghi nhận ai đã xem cảnh báo, lúc nào, ghi chú gì và lưu nhật ký kiểm toán */
   public async acknowledgeAlert(
     id: number,
     dto: AcknowledgeAlertRequest,
@@ -264,6 +266,7 @@ export class PrivilegedAlertsService {
     return mapAlertEntityToView(saved);
   }
 
+  /** Đếm số cảnh báo quyền đặc biệt còn chưa có ai xác nhận */
   public async countUnacknowledged(): Promise<number> {
     return this.alertRepository.countUnacknowledged();
   }

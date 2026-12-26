@@ -79,6 +79,7 @@ export class PaymentTransactionsService {
     this.providerRegistry = providerRegistry ?? defaultProviderRegistry;
   }
 
+  /** Tạo giao dịch và lấy link trả tiền từ cổng; gửi trùng cùng khóa thì trả lại giao dịch cũ */
   public async createPayment(
     input: CreatePaymentInput,
     options?: {
@@ -299,6 +300,7 @@ export class PaymentTransactionsService {
     }
   }
 
+  /** Lấy danh sách giao dịch có lọc và phân trang; ngày lọc sai định dạng thì bỏ qua */
   public async listTransactions(
     query: ListPaymentTransactionsInput | ListPaymentTransactionsQuery = {},
   ): Promise<PaginatedResult<PaymentTransactionView>> {
@@ -327,6 +329,7 @@ export class PaymentTransactionsService {
     );
   }
 
+  /** Lấy chi tiết giao dịch theo ID kèm các lần hoàn tiền và thông báo từ cổng */
   public async getTransactionDetail(id: number): Promise<PaymentTransactionView> {
     const entity = await this.transactionRepo.findByIdSafe(id);
     if (!entity) {
@@ -339,6 +342,7 @@ export class PaymentTransactionsService {
     return PaymentResponseMapper.toTransactionView(entity, { refunds, callbacks });
   }
 
+  /** Lấy chi tiết giao dịch theo mã thanh toán kèm các lần hoàn tiền và thông báo từ cổng */
   public async getTransactionByCode(paymentCode: string): Promise<PaymentTransactionView> {
     const entity = await this.transactionRepo.findByPaymentCode(paymentCode);
     if (!entity) {
@@ -351,6 +355,7 @@ export class PaymentTransactionsService {
     return PaymentResponseMapper.toTransactionView(entity, { refunds, callbacks });
   }
 
+  /** Phát sự kiện giao dịch ra hàng đợi; gửi hỏng chỉ ghi cảnh báo, không ném lỗi */
   private async publishEventSafe(topic: string, payload: Record<string, unknown>): Promise<void> {
     if (!this.messagePublisher) return;
     try {

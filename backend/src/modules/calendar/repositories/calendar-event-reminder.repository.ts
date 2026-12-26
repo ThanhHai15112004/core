@@ -19,6 +19,7 @@ export class CalendarEventReminderRepository extends BaseTypeOrmRepository<Calen
     super(CalendarEventReminderEntity, dataSource, transactionManager);
   }
 
+  /** Lấy các lời nhắc của một sự kiện, xếp theo giờ nhắc */
   public async findByEventId(calendarEventId: number): Promise<CalendarEventReminderEntity[]> {
     return this.executeReadOnly((repo) =>
       repo.find({
@@ -28,6 +29,7 @@ export class CalendarEventReminderRepository extends BaseTypeOrmRepository<Calen
     );
   }
 
+  /** Lấy lời nhắc của nhiều sự kiện trong một lần truy vấn, xếp theo giờ nhắc */
   public async findByEventIds(
     calendarEventIds: readonly number[],
   ): Promise<CalendarEventReminderEntity[]> {
@@ -41,6 +43,7 @@ export class CalendarEventReminderRepository extends BaseTypeOrmRepository<Calen
     );
   }
 
+  /** Lấy các lời nhắc chưa gửi mà đã đến giờ gửi */
   public async findDuePendingReminders(now: Date): Promise<CalendarEventReminderEntity[]> {
     return this.executeReadOnly((repo) =>
       repo.find({
@@ -53,6 +56,7 @@ export class CalendarEventReminderRepository extends BaseTypeOrmRepository<Calen
     );
   }
 
+  /** Thay các lời nhắc chưa gửi của sự kiện bằng danh sách mới, giữ nguyên lời nhắc đã gửi */
   public async replacePendingRemindersForEvent(
     calendarEventId: number,
     inputs: readonly CreateCalendarReminderInput[],
@@ -80,6 +84,7 @@ export class CalendarEventReminderRepository extends BaseTypeOrmRepository<Calen
     return this.repository.save(entities);
   }
 
+  /** Bỏ qua mọi lời nhắc chưa gửi của sự kiện vì sự kiện đã hủy */
   public async cancelPendingRemindersForEvent(calendarEventId: number): Promise<void> {
     const pending = await this.findByEventId(calendarEventId);
     for (const item of pending) {

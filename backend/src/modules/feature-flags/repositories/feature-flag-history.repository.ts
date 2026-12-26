@@ -10,6 +10,7 @@ export class FeatureFlagHistoryRepository extends BaseTypeOrmRepository<FeatureF
     super(FeatureFlagHistoryEntity, dataSource, transactionManager);
   }
 
+  /** Tìm lịch sử thay đổi cờ tính năng theo bộ lọc, mới nhất trước, tối đa 200 dòng */
   public async searchFiltered(params?: {
     flagId?: number | undefined;
     flagKey?: string | undefined;

@@ -11,6 +11,7 @@ import type {
   RawScopeMetricsRow,
 } from '../types/idempotency.types.js';
 
+/** Tính tỷ lệ phần trăm, làm tròn 2 chữ số; mẫu số bằng 0 thì trả 0 */
 function roundRate(numerator: number, denominator: number): number {
   if (denominator <= 0) return 0;
   return Math.round((numerator / denominator) * 10000) / 100;

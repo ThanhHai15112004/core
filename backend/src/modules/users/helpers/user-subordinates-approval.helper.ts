@@ -18,6 +18,7 @@ import type { UserProfileEntity } from '../entities/user-profile.entity.js';
 import type { UserEntity } from '../entities/user.entity.js';
 import type { UserRepository } from '../repositories/user.repository.js';
 
+/** Xác định ai đang là quản lý của người dùng; quản lý tạm thời còn hạn thì được ưu tiên */
 export function resolveEffectiveManagerForUser(
   user: Pick<
     UserEntity,
@@ -57,6 +58,7 @@ export function resolveEffectiveManagerForUser(
   };
 }
 
+/** Lấy lịch sử vào, chuyển, rời đơn vị của người dùng, kèm mã và tên đơn vị */
 export async function resolveUserOrganizationHistoryList(params: {
   userId: number;
   userOrgHistoryRepository: IOrganizationMembersHistoryPersistenceContract | null;
@@ -111,6 +113,7 @@ export async function resolveUserOrganizationHistoryList(params: {
   });
 }
 
+/** Liệt kê cấp dưới của một quản lý kèm chức danh, đơn vị và đang cách mấy cấp */
 export async function resolveUserSubordinatesList(params: {
   managerId: number;
   options?: { readonly directOnly?: boolean; readonly includeTemporary?: boolean } | undefined;
@@ -212,6 +215,7 @@ export async function resolveUserSubordinatesList(params: {
   return items;
 }
 
+/** Tìm chuỗi người duyệt từ quản lý trực tiếp lên trên, mặc định 5 cấp; gặp người không hoạt động thì dừng */
 export async function resolveUserApproverChain(params: {
   userId: number;
   maxLevels?: number | undefined;

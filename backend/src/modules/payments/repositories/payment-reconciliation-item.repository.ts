@@ -21,6 +21,7 @@ export class PaymentReconciliationItemRepository extends BaseTypeOrmRepository<P
     super(PaymentReconciliationItemEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm một dòng đối soát theo ID, chỉ khi nó thuộc đúng đợt đối soát */
   public async findByIdAndReconciliationId(
     itemId: number,
     reconciliationId: number,
@@ -34,6 +35,7 @@ export class PaymentReconciliationItemRepository extends BaseTypeOrmRepository<P
     });
   }
 
+  /** Lấy các dòng của một đợt đối soát, lọc theo loại sai lệch và tình trạng xử lý */
   public async listByReconciliationId(
     reconciliationId: number,
     filter?: ListReconciliationItemsFilter,

@@ -53,6 +53,7 @@ export class PersonalDataContributorsService {
     this.hookRegistry = hookRegistry ?? defaultDataGovernanceHookRegistry;
   }
 
+  /** Đăng ký cách từng module cung cấp, xóa dữ liệu cá nhân và dọn dữ liệu quá thời hạn lưu */
   public registerBuiltinContributorsAndRetention(): void {
     this.hookRegistry.registerPersonalDataContributor(this.consentService);
     this.hookRegistry.registerRetentionExecutor(this.consentService);

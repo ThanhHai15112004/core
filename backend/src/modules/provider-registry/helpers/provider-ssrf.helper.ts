@@ -31,11 +31,13 @@ const BLOCKED_SUFFIXES = [
   '.cluster.local',
 ] as const;
 
+/** Tra DNS để lấy mọi địa chỉ IP của một tên miền */
 const defaultDnsLookup: ProviderDnsLookupFn = async (hostname: string) => {
   const records = await dnsLookupNative(hostname, { all: true, verbatim: true });
   return records.map((r) => ({ address: r.address, family: r.family }));
 };
 
+/** Đổi địa chỉ IPv4 dạng chữ sang số để so dải mạng; sai định dạng thì trả null */
 function parseIpv4Uint32(ip: string): number | null {
   const parts = ip.split('.');
   if (parts.length !== 4) return null;
@@ -49,6 +51,7 @@ function parseIpv4Uint32(ip: string): number | null {
   return acc;
 }
 
+/** Kiểm tra một địa chỉ IPv4 có nằm trong dải mạng cho trước không */
 function inIpv4Cidr(ipUint32: number, network: string, prefixLen: number): boolean {
   const net = parseIpv4Uint32(network);
   if (net === null) return false;
@@ -68,6 +71,7 @@ const PRIVATE_IPV4_CIDRS: ReadonlyArray<readonly [string, number]> = [
   ['240.0.0.0', 4],
 ];
 
+/** Kiểm tra IP có thuộc mạng nội bộ hoặc dải dành riêng không, để chặn gọi vào máy chủ nội bộ */
 function isBlockedIp(rawIp: string): boolean {
   let ip = rawIp.trim().toLowerCase();
   if (ip.startsWith('[') && ip.endsWith(']')) {
@@ -100,6 +104,7 @@ function isBlockedIp(rawIp: string): boolean {
   return false;
 }
 
+/** Kiểm tra URL thăm dò sức khỏe nhà cung cấp; URL sai hoặc trỏ vào mạng nội bộ thì báo lỗi */
 export async function validateHealthCheckUrl(
   rawUrl: string,
   options?: {

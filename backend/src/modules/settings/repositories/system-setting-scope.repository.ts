@@ -10,6 +10,7 @@ export class SystemSettingScopeRepository extends BaseTypeOrmRepository<SystemSe
     super(SystemSettingScopeEntity, dataSource, transactionManager);
   }
 
+  /** Tìm giá trị riêng của một cài đặt cho đúng môi trường và đơn vị */
   public async findByScope(
     settingId: number,
     environment: SettingEnvironmentCode,
@@ -26,6 +27,7 @@ export class SystemSettingScopeRepository extends BaseTypeOrmRepository<SystemSe
     );
   }
 
+  /** Lấy mọi giá trị riêng theo môi trường, đơn vị của một cài đặt */
   public async findBySettingId(settingId: number): Promise<SystemSettingScopeEntity[]> {
     return this.executeReadOnly(async (repo) =>
       repo.find({
@@ -35,6 +37,7 @@ export class SystemSettingScopeRepository extends BaseTypeOrmRepository<SystemSe
     );
   }
 
+  /** Lấy mọi giá trị riêng theo môi trường, đơn vị của tất cả cài đặt */
   public async findAllScopes(): Promise<SystemSettingScopeEntity[]> {
     return this.executeReadOnly(async (repo) =>
       repo.find({
@@ -43,6 +46,7 @@ export class SystemSettingScopeRepository extends BaseTypeOrmRepository<SystemSe
     );
   }
 
+  /** Xóa giá trị riêng của cài đặt ở một môi trường, đơn vị; không có gì để xóa thì trả false */
   public async deleteByScope(
     settingId: number,
     environment: SettingEnvironmentCode,

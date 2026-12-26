@@ -27,6 +27,7 @@ export class AlertRulesService {
     private readonly txManager: TransactionManager,
   ) {}
 
+  /** Lấy danh sách quy tắc cảnh báo theo bộ lọc, có phân trang */
   public async listPaginated(
     filter: ListAlertRulesFilter,
   ): Promise<PaginatedResult<AlertRuleView>> {
@@ -37,27 +38,32 @@ export class AlertRulesService {
     };
   }
 
+  /** Lấy các quy tắc cảnh báo đang bật (không gồm quy tắc đã tắt); database chưa sẵn sàng thì trả về rỗng */
   public async listAll(): Promise<AlertRuleView[]> {
     if (!this.ruleRepo.isDatabaseReady()) return [];
     const list = await this.ruleRepo.listEnabled();
     return list.map((item) => MetricsOpsResponseMapper.toRuleView(item));
   }
 
+  /** Lấy bản ghi gốc của các quy tắc cảnh báo đang bật */
   public async listEnabledEntities(): Promise<AlertRuleEntity[]> {
     return this.ruleRepo.listEnabled();
   }
 
+  /** Tìm bản ghi quy tắc cảnh báo theo id; không có thì báo lỗi */
   public async getEntityOrThrow(id: number): Promise<AlertRuleEntity> {
     const entity = await this.ruleRepo.findByIdSafe(id);
     if (!entity) throw new AlertRuleNotFoundException(id);
     return entity;
   }
 
+  /** Lấy thông tin một quy tắc cảnh báo theo id; không có thì báo lỗi */
   public async getById(id: number): Promise<AlertRuleView> {
     const entity = await this.getEntityOrThrow(id);
     return MetricsOpsResponseMapper.toRuleView(entity);
   }
 
+  /** Tạo quy tắc cảnh báo mới; trùng mã hoặc địa chỉ webhook không hợp lệ thì báo lỗi */
   public async create(
     input: CreateAlertRuleRequest,
     actorUserId?: number | null,
@@ -100,6 +106,7 @@ export class AlertRulesService {
     return MetricsOpsResponseMapper.toRuleView(saved);
   }
 
+  /** Sửa quy tắc cảnh báo, chỉ đổi các trường được gửi lên; địa chỉ webhook không hợp lệ thì báo lỗi */
   public async update(
     id: number,
     input: UpdateAlertRuleRequest,
@@ -140,6 +147,7 @@ export class AlertRulesService {
     return MetricsOpsResponseMapper.toRuleView(saved);
   }
 
+  /** Xóa mềm quy tắc cảnh báo; quy tắc có sẵn của hệ thống thì không cho xóa */
   public async delete(id: number): Promise<{ deleted: true; id: number }> {
     const entity = await this.getEntityOrThrow(id);
     if (entity.isSystem) {

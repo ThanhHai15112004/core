@@ -61,6 +61,7 @@ import type {
 export class ReconciliationController {
   constructor(private readonly reconciliationService: ReconciliationService) {}
 
+  /** Liệt kê các nguồn dữ liệu đối soát và công cụ sửa dữ liệu đã đăng ký trong hệ thống */
   @Get(RECONCILIATION_ROUTES.CATALOG)
   @RequireAnyPermission(
     'reconciliation.read',
@@ -73,6 +74,7 @@ export class ReconciliationController {
     return this.reconciliationService.getCatalog();
   }
 
+  /** Danh sách cấu hình Job đối soát dữ liệu */
   @Get(RECONCILIATION_ROUTES.JOBS)
   @RequireAnyPermission(
     'reconciliation.read',
@@ -87,6 +89,7 @@ export class ReconciliationController {
     return this.reconciliationService.listJobs(query);
   }
 
+  /** Tạo cấu hình Job đối soát dữ liệu mới */
   @Post(RECONCILIATION_ROUTES.JOBS)
   @RequireAnyPermission('reconciliation.job.manage', 'settings.manage')
   @ApiDoc({ summary: 'Tạo cấu hình Job đối soát dữ liệu mới' })
@@ -97,6 +100,7 @@ export class ReconciliationController {
     return this.reconciliationService.createJob(body, actor);
   }
 
+  /** Chi tiết một cấu hình Job đối soát */
   @Get(RECONCILIATION_ROUTES.JOB_BY_ID)
   @RequireAnyPermission(
     'reconciliation.read',
@@ -111,6 +115,7 @@ export class ReconciliationController {
     return this.reconciliationService.getJobById(params.id);
   }
 
+  /** Cập nhật cấu hình Job đối soát (lịch chạy, người phụ trách mặc định, quy tắc khớp) */
   @Patch(RECONCILIATION_ROUTES.JOB_BY_ID)
   @RequireAnyPermission('reconciliation.job.manage', 'settings.manage')
   @ApiDoc({
@@ -124,6 +129,7 @@ export class ReconciliationController {
     return this.reconciliationService.updateJob(params.id, body, actor);
   }
 
+  /** Chạy đối soát thủ công theo Job (có phân quyền & ghi Audit Log) */
   @Post(RECONCILIATION_ROUTES.JOB_RUN)
   @RequireAnyPermission('reconciliation.run.execute', 'settings.manage')
   @ApiDoc({ summary: 'Chạy đối soát thủ công theo Job (có phân quyền & ghi Audit Log)' })
@@ -135,6 +141,7 @@ export class ReconciliationController {
     return this.reconciliationService.triggerManualRun(params.id, body, actor);
   }
 
+  /** Danh sách lịch sử các phiên chạy đối soát */
   @Get(RECONCILIATION_ROUTES.RUNS)
   @RequireAnyPermission(
     'reconciliation.read',
@@ -149,6 +156,7 @@ export class ReconciliationController {
     return this.reconciliationService.listRuns(query);
   }
 
+  /** Chi tiết một phiên chạy đối soát */
   @Get(RECONCILIATION_ROUTES.RUN_BY_ID)
   @RequireAnyPermission(
     'reconciliation.read',
@@ -163,6 +171,7 @@ export class ReconciliationController {
     return this.reconciliationService.getRunById(params.id);
   }
 
+  /** Báo cáo tổng hợp sai lệch theo loại, mức độ nghiêm trọng và người phụ trách */
   @Get(RECONCILIATION_ROUTES.DISCREPANCIES_REPORT)
   @RequireAnyPermission(
     'reconciliation.read',
@@ -179,6 +188,7 @@ export class ReconciliationController {
     return this.reconciliationService.getDiscrepancyReport(query);
   }
 
+  /** Xuất báo cáo chi tiết sai lệch đối soát ra tệp CSV */
   @Get(RECONCILIATION_ROUTES.DISCREPANCIES_EXPORT)
   @RequireAnyPermission(
     'reconciliation.read',
@@ -199,6 +209,7 @@ export class ReconciliationController {
       .send(exported.buffer);
   }
 
+  /** Danh sách chi tiết sai lệch đối soát (lọc theo loại, mức độ, trạng thái, người phụ trách) */
   @Get(RECONCILIATION_ROUTES.DISCREPANCIES)
   @RequireAnyPermission(
     'reconciliation.read',
@@ -216,6 +227,7 @@ export class ReconciliationController {
     return this.reconciliationService.listDiscrepancies(query);
   }
 
+  /** Chi tiết một bản ghi sai lệch đối soát kèm snapshot nội bộ & nguồn ngoài */
   @Get(RECONCILIATION_ROUTES.DISCREPANCY_BY_ID)
   @RequireAnyPermission(
     'reconciliation.read',
@@ -230,6 +242,7 @@ export class ReconciliationController {
     return this.reconciliationService.getDiscrepancyById(params.id);
   }
 
+  /** Phân công người phụ trách xử lý sai lệch đối soát */
   @Patch(RECONCILIATION_ROUTES.DISCREPANCY_ASSIGN)
   @RequireAnyPermission('reconciliation.discrepancy.manage', 'settings.manage')
   @ApiDoc({ summary: 'Phân công người phụ trách xử lý sai lệch đối soát' })
@@ -241,6 +254,7 @@ export class ReconciliationController {
     return this.reconciliationService.assignDiscrepancy(params.id, body, actor);
   }
 
+  /** Cập nhật thủ công trạng thái sai lệch (RESOLVED / IGNORED / OPEN) */
   @Patch(RECONCILIATION_ROUTES.DISCREPANCY_STATUS)
   @RequireAnyPermission('reconciliation.discrepancy.manage', 'settings.manage')
   @ApiDoc({ summary: 'Cập nhật thủ công trạng thái sai lệch (RESOLVED / IGNORED / OPEN)' })
@@ -252,6 +266,7 @@ export class ReconciliationController {
     return this.reconciliationService.updateDiscrepancyStatus(params.id, body, actor);
   }
 
+  /** Chạy thử Dry-Run xem trước thay đổi trước/sau của công cụ sửa dữ liệu */
   @Post(RECONCILIATION_ROUTES.REPAIR_PREVIEW)
   @RequireAnyPermission('reconciliation.repair.propose', 'settings.manage')
   @ApiDoc({ summary: 'Chạy thử Dry-Run xem trước thay đổi trước/sau của công cụ sửa dữ liệu' })
@@ -262,6 +277,7 @@ export class ReconciliationController {
     return this.reconciliationService.previewRepair(body, actor);
   }
 
+  /** Danh sách yêu cầu sửa dữ liệu và hành động bù */
   @Get(RECONCILIATION_ROUTES.REPAIRS)
   @RequireAnyPermission(
     'reconciliation.read',
@@ -276,6 +292,7 @@ export class ReconciliationController {
     return this.reconciliationService.listRepairs(query);
   }
 
+  /** Tạo đề xuất sửa dữ liệu: hệ thống tự chạy thử trước, thay đổi nhạy cảm thì phải chờ người khác duyệt */
   @Post(RECONCILIATION_ROUTES.REPAIRS)
   @RequireAnyPermission('reconciliation.repair.propose', 'settings.manage')
   @ApiDoc({
@@ -289,6 +306,7 @@ export class ReconciliationController {
     return this.reconciliationService.proposeRepair(body, actor);
   }
 
+  /** Chi tiết yêu cầu sửa dữ liệu kèm dữ liệu trước, sau và nhật ký các lần thực thi */
   @Get(RECONCILIATION_ROUTES.REPAIR_BY_ID)
   @RequireAnyPermission(
     'reconciliation.read',
@@ -303,6 +321,7 @@ export class ReconciliationController {
     return this.reconciliationService.getRepairById(params.id);
   }
 
+  /** Phê duyệt yêu cầu sửa dữ liệu nhạy cảm (bắt buộc người duyệt khác người đề xuất) */
   @Post(RECONCILIATION_ROUTES.REPAIR_APPROVE)
   @RequireAnyPermission('reconciliation.repair.approve', 'settings.manage')
   @ApiDoc({
@@ -316,6 +335,7 @@ export class ReconciliationController {
     return this.reconciliationService.approveRepair(params.id, body, actor);
   }
 
+  /** Từ chối yêu cầu sửa dữ liệu nhạy cảm; người từ chối phải khác người đề xuất */
   @Post(RECONCILIATION_ROUTES.REPAIR_REJECT)
   @RequireAnyPermission('reconciliation.repair.approve', 'settings.manage')
   @ApiDoc({ summary: 'Từ chối yêu cầu sửa dữ liệu nhạy cảm (bắt buộc tách người duyệt)' })
@@ -327,6 +347,7 @@ export class ReconciliationController {
     return this.reconciliationService.rejectRepair(params.id, body, actor);
   }
 
+  /** Áp dụng thực thi lệnh sửa dữ liệu hoặc hành động bù (ghi dữ liệu trước & sau + Audit) */
   @Post(RECONCILIATION_ROUTES.REPAIR_APPLY)
   @RequireAnyPermission('reconciliation.repair.execute', 'settings.manage')
   @ApiDoc({
@@ -340,6 +361,7 @@ export class ReconciliationController {
     return this.reconciliationService.applyRepair(params.id, actor);
   }
 
+  /** Đề xuất hành động bù cho lệnh sửa đã chạy hoặc không thể hoàn tác, giữ nguyên lịch sử lệnh gốc */
   @Post(RECONCILIATION_ROUTES.REPAIR_COMPENSATE)
   @RequireAnyPermission('reconciliation.repair.propose', 'settings.manage')
   @ApiDoc({

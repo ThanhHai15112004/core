@@ -21,6 +21,7 @@ import type { ReceiveInboundWebhookResult } from '../types/inbound-webhooks.type
 export class InboundWebhooksReceiveController {
   constructor(private readonly inboundWebhooksService: InboundWebhooksService) {}
 
+  /** Nhận Webhook từ hệ thống ngoài theo mã Provider */
   @Public()
   @Post(INBOUND_WEBHOOKS_ROUTES.RECEIVE_BY_PROVIDER)
   @ApiDoc({

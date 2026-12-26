@@ -23,6 +23,7 @@ export interface ScimUserRoleSyncResult {
   readonly blockedRoleCodes: readonly string[];
 }
 
+/** Kiểm tra hai danh sách số có cùng các phần tử không, không quan tâm thứ tự */
 function sameSortedNumberArrays(a: readonly number[], b: readonly number[]): boolean {
   if (a.length !== b.length) return false;
   const sortedA = [...a].sort((x, y) => x - y);
@@ -43,6 +44,7 @@ export class ScimGroupRoleSyncService {
     @Optional() private readonly auditLogService?: AuditLogService,
   ) {}
 
+  /** Tìm các mã vai trò được gán cho một tên nhóm SCIM, không phân biệt hoa thường; không có thì rỗng */
   public resolveMappedRolesForGroupName(client: ScimClientEntity, displayName: string): string[] {
     const rawMappings = safeJsonParseObject(client.groupRoleMappingsJson) ?? {};
     const lowerMap = new Map<string, string[]>();
@@ -63,6 +65,7 @@ export class ScimGroupRoleSyncService {
     return [];
   }
 
+  /** Gán lại vai trò của người dùng theo nhóm SCIM; chỉ đụng tới vai trò client được phép cấp */
   public async syncUserRolesFromClientGroups(
     client: ScimClientEntity,
     userId: number,

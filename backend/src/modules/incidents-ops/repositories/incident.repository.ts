@@ -38,15 +38,18 @@ export class IncidentRepository extends BaseTypeOrmRepository<IncidentEntity> {
     super(IncidentEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Cho biết database đã sẵn sàng để đọc ghi sự cố hay chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm sự cố theo id; database chưa sẵn sàng thì trả null thay vì báo lỗi */
   public async findByIdSafe(id: number): Promise<IncidentEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Tìm sự cố đang mở, mới xảy ra gần đây và cùng mã nhận dạng cảnh báo (fingerprint), để gộp cảnh báo lặp */
   public async findActiveByFingerprint(
     fingerprint: string,
     since: Date,
@@ -61,6 +64,7 @@ export class IncidentRepository extends BaseTypeOrmRepository<IncidentEntity> {
       .getOne();
   }
 
+  /** Lấy mọi sự cố chưa xử lý xong, mới xảy ra đứng trước */
   public async listOpenIncidents(): Promise<IncidentEntity[]> {
     if (!this.isDatabaseReady()) return [];
     return this.repository.find({
@@ -69,6 +73,7 @@ export class IncidentRepository extends BaseTypeOrmRepository<IncidentEntity> {
     });
   }
 
+  /** Lấy các sự cố bị lặp lại nhiều nhất, tối đa 100 dòng */
   public async listRepeatedTop(limit = 20): Promise<IncidentEntity[]> {
     if (!this.isDatabaseReady()) return [];
     return this.repository
@@ -80,6 +85,7 @@ export class IncidentRepository extends BaseTypeOrmRepository<IncidentEntity> {
       .getMany();
   }
 
+  /** Tính số liệu sự cố: đang mở theo mức độ, trễ hạn, bị lặp, thời gian khắc phục trung bình */
   public async getStatsSnapshot(): Promise<{
     openTotal: number;
     openBySeverity: Record<IncidentSeverity, number>;
@@ -140,6 +146,7 @@ export class IncidentRepository extends BaseTypeOrmRepository<IncidentEntity> {
     };
   }
 
+  /** Lấy danh sách sự cố có lọc, tìm kiếm và phân trang, mới xảy ra đứng trước */
   public async listPaginated(
     filter: ListIncidentsFilter,
   ): Promise<PaginatedResult<IncidentEntity>> {

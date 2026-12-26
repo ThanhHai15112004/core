@@ -23,6 +23,7 @@ import {
   DEFAULT_WORKFLOW_TRANSITIONS,
 } from './workflow-hydration.helper.js';
 
+/** Báo lỗi nếu quy trình không có trạng thái nào hoặc bước chuyển trỏ tới trạng thái chưa khai báo */
 export function validateStatesAndTransitionsConsistency(
   states: ReadonlyArray<{ readonly code: string }>,
   transitions: ReadonlyArray<{
@@ -50,6 +51,7 @@ export function validateStatesAndTransitionsConsistency(
   }
 }
 
+/** Tạo mẫu quy trình cùng trạng thái và bước chuyển; trùng mã và phiên bản thì báo lỗi */
 export async function executeCreateWorkflowDefinition(params: {
   dto: CreateWorkflowDefinitionRequest;
   actorId?: number | undefined;
@@ -128,6 +130,7 @@ export async function executeCreateWorkflowDefinition(params: {
   return result;
 }
 
+/** Sửa mẫu quy trình; có gửi trạng thái hoặc bước chuyển thì thay toàn bộ danh sách cũ */
 export async function executeUpdateWorkflowDefinition(params: {
   id: number;
   dto: UpdateWorkflowDefinitionRequest;
@@ -182,6 +185,7 @@ export async function executeUpdateWorkflowDefinition(params: {
   return getDefinitionById(Number(def.id));
 }
 
+/** Chép nội dung một mẫu quy trình để tạo phiên bản mới, phiên bản mới dùng được ngay */
 export function buildClonedDefinitionVersionPayload(
   current: WorkflowDefinitionItemView,
   nextVersion: number,

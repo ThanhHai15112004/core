@@ -113,6 +113,7 @@ export {
   type ResolvedNotificationRuntimeConfig,
 };
 
+/** Đổi giá trị bất kỳ sang mã trạng thái gửi tin; giá trị lạ coi như đang chờ gửi */
 export function parseNotificationDeliveryStatus(val: unknown): NotificationDeliveryStatusCode {
   const resolved = defaultCodeRegistry.parseToNumericCode(
     NOTIFICATION_DELIVERY_CODE_TYPES.DELIVERY_STATUS,
@@ -131,6 +132,7 @@ export function parseNotificationDeliveryStatus(val: unknown): NotificationDeliv
   return NOTIFICATION_DELIVERY_STATUS.QUEUED;
 }
 
+/** Đổi mã trạng thái gửi tin sang tên; mã lạ coi như QUEUED (đang chờ gửi) */
 export function getNotificationDeliveryStatusName(code: number): NotificationDeliveryStatusName {
   const name = defaultCodeRegistry.getCodeName(
     NOTIFICATION_DELIVERY_CODE_TYPES.DELIVERY_STATUS,
@@ -160,6 +162,7 @@ export function getNotificationDeliveryStatusName(code: number): NotificationDel
   }
 }
 
+/** Lấy tên hiển thị của trạng thái gửi tin theo ngôn ngữ, mặc định tiếng Việt */
 export function getNotificationDeliveryStatusLabel(code: number, locale = 'vi'): string {
   return defaultCodeRegistry.getLabel(
     NOTIFICATION_DELIVERY_CODE_TYPES.DELIVERY_STATUS,
@@ -168,6 +171,7 @@ export function getNotificationDeliveryStatusLabel(code: number, locale = 'vi'):
   );
 }
 
+/** Đổi mã loại lỗi gửi tin sang tên; mã lạ coi như NONE (không lỗi) */
 export function getNotificationErrorTypeName(code: number): NotificationErrorTypeName {
   switch (code) {
     case NOTIFICATION_ERROR_TYPE.TRANSIENT:
@@ -185,6 +189,7 @@ export function getNotificationErrorTypeName(code: number): NotificationErrorTyp
   }
 }
 
+/** Đổi giá trị bất kỳ sang mã lý do chặn gửi tin; giá trị lạ coi như chặn thủ công */
 export function parseNotificationSuppressionReason(
   val: unknown,
 ): NotificationSuppressionReasonCode {
@@ -208,6 +213,7 @@ export function parseNotificationSuppressionReason(
   return NOTIFICATION_SUPPRESSION_REASON.MANUAL_BLOCK;
 }
 
+/** Đổi mã lý do chặn gửi tin sang tên; mã lạ coi như MANUAL_BLOCK (chặn thủ công) */
 export function getNotificationSuppressionReasonName(
   code: number,
 ): NotificationSuppressionReasonName {
@@ -227,6 +233,7 @@ export function getNotificationSuppressionReasonName(
   }
 }
 
+/** Lấy tên hiển thị của lý do chặn gửi tin theo ngôn ngữ, mặc định tiếng Việt */
 export function getNotificationSuppressionReasonLabel(code: number, locale = 'vi'): string {
   return defaultCodeRegistry.getLabel(
     NOTIFICATION_DELIVERY_CODE_TYPES.SUPPRESSION_REASON,
@@ -235,6 +242,7 @@ export function getNotificationSuppressionReasonLabel(code: number, locale = 'vi
   );
 }
 
+/** Đổi giá trị bất kỳ sang mã nền tảng nhận thông báo đẩy (Android, iOS, web); giá trị lạ coi như web */
 export function parseNotificationPushPlatform(val: unknown): NotificationPushPlatformCode {
   if (
     val === 2 ||
@@ -255,6 +263,7 @@ export function parseNotificationPushPlatform(val: unknown): NotificationPushPla
   return NOTIFICATION_PUSH_PLATFORM.WEB_PUSH;
 }
 
+/** Đổi mã nền tảng nhận thông báo đẩy sang tên; mã lạ coi như WEB_PUSH */
 export function getNotificationPushPlatformName(code: number): NotificationPushPlatformName {
   switch (code) {
     case NOTIFICATION_PUSH_PLATFORM.FCM_ANDROID:

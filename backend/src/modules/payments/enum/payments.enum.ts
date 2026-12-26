@@ -163,10 +163,12 @@ export const PAYMENT_DEFAULTS = {
   SANDBOX_CHECKOUT_BASE_URL: 'https://sandbox.payments.local/checkout',
 } as const;
 
+/** Đổi mã trạng thái cổng thanh toán sang tên ACTIVE hoặc INACTIVE */
 export function getPaymentProviderStatusName(status: number): string {
   return status === PAYMENT_PROVIDER_STATUS.ACTIVE ? 'ACTIVE' : 'INACTIVE';
 }
 
+/** Đổi mã trạng thái giao dịch sang tên như PENDING, SUCCEEDED; mã lạ trả về UNKNOWN */
 export function getPaymentTransactionStatusName(status: number): string {
   switch (status) {
     case PAYMENT_TRANSACTION_STATUS.PENDING:
@@ -190,6 +192,7 @@ export function getPaymentTransactionStatusName(status: number): string {
   }
 }
 
+/** Đổi mã trạng thái hoàn tiền sang tên như PROCESSING, FAILED; mã lạ trả về UNKNOWN */
 export function getPaymentRefundStatusName(status: number): string {
   switch (status) {
     case PAYMENT_REFUND_STATUS.PENDING:
@@ -207,6 +210,7 @@ export function getPaymentRefundStatusName(status: number): string {
   }
 }
 
+/** Đổi mã kết quả xử lý thông báo từ cổng sang tên như VERIFIED, DUPLICATE; mã lạ là UNKNOWN */
 export function getPaymentCallbackStatusName(status: number): string {
   switch (status) {
     case PAYMENT_CALLBACK_STATUS.VERIFIED:
@@ -230,6 +234,7 @@ export function getPaymentCallbackStatusName(status: number): string {
   }
 }
 
+/** Đổi mã loại sai lệch đối soát sang tên như MATCHED, AMOUNT_MISMATCH; mã lạ là UNKNOWN */
 export function getPaymentDiscrepancyName(status: number): string {
   switch (status) {
     case PAYMENT_RECONCILIATION_DISCREPANCY.MATCHED:
@@ -249,6 +254,7 @@ export function getPaymentDiscrepancyName(status: number): string {
   }
 }
 
+/** Đổi mã tình trạng xử lý sai lệch sang tên OPEN, RESOLVED, IGNORED; mã lạ là UNKNOWN */
 export function getPaymentResolutionStatusName(status: number): string {
   switch (status) {
     case PAYMENT_RECONCILIATION_RESOLUTION.OPEN:

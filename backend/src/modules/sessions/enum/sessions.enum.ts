@@ -39,6 +39,7 @@ export type AuthEventStatusName = keyof typeof AUTH_EVENT_STATUS;
 export type LoginEventStatusCode = AuthEventStatusCode;
 export type LoginEventStatusName = AuthEventStatusName;
 
+/** Đổi mã số loại sự kiện đăng nhập sang tên chữ; mã lạ được coi là LOGIN_SUCCESS */
 export function getAuthEventTypeName(code: number): AuthEventTypeName {
   switch (Number(code)) {
     case AUTH_EVENT_TYPE.LOGIN_FAILED:
@@ -83,6 +84,7 @@ export function getAuthEventTypeName(code: number): AuthEventTypeName {
   }
 }
 
+/** Đổi mã số kết quả đăng nhập sang chữ FAILED hoặc SUCCESS; mã lạ được coi là SUCCESS */
 export function getAuthEventStatusName(code: number): AuthEventStatusName {
   return Number(code) === AUTH_EVENT_STATUS.FAILED ? 'FAILED' : 'SUCCESS';
 }

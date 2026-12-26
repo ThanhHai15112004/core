@@ -115,6 +115,7 @@ export class ModuleStatesService
     this.featureFlagRegistry = featureFlagRegistry ?? defaultFeatureFlagRegistry;
   }
 
+  /** Khi khởi động: ghi nhận hạ tầng nào được bật, nạp trạng thái module từ database và nghe tin thay đổi */
   public async onModuleInit(): Promise<void> {
     if (this.configService) {
       this.registry.setInfraBootFlags({
@@ -141,19 +142,23 @@ export class ModuleStatesService
     await this.hydrateFromDbSafe();
   }
 
+  /** Khi tắt ứng dụng: ngừng nghe tin thay đổi trạng thái module */
   public onModuleDestroy(): void {
     this.unsubscribeInvalidation?.();
     this.unsubscribeInvalidation = null;
   }
 
+  /** Kiểm tra một module có đang bật không; module lõi bắt buộc (như auth, users, settings) luôn được coi là bật */
   public isModuleEnabled(moduleName: string): boolean {
     return this.registry.isModuleEnabled(moduleName);
   }
 
+  /** Kiểm tra một hạ tầng (Redis, hàng đợi, cache…) có đang bật không, tính cả hạ tầng nó phụ thuộc */
   public isInfraEnabled(key: InfraCapabilityKey): boolean {
     return this.registry.isInfraEnabled(key);
   }
 
+  /** Trả về danh sách module đang bật và các hạ tầng đang dùng được */
   public async getActiveModulesSnapshot(): Promise<ActiveModulesSnapshot> {
     return this.registry.getSnapshot();
   }
@@ -180,12 +185,14 @@ export class ModuleStatesService
     this.syncDependentRegistries();
   }
 
+  /** Báo danh sách module đang bật cho phần menu và cờ tính năng để ẩn/hiện cho khớp */
   private syncDependentRegistries(): void {
     const enabled = this.registry.getEffectiveEnabledModules();
     this.menuRegistry.setInstalledModules(enabled);
     this.featureFlagRegistry.setInstalledModules(enabled);
   }
 
+  /** Đọc khai báo của mọi module để biết module nào cần module nào, và ngược lại ai đang cần nó */
   private discoverModulesMap(): {
     modules: Map<string, DiscoveredModuleMeta>;
     dependentsMap: Map<string, string[]>;
@@ -228,6 +235,7 @@ export class ModuleStatesService
     return { modules, dependentsMap };
   }
 
+  /** Tìm mọi module đang bật sẽ bị ảnh hưởng nếu tắt module này, kể cả phụ thuộc gián tiếp */
   private collectTransitiveActiveDependents(
     moduleName: string,
     dependentsMap: ReadonlyMap<string, readonly string[]>,
@@ -251,6 +259,7 @@ export class ModuleStatesService
     return result.sort();
   }
 
+  /** Tìm các module đang tắt cần bật trước thì module này mới chạy được, xếp theo thứ tự bật */
   private collectDisabledDependencies(
     moduleName: string,
     modulesMap: ReadonlyMap<string, DiscoveredModuleMeta>,
@@ -275,11 +284,13 @@ export class ModuleStatesService
     return ordered;
   }
 
+  /** Tìm các hạ tầng mà module cần nhưng hiện đang tắt */
   private getMissingInfraForModule(moduleName: string): InfraCapabilityKey[] {
     const reqs = MODULE_INFRA_REQUIREMENTS[moduleName] ?? [];
     return reqs.filter((infra) => !this.registry.isInfraEnabled(infra));
   }
 
+  /** Gom thông tin một module cho màn quản trị: đang bật/tắt, có bị khóa, cần khởi động lại, thiếu hạ tầng nào */
   private buildModuleView(
     meta: DiscoveredModuleMeta,
     dependentsMap: ReadonlyMap<string, readonly string[]>,
@@ -312,6 +323,7 @@ export class ModuleStatesService
     };
   }
 
+  /** Gom thông tin một hạ tầng cho màn quản trị: đang bật/tắt, cần khởi động lại, những phần nào đang cần nó */
   private buildInfraView(
     key: InfraCapabilityKey,
     dbRow?: SystemModuleStateEntity | null,
@@ -570,6 +582,7 @@ export class ModuleStatesService
     };
   }
 
+  /** Lưu trạng thái bật/tắt vào database; chưa nối database thì bỏ qua, còn lỗi khi lưu thì vẫn ném ra */
   private async persistStateSafe(
     targetType: 'module' | 'infra',
     targetKey: string,
@@ -592,6 +605,7 @@ export class ModuleStatesService
     });
   }
 
+  /** Báo cho các tiến trình khác biết trạng thái module vừa đổi; gửi lỗi thì chỉ ghi cảnh báo */
   private async broadcastInvalidationSafe(key: string, action: string): Promise<void> {
     if (!this.cacheInvalidation) return;
     try {
@@ -603,6 +617,7 @@ export class ModuleStatesService
     }
   }
 
+  /** Ghi nhật ký kiểm toán việc bật/tắt module hoặc hạ tầng; ghi lỗi thì bỏ qua để không chặn thao tác */
   private async recordAuditSafe(params: {
     actor?: UserIdentity | undefined;
     action: string;

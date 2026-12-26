@@ -15,10 +15,12 @@ export class PrivacyUserConsentRepository extends BaseTypeOrmRepository<PrivacyU
     super(PrivacyUserConsentEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tạo đối tượng bản ghi đồng ý của người dùng trong bộ nhớ, chưa lưu DB */
   public create(data: DeepPartial<PrivacyUserConsentEntity>): PrivacyUserConsentEntity {
     return this.repository.create(data);
   }
 
+  /** Lấy mọi bản ghi đồng ý của một người dùng, kể cả đã rút hoặc hết hạn, mới nhất đứng trước */
   public async findByUserId(userId: number): Promise<PrivacyUserConsentEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -27,6 +29,7 @@ export class PrivacyUserConsentRepository extends BaseTypeOrmRepository<PrivacyU
     });
   }
 
+  /** Tìm lần đồng ý gần nhất chưa rút của người dùng cho một mục đích; không kiểm tra ngày hết hạn */
   public async findLatestGrantedByUserAndPurpose(
     userId: number,
     purposeCode: string,
@@ -42,6 +45,7 @@ export class PrivacyUserConsentRepository extends BaseTypeOrmRepository<PrivacyU
     });
   }
 
+  /** Tìm các bản ghi đồng ý đã quá hạn nhưng vẫn còn để trạng thái đồng ý */
   public async findExpiredGrantedConsents(now: Date): Promise<PrivacyUserConsentEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository
@@ -52,6 +56,7 @@ export class PrivacyUserConsentRepository extends BaseTypeOrmRepository<PrivacyU
       .getMany();
   }
 
+  /** Tìm các bản ghi đồng ý đã rút hoặc hết hạn từ trước một mốc thời gian, để dọn dữ liệu cũ */
   public async findWithdrawnBeforeCutoff(cutoff: Date): Promise<PrivacyUserConsentEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository
@@ -63,12 +68,14 @@ export class PrivacyUserConsentRepository extends BaseTypeOrmRepository<PrivacyU
       .getMany();
   }
 
+  /** Xóa mềm một bản ghi đồng ý của người dùng */
   public async softRemoveEntity(
     entity: PrivacyUserConsentEntity,
   ): Promise<PrivacyUserConsentEntity> {
     return this.repository.softRemove(entity);
   }
 
+  /** Tìm bản ghi đồng ý theo người dùng, mục đích và trạng thái, có phân trang */
   public async paginateFiltered(filter: {
     readonly userId?: number | undefined;
     readonly purposeCode?: string | undefined;

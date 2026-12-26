@@ -60,6 +60,7 @@ export type DbEncryptionAlgoCode =
 export type DbEncryptionAlgorithmCode = DbEncryptionAlgoCode;
 export type DbEncryptionAlgorithmName = DbEncryptionAlgorithm;
 
+/** Đổi số hoặc tên phương thức xác thực hai lớp sang mã số chuẩn; giá trị lạ thì coi là TOTP */
 export function parseMfaMethodCode(val: unknown): MfaMethodCode {
   if (val === 1 || val === '1' || val === 'TOTP') return MFA_METHOD_CODE.TOTP;
   if (val === 2 || val === '2' || val === 'EMAIL_OTP') return MFA_METHOD_CODE.EMAIL_OTP;
@@ -68,6 +69,7 @@ export function parseMfaMethodCode(val: unknown): MfaMethodCode {
   return MFA_METHOD_CODE.TOTP;
 }
 
+/** Đổi mã số phương thức xác thực hai lớp sang tên chữ; mã lạ thì trả về TOTP */
 export function getMfaMethodName(code: number): MfaMethodType {
   if (code === MFA_METHOD_CODE.EMAIL_OTP) return 'EMAIL_OTP';
   if (code === MFA_METHOD_CODE.RECOVERY_CODE) return 'RECOVERY_CODE';
@@ -75,6 +77,7 @@ export function getMfaMethodName(code: number): MfaMethodType {
   return 'TOTP';
 }
 
+/** Đổi số hoặc tên chính sách xác thực hai lớp sang mã số; giá trị lạ thì coi là không bắt buộc */
 export function parseMfaPolicyCode(val: unknown): MfaPolicyCode {
   if (val === 2 || val === '2' || val === 'REQUIRED_FOR_ADMINS') {
     return MFA_POLICY_CODE.REQUIRED_FOR_ADMINS;
@@ -85,12 +88,14 @@ export function parseMfaPolicyCode(val: unknown): MfaPolicyCode {
   return MFA_POLICY_CODE.OPTIONAL;
 }
 
+/** Đổi mã số chính sách xác thực hai lớp sang tên chữ; mã lạ thì trả về OPTIONAL */
 export function getMfaPolicyName(code: number): MfaPolicyType {
   if (code === MFA_POLICY_CODE.REQUIRED_FOR_ADMINS) return 'REQUIRED_FOR_ADMINS';
   if (code === MFA_POLICY_CODE.REQUIRED_FOR_ALL) return 'REQUIRED_FOR_ALL';
   return 'OPTIONAL';
 }
 
+/** Đổi số hoặc tên thuật toán băm mật khẩu sang mã số; giá trị lạ thì dùng SCRYPT */
 export function parsePasswordHashAlgoCode(val: unknown): PasswordHashAlgoCode {
   if (val === 2 || val === '2' || val === 'PBKDF2_SHA512') {
     return PASSWORD_HASH_ALGO_CODE.PBKDF2_SHA512;
@@ -101,12 +106,14 @@ export function parsePasswordHashAlgoCode(val: unknown): PasswordHashAlgoCode {
   return PASSWORD_HASH_ALGO_CODE.SCRYPT;
 }
 
+/** Đổi mã số thuật toán băm mật khẩu sang tên chữ; mã lạ thì trả về SCRYPT */
 export function getPasswordHashAlgoName(code: number): PasswordHashAlgorithm {
   if (code === PASSWORD_HASH_ALGO_CODE.PBKDF2_SHA512) return 'PBKDF2_SHA512';
   if (code === PASSWORD_HASH_ALGO_CODE.PBKDF2_SHA256) return 'PBKDF2_SHA256';
   return 'SCRYPT';
 }
 
+/** Đổi số hoặc tên thuật toán mã hóa dữ liệu trong DB sang mã số; giá trị lạ thì dùng AES_256_GCM */
 export function parseDbEncryptionAlgoCode(val: unknown): DbEncryptionAlgoCode {
   if (val === 2 || val === '2' || val === 'CHACHA20_POLY1305') {
     return DB_ENCRYPTION_ALGO_CODE.CHACHA20_POLY1305;
@@ -117,6 +124,7 @@ export function parseDbEncryptionAlgoCode(val: unknown): DbEncryptionAlgoCode {
   return DB_ENCRYPTION_ALGO_CODE.AES_256_GCM;
 }
 
+/** Đổi mã số thuật toán mã hóa dữ liệu trong DB sang tên chữ; mã lạ thì trả về AES_256_GCM */
 export function getDbEncryptionAlgoName(code: number): DbEncryptionAlgorithm {
   if (code === DB_ENCRYPTION_ALGO_CODE.CHACHA20_POLY1305) return 'CHACHA20_POLY1305';
   if (code === DB_ENCRYPTION_ALGO_CODE.AES_256_CBC_HMAC) return 'AES_256_CBC_HMAC';

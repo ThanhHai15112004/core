@@ -111,6 +111,7 @@ export class IdentityProvisioningModule implements OnModuleInit {
     this.registry = registry ?? defaultReconciliationRegistry;
   }
 
+  /** Khi khởi động, đăng ký nguồn dữ liệu SCIM cho chức năng đối soát */
   public onModuleInit(): void {
     this.registry.registerAdapter(this.scimReconciliationAdapter);
   }

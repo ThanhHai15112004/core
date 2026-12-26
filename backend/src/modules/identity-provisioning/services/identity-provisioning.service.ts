@@ -41,14 +41,17 @@ export class IdentityProvisioningService implements IIdentityProvisioningPublicS
     private readonly usersPublicService?: IUsersPublicService,
   ) {}
 
+  /** Lấy tất cả client SCIM cho màn quản trị, không kèm token gốc */
   public async listClients(): Promise<ScimClientView[]> {
     return this.clientsService.listClients();
   }
 
+  /** Lấy thông tin một client SCIM theo id; không có thì báo lỗi 404 */
   public async getClientById(clientId: number): Promise<ScimClientView> {
     return this.clientsService.getClientById(clientId);
   }
 
+  /** Tạo client SCIM mới, trả về token gốc đúng một lần */
   public async createClient(
     dto: CreateScimClientRequest,
     actor?: UserIdentity,
@@ -56,6 +59,7 @@ export class IdentityProvisioningService implements IIdentityProvisioningPublicS
     return this.clientsService.createClient(dto, actor);
   }
 
+  /** Sửa cấu hình một client SCIM, chỉ đổi các trường được gửi lên */
   public async updateClient(
     clientId: number,
     dto: UpdateScimClientRequest,
@@ -64,6 +68,7 @@ export class IdentityProvisioningService implements IIdentityProvisioningPublicS
     return this.clientsService.updateClient(clientId, dto, actor);
   }
 
+  /** Cấp token mới cho client SCIM, token cũ hết dùng ngay; token gốc chỉ trả về một lần */
   public async rotateClientToken(
     clientId: number,
     actor?: UserIdentity,
@@ -71,6 +76,7 @@ export class IdentityProvisioningService implements IIdentityProvisioningPublicS
     return this.clientsService.rotateClientToken(clientId, actor);
   }
 
+  /** Xóa mềm một client SCIM, có ghi nhật ký kiểm toán */
   public async deleteClient(
     clientId: number,
     actor?: UserIdentity,
@@ -78,6 +84,7 @@ export class IdentityProvisioningService implements IIdentityProvisioningPublicS
     return this.clientsService.deleteClient(clientId, actor);
   }
 
+  /** Lấy danh sách người dùng đồng bộ qua SCIM, kèm email, họ tên và trạng thái tài khoản */
   public async listUserLinks(
     query: ListScimDirectoryQuery = {},
   ): Promise<PaginatedResult<ScimUserLinkView>> {
@@ -109,6 +116,7 @@ export class IdentityProvisioningService implements IIdentityProvisioningPublicS
     return createPaginatedResult(items, paged.meta.total, paged.meta.page, paged.meta.limit);
   }
 
+  /** Lấy danh sách nhóm SCIM có phân trang, kèm số lượng và id thành viên của từng nhóm */
   public async listGroups(
     query: ListScimDirectoryQuery = {},
   ): Promise<PaginatedResult<ScimGroupSummaryView>> {
@@ -148,12 +156,14 @@ export class IdentityProvisioningService implements IIdentityProvisioningPublicS
     return createPaginatedResult(items, paged.meta.total, paged.meta.page, paged.meta.limit);
   }
 
+  /** Lấy nhật ký đồng bộ SCIM cho màn quản trị, có lọc và phân trang */
   public async listSyncLogs(
     query: ListScimSyncLogsQuery = {},
   ): Promise<PaginatedResult<ScimSyncLogView>> {
     return this.syncLogService.listPaginated(query);
   }
 
+  /** So người dùng và nhóm với danh sách của hệ thống định danh ngoài, có thể tự sửa chỗ lệch */
   public async reconcileWithIdp(
     clientId: number,
     input: RunScimReconciliationRequest,
@@ -162,12 +172,14 @@ export class IdentityProvisioningService implements IIdentityProvisioningPublicS
     return this.reconciliationService.reconcileWithIdp(clientId, input, actor);
   }
 
+  /** Lấy lịch sử các lần đối soát SCIM, có phân trang */
   public async listReconciliationRuns(
     query: ListScimReconciliationsQuery = {},
   ): Promise<PaginatedResult<ScimReconciliationRunView>> {
     return this.reconciliationService.listRuns(query);
   }
 
+  /** Lấy kết quả một lần đối soát SCIM theo id; không có thì báo lỗi 404 */
   public async getReconciliationRunById(runId: number): Promise<ScimReconciliationRunView> {
     return this.reconciliationService.getRunById(runId);
   }

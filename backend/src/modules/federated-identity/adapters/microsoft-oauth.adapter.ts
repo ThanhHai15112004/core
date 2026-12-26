@@ -32,6 +32,7 @@ export class MicrosoftOAuthAdapter extends BaseOidcOAuthAdapter {
     super(client, jwksService ?? new FederatedJwksService(client));
   }
 
+  /** Thông tin mặc định của đăng nhập Microsoft: tên, địa chỉ, phạm vi xin quyền */
   public getMetadata(): FederatedDriverMetadata {
     const tenant = MICROSOFT_OIDC_DEFAULTS.DEFAULT_TENANT_ID;
     return {
@@ -48,6 +49,7 @@ export class MicrosoftOAuthAdapter extends BaseOidcOAuthAdapter {
     };
   }
 
+  /** Lấy các địa chỉ đăng nhập Microsoft theo tenant; mục nào cấu hình trống thì dùng mặc định */
   public resolveEndpoints(config: OAuthAdapterResolvedConfig): {
     readonly issuerUrl: string;
     readonly authorizationEndpoint: string;
@@ -70,6 +72,7 @@ export class MicrosoftOAuthAdapter extends BaseOidcOAuthAdapter {
     };
   }
 
+  /** Luôn cho người dùng chọn tài khoản Microsoft, kết quả trả về ngay trên link */
   protected override getExtraAuthorizeParams(): Record<string, string> {
     return {
       response_mode: 'query',
@@ -77,6 +80,7 @@ export class MicrosoftOAuthAdapter extends BaseOidcOAuthAdapter {
     };
   }
 
+  /** Kiểm tra token do đúng Microsoft phát hành; cho nhiều tenant thì đối chiếu theo tenant trong token */
   protected validateIssuerClaim(
     issuer: string,
     claims: Record<string, unknown>,
@@ -100,6 +104,7 @@ export class MicrosoftOAuthAdapter extends BaseOidcOAuthAdapter {
     return issuer === resolvedIssuer;
   }
 
+  /** Đổi thông tin trong token Microsoft sang hồ sơ người dùng; không có email thì lấy tên đăng nhập */
   protected mapVerifiedClaimsToProfile(params: {
     readonly claims: Record<string, unknown>;
     readonly userInfoClaims?: Record<string, unknown> | null | undefined;

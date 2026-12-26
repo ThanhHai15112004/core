@@ -31,6 +31,7 @@ import { IdempotencyRecordRepository } from '../repositories/idempotency-record.
 
 type MetricOutcome = 'created' | 'replayed' | 'conflict' | 'in_progress' | 'expired_replaced';
 
+/** Đổi kết quả API thành chuỗi để lưu, che dữ liệu nhạy cảm; quá dung lượng thì chỉ lưu dấu đã cắt */
 function serializeResponseBody(body: unknown, maxBytes: number): string | null {
   if (body === undefined || body === null) return null;
   const redacted = redactIdempotencyResponsePayload(body);
@@ -50,6 +51,7 @@ function serializeResponseBody(body: unknown, maxBytes: number): string | null {
   }
 }
 
+/** Đổi header thành chuỗi để lưu, bỏ các header đăng nhập và cookie */
 function serializeHeaders(headers?: Record<string, string>): string | null {
   if (!headers || Object.keys(headers).length === 0) return null;
   const safe: Record<string, string> = {};
@@ -61,6 +63,7 @@ function serializeHeaders(headers?: Record<string, string>): string | null {
   return Object.keys(safe).length > 0 ? JSON.stringify(safe) : null;
 }
 
+/** Đọc lại kết quả API đã lưu (mã trạng thái, nội dung, header) từ bản ghi chống trùng */
 function parseStoredResponse(entity: IdempotencyRecordEntity): IdempotencyStoredResponse {
   return {
     statusCode: entity.responseStatusCode ?? null,
@@ -96,6 +99,7 @@ export class IdempotencyStoreService implements IIdempotencyStoreDelegate {
     );
   }
 
+  /** Giành quyền xử lý một yêu cầu theo khóa chống trùng; khóa đã có thì xét trả kết quả cũ hay từ chối */
   public async acquire(input: IdempotencyAcquireInput): Promise<IdempotencyAcquireResult> {
     const now = input.now ?? new Date();
     const scopeTarget = normalizeIdempotencyScopeTarget(input.scopeTarget);
@@ -177,6 +181,7 @@ export class IdempotencyStoreService implements IIdempotencyStoreDelegate {
     });
   }
 
+  /** Lưu kết quả yêu cầu đã xử lý xong để trả lại khi bị gửi trùng; che dữ liệu nhạy cảm, quá lớn thì không lưu nội dung */
   public async complete(input: IdempotencyCompleteInput): Promise<void> {
     if (!this.recordRepo.isDatabaseReady()) return;
     const config = resolveIdempotencyRuntimeConfig(this.settingRegistry);
@@ -195,6 +200,7 @@ export class IdempotencyStoreService implements IIdempotencyStoreDelegate {
     });
   }
 
+  /** Ghi nhận yêu cầu xử lý thất bại để cùng khóa đó được phép chạy lại */
   public async fail(input: IdempotencyFailInput): Promise<void> {
     if (!this.recordRepo.isDatabaseReady()) return;
     const scopeTarget = normalizeIdempotencyScopeTarget(input.scopeTarget);
@@ -308,6 +314,7 @@ export class IdempotencyStoreService implements IIdempotencyStoreDelegate {
     this.recordMetric(input.scope, 'created');
   }
 
+  /** Lấy số liệu chống trùng trong N giờ gần nhất (từ 1 đến 720 giờ) */
   public async getMetricsSnapshot(
     windowHours: number = IDEMPOTENCY_DEFAULTS.DEFAULT_METRICS_WINDOW_HOURS,
   ): Promise<IdempotencyMetricsSnapshot> {
@@ -319,6 +326,7 @@ export class IdempotencyStoreService implements IIdempotencyStoreDelegate {
     return evaluateIdempotencyMetricsSnapshot(raw, config, safeWindowHours, now);
   }
 
+  /** Quyết định khi khóa đã tồn tại: trả kết quả cũ, báo khác dữ liệu, báo đang chạy hay cho chạy lại */
   private async resolveExistingCollision(params: {
     readonly input: IdempotencyAcquireInput;
     readonly scopeTarget: string;
@@ -546,6 +554,7 @@ export class IdempotencyStoreService implements IIdempotencyStoreDelegate {
     };
   }
 
+  /** Đếm kết quả mỗi lần kiểm tra chống trùng vào số liệu giám sát */
   private recordMetric(scope: IdempotencyScope, outcome: MetricOutcome): void {
     this.checksCounter?.inc({ scope, outcome });
   }

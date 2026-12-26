@@ -23,11 +23,13 @@ export class ProviderUnitAssignmentRepository extends BaseTypeOrmRepository<Prov
     super(ProviderUnitAssignmentEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tìm cấu hình gán nhà cung cấp cho đơn vị theo id; không có hoặc chưa kết nối database thì trả null */
   public async findByIdSafe(id: number): Promise<ProviderUnitAssignmentEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { id: Number(id) } });
   }
 
+  /** Tìm nhà cung cấp đã gán riêng cho một đơn vị theo loại dịch vụ, có thể tìm cả bản ghi đã xóa mềm */
   public async findByTypeAndOrgUnit(
     providerType: ProviderTypeName,
     organizationUnitId: number,
@@ -43,6 +45,7 @@ export class ProviderUnitAssignmentRepository extends BaseTypeOrmRepository<Prov
     });
   }
 
+  /** Lấy toàn bộ cấu hình gán nhà cung cấp riêng cho từng đơn vị */
   public async listAll(): Promise<ProviderUnitAssignmentEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({
@@ -50,6 +53,7 @@ export class ProviderUnitAssignmentRepository extends BaseTypeOrmRepository<Prov
     });
   }
 
+  /** Gỡ một nhà cung cấp khỏi vị trí dự phòng ở mọi đơn vị đang gán nó */
   public async clearReferencesToProvider(providerId: number): Promise<void> {
     if (!this.dataSource?.isInitialized) return;
     await this.repository
@@ -60,6 +64,7 @@ export class ProviderUnitAssignmentRepository extends BaseTypeOrmRepository<Prov
       .execute();
   }
 
+  /** Lấy danh sách phân trang cấu hình gán nhà cung cấp theo đơn vị, lọc theo loại, đơn vị và bật/tắt */
   public async listPaginated(
     filter: ListProviderUnitAssignmentsFilter,
   ): Promise<PaginatedResult<ProviderUnitAssignmentEntity>> {

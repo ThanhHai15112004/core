@@ -48,6 +48,7 @@ export class AuditLogRepository implements IAuditLogPersistencePort {
     auditLogService?.registerPersistencePort(this);
   }
 
+  /** Đổi dòng nhật ký kiểm toán trong DB sang dạng trả về, đọc sẵn dữ liệu trước và sau khi sửa */
   private toRecord(entity: AuditLogEntity): AuditLogRecord {
     const actorType = parseAuditActorType(entity.actorType);
     return {

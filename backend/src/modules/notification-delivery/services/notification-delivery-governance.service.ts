@@ -51,6 +51,7 @@ export class NotificationDeliveryGovernanceService {
     @Optional() private readonly auditLogService?: AuditLogService,
   ) {}
 
+  /** Cập nhật kết quả gửi do nhà cung cấp báo về; hỏng vĩnh viễn thì có thể chặn luôn địa chỉ nhận đó */
   public async updateDeliveryStatusWebhook(
     deliveryId: number,
     input: UpdateDeliveryStatusWebhookRequest,
@@ -148,6 +149,7 @@ export class NotificationDeliveryGovernanceService {
     return this.mapper.toDeliveryItemView(saved, locale);
   }
 
+  /** Lấy danh sách lượt gửi thông báo có phân trang, lọc theo người nhận, kênh, trạng thái, nhà cung cấp */
   public async listDeliveries(
     query: ListNotificationDeliveriesQuery,
     locale = 'vi',
@@ -170,6 +172,7 @@ export class NotificationDeliveryGovernanceService {
     return createPaginatedResult(items, paginated.total, paginated.page, paginated.limit);
   }
 
+  /** Lấy mọi lượt gửi (email, SMS, push…) của một thông báo */
   public async listDeliveriesForNotification(
     notificationId: number,
     locale = 'vi',
@@ -178,6 +181,7 @@ export class NotificationDeliveryGovernanceService {
     return list.map((d) => this.mapper.toDeliveryItemView(d, locale));
   }
 
+  /** Lấy danh sách địa chỉ đang hoặc từng bị chặn gửi, có lọc và phân trang */
   public async listSuppressions(
     query: ListNotificationSuppressionsQuery,
     locale = 'vi',
@@ -197,6 +201,7 @@ export class NotificationDeliveryGovernanceService {
     return createPaginatedResult(items, paginated.total, paginated.page, paginated.limit);
   }
 
+  /** Quản trị viên chặn gửi tới một địa chỉ; kênh push thì tắt luôn token của thiết bị đó */
   public async addSuppression(
     input: CreateNotificationSuppressionRequest,
     actor?: UserIdentity,
@@ -237,6 +242,7 @@ export class NotificationDeliveryGovernanceService {
     return this.mapper.toSuppressionItemView(saved, locale);
   }
 
+  /** Gỡ một địa chỉ khỏi danh sách chặn gửi, vẫn giữ lại bản ghi; không tìm thấy thì báo lỗi */
   public async removeSuppression(
     id: number,
     actor?: UserIdentity,
@@ -256,6 +262,7 @@ export class NotificationDeliveryGovernanceService {
     return { removed: true, id };
   }
 
+  /** Lấy các thiết bị đã đăng ký nhận thông báo đẩy của một người dùng */
   public async listUserPushSubscriptions(
     userId: number,
   ): Promise<NotificationPushSubscriptionItemResponse[]> {
@@ -263,6 +270,7 @@ export class NotificationDeliveryGovernanceService {
     return list.map((s) => this.mapper.toPushSubscriptionItemView(s));
   }
 
+  /** Đăng ký thiết bị nhận thông báo đẩy cho người dùng; thiết bị đã có thì cập nhật và bật lại */
   public async registerPushSubscription(
     userId: number,
     input: RegisterPushSubscriptionRequest,
@@ -295,6 +303,7 @@ export class NotificationDeliveryGovernanceService {
     return this.mapper.toPushSubscriptionItemView(saved);
   }
 
+  /** Xóa hẳn một thiết bị nhận thông báo đẩy của chính người dùng đó; không tìm thấy thì báo lỗi */
   public async unregisterPushSubscription(
     userId: number,
     subscriptionId: number,
@@ -317,6 +326,7 @@ export class NotificationDeliveryGovernanceService {
     return { removed: true, id: subscriptionId };
   }
 
+  /** Tổng hợp số đã gửi, chi phí và hạn mức theo ngày, tháng của kênh SMS, email và push */
   public async getQuotaAndCostSummary(
     organizationUnitId?: number | null,
     now: Date = new Date(),
@@ -435,6 +445,7 @@ export class NotificationDeliveryGovernanceService {
     };
   }
 
+  /** Kiểm tra gửi thêm có vượt hạn mức ngày hoặc ngân sách tháng không, kèm mã lỗi nếu vượt */
   public async checkQuotaAvailability(params: {
     channel: NotificationChannelCode;
     providerCode: string;
@@ -513,6 +524,7 @@ export class NotificationDeliveryGovernanceService {
     return { allowed: true };
   }
 
+  /** Ghi nhật ký kiểm toán cho thao tác gửi thông báo; ghi hỏng thì bỏ qua, không ném lỗi */
   public async recordAudit(
     actor: UserIdentity | undefined,
     action: string,

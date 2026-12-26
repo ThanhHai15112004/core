@@ -13,6 +13,7 @@ import type {
   SyncDeclaredCodeTypesParams,
 } from '../types/codes.types.js';
 
+/** Đổi giá trị danh mục trong DB sang dạng dùng trong bộ nhớ, ưu tiên tên tiếng Việt đã sửa */
 export function mapCodeValueEntityToManifestItem(
   entity: CodeValueEntity,
   manifestCodeTypes: ReadonlyMap<string, CodeTypeManifestItem>,
@@ -53,6 +54,7 @@ export function mapCodeValueEntityToManifestItem(
   };
 }
 
+/** Nạp lại một nhóm danh mục từ DB lên RAM; lỗi DB thì giữ dữ liệu cũ, không ném lỗi */
 export async function refreshSingleCodeTypeFromDatabase(
   params: SingleCodeTypeRefreshParams,
 ): Promise<void> {
@@ -85,6 +87,7 @@ export async function refreshSingleCodeTypeFromDatabase(
   }
 }
 
+/** Nạp lại toàn bộ danh mục từ DB lên RAM; lỗi DB thì giữ dữ liệu cũ, không ném lỗi */
 export async function refreshCodeRegistryFromDatabase(
   params: CodeRegistryRefreshParams,
 ): Promise<void> {
@@ -128,6 +131,7 @@ export async function refreshCodeRegistryFromDatabase(
   }
 }
 
+/** Lưu các danh mục khai báo sẵn trong code xuống DB: chưa có thì tạo, có rồi thì cập nhật */
 export async function syncDeclaredCodeTypesAndValuesToDatabase(
   params: SyncDeclaredCodeTypesParams,
 ): Promise<SyncCodesResult> {

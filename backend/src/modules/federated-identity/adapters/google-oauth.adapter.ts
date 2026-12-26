@@ -32,6 +32,7 @@ export class GoogleOAuthAdapter extends BaseOidcOAuthAdapter {
     super(client, jwksService ?? new FederatedJwksService(client));
   }
 
+  /** Thông tin mặc định của đăng nhập Google: tên, địa chỉ, phạm vi xin quyền */
   public getMetadata(): FederatedDriverMetadata {
     return {
       driverCode: this.driverCode,
@@ -47,6 +48,7 @@ export class GoogleOAuthAdapter extends BaseOidcOAuthAdapter {
     };
   }
 
+  /** Lấy các địa chỉ đăng nhập Google; mục nào cấu hình trống thì dùng địa chỉ mặc định */
   public resolveEndpoints(config: OAuthAdapterResolvedConfig): {
     readonly issuerUrl: string;
     readonly authorizationEndpoint: string;
@@ -66,12 +68,14 @@ export class GoogleOAuthAdapter extends BaseOidcOAuthAdapter {
     };
   }
 
+  /** Luôn cho người dùng chọn tài khoản Google khi đăng nhập */
   protected override getExtraAuthorizeParams(): Record<string, string> {
     return {
       prompt: 'select_account',
     };
   }
 
+  /** Kiểm tra token do đúng Google phát hành, hoặc đúng nơi phát hành đã cấu hình */
   protected validateIssuerClaim(
     issuer: string,
     _claims: Record<string, unknown>,
@@ -84,6 +88,7 @@ export class GoogleOAuthAdapter extends BaseOidcOAuthAdapter {
     return GOOGLE_OIDC_DEFAULTS.ACCEPTED_ISSUERS.includes(issuer);
   }
 
+  /** Đổi thông tin trong token Google sang hồ sơ người dùng: email, tên, ảnh, nhóm */
   protected mapVerifiedClaimsToProfile(params: {
     readonly claims: Record<string, unknown>;
     readonly userInfoClaims?: Record<string, unknown> | null | undefined;

@@ -19,6 +19,7 @@ import {
   parseJsonStringList,
 } from './compliance.helper.js';
 
+/** Đổi yêu cầu kiểm soát trong DB sang dạng trả về, kèm tình trạng hạn kiểm tra và số ngày còn lại */
 export function mapControlToView(
   entity: ComplianceControlEntity,
   reminderDaysBefore = 30,
@@ -52,6 +53,7 @@ export function mapControlToView(
   };
 }
 
+/** Đổi một lần kiểm tra tuân thủ trong DB sang dạng trả về, kèm mã và tên yêu cầu kiểm soát */
 export function mapCheckHistoryToView(
   entity: ComplianceCheckHistoryEntity,
   control?: ComplianceControlEntity | null,
@@ -74,6 +76,7 @@ export function mapCheckHistoryToView(
   };
 }
 
+/** Đổi bằng chứng tuân thủ trong DB sang dạng trả về cho API */
 export function mapEvidenceToView(entity: ComplianceEvidenceEntity): ComplianceEvidenceView {
   return {
     id: Number(entity.id),
@@ -109,6 +112,7 @@ export function mapEvidenceToView(entity: ComplianceEvidenceEntity): ComplianceE
   };
 }
 
+/** Đổi nhà cung cấp trong DB sang dạng trả về, kèm hạn hợp đồng, hạn đánh giá và có phương án dự phòng chưa */
 export function mapVendorToView(
   entity: ComplianceVendorEntity,
   options?: {
@@ -168,6 +172,7 @@ export function mapVendorToView(
   };
 }
 
+/** Đổi bản đánh giá dữ liệu của nhà cung cấp trong DB sang dạng trả về cho API */
 export function mapDataAssessmentToView(
   entity: ComplianceVendorDataAssessmentEntity,
   vendor?: ComplianceVendorEntity | null,

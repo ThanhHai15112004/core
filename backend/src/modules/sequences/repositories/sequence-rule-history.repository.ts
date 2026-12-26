@@ -10,6 +10,7 @@ export class SequenceRuleHistoryRepository extends BaseTypeOrmRepository<Sequenc
     super(SequenceRuleHistoryEntity, dataSource, transactionManager);
   }
 
+  /** Lấy lịch sử sửa quy tắc sinh mã mới nhất trước, lọc theo quy tắc, thao tác, người sửa, tối đa 200 dòng */
   public async findFiltered(params?: {
     sequenceKey?: string | undefined;
     action?: string | undefined;

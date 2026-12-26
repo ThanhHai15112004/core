@@ -45,11 +45,13 @@ const BLOCKED_HOSTNAME_SUFFIXES = [
   '.cluster.local',
 ] as const;
 
+/** Tra DNS để lấy mọi địa chỉ IP của một tên miền */
 const defaultDnsLookup: WebhookDnsLookupFn = async (hostname: string) => {
   const records = await dnsLookupNative(hostname, { all: true, verbatim: true });
   return records.map((r) => ({ address: r.address, family: r.family }));
 };
 
+/** Bỏ dấu ngoặc vuông và phần sau dấu % của địa chỉ IPv6, đổi sang chữ thường */
 function stripIpv6BracketsAndZone(raw: string): string {
   let clean = raw.trim();
   if (clean.startsWith('[') && clean.endsWith(']')) {
@@ -62,6 +64,7 @@ function stripIpv6BracketsAndZone(raw: string): string {
   return clean.toLowerCase();
 }
 
+/** Đổi địa chỉ IPv4 dạng chữ thành số để so sánh dải mạng; sai dạng thì trả null */
 function parseIpv4ToUint32(ip: string): number | null {
   const parts = ip.split('.');
   if (parts.length !== 4) return null;
@@ -75,6 +78,7 @@ function parseIpv4ToUint32(ip: string): number | null {
   return acc;
 }
 
+/** Kiểm tra một địa chỉ IPv4 có nằm trong dải mạng đã cho không */
 function inIpv4Cidr(ipUint32: number, networkIp: string, prefixLen: number): boolean {
   const net = parseIpv4ToUint32(networkIp);
   if (net === null) return false;
@@ -101,6 +105,7 @@ const BLOCKED_IPV4_CIDRS: ReadonlyArray<readonly [string, number, string]> = [
   ['240.0.0.0', 4, 'reserved-broadcast'],
 ];
 
+/** Trả về lý do chặn nếu IPv4 thuộc mạng nội bộ hoặc dải dành riêng; được phép thì trả null */
 function checkBlockedIpv4Uint32(ipUint32: number): string | null {
   for (const [net, prefix, reason] of BLOCKED_IPV4_CIDRS) {
     if (inIpv4Cidr(ipUint32, net, prefix)) {
@@ -110,6 +115,7 @@ function checkBlockedIpv4Uint32(ipUint32: number): string | null {
   return null;
 }
 
+/** Tách địa chỉ IPv6 thành 8 nhóm số để so sánh dải mạng; sai dạng thì trả null */
 function parseIpv6ToGroups(rawIp: string): number[] | null {
   const ip = stripIpv6BracketsAndZone(rawIp);
   if (isIP(ip) !== 6) return null;
@@ -152,10 +158,12 @@ function parseIpv6ToGroups(rawIp: string): number[] | null {
   return [...head, ...new Array<number>(missing).fill(0), ...tail];
 }
 
+/** Ghép hai nhóm số của IPv6 thành một địa chỉ IPv4 dạng số */
 function groupsToUint32Tail(g6: number, g7: number): number {
   return (((g6 & 0xffff) << 16) | (g7 & 0xffff)) >>> 0;
 }
 
+/** Trả về lý do chặn nếu IPv6 là nội bộ, dành riêng hoặc giấu IPv4 bị cấm bên trong; được phép thì trả null */
 function checkBlockedIpv6Groups(groups: readonly number[]): string | null {
   const g0 = groups[0] ?? 0;
   const g1 = groups[1] ?? 0;
@@ -225,6 +233,7 @@ function checkBlockedIpv6Groups(groups: readonly number[]): string | null {
   return null;
 }
 
+/** Kiểm tra IP có bị cấm gửi webhook tới không (mạng nội bộ, dải dành riêng); IP lạ cũng bị chặn */
 export function isBlockedIpAddress(rawIp: string): { blocked: boolean; reason?: string } {
   const cleaned = stripIpv6BracketsAndZone(rawIp);
   const ipFamily = isIP(cleaned);
@@ -243,6 +252,7 @@ export function isBlockedIpAddress(rawIp: string): { blocked: boolean; reason?: 
   return { blocked: true, reason: 'Unrecognized IP address family' };
 }
 
+/** Trả về lý do chặn nếu tên máy là nội bộ (localhost, *.local…); được phép thì trả null */
 function isBlockedHostname(hostname: string): string | null {
   const normalized = hostname.trim().replace(/\.+$/, '').toLowerCase();
   if (!normalized) {
@@ -360,6 +370,7 @@ export async function validateWebhookUrlSsrf(
   };
 }
 
+/** Kiểm tra URL webhook không trỏ vào mạng nội bộ; an toàn thì trả URL chuẩn, không thì báo lỗi */
 export async function assertWebhookUrlSafe(
   rawUrl: string,
   options: ValidateWebhookSsrfOptions = {},

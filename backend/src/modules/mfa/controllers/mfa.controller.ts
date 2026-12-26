@@ -274,6 +274,7 @@ export class MfaController {
     );
   }
 
+  /** Lấy token xác thực lại (step-up) từ header x-step-up-token; không có thì trả về undefined */
   private extractStepUpTokenHeader(req?: FastifyRequest): string | undefined {
     const raw = req?.headers?.['x-step-up-token'];
     const token = Array.isArray(raw) ? raw[0] : raw;

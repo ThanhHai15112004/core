@@ -26,15 +26,18 @@ export class DrSwitchExecutionRepository extends BaseTypeOrmRepository<DrSwitchE
     super(DrSwitchExecutionEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Kiểm tra DB đã sẵn sàng để đọc ghi các lần chuyển hệ thống chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Tìm một lần chuyển hệ thống theo id; không có hoặc chưa nối DB thì trả về null */
   public async findByIdSafe(id: number): Promise<DrSwitchExecutionEntity | null> {
     if (!this.isDatabaseReady()) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Tìm lần chuyển hệ thống đang dở, dùng để chặn chạy hai lần chuyển cùng lúc */
   public async findActiveInProgress(
     profileCode = 'DEFAULT',
   ): Promise<DrSwitchExecutionEntity | null> {
@@ -45,6 +48,7 @@ export class DrSwitchExecutionRepository extends BaseTypeOrmRepository<DrSwitchE
     });
   }
 
+  /** Tìm các lần chuyển hệ thống theo chiều chuyển và trạng thái, có phân trang, mới nhất đứng trước */
   public async listPaginated(
     filter: ListDrSwitchesFilter,
   ): Promise<PaginatedResult<DrSwitchExecutionEntity>> {

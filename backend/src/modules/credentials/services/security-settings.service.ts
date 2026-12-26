@@ -38,6 +38,7 @@ import type { UpdateSecuritySettingsRequest } from '../requests/credentials.requ
 
 export { DEFAULT_DISALLOWED_PASSWORDS } from '../enum/credentials.enum.js';
 
+/** Kiểm tra giá trị cấu hình bảo mật vừa đổi có đúng kiểu và nằm trong danh sách cho phép; sai thì bỏ qua */
 function coerceRegistryEventValue(kind: SettingDescriptorKind, raw: unknown): unknown {
   switch (kind) {
     case 'number':
@@ -199,6 +200,7 @@ export class SecuritySettingsService {
     return settings;
   }
 
+  /** Đẩy các cấu hình bảo mật vừa sửa sang kho cấu hình chung và báo cho các nơi đang dùng biết */
   private async syncToSettingRegistry(
     dto: UpdateSecuritySettingsRequest,
     settings: SecuritySettingsResponse,
@@ -264,6 +266,7 @@ export class SecuritySettingsService {
     }
   }
 
+  /** Đổi cấu hình bảo mật trong DB sang dữ liệu trả về API, điền mặc định cho mục còn trống */
   private toResponse(persisted: AuthSecuritySettingEntity): SecuritySettingsResponse {
     return {
       passwordHashAlgorithm: getPasswordHashAlgoName(
@@ -477,11 +480,13 @@ export class SecuritySettingsService {
     return settings;
   }
 
+  /** Áp dụng ngay thuật toán băm mật khẩu và mã hóa dữ liệu theo cấu hình hiện hành */
   private syncCryptoProviders(settings: SecuritySettingsResponse): void {
     this.passwordHasher?.setDefaultAlgorithm(settings.passwordHashAlgorithm);
     this.fieldEncryption?.setDefaultAlgorithm(settings.dbEncryptionAlgorithm);
   }
 
+  /** Đọc danh sách phương thức xác thực hai lớp được phép từ JSON; hỏng hoặc rỗng thì dùng bộ mặc định */
   private parseAllowedMethods(jsonStr?: string | null): MfaMethodType[] {
     const parsed = safeJsonParse<unknown>(jsonStr, null);
     if (!Array.isArray(parsed)) return ['TOTP', 'EMAIL_OTP', 'RECOVERY_CODE'];
@@ -492,6 +497,7 @@ export class SecuritySettingsService {
     return valid.length > 0 ? valid : ['TOTP', 'EMAIL_OTP', 'RECOVERY_CODE'];
   }
 
+  /** Đọc danh sách mật khẩu bị cấm từ JSON, đổi về chữ thường; JSON hỏng thì dùng danh sách mặc định */
   private parseDisallowedPasswords(
     jsonStr?: string | null,
     fallback: readonly string[] = DEFAULT_DISALLOWED_PASSWORDS,

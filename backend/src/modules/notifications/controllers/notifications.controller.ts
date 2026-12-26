@@ -62,10 +62,12 @@ const runtimeConfigQuerySchema = z.object({
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
+  /** Lấy ID người đang đăng nhập; không xác định được thì dùng ID 1 */
   private resolveCurrentUserId(actor?: UserIdentity): number {
     return parseNumericUserId(actor?.id) ?? 1;
   }
 
+  /** Chọn ngôn ngữ trả về: ưu tiên của người dùng, rồi của request, cuối cùng là tiếng Việt */
   private resolveCurrentLocale(actor?: UserIdentity): string {
     return actor?.preferredLocale || LocaleContext.get() || 'vi';
   }

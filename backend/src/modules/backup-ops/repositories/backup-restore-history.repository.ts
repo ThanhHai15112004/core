@@ -24,10 +24,12 @@ export class BackupRestoreHistoryRepository extends BaseTypeOrmRepository<Backup
     super(BackupRestoreHistoryEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Kiểm tra đã kết nối database hoặc đang nằm trong transaction chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Liệt kê lịch sử khôi phục theo loại, phạm vi, trạng thái, từ khóa; mới nhất trước, có phân trang */
   public async listPaginated(
     filter: ListRestoreHistoriesFilter,
   ): Promise<PaginatedResult<BackupRestoreHistoryEntity>> {

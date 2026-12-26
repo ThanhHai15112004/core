@@ -37,10 +37,12 @@ export class CalendarEventRepository extends BaseTypeOrmRepository<CalendarEvent
     super(CalendarEventEntity, dataSource, transactionManager);
   }
 
+  /** Tìm sự kiện lịch theo ID, không có thì trả null */
   public override async findById(id: number): Promise<CalendarEventEntity | null> {
     return this.executeReadOnly((repo) => repo.findOne({ where: { id: Number(id) } }));
   }
 
+  /** Lấy nhiều sự kiện theo danh sách ID, xếp theo giờ bắt đầu */
   public async findByIds(ids: readonly number[]): Promise<CalendarEventEntity[]> {
     const cleanIds = [...new Set(ids.map((i) => Number(i)).filter((i) => i > 0))];
     if (cleanIds.length === 0) return [];
@@ -52,6 +54,7 @@ export class CalendarEventRepository extends BaseTypeOrmRepository<CalendarEvent
     );
   }
 
+  /** Tìm sự kiện theo mã, không phân biệt hoa thường */
   public async findByCode(code: string): Promise<CalendarEventEntity | null> {
     const normalized = code.trim().toUpperCase();
     return this.executeReadOnly((repo) =>
@@ -59,6 +62,7 @@ export class CalendarEventRepository extends BaseTypeOrmRepository<CalendarEvent
     );
   }
 
+  /** Lấy mọi sự kiện chưa xong và chưa hủy để dò trùng lịch, có thể bỏ qua một sự kiện */
   public async findActiveEventsForConflictOrRange(params?: {
     excludeEventId?: number | undefined;
   }): Promise<CalendarEventEntity[]> {
@@ -78,6 +82,7 @@ export class CalendarEventRepository extends BaseTypeOrmRepository<CalendarEvent
     });
   }
 
+  /** Tìm sự kiện theo từ khóa, bộ lọc và phạm vi dữ liệu của người xem, có phân trang */
   public async searchPaginated(filter: SearchCalendarEventsFilter = {}): Promise<{
     readonly items: CalendarEventEntity[];
     readonly total: number;

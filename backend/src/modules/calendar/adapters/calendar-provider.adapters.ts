@@ -96,6 +96,7 @@ const WEEKDAY_MS_MAP: readonly string[] = [
   'saturday',
 ];
 
+/** Đổi quy tắc lặp lịch sang chuỗi RRULE cho Google Calendar; lịch không lặp thì không trả gì */
 function buildRfc5545Rrule(rule: CalendarRecurrenceRule | null): string[] | undefined {
   if (!rule || rule.frequency === CALENDAR_RECURRENCE_FREQUENCY.NONE) return undefined;
   const parts: string[] = [`FREQ=${rule.frequency}`, `INTERVAL=${Math.max(1, rule.interval || 1)}`];
@@ -123,6 +124,7 @@ function buildRfc5545Rrule(rule: CalendarRecurrenceRule | null): string[] | unde
   return [`RRULE:${parts.join(';')}`];
 }
 
+/** Đổi quy tắc lặp lịch sang định dạng của Microsoft; lịch không lặp thì không trả gì */
 function buildMsGraphRecurrence(
   rule: CalendarRecurrenceRule | null,
   startAt: Date,
@@ -159,6 +161,7 @@ function buildMsGraphRecurrence(
 
 const defaultCalendarHttpClient = new BaseHttpClientProvider();
 
+/** Gọi API lịch bên ngoài và đọc JSON trả về; mã HTTP lỗi thì trả kết quả lỗi, mất kết nối mới ném lỗi */
 async function requestCalendarJson(
   httpClient: HttpClientContract | null | undefined,
   service: string,
@@ -213,10 +216,12 @@ export class GoogleCalendarProviderAdapter implements ICalendarExternalProviderA
     private readonly httpClient?: HttpClientContract | null,
   ) {}
 
+  /** Kiểm tra tính năng đồng bộ Google Calendar có đang bật không */
   public isEnabled(_organizationUnitId?: number | null): boolean {
     return defaultFeatureFlagRegistry.isEnabled(CALENDAR_FEATURE_FLAGS.GOOGLE_SYNC_ENABLED);
   }
 
+  /** Lấy lịch Google mặc định theo cài đặt của đơn vị, không cài thì dùng lịch chính */
   public getDefaultCalendarId(organizationUnitId?: number | null): string {
     return (
       defaultSettingRegistry.getString(
@@ -227,6 +232,7 @@ export class GoogleCalendarProviderAdapter implements ICalendarExternalProviderA
     );
   }
 
+  /** Lấy token gọi Google: ưu tiên token truyền vào, rồi cài đặt của đơn vị, rồi cấu hình hệ thống */
   private resolveAccessToken(
     payloadToken?: string | null,
     organizationUnitId?: number | null,
@@ -241,6 +247,7 @@ export class GoogleCalendarProviderAdapter implements ICalendarExternalProviderA
     return this.config?.integrations.calendar.googleAccessToken ?? '';
   }
 
+  /** Lấy địa chỉ API Google Calendar: ưu tiên địa chỉ truyền vào, rồi cấu hình, rồi địa chỉ chuẩn */
   private resolveBaseUrl(override?: string | null): string {
     if (override && override.trim()) return override.trim().replace(/\/+$/, '');
     return (
@@ -249,10 +256,12 @@ export class GoogleCalendarProviderAdapter implements ICalendarExternalProviderA
     );
   }
 
+  /** Lấy thời gian chờ tối đa khi gọi Google Calendar, mặc định 10 giây */
   private resolveTimeoutMs(): number {
     return this.config?.integrations.calendar.timeoutMs ?? 10_000;
   }
 
+  /** Trả về trạng thái kết nối Google Calendar: bật hay tắt, lịch mặc định và các việc làm được */
   public getStatus(organizationUnitId?: number | null): CalendarProviderStatusView {
     return {
       provider: this.provider,
@@ -275,6 +284,7 @@ export class GoogleCalendarProviderAdapter implements ICalendarExternalProviderA
     };
   }
 
+  /** Đẩy sự kiện lên Google Calendar; không có token thì chỉ trả kết quả giả lập, không gọi Google */
   public async syncEventUpsert(
     payload: CalendarExternalSyncEventPayload,
     organizationUnitId?: number | null,
@@ -319,6 +329,7 @@ export class GoogleCalendarProviderAdapter implements ICalendarExternalProviderA
     };
   }
 
+  /** Gọi Google tạo hoặc sửa sự kiện, xin link Meet nếu chưa có; lỗi thì trả trạng thái FAILED */
   private async executeGoogleApiUpsert(
     payload: CalendarExternalSyncEventPayload,
     calendarId: string,
@@ -424,6 +435,7 @@ export class GoogleCalendarProviderAdapter implements ICalendarExternalProviderA
     }
   }
 
+  /** Xóa sự kiện khỏi Google Calendar; Google báo đã không còn thì vẫn tính là hủy xong */
   public async syncEventCancel(
     payload: CalendarExternalSyncEventPayload,
     organizationUnitId?: number | null,
@@ -495,6 +507,7 @@ export class GoogleCalendarProviderAdapter implements ICalendarExternalProviderA
     };
   }
 
+  /** Lấy sự kiện Google Calendar theo khoảng thời gian; thiếu token hoặc Google báo lỗi thì trả rỗng, mất mạng thì ném lỗi */
   public async listEventsDelta(
     options: CalendarPullDeltaOptions,
   ): Promise<readonly CalendarInboundExternalEventPayload[]> {
@@ -550,6 +563,7 @@ export class GoogleCalendarProviderAdapter implements ICalendarExternalProviderA
       });
   }
 
+  /** Trả về nhãn cho biết thay đổi lịch này đến từ đồng bộ Google */
   public resolveChangeSource(): CalendarChangeSource {
     return CALENDAR_CHANGE_SOURCE.GOOGLE_SYNC;
   }
@@ -564,10 +578,12 @@ export class MicrosoftCalendarProviderAdapter implements ICalendarExternalProvid
     private readonly httpClient?: HttpClientContract | null,
   ) {}
 
+  /** Kiểm tra tính năng đồng bộ lịch Microsoft có đang bật không */
   public isEnabled(_organizationUnitId?: number | null): boolean {
     return defaultFeatureFlagRegistry.isEnabled(CALENDAR_FEATURE_FLAGS.MICROSOFT_SYNC_ENABLED);
   }
 
+  /** Lấy lịch Microsoft mặc định theo cài đặt của đơn vị, không cài thì dùng lịch chính */
   public getDefaultCalendarId(organizationUnitId?: number | null): string {
     return (
       defaultSettingRegistry.getString(
@@ -578,6 +594,7 @@ export class MicrosoftCalendarProviderAdapter implements ICalendarExternalProvid
     );
   }
 
+  /** Lấy token gọi Microsoft: ưu tiên token truyền vào, rồi cài đặt của đơn vị, rồi cấu hình hệ thống */
   private resolveAccessToken(
     payloadToken?: string | null,
     organizationUnitId?: number | null,
@@ -592,6 +609,7 @@ export class MicrosoftCalendarProviderAdapter implements ICalendarExternalProvid
     return this.config?.integrations.calendar.microsoftAccessToken ?? '';
   }
 
+  /** Lấy địa chỉ API của Microsoft: ưu tiên địa chỉ truyền vào, rồi cấu hình, rồi địa chỉ chuẩn */
   private resolveBaseUrl(override?: string | null): string {
     if (override && override.trim()) return override.trim().replace(/\/+$/, '');
     return (
@@ -599,10 +617,12 @@ export class MicrosoftCalendarProviderAdapter implements ICalendarExternalProvid
     );
   }
 
+  /** Lấy thời gian chờ tối đa khi gọi lịch Microsoft, mặc định 10 giây */
   private resolveTimeoutMs(): number {
     return this.config?.integrations.calendar.timeoutMs ?? 10_000;
   }
 
+  /** Trả về trạng thái kết nối lịch Microsoft: bật hay tắt, lịch mặc định và các việc làm được */
   public getStatus(organizationUnitId?: number | null): CalendarProviderStatusView {
     return {
       provider: this.provider,
@@ -625,6 +645,7 @@ export class MicrosoftCalendarProviderAdapter implements ICalendarExternalProvid
     };
   }
 
+  /** Đẩy sự kiện lên lịch Microsoft; không có token thì chỉ trả kết quả giả lập, không gọi Microsoft */
   public async syncEventUpsert(
     payload: CalendarExternalSyncEventPayload,
     organizationUnitId?: number | null,
@@ -667,6 +688,7 @@ export class MicrosoftCalendarProviderAdapter implements ICalendarExternalProvid
     };
   }
 
+  /** Gọi Microsoft tạo hoặc sửa sự kiện, xin link Teams nếu chưa có; lỗi thì trả trạng thái FAILED */
   private async executeMicrosoftGraphUpsert(
     payload: CalendarExternalSyncEventPayload,
     calendarId: string,
@@ -767,6 +789,7 @@ export class MicrosoftCalendarProviderAdapter implements ICalendarExternalProvid
     }
   }
 
+  /** Xóa sự kiện khỏi lịch Microsoft; Microsoft báo đã không còn thì vẫn tính là hủy xong */
   public async syncEventCancel(
     payload: CalendarExternalSyncEventPayload,
     organizationUnitId?: number | null,
@@ -847,6 +870,7 @@ export class MicrosoftCalendarProviderAdapter implements ICalendarExternalProvid
     };
   }
 
+  /** Lấy sự kiện lịch Microsoft theo khoảng thời gian; thiếu token hoặc Microsoft báo lỗi thì trả rỗng, mất mạng thì ném lỗi */
   public async listEventsDelta(
     options: CalendarPullDeltaOptions,
   ): Promise<readonly CalendarInboundExternalEventPayload[]> {
@@ -894,6 +918,7 @@ export class MicrosoftCalendarProviderAdapter implements ICalendarExternalProvid
       });
   }
 
+  /** Trả về nhãn cho biết thay đổi lịch này đến từ đồng bộ Microsoft */
   public resolveChangeSource(): CalendarChangeSource {
     return CALENDAR_CHANGE_SOURCE.MICROSOFT_SYNC;
   }
@@ -907,10 +932,12 @@ export class CalendarProviderAdapterRegistry {
     this.register(new MicrosoftCalendarProviderAdapter(config, httpClient));
   }
 
+  /** Thêm một nhà cung cấp lịch (Google, Microsoft…) vào danh sách dùng được */
   public register(adapter: ICalendarExternalProviderAdapter): void {
     this.adapters.set(adapter.provider, adapter);
   }
 
+  /** Lấy bộ kết nối của nhà cung cấp lịch theo tên; chưa đăng ký thì báo lỗi */
   public getAdapter(provider: CalendarExternalProvider): ICalendarExternalProviderAdapter {
     const normalized = String(provider).trim().toUpperCase() as CalendarExternalProvider;
     const found = this.adapters.get(normalized);
@@ -920,6 +947,7 @@ export class CalendarProviderAdapterRegistry {
     return found;
   }
 
+  /** Liệt kê trạng thái kết nối của mọi nhà cung cấp lịch theo cài đặt của đơn vị */
   public listStatuses(organizationUnitId?: number | null): CalendarProviderStatusView[] {
     return [...this.adapters.values()].map((a) => a.getStatus(organizationUnitId));
   }

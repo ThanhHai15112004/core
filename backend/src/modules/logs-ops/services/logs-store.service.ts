@@ -38,6 +38,7 @@ export class LogsStoreService {
     private readonly stream: LogStreamReader,
   ) {}
 
+  /** Lấy bộ tên khóa Redis dùng cho phần quản lý log */
   public get keys() {
     return logsKeys(this.redis);
   }
@@ -47,6 +48,7 @@ export class LogsStoreService {
     return this.redis.isReady();
   }
 
+  /** Trả về số log gần nhất tối đa được đọc để phân tích (10.000 dòng) */
   public get capacity(): number {
     return LOG_SCAN_LIMIT;
   }

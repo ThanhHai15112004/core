@@ -62,11 +62,13 @@ export class PrivilegedTargetsService {
     private readonly domainEventBus: DomainEventBusService = defaultDomainEventBus,
   ) {}
 
+  /** Xóa bản nhớ tạm danh sách quyền đặc biệt để lần sau đọc lại từ database */
   public invalidateCache(): void {
     this.cachedEnabledTargets = null;
     this.cacheLoadedAtMs = 0;
   }
 
+  /** Lấy các vai trò/quyền đặc biệt đang bật kiểm soát, nhớ tạm trong RAM 10 giây */
   public async getEnabledTargetsCached(): Promise<PrivilegedAccessTargetEntity[]> {
     const now = Date.now();
     if (
@@ -81,6 +83,7 @@ export class PrivilegedTargetsService {
     return items;
   }
 
+  /** Tìm quy định kiểm soát của một vai trò hoặc quyền theo mã; chưa khai báo thì trả null */
   public async findTargetByTypeAndCode(
     targetType: 'ROLE' | 'PERMISSION',
     targetCode: string,
@@ -88,6 +91,7 @@ export class PrivilegedTargetsService {
     return this.targetRepository.findByTypeAndCode(targetType, targetCode);
   }
 
+  /** Lấy danh sách phân trang vai trò/quyền đặc biệt, lọc theo loại, bật/tắt và từ khóa */
   public async listTargets(
     query: ListPrivilegedTargetsQuery,
   ): Promise<PaginatedResult<PrivilegedTargetView>> {
@@ -106,6 +110,7 @@ export class PrivilegedTargetsService {
     );
   }
 
+  /** Thêm hoặc cập nhật vai trò/quyền đặc biệt cần kiểm soát; mã không có trong hệ thống thì báo lỗi */
   public async upsertTarget(
     dto: UpsertPrivilegedTargetRequest,
     actor?: UserIdentity,
@@ -183,6 +188,7 @@ export class PrivilegedTargetsService {
     return view;
   }
 
+  /** Sửa quy định kiểm soát của một vai trò/quyền đặc biệt, chỉ đổi trường gửi lên và lưu nhật ký kiểm toán */
   public async updateTarget(
     id: number,
     dto: UpdatePrivilegedTargetRequest,
@@ -228,6 +234,7 @@ export class PrivilegedTargetsService {
     return view;
   }
 
+  /** Xóa mềm vai trò/quyền đặc biệt khỏi danh sách kiểm soát và lưu nhật ký kiểm toán */
   public async deleteTarget(
     id: number,
     actor?: UserIdentity,

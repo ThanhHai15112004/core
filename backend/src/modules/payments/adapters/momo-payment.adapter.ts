@@ -40,6 +40,7 @@ export class MoMoPaymentAdapter implements IPaymentProviderAdapter {
     this.httpClient = httpClient ?? new BaseHttpClientProvider();
   }
 
+  /** Trả về thông tin cổng MoMo: tên, tiền tệ hỗ trợ và các ô cấu hình cần điền */
   public getMetadata(): PaymentDriverMetadata {
     return {
       driverCode: this.driverCode,
@@ -53,6 +54,7 @@ export class MoMoPaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Tạo thanh toán trên MoMo, trả về link và mã QR để khách trả tiền; chỉ nhận VND */
   public async createPayment(
     params: AdapterCreatePaymentParams,
   ): Promise<AdapterCreatePaymentResult> {
@@ -136,6 +138,7 @@ export class MoMoPaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Kiểm tra chữ ký thông báo kết quả từ MoMo rồi đọc trạng thái, số tiền; sai chữ ký thì từ chối */
   public async verifyCallback(
     params: AdapterVerifyCallbackParams,
   ): Promise<VerifiedPaymentCallback> {
@@ -231,6 +234,7 @@ export class MoMoPaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Gửi yêu cầu hoàn tiền sang MoMo, trả về đã hoàn hay thất bại kèm lý do */
   public async refund(params: AdapterRefundParams): Promise<AdapterRefundResult> {
     const partnerCode = this.requireString(params.config.config['partnerCode'], 'partnerCode');
     const accessKey = this.requireString(params.config.secrets['accessKey'], 'accessKey');
@@ -282,6 +286,7 @@ export class MoMoPaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Hỏi MoMo trạng thái thật của giao dịch để đối soát; MoMo báo mã 1001 hoặc 1017 thì trả về null */
   public async queryTransaction(
     params: AdapterQueryTransactionParams,
   ): Promise<ProviderTransactionSnapshot | null> {
@@ -351,6 +356,7 @@ export class MoMoPaymentAdapter implements IPaymentProviderAdapter {
     };
   }
 
+  /** Đổi mã kết quả của MoMo sang trạng thái giao dịch của hệ thống; mã lạ coi là thất bại */
   private mapMoMoResultCode(resultCode: number): PaymentTransactionStatusCode {
     if (resultCode === 0) return PAYMENT_TRANSACTION_STATUS.SUCCEEDED;
     if (resultCode === 1000 || resultCode === 7000 || resultCode === 7002) {
@@ -361,6 +367,7 @@ export class MoMoPaymentAdapter implements IPaymentProviderAdapter {
     return PAYMENT_TRANSACTION_STATUS.FAILED;
   }
 
+  /** Lấy địa chỉ máy chủ MoMo từ cấu hình, không khai báo thì dùng địa chỉ mặc định */
   private resolveBaseUrl(raw: unknown): string {
     if (typeof raw === 'string' && raw.trim()) {
       return raw.trim().replace(/\/+$/, '');
@@ -368,6 +375,7 @@ export class MoMoPaymentAdapter implements IPaymentProviderAdapter {
     return MOMO_DEFAULT_BASE_URL;
   }
 
+  /** Lấy một ô cấu hình MoMo bắt buộc; để trống thì báo lỗi thiếu cấu hình */
   private requireString(val: unknown, field: string): string {
     if (typeof val === 'string' && val.trim()) {
       return val.trim();

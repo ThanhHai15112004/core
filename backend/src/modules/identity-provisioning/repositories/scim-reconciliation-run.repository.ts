@@ -21,15 +21,18 @@ export class ScimReconciliationRunRepository extends BaseTypeOrmRepository<ScimR
     super(ScimReconciliationRunEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tạo đối tượng lần đối soát SCIM từ dữ liệu truyền vào, chưa lưu xuống database */
   public create(data: DeepPartial<ScimReconciliationRunEntity>): ScimReconciliationRunEntity {
     return this.repository.create(data);
   }
 
+  /** Tìm một lần đối soát SCIM theo id; không có thì trả null */
   public override async findById(id: number): Promise<ScimReconciliationRunEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { id } });
   }
 
+  /** Lấy lịch sử các lần đối soát SCIM có phân trang, lọc theo client và chế độ, mới nhất trước */
   public async listPaginated(
     filter: ListScimReconciliationsFilter,
   ): Promise<PaginatedResult<ScimReconciliationRunEntity>> {

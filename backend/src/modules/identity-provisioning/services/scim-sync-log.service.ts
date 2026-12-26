@@ -31,6 +31,7 @@ export interface RecordScimSyncLogInput {
   readonly durationMs?: number | undefined;
 }
 
+/** Đổi dữ liệu thành JSON để ghi nhật ký, che thông tin nhạy cảm; quá dài thì chỉ giữ phần đầu */
 function safeTruncatedJson(value: unknown, maxBytes = 8192): string | null {
   if (value === undefined || value === null) return null;
   const redacted = redactScimPayload(value) ?? value;
@@ -50,6 +51,7 @@ export class ScimSyncLogService {
 
   constructor(private readonly syncLogRepository: ScimSyncLogRepository) {}
 
+  /** Đổi nhật ký đồng bộ SCIM trong database sang dữ liệu trả về API */
   public toView(entity: ScimSyncLogEntity): ScimSyncLogView {
     return {
       id: Number(entity.id),
@@ -81,6 +83,7 @@ export class ScimSyncLogService {
     };
   }
 
+  /** Lưu một dòng nhật ký đồng bộ SCIM; lưu lỗi thì chỉ cảnh báo, không làm hỏng thao tác chính */
   public async record(input: RecordScimSyncLogInput): Promise<void> {
     try {
       const entity = this.syncLogRepository.create({
@@ -111,6 +114,7 @@ export class ScimSyncLogService {
     }
   }
 
+  /** Lấy nhật ký đồng bộ SCIM có phân trang, đã đổi sang dữ liệu trả về API */
   public async listPaginated(
     filter: ListScimSyncLogsFilter,
   ): Promise<PaginatedResult<ScimSyncLogView>> {

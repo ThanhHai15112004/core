@@ -129,6 +129,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     this.registerCodeUsageCheckers();
   }
 
+  /** Đăng ký bộ đếm nơi đang dùng các mã phân loại thông báo; hiện luôn trả về 0 */
   private registerCodeUsageCheckers(): void {
     defaultCodeRegistry.registerUsageChecker(
       NOTIFICATIONS_CODE_TYPES.CATEGORY,
@@ -157,6 +158,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     );
   }
 
+  /** Đọc cấu hình thông báo đang có hiệu lực cho một đơn vị và người dùng */
   public getRuntimeConfig(
     organizationUnitId?: number | null,
     actor?: UserIdentity,
@@ -167,6 +169,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     });
   }
 
+  /** Đổi cấu hình và cờ tính năng thông báo toàn hệ thống; cấu hình chỉ đổi trong RAM, cờ thì lưu cả vào database */
   public async updateRuntimeConfig(
     input: UpdateNotificationRuntimeConfigRequest,
     actor?: UserIdentity,
@@ -413,6 +416,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     return updated;
   }
 
+  /** Tạo và gửi thông báo tới người nhận qua các kênh, bỏ kênh họ đã tắt; hệ thống đang tắt thì báo lỗi */
   public async dispatch(
     input: DispatchNotificationPublicInput | SendNotificationRequest,
     actor?: UserIdentity,
@@ -696,6 +700,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     );
   }
 
+  /** Lấy danh sách thông báo trong hộp thư của người dùng, có lọc và phân trang */
   public async listUserInbox(
     userId: number,
     query: ListUserInboxQuery,
@@ -733,6 +738,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     );
   }
 
+  /** Xem một thông báo trong hộp thư, tự đánh dấu đã đọc nếu cấu hình bật; đã xóa thì báo lỗi */
   public async getInboxItemDetail(
     userId: number,
     entryId: number,
@@ -762,6 +768,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     return this.mapper.toInboxItemView(entry, notification, options?.locale ?? 'vi');
   }
 
+  /** Trả về số thông báo chưa đọc của người dùng, tổng và theo từng loại */
   public async getUnreadSummary(userId: number): Promise<NotificationUnreadSummaryResponse> {
     const summary = await this.recipientsRepo.getUnreadSummaryForUser(userId);
     const byCategory: Record<string, number> = {
@@ -784,6 +791,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     };
   }
 
+  /** Đánh dấu một thông báo là đã đọc hoặc chưa đọc, trả về số chưa đọc còn lại */
   public async setReadState(
     userId: number,
     entryId: number,
@@ -808,6 +816,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     };
   }
 
+  /** Đánh dấu đã đọc tất cả thông báo của người dùng, có thể chỉ một loại */
   public async markAllAsRead(
     userId: number,
     input?: MarkAllNotificationsReadRequest,
@@ -821,6 +830,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     };
   }
 
+  /** Lưu trữ hoặc bỏ lưu trữ một thông báo trong hộp thư; đã xóa thì báo lỗi */
   public async setArchiveState(
     userId: number,
     entryId: number,
@@ -849,6 +859,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     };
   }
 
+  /** Xóa một thông báo khỏi hộp thư của người dùng, lịch sử gửi vẫn còn nguyên */
   public async deleteFromInbox(
     userId: number,
     entryId: number,
@@ -872,6 +883,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     };
   }
 
+  /** Lấy tùy chọn nhận thông báo của người dùng cho mọi loại, loại chưa chỉnh thì theo mặc định */
   public async getUserPreferences(
     userId: number,
     organizationUnitId?: number | null,
@@ -886,6 +898,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     });
   }
 
+  /** Lưu tùy chọn nhận thông báo của người dùng; báo lỗi nếu hệ thống không cho tự chỉnh */
   public async updateUserPreferences(
     userId: number,
     input: UpdateNotificationPreferencesRequest,
@@ -949,6 +962,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     return this.getUserPreferences(userId, orgUnitId, locale);
   }
 
+  /** Lấy lịch sử gửi thông báo có phân trang, kèm số người đã đọc của từng lần gửi */
   public async listDispatchHistory(
     query: ListNotificationDispatchesQuery,
     locale = 'vi',
@@ -975,6 +989,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     return createPaginatedResult(items, paginated.total, paginated.page, paginated.limit);
   }
 
+  /** Lấy chi tiết một lần gửi: người nhận, số đã đọc và kết quả từng kênh; không có thì báo lỗi */
   public async getDispatchDetail(
     notificationId: number,
     locale = 'vi',
@@ -1000,6 +1015,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     );
   }
 
+  /** Sinh mã thông báo kế tiếp theo quy tắc đánh số của đơn vị */
   private async generateNotificationCode(organizationUnitId?: number | null): Promise<string> {
     const generated = this.sequencesPublicService
       ? await this.sequencesPublicService.nextCode(NOTIFICATIONS_SEQUENCE_KEYS.NOTIFICATION_CODE, {
@@ -1011,6 +1027,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     return generated.code;
   }
 
+  /** Ghi nhật ký kiểm toán cho thao tác thông báo; ghi hỏng thì bỏ qua, không ném lỗi */
   private async recordAudit(
     actor: UserIdentity | undefined,
     action: string,

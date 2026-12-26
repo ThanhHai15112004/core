@@ -22,10 +22,12 @@ export class DbMigrationRolloutRepository extends BaseTypeOrmRepository<DbMigrat
     super(DbMigrationRolloutEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Kiểm tra DB đã sẵn sàng để đọc ghi lịch sử triển khai migration chưa */
   public isDatabaseReady(): boolean {
     return Boolean(this.dataSource?.isInitialized || this.transactionManager?.isInTransaction());
   }
 
+  /** Lưu một lần triển khai migration vào DB; lỗi thì trả về null, không ném lỗi */
   public async saveSafe(
     data: Partial<DbMigrationRolloutEntity>,
   ): Promise<DbMigrationRolloutEntity | null> {
@@ -37,6 +39,7 @@ export class DbMigrationRolloutRepository extends BaseTypeOrmRepository<DbMigrat
     }
   }
 
+  /** Lấy các lần triển khai migration gần nhất theo môi trường và trạng thái, tối đa 100; DB lỗi thì trả về rỗng */
   public async listRecent(filter: ListRolloutFilter = {}): Promise<DbMigrationRolloutEntity[]> {
     if (!this.isDatabaseReady()) return [];
     const limit = Math.min(100, Math.max(1, filter.limit ?? 25));

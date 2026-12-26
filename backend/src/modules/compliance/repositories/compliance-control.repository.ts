@@ -15,24 +15,29 @@ export class ComplianceControlRepository extends BaseTypeOrmRepository<Complianc
     super(ComplianceControlEntity, dataSource as DataSource, transactionManager);
   }
 
+  /** Tạo đối tượng yêu cầu kiểm soát trên RAM, chưa lưu vào DB */
   public create(data: DeepPartial<ComplianceControlEntity>): ComplianceControlEntity {
     return this.repository.create(data);
   }
 
+  /** Xóa mềm một yêu cầu kiểm soát */
   public async softDeleteEntity(entity: ComplianceControlEntity): Promise<ComplianceControlEntity> {
     return this.repository.softRemove(entity);
   }
 
+  /** Tìm yêu cầu kiểm soát theo mã; không có hoặc chưa kết nối DB thì trả null */
   public async findByCode(controlCode: string): Promise<ComplianceControlEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { controlCode: controlCode.trim() } });
   }
 
+  /** Lấy toàn bộ yêu cầu kiểm soát; chưa kết nối DB thì trả rỗng */
   public async findAll(): Promise<ComplianceControlEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
     return this.repository.find({ order: { id: 'ASC' } });
   }
 
+  /** Tìm yêu cầu kiểm soát theo lĩnh vực, tiêu chuẩn, trạng thái, quá hạn, từ khóa; có phân trang */
   public async paginateFiltered(filter: {
     readonly domain?: string | undefined;
     readonly frameworkTag?: string | undefined;

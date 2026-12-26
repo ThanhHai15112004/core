@@ -98,6 +98,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     this.exportRegistry = exportRegistry ?? defaultExportRegistry;
   }
 
+  /** Khi khởi động, đăng ký cách nhập và xuất yêu cầu nội bộ với hệ thống nhập xuất chung */
   public onModuleInit(): void {
     registerInternalRequestsImportExportAdapters({
       importRegistry: this.importRegistry,
@@ -108,11 +109,13 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     });
   }
 
+  /** Kiểm tra yêu cầu nội bộ có tồn tại không, để module khác dùng */
   public async exists(id: number): Promise<boolean> {
     const found = await this.repository.findById(id);
     return found !== null;
   }
 
+  /** Lấy thông tin tóm tắt một yêu cầu nội bộ cho module khác; không có thì trả null */
   public async getSummaryById(id: number): Promise<InternalRequestSummaryView | null> {
     const entity = await this.repository.findById(id);
     if (!entity) return null;
@@ -128,6 +131,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     };
   }
 
+  /** Lấy danh sách yêu cầu nội bộ có phân trang, chỉ trong phạm vi dữ liệu của người gọi */
   public async list(
     query: ListInternalRequestsQuery,
     actor?: UserIdentity,
@@ -145,6 +149,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     );
   }
 
+  /** Thống kê yêu cầu nội bộ theo trạng thái và tổng tiền dự kiến, trong phạm vi của người gọi */
   public async getStats(actor?: UserIdentity): Promise<InternalRequestStatsResponse> {
     const scopeFilter = this.dataScopeService
       ? await this.dataScopeService.resolveScopeFilter(actor, 'internal-requests', 'read')
@@ -162,11 +167,13 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     };
   }
 
+  /** Xem chi tiết một yêu cầu nội bộ; không có hoặc ngoài phạm vi dữ liệu thì báo lỗi */
   public async findById(id: number, actor?: UserIdentity): Promise<InternalRequestResponse> {
     const entity = await this.findEntityOrThrow(id, actor, 'read');
     return this.mapper.toResponse(entity);
   }
 
+  /** Tạo yêu cầu nội bộ với mã tự sinh, lưu nháp hoặc gửi duyệt luôn rồi báo người xử lý */
   public async create(
     dto: CreateInternalRequestInput,
     actor?: UserIdentity,
@@ -229,6 +236,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     return response;
   }
 
+  /** Sửa yêu cầu nội bộ; chỉ sửa được bản nháp hoặc bản bị từ chối, còn lại báo lỗi */
   public async update(
     id: number,
     dto: UpdateInternalRequestInput,
@@ -281,6 +289,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     return after;
   }
 
+  /** Gửi yêu cầu đi duyệt và báo người xử lý; chỉ gửi được bản nháp hoặc bản bị từ chối */
   public async submit(id: number, actor?: UserIdentity): Promise<InternalRequestResponse> {
     const entity = await this.findEntityOrThrow(id, actor, 'update');
     this.assertTransitionAllowed(entity.statusCode, INTERNAL_REQUEST_STATUS.PENDING_APPROVAL);
@@ -299,6 +308,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     return after;
   }
 
+  /** Duyệt yêu cầu đang chờ duyệt, lưu người duyệt và báo cho người tạo yêu cầu */
   public async approve(
     id: number,
     dto: DecideInternalRequestInput,
@@ -322,6 +332,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     return after;
   }
 
+  /** Từ chối yêu cầu đang chờ duyệt và báo cho người tạo; không ghi lý do thì báo lỗi */
   public async reject(
     id: number,
     dto: DecideInternalRequestInput,
@@ -350,6 +361,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     return after;
   }
 
+  /** Xóa mềm yêu cầu nội bộ và gỡ liên kết tệp đính kèm; yêu cầu đã duyệt thì báo lỗi */
   public async remove(id: number, actor?: UserIdentity): Promise<{ deleted: true; id: number }> {
     const entity = await this.findEntityOrThrow(id, actor, 'delete');
     if (entity.statusCode === INTERNAL_REQUEST_STATUS.APPROVED) {
@@ -378,10 +390,12 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     return { deleted: true, id: entity.id };
   }
 
+  /** Tạo tệp mẫu Excel hoặc CSV để nhập yêu cầu nội bộ hàng loạt */
   public exportImportTemplate(format: 'csv' | 'xlsx' = 'xlsx'): ImportTemplateFileResult {
     return buildInternalRequestsImportTemplate(format);
   }
 
+  /** Xem trước tệp nhập: chỉ ra ô sai và mã đã có trong hệ thống, chưa lưu gì */
   public async previewImport(
     dto: PreviewImportInternalRequestsInput,
   ): Promise<ImportPreviewResult<BulkImportInternalRequestRowInput>> {
@@ -418,6 +432,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     });
   }
 
+  /** Nhập yêu cầu hàng loạt; mã đã có thì bỏ qua, cập nhật hoặc báo lỗi tùy chọn; có thể chạy nền */
   public async bulkImport(
     dto: BulkImportInternalRequestsInput,
     actor?: UserIdentity,
@@ -564,6 +579,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     };
   }
 
+  /** Xuất yêu cầu nội bộ trong phạm vi của người gọi ra Excel hoặc CSV; có thể chạy nền */
   public async exportRequests(
     query: ExportInternalRequestsQuery,
     actor?: UserIdentity,
@@ -639,6 +655,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     return payload;
   }
 
+  /** Tìm yêu cầu nội bộ theo id; không có hoặc người gọi không có phạm vi dữ liệu thì báo lỗi */
   private async findEntityOrThrow(
     id: number,
     actor: UserIdentity | undefined,
@@ -668,6 +685,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     return entity;
   }
 
+  /** Báo lỗi nếu không được đổi từ trạng thái này sang trạng thái kia (vd đã duyệt thì không đổi nữa) */
   private assertTransitionAllowed(
     fromStatus: InternalRequestStatusCode,
     toStatus: InternalRequestStatusCode,
@@ -681,6 +699,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     }
   }
 
+  /** Báo lỗi nếu yêu cầu nhập không kèm dữ liệu nào: danh sách, tệp CSV hay tệp Excel */
   private assertImportPayloadPresent(dto: PreviewImportInternalRequestsInput): void {
     const hasItems = Array.isArray(dto.items) && dto.items.length > 0;
     const hasCsv = Boolean(dto.csvContent?.trim());
@@ -690,11 +709,13 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     }
   }
 
+  /** Làm sạch danh sách id tệp đính kèm: bỏ số sai và số trùng */
   private sanitizeFileIds(ids?: readonly number[]): number[] {
     if (!Array.isArray(ids)) return [];
     return [...new Set(ids.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
   }
 
+  /** Ghi nhật ký kiểm toán cho yêu cầu nội bộ; ghi hỏng thì chỉ cảnh báo, không ném lỗi */
   private async recordAudit(
     action: string,
     entityId: number,
@@ -719,6 +740,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     }
   }
 
+  /** Đưa sự kiện của yêu cầu nội bộ vào hàng đợi; gửi hỏng thì chỉ cảnh báo, không ném lỗi */
   private async publishDomainEvent(topic: string, payload: unknown): Promise<void> {
     if (!this.publisher) return;
     try {
@@ -728,6 +750,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     }
   }
 
+  /** Gửi thông báo trong app khi yêu cầu được gửi duyệt, duyệt hoặc từ chối; gửi hỏng thì bỏ qua */
   private async notifyStatusChange(
     entity: InternalRequestEntity,
     eventKind: 'SUBMITTED' | 'APPROVED' | 'REJECTED',
