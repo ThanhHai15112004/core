@@ -118,6 +118,10 @@ Khi đổi `DB_HOST`, `up` không dựng MySQL và không tự sửa DB của b�
 
 > `up` chạy các service: `backend` (API, build + watch), `worker`, `scheduler` (dùng chung thư mục `dist`
 > do `backend` build), `frontend` và `prometheus`.
+>
+> Sửa code là app tự nạp lại, kể cả trên Windows. Docker không báo được thay đổi file trên ổ đĩa Windows nên ở đó
+> container phải tự quét file (`docker-dev.cmd` tự bật): frontend nhận sau khoảng 2 giây, backend khoảng 30 giây,
+> riêng thêm hoặc xoá file backend có thể mất tới 1 phút.
 
 ### Các lệnh Docker Dev thường dùng
 ```bash

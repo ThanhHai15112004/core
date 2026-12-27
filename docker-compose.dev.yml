@@ -86,6 +86,8 @@ services:
       - NODE_ENV=development
       - RUNTIME=api
       - RUNTIME_SUPERVISOR=docker
+      # docker-dev.sh bật khi chạy trên Windows, để sửa code là tự nạp lại
+      - DEV_WATCH_POLLING=${DEV_WATCH_POLLING:-false}
       - PROMETHEUS_URL=http://prometheus:9090
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -205,6 +207,9 @@ services:
       - NODE_ENV=development
       - VITE_API_BASE_URL=/api/v1
       - VITE_PROXY_TARGET=http://backend:3005
+      # docker-dev.sh bật khi chạy trên Windows, để sửa code là tự nạp lại (quét mỗi 2 giây)
+      - CHOKIDAR_USEPOLLING=${DEV_WATCH_POLLING:-false}
+      - CHOKIDAR_INTERVAL=2000
     volumes:
       # Bind mount mã nguồn frontend từ host để hot-reload khi chỉnh sửa code
       - ./frontend:/app/frontend

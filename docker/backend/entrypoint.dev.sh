@@ -39,7 +39,7 @@ if [ "$RUNTIME" = "api" ]; then
   exec node scripts/dev-runner.mjs --name api --build --entry dist/apps/api/main.js
 fi
 
-# Worker/Scheduler dùng chung thư mục dist do container API build (bind mount),
+# Worker/Scheduler dùng chung thư mục dist do container API build (volume backend_dist),
 # chỉ khởi động lại khi API ghi dist/.build-stamp (1 lần/build) — không phản ứng với
 # từng file đang ghi dở; tự khởi động lại khi crash.
 ENTRY="dist/apps/$RUNTIME/main.js"

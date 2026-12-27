@@ -17,9 +17,9 @@ check_env_file() {
   fi
 }
 
-# Đọc giá trị một biến trong file môi trường development
+# Đọc giá trị một biến trong file môi trường development (bỏ ghi chú "# ..." và khoảng trắng phía sau)
 read_env_value() {
-  grep -E "^$1=" "$ENV_FILE" | tail -n 1 | cut -d= -f2- | tr -d '\r"'
+  grep -E "^$1=" "$ENV_FILE" | tail -n 1 | cut -d= -f2- | tr -d '\r"' | sed -E 's/[[:space:]]+(#.*)?$//'
 }
 
 # Chỉ dựng MySQL/Redis đi kèm khi env đang trỏ vào chúng; env trỏ nơi khác thì dùng DB/Redis đó
@@ -42,6 +42,13 @@ join_shared_database_network() {
   fi
 }
 
+# Docker không báo được thay đổi file trên ổ đĩa Windows, nên trên Windows container phải tự quét file
+poll_files_on_windows() {
+  case "$(uname -s)" in
+    MINGW* | MSYS*) export DEV_WATCH_POLLING="true" ;;
+  esac
+}
+
 # Báo cách xem lỗi khi không khởi động được
 show_up_failure() {
   echo ""
@@ -57,6 +64,7 @@ if [ -n "${1:-}" ]; then
   check_env_file
   choose_local_databases
   join_shared_database_network
+  poll_files_on_windows
 fi
 
 case "$1" in

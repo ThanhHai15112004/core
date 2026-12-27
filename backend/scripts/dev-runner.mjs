@@ -40,6 +40,9 @@ if (!entry) {
 }
 const entryAbs = path.resolve(backendRoot, entry);
 
+// Trên Windows, Docker không báo được file đã đổi nên tsc phải tự quét (docker-dev.sh bật biến này)
+const pollFiles = process.env.DEV_WATCH_POLLING === 'true';
+
 const STOP_TIMEOUT_MS = 8_000;
 const MAX_BACKOFF_MS = 30_000;
 const STABLE_UPTIME_MS = 60_000;
@@ -125,24 +128,26 @@ function restartApp(reason) {
 // ---------------------------------------------------------------------------
 const OUTPUT_EXTS = ['.d.ts.map', '.js.map', '.d.ts', '.js'];
 
-/** Xoá output trong dist mà source .ts tương ứng không còn (thay cho `rm -rf dist`) */
-function pruneOrphans(dir = distDir) {
-  let removed = 0;
-  for (const dirent of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, dirent.name);
-    if (dirent.isDirectory()) {
-      removed += pruneOrphans(full);
-      continue;
-    }
-    const ext = OUTPUT_EXTS.find((e) => dirent.name.endsWith(e));
-    if (!ext) continue;
-    const rel = path.relative(distDir, full).slice(0, -ext.length);
-    if (!fs.existsSync(path.join(srcDir, `${rel}.ts`))) {
-      fs.rmSync(full, { force: true });
-      removed += 1;
-    }
-  }
-  return removed;
+/** Đường dẫn file .ts đã sinh ra một file trong dist (undefined nếu không phải output của tsc) */
+function sourceOfOutput(outputFile) {
+  const ext = OUTPUT_EXTS.find((e) => outputFile.endsWith(e));
+  return ext && path.join(srcDir, `${outputFile.slice(0, -ext.length)}.ts`);
+}
+
+/**
+ * Xoá output trong dist mà source .ts tương ứng không còn (thay cho `rm -rf dist`).
+ * Kiểm tra các source song song vì hỏi từng file một qua ổ đĩa Windows mất gần 20 giây.
+ */
+async function pruneOrphans() {
+  const outputs = fs.readdirSync(distDir, { recursive: true }).filter(sourceOfOutput);
+  const sources = [...new Set(outputs.map(sourceOfOutput))];
+  const missingSources = new Set();
+  await Promise.all(
+    sources.map((source) => fs.promises.access(source).catch(() => missingSources.add(source))),
+  );
+  const orphans = outputs.filter((file) => missingSources.has(sourceOfOutput(file)));
+  for (const file of orphans) fs.rmSync(path.join(distDir, file), { force: true });
+  return orphans.length;
 }
 
 /** Chạy tsc-alias (giống script `build`) và trả về true nếu thành công */
@@ -177,7 +182,7 @@ function onBuildFinished(errorCount) {
       log('⚠ tsc-alias thất bại — bỏ qua restart.');
       return;
     }
-    const removed = pruneOrphans();
+    const removed = await pruneOrphans();
     fs.writeFileSync(stampFile, String(Date.now()));
     log(
       `✔ Build xong (alias ${Date.now() - started}ms${removed ? `, dọn ${removed} file mồ côi` : ''}).`,
@@ -195,8 +200,11 @@ function startTscWatch() {
   fs.mkdirSync(distDir, { recursive: true });
   log('Khởi chạy tsc --watch --incremental (không xoá dist)...');
   tscProc = spawn(
-    path.join(binDir, 'tsc'),
+    process.execPath,
     [
+      pollFiles
+        ? path.join(backendRoot, 'scripts', 'tsc-polling.mjs')
+        : path.join(backendRoot, 'node_modules', 'typescript', 'bin', 'tsc'),
       '-p',
       'tsconfig.build.json',
       '--watch',
@@ -204,6 +212,9 @@ function startTscWatch() {
       '--incremental',
       '--tsBuildInfoFile',
       'dist/.tsbuildinfo',
+      ...(pollFiles
+        ? ['--watchFile', 'priorityPollingInterval', '--watchDirectory', 'fixedPollingInterval']
+        : []),
     ],
     {
       cwd: backendRoot,
