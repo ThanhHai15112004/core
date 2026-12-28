@@ -26,6 +26,7 @@
   "reconciliationNotFound": "Không tìm thấy phiên đối soát thanh toán.",
   "reconciliationItemNotFound": "Không tìm thấy dòng chi tiết đối soát.",
   "invalidReconciliationPeriod": "Khoảng thời gian đối soát không hợp lệ.",
+  "reconciliationPeriodTooLarge": "Kỳ đối soát có quá nhiều giao dịch để hỏi trực tiếp cổng thanh toán. Hãy chọn kỳ ngắn hơn hoặc đối soát bằng file sao kê.",
   "statementInputRequired": "Chế độ đối soát STATEMENT yêu cầu danh sách bản ghi hoặc dữ liệu CSV từ provider.",
   "unsafeSyncFromProvider": "Không thể tự động đồng bộ từ provider khi lệch số tiền, lệch tiền tệ hoặc thiếu giao dịch nội bộ.",
   "reconciliationItemAlreadyResolved": "Mục đối soát này đã được xử lý trước đó."

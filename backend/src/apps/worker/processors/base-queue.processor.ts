@@ -9,7 +9,7 @@ import {
   propagation,
   trace,
 } from '@opentelemetry/api';
-import { UnrecoverableError, type Job } from 'bullmq';
+import { DelayedError, UnrecoverableError, type Job } from 'bullmq';
 import type { Counter, Histogram } from 'prom-client';
 import { CoreConfigService } from '@packages/config/index.js';
 import {
@@ -58,7 +58,34 @@ const TOPIC_PREFIX_TO_MODULE: ReadonlyArray<readonly [prefix: string, moduleName
   ['exports.', 'exports'],
   ['reports.', 'reports'],
   ['search.', 'search'],
+  ['files.', 'files'],
+  ['notification-delivery.', 'notification-delivery'],
+  ['templates.', 'templates'],
+  ['database.', 'database-ops'],
 ];
+
+/**
+ * Việc do module khác gửi vào nhưng chạy bằng bộ máy của một module tùy chọn: module đó được cài
+ * mà đang tắt thì hoãn, còn bản cài không có module đó thì vẫn chạy như cũ.
+ */
+const OPTIONAL_ENGINE_TOPIC_PREFIXES: ReadonlyArray<readonly [prefix: string, moduleName: string]> =
+  [
+    ['notifications.', 'notification-delivery'],
+    ['users.import', 'imports'],
+    ['users.export', 'exports'],
+    ['users.report', 'reports'],
+  ];
+
+const DISABLED_MODULE_RETRY_DELAY_MS = 10 * 60_000;
+const DISABLED_MODULE_MAX_JOB_AGE_MS = 7 * 24 * 60 * 60_000;
+
+/** Module có được cài trong bản này nhưng đang bị tắt */
+export function isInstalledButSwitchedOff(moduleName: string): boolean {
+  return (
+    defaultModuleStateRegistry.isModuleBootEnabled(moduleName) &&
+    !defaultModuleStateRegistry.isModuleEnabled(moduleName)
+  );
+}
 
 function resolveJobOwnerModule(envelope: MessageEnvelope): string | null {
   const payload = envelope.payload as Record<string, unknown> | null | undefined;
@@ -69,6 +96,9 @@ function resolveJobOwnerModule(envelope: MessageEnvelope): string | null {
   const topicLower = envelope.topic.trim().toLowerCase();
   for (const [prefix, mod] of TOPIC_PREFIX_TO_MODULE) {
     if (topicLower.startsWith(prefix)) return mod;
+  }
+  for (const [prefix, mod] of OPTIONAL_ENGINE_TOPIC_PREFIXES) {
+    if (topicLower.startsWith(prefix) && isInstalledButSwitchedOff(mod)) return mod;
   }
   return null;
 }
@@ -162,7 +192,7 @@ export abstract class BaseQueueProcessor extends WorkerHost implements OnApplica
   }
 
   /** Tiếp nhận, xác thực envelope và thực thi xử lý một BullMQ job */
-  public async process(job: Job): Promise<unknown> {
+  public async process(job: Job, token?: string): Promise<unknown> {
     const envelope = parseEnvelope(job.data) ?? scheduledEnvelope(job);
     if (!envelope) {
       this.consumed.inc({ queue: job.queueName, channel: job.name, result: 'failed' });
@@ -173,21 +203,7 @@ export abstract class BaseQueueProcessor extends WorkerHost implements OnApplica
     const jobId = String(job.id ?? envelope.id);
     const ownerModule = resolveJobOwnerModule(envelope);
     if (ownerModule && !defaultModuleStateRegistry.isModuleEnabled(ownerModule)) {
-      this.logger.warn(
-        `Skipping job ${jobId} (${envelope.topic}) because owning module "${ownerModule}" is disabled`,
-      );
-      logLifecycle(job, 'skipped', {
-        attempt,
-        runtime: 'worker',
-        consumer: this.constructor.name,
-        error: `Owning module "${ownerModule}" is disabled`,
-      });
-      this.consumed.inc({ queue: job.queueName, channel: envelope.topic, result: 'success' });
-      return {
-        skipped: true,
-        reason: 'module_disabled',
-        module: ownerModule,
-      };
+      return this.holdJobOfDisabledModule(job, envelope, ownerModule, token);
     }
 
     logLifecycle(job, 'received', {
@@ -474,6 +490,45 @@ export abstract class BaseQueueProcessor extends WorkerHost implements OnApplica
       this.processed++;
       end();
     }
+  }
+
+  /** Module đang tắt: tick định kỳ thì bỏ lượt; job khác thì hẹn 10 phút sau, quá 7 ngày thì báo lỗi */
+  private async holdJobOfDisabledModule(
+    job: Job,
+    envelope: MessageEnvelope,
+    ownerModule: string,
+    token: string | undefined,
+  ): Promise<unknown> {
+    const jobId = String(job.id ?? envelope.id);
+    const reason = `Owning module "${ownerModule}" is disabled`;
+    const lifecycle = {
+      attempt: (job.attemptsMade ?? 0) + 1,
+      runtime: 'worker' as const,
+      consumer: this.constructor.name,
+      error: reason,
+    };
+    const labels = { queue: job.queueName, channel: envelope.topic };
+
+    const isTooOld =
+      job.timestamp > 0 && Date.now() - job.timestamp > DISABLED_MODULE_MAX_JOB_AGE_MS;
+    if (!job.repeatJobKey && isTooOld) {
+      logLifecycle(job, 'failed', lifecycle);
+      this.consumed.inc({ ...labels, result: 'failed' });
+      throw new UnrecoverableError(
+        `${reason} and job ${jobId} (${envelope.topic}) is older than 7 days, so it was not run`,
+      );
+    }
+
+    this.logger.warn(`Skipping job ${jobId} (${envelope.topic}): ${reason}`);
+    logLifecycle(job, 'skipped', lifecycle);
+    this.consumed.inc({ ...labels, result: 'skipped' });
+    if (job.repeatJobKey) {
+      return { skipped: true, reason: 'module_disabled', module: ownerModule };
+    }
+
+    // Trả job về hàng đợi: không tính là một lần thử, bật lại module thì job chạy tiếp
+    await job.moveToDelayed(Date.now() + DISABLED_MODULE_RETRY_DELAY_MS, token);
+    throw new DelayedError();
   }
 
   /** Xử lý nghiệp vụ cụ thể của từng hàng đợi */

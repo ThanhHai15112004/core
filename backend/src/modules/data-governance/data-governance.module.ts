@@ -1,6 +1,6 @@
 import { Module, type OnModuleInit, Optional } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { DatabaseModule } from '@packages/database/index.js';
+import { DatabaseConnectionService, DatabaseModule } from '@packages/database/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
 import {
   DataGovernanceHookRegistry,
@@ -9,12 +9,14 @@ import {
 import { configureDynamicSensitiveKeys } from '@packages/logging/index.js';
 import { SecurityModule } from '@packages/security/index.js';
 import { AuditModule } from '@modules/audit/index.js';
-import { CodesModule } from '@modules/codes/index.js';
 import { CustomFieldsModule } from '@modules/custom-fields/index.js';
 import { ExportsModule } from '@modules/exports/index.js';
-import { FeatureFlagsModule } from '@modules/feature-flags/index.js';
+import { FederatedIdentityModule } from '@modules/federated-identity/index.js';
 import { FilesModule } from '@modules/files/index.js';
-import { SequencesModule } from '@modules/sequences/index.js';
+import { IdentityProvisioningModule } from '@modules/identity-provisioning/index.js';
+import { NotificationDeliveryModule } from '@modules/notification-delivery/index.js';
+import { NotificationsModule } from '@modules/notifications/index.js';
+import { PrivilegedAccessModule } from '@modules/privileged-access/index.js';
 import { SessionsModule } from '@modules/sessions/index.js';
 import { SettingsModule } from '@modules/settings/index.js';
 import { UsersModule } from '@modules/users/index.js';
@@ -47,6 +49,7 @@ new CoreI18nService().registerNamespace('data-governance', {
 });
 
 @Module({
+  // Cố ý nạp cả các module tùy chọn có giữ dữ liệu cá nhân, để yêu cầu xóa dữ liệu không bỏ sót chỗ nào
   imports: [
     DatabaseModule,
     SecurityModule,
@@ -56,10 +59,12 @@ new CoreI18nService().registerNamespace('data-governance', {
     FilesModule,
     CustomFieldsModule,
     ExportsModule,
+    NotificationDeliveryModule,
+    NotificationsModule,
+    IdentityProvisioningModule,
+    FederatedIdentityModule,
+    PrivilegedAccessModule,
     SettingsModule,
-    FeatureFlagsModule,
-    CodesModule,
-    SequencesModule,
     TypeOrmModule.forFeature([
       DataClassificationEntity,
       DataSensitiveFieldEntity,
@@ -106,6 +111,7 @@ export class DataGovernanceModule implements OnModuleInit {
     private readonly contributorsService: PersonalDataContributorsService,
     @Optional() hookRegistry?: DataGovernanceHookRegistry,
     @Optional() i18n?: CoreI18nService,
+    @Optional() private readonly database?: DatabaseConnectionService,
   ) {
     this.hooks = hookRegistry ?? defaultDataGovernanceHookRegistry;
     i18n?.registerNamespace('data-governance', {
@@ -122,6 +128,9 @@ export class DataGovernanceModule implements OnModuleInit {
     this.hooks.registerSensitiveFieldEvaluator(this.classificationService);
     this.hooks.registerLegalHoldGuard(this.legalHoldService);
     this.contributorsService.registerBuiltinContributorsAndRetention();
+    this.database?.onConnected('sensitive fields', () =>
+      this.classificationService.refreshSensitiveFieldCache(),
+    );
     await this.classificationService.refreshSensitiveFieldCache().catch(() => undefined);
   }
 }

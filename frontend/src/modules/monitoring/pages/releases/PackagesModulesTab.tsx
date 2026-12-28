@@ -1,9 +1,9 @@
 import React, { useDeferredValue, useMemo, useState } from 'react';
-import { Boxes, CircleAlert, Layers, ShieldCheck, Wrench } from 'lucide-react';
-import { useAppMutation } from '@core/data';
+import { Boxes, CircleAlert, Layers, Power, ShieldCheck, Wrench } from 'lucide-react';
 import { useLocale } from '@core/i18n/index';
 import { NO_VALUE } from '@core/lib/format';
 import { cn } from '@core/lib/cn';
+import { Link } from '@core/router';
 import { toneOf } from '@core/theme';
 import {
   Badge,
@@ -14,11 +14,10 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Switch,
 } from '@core/ui/primitives';
 import { DataTable, Panel, PanelState, SearchInput, StatusDot, type ColumnDef } from '@core/ui/blocks';
-import { MONITORING_KEYS } from '../../context/monitoring-context';
-import { SYSTEM_OPS_KEYS, systemOpsApi } from '../../services/system-ops.api';
+import { frontendConfig } from '../../../../config/index';
+import { ADMIN_MODULES_PATH } from '../../../admin/constants/admin.constants';
 import type {
   InfraCapabilityKeyDto,
   InfraCapabilityViewDto,
@@ -102,39 +101,6 @@ export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
     }
     return map;
   }, [moduleStates]);
-
-  const toggleInfraMut = useAppMutation({
-    mutationFn: (vars: { key: InfraCapabilityKeyDto; enabled: boolean }) =>
-      systemOpsApi.toggleInfraCapability(vars.key, { enabled: vars.enabled }),
-    invalidate: [
-      SYSTEM_OPS_KEYS.moduleStates,
-      SYSTEM_OPS_KEYS.packages,
-      SYSTEM_OPS_KEYS.modules,
-      SYSTEM_OPS_KEYS.systemInfo,
-      MONITORING_KEYS.overview,
-    ],
-    success: (res, vars) =>
-      t(
-        res.requiresRestart
-          ? 'mon.releases.packages.infraToggleRestartSuccess'
-          : 'mon.releases.packages.infraToggleSuccess',
-        { key: vars.key },
-      ),
-    error: t('mon.releases.packages.infraToggleError'),
-  });
-
-  const toggleModuleMut = useAppMutation({
-    mutationFn: (vars: { name: string; enabled: boolean }) =>
-      systemOpsApi.toggleModuleState(vars.name, { enabled: vars.enabled }),
-    invalidate: [
-      SYSTEM_OPS_KEYS.moduleStates,
-      SYSTEM_OPS_KEYS.modules,
-      SYSTEM_OPS_KEYS.systemInfo,
-      MONITORING_KEYS.overview,
-    ],
-    success: (_res, vars) => t('mon.releases.modules.toggleSuccess', { module: vars.name }),
-    error: t('mon.releases.modules.toggleError'),
-  });
 
   const sortedPackages = useMemo(() => {
     if (!packages) return [];
@@ -255,57 +221,8 @@ export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
           );
         },
       },
-      {
-        id: 'toggle',
-        header: t('mon.releases.modules.colToggle'),
-        enableSorting: false,
-        meta: { align: 'right', width: '88px' },
-        cell: ({ row }) => {
-          const st = moduleStateByName.get(row.original.name);
-          const isLocked = Boolean(st?.isLocked);
-          const checked = st ? st.runtimeEnabled : row.original.status === 'enabled';
-          const busy =
-            toggleModuleMut.isPending && toggleModuleMut.variables?.name === row.original.name;
-          const missingInfra = st?.missingInfra ?? [];
-          const control = (
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="inline-flex items-center justify-end"
-            >
-              <Switch
-                aria-label={row.original.name}
-                checked={checked}
-                disabled={isLocked || busy || !moduleStates}
-                onCheckedChange={(next) =>
-                  toggleModuleMut.mutate({ name: row.original.name, enabled: next })
-                }
-              />
-            </div>
-          );
-
-          if (isLocked) {
-            return (
-              <Hint content={t('mon.releases.modules.lockedHint')}>
-                <span className="inline-flex">{control}</span>
-              </Hint>
-            );
-          }
-          if (missingInfra.length > 0) {
-            return (
-              <Hint
-                content={t('mon.releases.modules.blockedByInfraHint', {
-                  infra: missingInfra.join(', '),
-                })}
-              >
-                <span className="inline-flex">{control}</span>
-              </Hint>
-            );
-          }
-          return control;
-        },
-      },
     ],
-    [t, moduleStateByName, moduleStates, toggleModuleMut],
+    [t, moduleStateByName],
   );
 
   return (
@@ -333,10 +250,6 @@ export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
               const tone = toneOf(pkg.statusReport.status);
               const capKey = PACKAGE_TO_INFRA_CAPABILITY[pkg.packageId];
               const cap = capKey ? capByKey.get(capKey) : undefined;
-              const infraBusy =
-                Boolean(capKey) &&
-                toggleInfraMut.isPending &&
-                toggleInfraMut.variables?.key === capKey;
               return (
                 <button
                   key={pkg.packageId}
@@ -357,29 +270,6 @@ export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
                       <div className="mt-0.5 truncate pl-4 font-mono text-2xs text-muted">{pkg.packageId}</div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
-                      {cap && capKey && (
-                        <Hint
-                          content={
-                            cap.requiresRestart
-                              ? t('mon.releases.packages.infraRestartNote')
-                              : t('mon.releases.packages.infraToggleHint')
-                          }
-                        >
-                          <div
-                            onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center"
-                          >
-                            <Switch
-                              aria-label={pkg.displayName}
-                              checked={cap.runtimeEnabled}
-                              disabled={infraBusy}
-                              onCheckedChange={(next) =>
-                                toggleInfraMut.mutate({ key: capKey, enabled: next })
-                              }
-                            />
-                          </div>
-                        </Hint>
-                      )}
                       {cap && !cap.effectiveEnabled ? (
                         <Badge tone="unknown" size="xs" className="shrink-0">
                           {t('mon.releases.packages.infraDisabledBadge')}
@@ -420,9 +310,14 @@ export const PackagesModulesTab: React.FC<PackagesModulesTabProps> = ({
         hint={t('mon.releases.modules.hint')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="ok" size="xs">
-              {t('mon.releases.common.actionable')}
-            </Badge>
+            {frontendConfig.enableAdmin && (
+              <Button size="xs" variant="secondary" asChild>
+                <Link to={ADMIN_MODULES_PATH}>
+                  <Power />
+                  <span>{t('mon.releases.modules.openSwitches')}</span>
+                </Link>
+              </Button>
+            )}
             {ownership && (
               <>
                 <Badge tone={ownership.codeownersInSync ? 'ok' : 'warn'} size="xs">

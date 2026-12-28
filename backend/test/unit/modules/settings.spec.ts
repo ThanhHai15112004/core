@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { CoreI18nService, LocaleContext } from '@packages/i18n/index.js';
 import {
   FEATURE_FLAG_STATUS,
@@ -10,6 +11,7 @@ import {
   SequenceRegistryService,
   SettingRegistryService,
 } from '@packages/kernel/index.js';
+import type { MenuRepository } from '../../../src/modules/navigation/repositories/menu.repository.js';
 import { FieldEncryptionService } from '@packages/security/index.js';
 import {
   FEATURE_FLAGS_AUDIT_META,
@@ -280,5 +282,46 @@ describe('SettingsModule — 5 Sub-domains & Helpers Unit Tests', () => {
     expect(resolvedEnCached.description).toBe(
       'Maximum rows regular users may export in a single request.',
     );
+  });
+
+  it('keeps menus in memory unchanged and reports the error when the database rejects a save', async () => {
+    const failingRepo = {
+      findByCode: async () => ({ id: 1 }),
+      saveEntity: async () => {
+        throw new Error('database down');
+      },
+    } as unknown as MenuRepository;
+    await menusService.createMenu({ code: 'KEEP_ME', name: 'Giữ nguyên', type: MENU_TYPE.GROUP });
+    const service = new MenusService(failingRepo, menuRegistry, null, null);
+
+    await expect(
+      service.createMenu({ code: 'NOT_SAVED', name: 'Không lưu được', type: MENU_TYPE.GROUP }),
+    ).rejects.toThrow('database down');
+    expect(menuRegistry.getMenuByCode('NOT_SAVED')).toBeFalsy();
+
+    await expect(service.toggleMenu('KEEP_ME', { status: 0 })).rejects.toThrow('database down');
+    expect(menuRegistry.getMenuByCode('KEEP_ME')?.status).toBe(1);
+  });
+
+  it('reads the settings tables once when resolving many keys', async () => {
+    await settingsService.createGroup({ code: 'batch', name: 'Batch' });
+    for (const key of ['batch.first', 'batch.second']) {
+      await settingsService.createSetting({
+        key,
+        groupCode: 'batch',
+        name: key,
+        valueType: SETTING_VALUE_TYPE.TEXT,
+        defaultValue: 'x',
+      });
+    }
+    const reload = jest.spyOn(
+      settingsService as unknown as { hydrateRegistryFromDbSafe: () => Promise<void> },
+      'hydrateRegistryFromDbSafe',
+    );
+
+    const results = await settingsService.resolveMany({ keys: ['batch.first', 'batch.second'] });
+
+    expect(results).toHaveLength(2);
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

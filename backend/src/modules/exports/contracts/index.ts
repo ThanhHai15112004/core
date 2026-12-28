@@ -17,25 +17,39 @@ export interface IExportsPublicService {
     query: ExecuteExportQuery,
     actor?: UserIdentity,
   ): Promise<ExecuteExportResponse>;
-  listHistories(filter?: {
-    readonly profileCode?: string | undefined;
-    readonly module?: string | undefined;
-    readonly actorId?: number | undefined;
-    readonly format?: ExportFormat | undefined;
-    readonly status?: string | undefined;
-    readonly includeExpired?: boolean | undefined;
-    readonly limit?: number | undefined;
-  }): Promise<ExportHistoryRecord[]>;
-  getHistoryById(historyId: number): Promise<ExportHistoryRecord>;
+  listHistories(
+    filter?: {
+      readonly profileCode?: string | undefined;
+      readonly module?: string | undefined;
+      readonly actorId?: number | undefined;
+      readonly format?: ExportFormat | undefined;
+      readonly status?: string | undefined;
+      readonly includeExpired?: boolean | undefined;
+      readonly limit?: number | undefined;
+    },
+    actor?: UserIdentity,
+  ): Promise<ExportHistoryRecord[]>;
+  getHistoryById(historyId: number, actor?: UserIdentity): Promise<ExportHistoryRecord>;
   updateHistory(
     historyId: number,
     patch: Readonly<Record<string, unknown>>,
+    actor?: UserIdentity,
   ): Promise<ExportHistoryRecord>;
-  deleteHistory(historyId: number): Promise<{ readonly deleted: true; readonly id: number }>;
-  getJobProgress(jobIdOrHistoryId: string | number): Promise<ExportProgressSnapshot>;
+  deleteHistory(
+    historyId: number,
+    actor?: UserIdentity,
+  ): Promise<{ readonly deleted: true; readonly id: number }>;
+  eraseHistoriesOfActor(
+    actorId: number,
+  ): Promise<{ readonly erasedCount: number; readonly heldCount: number }>;
+  getJobProgress(
+    jobIdOrHistoryId: string | number,
+    actor?: UserIdentity,
+  ): Promise<ExportProgressSnapshot>;
   downloadTemporaryExport(
     token: string,
     now?: Date,
+    actor?: UserIdentity,
   ): Promise<{
     readonly token: string;
     readonly downloadUrl: string;
@@ -58,5 +72,5 @@ export interface IExportsPublicService {
   persistHistoryRecordToDb(
     record: ExportHistoryRecord,
     payload?: ExecuteExportResponse,
-  ): Promise<void>;
+  ): Promise<number | null>;
 }

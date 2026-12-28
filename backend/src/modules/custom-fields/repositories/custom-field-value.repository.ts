@@ -283,6 +283,16 @@ export class CustomFieldValueRepository extends BaseTypeOrmRepository<CustomFiel
     }
   }
 
+  /** Xóa hẳn mọi giá trị trường tùy chỉnh của một bản ghi, trả về số dòng đã xóa */
+  public async deleteByEntityAndRecord(entityCode: string, recordId: string): Promise<number> {
+    if (!this.dataSource?.isInitialized) return 0;
+    const result = await this.repository.delete({
+      entityCode: entityCode.trim().toLowerCase(),
+      recordId: recordId.trim(),
+    });
+    return result.affected ?? 0;
+  }
+
   /** Lưu giá trị một trường tùy chỉnh của bản ghi: đã có thì cập nhật, chưa có thì thêm */
   public async upsertValue(
     payload: Partial<CustomFieldValueEntity> & {

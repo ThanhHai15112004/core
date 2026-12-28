@@ -132,6 +132,7 @@ export const adminCalendarTemplatesEn: AdminCalendarTemplatesTranslation = {
       cancelled: 'Calendar event cancelled.',
       rsvpUpdated: 'RSVP response updated.',
       synced: 'Event synced to {{provider}}.',
+      syncFailed: 'Failed to sync the event to {{provider}}.',
       remindersScanned: 'Scanned {{due}} due reminders, dispatched {{dispatched}}.',
     },
   },

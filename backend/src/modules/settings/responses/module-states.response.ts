@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { INFRA_CAPABILITY_KEYS } from '@packages/kernel/index.js';
+import { INFRA_CAPABILITY_KEYS, MODULE_GROUP_KEYS } from '@packages/kernel/index.js';
 
 export const infraCapabilityKeySchema = z.enum(INFRA_CAPABILITY_KEYS);
 
@@ -15,8 +15,10 @@ export const moduleStateViewResponseSchema = z.object({
   effectiveEnabled: z.boolean(),
   isLocked: z.boolean(),
   requiresRestart: z.boolean(),
+  notInstalled: z.boolean(),
   disabledReason: z.string().nullable(),
   dependencies: z.array(z.string()),
+  optionalDependencies: z.array(z.string()),
   dependents: z.array(z.string()),
   missingInfra: z.array(infraCapabilityKeySchema),
   updatedAt: z.string().nullable(),
@@ -33,6 +35,13 @@ export const infraCapabilityViewResponseSchema = z.object({
   updatedAt: z.string().nullable(),
 });
 
+export const moduleGroupViewResponseSchema = z.object({
+  key: z.enum(MODULE_GROUP_KEYS),
+  modules: z.array(z.string()),
+  enabledCount: z.number(),
+  isEnabled: z.boolean(),
+});
+
 export const moduleStatesListResponseSchema = z.object({
   summary: z.object({
     total: z.number(),
@@ -42,6 +51,7 @@ export const moduleStatesListResponseSchema = z.object({
   }),
   capabilities: z.array(infraCapabilityViewResponseSchema),
   modules: z.array(moduleStateViewResponseSchema),
+  groups: z.array(moduleGroupViewResponseSchema),
 });
 
 export const activeModulesSnapshotResponseSchema = z.object({
@@ -52,7 +62,15 @@ export const activeModulesSnapshotResponseSchema = z.object({
 export const toggleModuleStateResponseSchema = z.object({
   module: moduleStateViewResponseSchema,
   affectedModules: z.array(z.string()),
+  lockedDependents: z.array(z.string()),
   requiresRestart: z.boolean(),
+});
+
+export const toggleModuleGroupResponseSchema = z.object({
+  group: moduleGroupViewResponseSchema,
+  affectedModules: z.array(z.string()),
+  lockedDependents: z.array(z.string()),
+  skippedModules: z.array(z.string()),
 });
 
 export const toggleInfraCapabilityResponseSchema = z.object({

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import type { Queue } from 'bullmq';
+import { createDatabaseOpsService } from '../../fixtures/database-ops.fixture.js';
 import { applyTestEnv } from '../../fixtures/env.fixture.js';
 import { mockRedisFactory } from '../../concerns/test-app.concern.js';
 import { CoreConfigService } from '@packages/config/index.js';
@@ -22,13 +23,13 @@ import {
 import { schedulerKeys } from '@packages/queue/index.js';
 import { RedisService } from '@packages/redis/index.js';
 import { AuditLogService } from '@packages/security/index.js';
-import { DatabaseOpsService } from '@modules/database-ops/index.js';
 import type { DatabaseMetricsService } from '@modules/database-ops/services/database-metrics.service.js';
 import { DatabaseStoreService } from '@modules/database-ops/services/database-store.service.js';
-import { LogsOpsService, LogsStoreService, type LogAuditService } from '@modules/logs-ops/index.js';
+import { LogsStoreService, type LogAuditService } from '@modules/logs-ops/index.js';
 import { parseLogQuery } from '@modules/logs-ops/helpers/log-query.helper.js';
 import { SchedulerOperationsService, SchedulerOpsService } from '@modules/scheduler-ops/index.js';
 import { SystemInfoService } from '@modules/system-ops/index.js';
+import { buildLogsOps } from '../logs/build-logs-ops.js';
 
 describe('Section 12.5 — Operations Console extensions', () => {
   let redis: RedisService;
@@ -106,18 +107,18 @@ describe('Section 12.5 — Operations Console extensions', () => {
     await new Promise((r) => setTimeout(r, 25));
 
     const store = new DatabaseStoreService(redis);
-    const dbOps = new DatabaseOpsService(
-      {
+    const dbOps = createDatabaseOpsService({
+      connection: {
         getStatus: () => ({ state: 'connected' }),
         driver: 'mysql',
       } as unknown as DatabaseConnectionService,
-      {} as unknown as DatabaseMonitoringService,
-      {} as unknown as DatabaseOperationsService,
-      {} as unknown as DatabaseMetricsService,
+      monitoring: {} as unknown as DatabaseMonitoringService,
+      operations: {} as unknown as DatabaseOperationsService,
+      metrics: {} as unknown as DatabaseMetricsService,
       store,
       config,
       i18n,
-    );
+    });
 
     const slowRes = await dbOps.getSlowQueries('1h', 20);
     expect(slowRes.available).toBe(true);
@@ -136,18 +137,18 @@ describe('Section 12.5 — Operations Console extensions', () => {
 
   it('DatabaseOpsService tracks backup status (unconfigured -> healthy -> warning/stale -> critical/failed)', async () => {
     const store = new DatabaseStoreService(redis);
-    const dbOps = new DatabaseOpsService(
-      {
+    const dbOps = createDatabaseOpsService({
+      connection: {
         getStatus: () => ({ state: 'connected' }),
         driver: 'mysql',
       } as unknown as DatabaseConnectionService,
-      {} as unknown as DatabaseMonitoringService,
-      {} as unknown as DatabaseOperationsService,
-      {} as unknown as DatabaseMetricsService,
+      monitoring: {} as unknown as DatabaseMonitoringService,
+      operations: {} as unknown as DatabaseOperationsService,
+      metrics: {} as unknown as DatabaseMetricsService,
       store,
       config,
       i18n,
-    );
+    });
 
     const empty = await dbOps.getBackupStatus();
     expect(empty.status).toBe('unknown');
@@ -219,7 +220,7 @@ describe('Section 12.5 — Operations Console extensions', () => {
       recentAfter: jest.fn(async () => ({ entries: [], contiguous: true })),
     } as unknown as LogStreamReader;
     const store = new LogsStoreService(redis, stream);
-    const logsOps = new LogsOpsService(config, store, {} as unknown as LogAuditService);
+    const logsOps = buildLogsOps(config, store, {} as unknown as LogAuditService);
 
     const parsed = parseLogQuery('slow:true');
     expect(parsed.slowOnly).toBe(true);

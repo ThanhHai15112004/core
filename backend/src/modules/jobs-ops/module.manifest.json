@@ -14,5 +14,21 @@
   "database": {
     "hasMigrations": false,
     "tables": []
-  }
+  },
+  "menus": [
+    {
+      "code": "SC_JOBS",
+      "name": "Jobs",
+      "status": 1,
+      "link": "/monitoring/jobs",
+      "linkApi": "/api/v1/ops/jobs/overview",
+      "type": 2,
+      "parentCode": "SC_BACKGROUND",
+      "level": 2,
+      "key": "settings.read",
+      "numOrder": 3,
+      "icon": "ListChecks",
+      "position": "SYSTEM_CONSOLE"
+    }
+  ]
 }

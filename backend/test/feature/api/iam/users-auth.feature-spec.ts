@@ -7,6 +7,7 @@ import {
   TotpService,
 } from '@packages/security/index.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
+import { useInMemoryConfigTables } from '../../../fixtures/in-memory-config-tables.fixture.js';
 import {
   ORGANIZATION_UNIT_STATUS,
   ORGANIZATION_UNIT_TYPE,
@@ -108,6 +109,7 @@ describe('Feature E2E: IAM — Auth (3.2), Security Settings, Users + UserProfil
     context = await createTestApp({
       useGlobalPrefix: true,
     });
+    useInMemoryConfigTables(context.moduleFixture);
 
     const hasher = context.moduleFixture.get(PasswordHasherService, { strict: false });
     const txManager = context.moduleFixture.get(TransactionManager, { strict: false });
@@ -683,6 +685,10 @@ describe('Feature E2E: IAM — Auth (3.2), Security Settings, Users + UserProfil
         } as AuthSessionEntity;
         sessionStore.set(entity.id, entity);
         return entity;
+      },
+      touchLastActive: async (sessionId: number, lastActiveAt: Date) => {
+        const session = sessionStore.get(sessionId);
+        if (session && !session.revokedAt) session.lastActiveAt = lastActiveAt;
       },
       revokeAllForUser: async (userId: number, reason: string, exceptSessionId?: number) => {
         const active = [...sessionStore.values()].filter(
@@ -1609,11 +1615,26 @@ describe('Feature E2E: IAM — Auth (3.2), Security Settings, Users + UserProfil
     expect(enableTotpRes.body.data.recoveryCodes).toHaveLength(8);
 
     // Enable Email OTP for admin
-    const emailOtpEnableRes = await context.injectJson<{ emailOtpEnabled: boolean }>({
+    // Email chưa xác minh: thiếu mã thì báo lỗi, có mã vừa gửi tới email thì bật được
+    const missingCodeRes = await context.injectJson({
       method: 'POST',
       url: '/api/v1/mfa/email-otp/enable',
       headers: authHeaders,
       payload: {},
+    });
+    expect(missingCodeRes.status).toBe(HTTP_STATUS_CODE.BAD_REQUEST);
+    const enableCodeRes = await context.injectJson<{ devOtpCode?: string }>({
+      method: 'POST',
+      url: '/api/v1/mfa/email-otp/send',
+      headers: authHeaders,
+      payload: {},
+    });
+
+    const emailOtpEnableRes = await context.injectJson<{ emailOtpEnabled: boolean }>({
+      method: 'POST',
+      url: '/api/v1/mfa/email-otp/enable',
+      headers: authHeaders,
+      payload: { code: enableCodeRes.body.data.devOtpCode },
     });
     expect(emailOtpEnableRes.status).toBe(HTTP_STATUS_CODE.OK);
     expect(emailOtpEnableRes.body.data.emailOtpEnabled).toBe(true);

@@ -1,4 +1,4 @@
-import { describe, it, expect } from '@jest/globals';
+import { afterEach, describe, it, expect } from '@jest/globals';
 import { gatewayConfig, type GatewayConfig } from '@packages/config/index.js';
 import {
   buildFastifyTrustProxyOption,
@@ -16,6 +16,9 @@ import {
   type TrustedProxyPolicy,
 } from '@packages/http/index.js';
 import { PlatformSecurityService } from '@packages/security/index.js';
+import { AUTH_ROUTES } from '@modules/auth/routes/auth.routes.js';
+import { CREDENTIALS_ROUTES } from '@modules/credentials/routes/credentials.routes.js';
+import { MFA_ROUTES } from '@modules/mfa/routes/mfa.routes.js';
 
 describe('Unit: Trusted Proxy, Gateway Consistency, Rate Limit Layering & Service Routing (13.5)', () => {
   describe('Trusted Proxy & Real IP Resolution', () => {
@@ -143,6 +146,38 @@ describe('Unit: Trusted Proxy, Gateway Consistency, Rate Limit Layering & Servic
         expect(fn('8.8.4.4', 1)).toBe(false);
       }
     });
+  });
+
+  describe('Giới hạn số lần gọi theo IP cho đăng nhập, mật khẩu và mã OTP', () => {
+    const sensitiveUrls = [
+      `/api/v1/${AUTH_ROUTES.PREFIX}/${AUTH_ROUTES.LOGIN}`,
+      `/api/v1/${AUTH_ROUTES.PREFIX}/${AUTH_ROUTES.MFA_VERIFY}`,
+      `/api/v1/${AUTH_ROUTES.PREFIX}/${AUTH_ROUTES.STEP_UP_VERIFY}`,
+      `/api/v1/${CREDENTIALS_ROUTES.PREFIX}/${CREDENTIALS_ROUTES.PASSWORD_FORGOT}`,
+      `/api/v1/${CREDENTIALS_ROUTES.PREFIX}/${CREDENTIALS_ROUTES.PASSWORD_RESET}`,
+      `/api/v1/${MFA_ROUTES.PREFIX}/${MFA_ROUTES.VERIFY}`,
+      `/api/v1/${MFA_ROUTES.PREFIX}/${MFA_ROUTES.SMS_OTP_SEND}`,
+    ];
+
+    afterEach(() => {
+      delete process.env.RATE_LIMIT_SENSITIVE_IP_ROUTES;
+    });
+
+    it.each(['', '/auth/forgot-password,/payments/webhook'])(
+      'mọi đường dẫn thật đều nằm trong danh sách, kể cả khi file .env còn ghi danh sách cũ (%s)',
+      (envValue) => {
+        process.env.RATE_LIMIT_SENSITIVE_IP_ROUTES = envValue;
+        const routes = gatewayConfig().rateLimit.alwaysEnforceIpRoutes;
+
+        for (const url of sensitiveUrls) {
+          expect({ url, limited: routes.some((route) => url.includes(route)) }).toEqual({
+            url,
+            limited: true,
+          });
+        }
+        expect(routes.includes('/payments/webhook')).toBe(envValue !== '');
+      },
+    );
   });
 
   describe('Gateway & LB Consistency Evaluation', () => {

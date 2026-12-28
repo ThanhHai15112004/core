@@ -8,7 +8,16 @@
   "category": "operations",
   "author": "Core Platform Team",
   "entryModule": "MetricsOpsModule",
-  "dependencies": ["metrics", "database", "redis", "http-client", "notifications"],
+  "dependencies": [
+    "metrics",
+    "database",
+    "redis",
+    "http-client"
+  ],
+  "optionalDependencies": [
+    "notifications",
+    "worker-ops"
+  ],
   "permissions": [],
   "events": {
     "publishes": [
@@ -22,5 +31,21 @@
       "alert_rules",
       "alert_events"
     ]
-  }
+  },
+  "menus": [
+    {
+      "code": "SC_METRICS_ALERTS",
+      "name": "Metrics & Cảnh báo",
+      "status": 1,
+      "link": "/monitoring/alerts",
+      "linkApi": "/api/v1/ops/metrics/overview",
+      "type": 2,
+      "parentCode": "SC_RUNTIME_TRAFFIC",
+      "level": 2,
+      "key": "settings.read",
+      "numOrder": 4,
+      "icon": "BellRing",
+      "position": "SYSTEM_CONSOLE"
+    }
+  ]
 }

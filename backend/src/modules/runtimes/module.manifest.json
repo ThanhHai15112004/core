@@ -632,5 +632,21 @@
   "database": {
     "hasMigrations": false,
     "tables": []
-  }
+  },
+  "menus": [
+    {
+      "code": "SC_RUNTIMES",
+      "name": "Runtimes",
+      "status": 1,
+      "link": "/monitoring/runtimes",
+      "linkApi": "/api/v1/ops/runtimes",
+      "type": 2,
+      "parentCode": "SC_RUNTIME_TRAFFIC",
+      "level": 2,
+      "key": "settings.read",
+      "numOrder": 1,
+      "icon": "Cpu",
+      "position": "SYSTEM_CONSOLE"
+    }
+  ]
 }

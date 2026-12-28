@@ -126,6 +126,12 @@ export const monitoringVi = {
     online: 'Hệ thống đang hoạt động',
     degraded: 'Một số dịch vụ suy giảm',
     offline: 'Mất kết nối máy chủ',
+    moduleOff: 'Tổng quan hệ thống đang tắt',
+  },
+  siteOff: {
+    title: 'Trang giám sát đang tắt',
+    hint: 'Cả nhóm module Giám sát đang tắt nên trang này không có gì để hiện. Bật lại ở Quản trị → Cấu hình → Module.',
+    openSwitches: 'Mở màn bật/tắt module',
   },
   overview: {
     title: 'Tổng quan hệ thống',

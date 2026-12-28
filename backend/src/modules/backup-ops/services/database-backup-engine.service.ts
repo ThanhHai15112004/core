@@ -5,6 +5,11 @@ import { CoreConfigService, buildBackupProcessEnv } from '@packages/config/index
 import { DatabaseConnectionService } from '@packages/database/index.js';
 import { DatabaseDriver } from '@packages/kernel/index.js';
 import { BackupRestoreGuardException } from '../exceptions/backup-ops.exceptions.js';
+import {
+  readAllTables,
+  SAFE_IDENTIFIER,
+  type LogicalDumpTable,
+} from '../helpers/backup-logical-dump.helper.js';
 
 export interface DatabaseDumpResult {
   readonly engine: 'mysqldump' | 'pg_dump' | 'logical-typeorm';
@@ -27,15 +32,8 @@ interface LogicalDumpBundle {
   readonly driver: string;
   readonly database: string;
   readonly dumpedAt: string;
-  readonly tables: Array<{
-    readonly name: string;
-    readonly rowCount: number;
-    readonly rows: Record<string, unknown>[];
-  }>;
+  readonly tables: LogicalDumpTable[];
 }
-
-const SAFE_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_$]{0,63}$/;
-const LOGICAL_ROWS_PER_TABLE_CAP = 5_000;
 
 /**
  * Engine sao lưu & khôi phục Database (MySQL / PostgreSQL):
@@ -123,6 +121,8 @@ export class DatabaseBackupEngineService {
         });
       });
 
+      // Lệnh thoát sớm (sai mật khẩu, lỗi kết nối) khi đang nhận dữ liệu: kết quả đã lấy từ sự kiện close
+      child.stdin.on('error', () => undefined);
       if (stdinBuffer) {
         child.stdin.write(stdinBuffer);
       }
@@ -130,10 +130,18 @@ export class DatabaseBackupEngineService {
     });
   }
 
+  // Chạy mysqldump; máy chỉ có bản MariaDB thì chạy mariadb-dump
+  private async runMysqlDump(args: string[]) {
+    const env = { MYSQL_PWD: this.config.database.password };
+    const result = await this.execSpawn('mysqldump', args, env);
+    return result.notFound ? this.execSpawn('mariadb-dump', args, env) : result;
+  }
+
   /** Tạo bản dump database (native `mysqldump`/`pg_dump` hoặc fallback `logical-typeorm`). */
   public async dumpDatabase(): Promise<DatabaseDumpResult> {
     const db = this.config.database;
     const isPostgres = db.connection === DatabaseDriver.POSTGRES;
+    let fallbackReason: string;
 
     if (isPostgres) {
       const args = [
@@ -159,9 +167,9 @@ export class DatabaseBackupEngineService {
           rowCountEstimate: (sqlText.match(/INSERT INTO |COPY /gi) ?? []).length,
         };
       }
-      if (!native.notFound) {
-        this.logger.warn(`pg_dump failed (${native.stderr}); falling back to logical-typeorm`);
-      }
+      fallbackReason = native.notFound
+        ? 'pg_dump is not installed'
+        : `pg_dump failed (${native.stderr})`;
     } else {
       const args = [
         '-h',
@@ -176,7 +184,7 @@ export class DatabaseBackupEngineService {
         '--quick',
         db.database,
       ];
-      const native = await this.execSpawn('mysqldump', args, { MYSQL_PWD: db.password });
+      const native = await this.runMysqlDump(args);
       if (native.ok && native.stdout.length > 0) {
         const sqlText = native.stdout.toString('utf8');
         const tableMatches = sqlText.match(/CREATE TABLE /gi) ?? [];
@@ -187,15 +195,16 @@ export class DatabaseBackupEngineService {
           rowCountEstimate: (sqlText.match(/INSERT INTO /gi) ?? []).length,
         };
       }
-      if (!native.notFound) {
-        this.logger.warn(`mysqldump failed (${native.stderr}); falling back to logical-typeorm`);
-      }
+      fallbackReason = native.notFound
+        ? 'mysqldump/mariadb-dump is not installed'
+        : `mysqldump failed (${native.stderr})`;
     }
 
+    this.logger.warn(`${fallbackReason}; falling back to logical-typeorm`);
     return this.dumpLogicalTypeOrm();
   }
 
-  /** Sao lưu database bằng câu lệnh SELECT từng bảng ra JSON, mỗi bảng tối đa 5000 dòng */
+  // Sao lưu đủ mọi dòng của mọi bảng ra JSON, đọc trong một transaction để dữ liệu nhất quán
   private async dumpLogicalTypeOrm(): Promise<DatabaseDumpResult> {
     const ds = this.dataSource;
     if (!ds || !ds.isInitialized) {
@@ -204,33 +213,9 @@ export class DatabaseBackupEngineService {
 
     const dbName = this.config.database.database;
     const isPostgres = this.config.database.connection === DatabaseDriver.POSTGRES;
-
-    const rawTables = isPostgres
-      ? ((await ds.query(
-          `SELECT tablename AS table_name FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename`,
-        )) as Array<{ table_name: string }>)
-      : ((await ds.query(
-          `SELECT TABLE_NAME AS table_name FROM information_schema.tables WHERE table_schema = ? ORDER BY TABLE_NAME`,
-          [dbName],
-        )) as Array<{ table_name: string }>);
-
-    const tables: LogicalDumpBundle['tables'] = [];
-    let totalRows = 0;
-
-    for (const row of rawTables) {
-      const tableName = row.table_name;
-      if (!tableName || !SAFE_IDENTIFIER.test(tableName)) continue;
-      const quoted = isPostgres ? `"${tableName}"` : `\`${tableName}\``;
-      const rows = (await ds.query(
-        `SELECT * FROM ${quoted} LIMIT ${LOGICAL_ROWS_PER_TABLE_CAP}`,
-      )) as Record<string, unknown>[];
-      totalRows += rows.length;
-      tables.push({
-        name: tableName,
-        rowCount: rows.length,
-        rows,
-      });
-    }
+    const tables = await ds.transaction('REPEATABLE READ', (manager) =>
+      readAllTables(manager, { database: dbName, isPostgres }),
+    );
 
     const bundle: LogicalDumpBundle = {
       format: 'core-logical-db-v1',
@@ -244,7 +229,7 @@ export class DatabaseBackupEngineService {
       engine: 'logical-typeorm',
       payload: Buffer.from(JSON.stringify(bundle), 'utf8'),
       tableCount: tables.length,
-      rowCountEstimate: totalRows,
+      rowCountEstimate: tables.reduce((total, table) => total + table.rowCount, 0),
     };
   }
 
@@ -288,14 +273,19 @@ export class DatabaseBackupEngineService {
         throw new Error('Invalid logical database dump structure');
       }
       const migrationsEntry = parsed.tables.find((t) => t.name === 'migrations');
+      const incompleteTables = parsed.tables
+        .filter((t) => t.rows.length !== t.rowCount)
+        .map((t) => `${t.name} (${t.rows.length}/${t.rowCount})`);
       return {
-        passed: parsed.tables.length > 0,
+        passed: parsed.tables.length > 0 && incompleteTables.length === 0,
         verificationMode: 'DECRYPT_AND_INTEGRITY_ONLY',
         targetDatabase: `${drillDbName} (in-memory structural verify)`,
         restoredTableCount: parsed.tables.length,
         migrationCount: migrationsEntry ? migrationsEntry.rowCount : null,
         notes:
-          'Verified decrypted logical dump structure, table list, and row integrity without touching primary DB.',
+          incompleteTables.length > 0
+            ? `Logical dump is missing rows in: ${incompleteTables.join(', ')}`
+            : 'Verified decrypted logical dump structure, table list, and row counts without touching primary DB.',
       };
     }
 

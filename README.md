@@ -58,7 +58,7 @@ core/
 ├── frontend/                    # React 19 + Vite 8
 │   └── src/
 │       ├── core/                  # UI + kỹ thuật dùng chung (copy được sang dự án khác)
-│       └── modules/               # UI nghiệp vụ (home, system-console)
+│       └── modules/               # Trang quản trị (admin), trang giám sát (monitoring) và phần gọi API từng module
 ├── docker/                      # Dockerfiles + Nginx config
 ├── deploy/                      # Scripts VPS setup + systemd service
 ├── docker-compose.yml
@@ -94,7 +94,7 @@ Truy cập:
 - **Backend API**: http://localhost:3006/api/v1/health
 - **Packages API**: http://localhost:3006/api/v1/ops/packages
 - **Runtimes API**: http://localhost:3006/api/v1/ops/runtimes
-- **Frontend**: http://localhost:5173 (System Console: `#system-console/runtimes`)
+- **Frontend**: http://localhost:5173/admin (trang quản trị), http://localhost:5173/monitoring (trang giám sát, hay gọi là System Console)
 - **MySQL đi kèm** (DBeaver, Workbench...): `127.0.0.1:33306`, tài khoản theo `DB_USERNAME` / `DB_PASSWORD` trong `.env.docker.dev`
 
 Tài khoản đăng nhập mẫu nằm trong `backend/src/database/seeders/iam-master.seeder.ts`.
@@ -117,7 +117,8 @@ Khi đổi `DB_HOST`, `up` không dựng MySQL và không tự sửa DB của b�
 ```
 
 > `up` chạy các service: `backend` (API, build + watch), `worker`, `scheduler` (dùng chung thư mục `dist`
-> do `backend` build), `frontend` và `prometheus`.
+> do `backend` build), `frontend` và `prometheus`. Muốn bớt phần nào thì xem
+> [Chọn container để chạy](#chọn-container-để-chạy-chế-độ-gọn-nhẹ).
 >
 > Sửa code là app tự nạp lại, kể cả trên Windows. Docker không báo được thay đổi file trên ổ đĩa Windows nên ở đó
 > container phải tự quét file (`docker-dev.cmd` tự bật): frontend nhận sau khoảng 2 giây, backend khoảng 30 giây,
@@ -134,6 +135,28 @@ Khi đổi `DB_HOST`, `up` không dựng MySQL và không tự sửa DB của b�
 ./docker-dev.sh down                # Dừng và xóa containers (dữ liệu MySQL/Redis vẫn giữ)
 ./docker-dev.sh ps                  # Xem trạng thái
 ```
+
+---
+
+## Chọn container để chạy (chế độ gọn nhẹ)
+
+Backend (và Nginx ở production) luôn chạy. Ba phần còn lại chọn bằng `COMPOSE_PROFILES` trong `.env.docker.dev` / `.env.docker.prod`:
+
+| Profile | Container |
+| :--- | :--- |
+| `worker` | `worker`, `scheduler` |
+| `monitoring` | `prometheus` |
+| `frontend` | `frontend` |
+
+```env
+COMPOSE_PROFILES=worker,frontend   # không khai báo = chạy đủ; để trống = chỉ phần lõi
+```
+- `docker-dev.sh`, `docker-prod.sh`, `deploy.sh`, `rollback.sh` và smoke test tự đọc giá trị này (biến của shell được ưu tiên).
+- Gõ thẳng `docker compose -f ... up` thì phải tự chọn, ví dụ `--profile worker --profile frontend`; không chọn là chỉ chạy phần lõi.
+- Tắt một profile không tự dừng container đang chạy của phần đó: chạy `down` rồi `up` lại.
+- Các cờ tắt Redis, metrics, module nằm ở khối "Chế độ gọn nhẹ" trong `.env.docker.*.example`.
+
+`docker-compose.yml` ở gốc là bản một container chỉ có API (đọc `.env.docker.prod`, dùng DB/Redis có sẵn).
 
 ---
 
@@ -223,6 +246,7 @@ sudo systemctl enable core-framework
    @Module({ imports: [..., YourModule] })
    export class ApiModule {}
    ```
+4. Thêm vào [`runtime-module.loaders.ts`](backend/src/apps/runtime-module.loaders.ts), để dự án tự chọn module cũng nạp được module này.
 
 ### Frontend — Tạo trang nghiệp vụ
 1. Tạo thư mục `frontend/src/modules/<ten-module>/pages/`, `components/`, `services/`
@@ -233,7 +257,7 @@ sudo systemctl enable core-framework
 ## Kiến Trúc Nổi Bật
 
 ### ManageablePackage Pattern
-Mỗi package hạ tầng tự báo cáo trạng thái (`healthy/warning/error`) về System Console (mục Governance → Packages) thông qua interface `ManageablePackage`. Xem thêm tại [`.agents/AGENTS.md`](.agents/AGENTS.md) — Mục 12.
+Mỗi package hạ tầng tự báo cáo trạng thái (`healthy/warning/error`) về System Console (trang `/monitoring/releases`) thông qua interface `ManageablePackage`. Xem thêm tại [`.agents/AGENTS.md`](.agents/AGENTS.md) — Mục 12.
 
 ### Multi-Runtime Architecture
 Cùng 1 codebase phục vụ 4 chế độ chạy độc lập: `api` (HTTP), `worker` (queue consumer BullMQ), `scheduler` (cron), `cli` (command line).
@@ -244,14 +268,14 @@ Cùng 1 codebase phục vụ 4 chế độ chạy độc lập: `api` (HTTP), `w
 - Điều khiển: `POST /ops/runtimes/:id/stop {confirm: "STOP"}`, `/start`; theo dõi lệnh qua `GET /ops/runtimes/commands/:id`.
   - **Restart** không điều khiển từ Console: supervisor (`RUNTIME_SUPERVISOR=docker|pm2|systemd`) quản lý vòng đời process.
   - **Stop/Start**: tạm dừng/tiếp tục xử lý (Worker ngừng lấy job, Scheduler ngừng cron), process vẫn sống; trạng thái Stop được giữ qua restart. API không thể Stop.
-- `/ops/*` chưa có RBAC → đặt `OPS_RUNTIME_ACTIONS_ENABLED=false` ở production cho tới khi có xác thực.
+- `/ops/*` chỉ mở cho vai trò `super_admin`; đặt `OPS_RUNTIME_ACTIONS_ENABLED=false` để khóa hẳn thao tác Stop/Start.
 
 ### HTTP Traffic (System Console → HTTP Traffic)
 - `packages/traffic` gắn hook ở tầng Fastify → mọi route của mọi module (kể cả 401 từ guard, 404) được đo tự động,
   module nghiệp vụ mới **không cần import hay decorator**. Endpoint được tự phát hiện từ controller của Nest.
 - Aggregate theo endpoint (count, status, histogram latency → P50/P95/P99) ở 3 tầng: 10s (2h), 1 phút (25h), 1 giờ (8 ngày).
 - Log nhẹ cho mọi request (`TRAFFIC_REQUEST_LOG_SIZE`); chi tiết (header/body đã che, timeline) chỉ cho request chậm/lỗi/lấy mẫu, giữ 24h.
-- Request ↔ log nối qua correlation ID (`#system-console/logs?runtime=api&correlationId=...`).
+- Request ↔ log nối qua correlation ID (trang `/monitoring/logs`).
 - API: `GET /ops/traffic/{summary,timeseries,endpoints,endpoints/:routeId,requests,requests/:id,slow,errors,active,insights}`.
 - Cấu hình: nhóm biến `TRAFFIC_*` trong `.env*.example`. Rate limiting chưa có nên UI hiện "chưa cấu hình".
 

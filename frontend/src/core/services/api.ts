@@ -5,13 +5,37 @@ import type { ApiErrorResponse, ApiResponse } from '../types/index';
 export class ApiError extends Error {
   public readonly status: number;
   public readonly code: string | undefined;
+  /** Dữ liệu kèm theo lỗi do backend gửi, ví dụ danh sách module bị ảnh hưởng. */
+  public readonly details: readonly unknown[];
 
-  constructor(message: string, status: number, code?: string) {
+  constructor(message: string, status: number, code?: string, details: readonly unknown[] = []) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.details = details;
   }
+}
+
+/** Lỗi do module phía sau API đang bị tắt, không phải do hệ thống hỏng. */
+export function isModuleDisabled(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.code === 'MODULE_DISABLED';
+}
+
+/** Tên module đang tắt ghi trong lỗi; backend không gửi thì trả `null`. */
+export function getDisabledModule(error: unknown): string | null {
+  if (!isModuleDisabled(error)) return null;
+  const detail = error.details[0] as { module?: string } | undefined;
+  return detail?.module ?? null;
+}
+
+/** Mã lỗi khi máy chủ không trả lời: hết thời gian chờ, hoặc Nginx không gọi được backend. */
+const NO_ANSWER_STATUSES: readonly number[] = [408, 502, 504];
+
+/** Lỗi do mất mạng hoặc máy chủ không trả lời. */
+export function isConnectionError(error: unknown): boolean {
+  if (!error) return false;
+  return !(error instanceof ApiError) || NO_ANSWER_STATUSES.includes(error.status);
 }
 
 function isEnvelope<T>(body: unknown): body is ApiResponse<T> {
@@ -295,7 +319,8 @@ export async function fetchApiWithMeta<T>(
     if (!response.ok) {
       const message = isErrorEnvelope(body) ? body.error.message : response.statusText;
       const code = isErrorEnvelope(body) ? body.error.code : undefined;
-      throw new ApiError(message, response.status, code);
+      const details = isErrorEnvelope(body) ? body.error.details : undefined;
+      throw new ApiError(message, response.status, code, details);
     }
 
     if (isEnvelope<T>(body)) {

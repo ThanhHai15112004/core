@@ -26,6 +26,8 @@ services:
         condition: service_healthy
       frontend:
         condition: service_started
+        # Tắt profile frontend thì nginx vẫn chạy, chỉ phục vụ API
+        required: false
     networks:
       - core_prod_net
     healthcheck:
@@ -56,6 +58,9 @@ services:
       - APP_DEPLOY_SLOT=${APP_DEPLOY_SLOT:-default}
     env_file:
       - ${DEPLOY_ENV_FILE:-.env.docker.prod}
+    volumes:
+      # Chỉ dùng khi STORAGE_DRIVER=local; dùng S3 thì để trống
+      - uploads:/app/uploads
     mem_limit: 512m
     mem_reservation: 256m
     stop_grace_period: 40s
@@ -75,6 +80,7 @@ services:
         max-file: "3"
 
   worker:
+    profiles: [worker]
     container_name: ${WORKER_CONTAINER_NAME:-core-worker-prod}
     image: ${BACKEND_IMAGE:?BACKEND_IMAGE must be set from release-manifest.json}
     command: ["node", "dist/apps/worker/main.js"]
@@ -91,6 +97,9 @@ services:
       - APP_DEPLOY_SLOT=${APP_DEPLOY_SLOT:-default}
     env_file:
       - ${DEPLOY_ENV_FILE:-.env.docker.prod}
+    volumes:
+      # Chỉ dùng khi STORAGE_DRIVER=local; dùng S3 thì để trống
+      - uploads:/app/uploads
     mem_limit: 512m
     mem_reservation: 256m
     stop_grace_period: 40s
@@ -101,7 +110,7 @@ services:
     networks:
       - core_prod_net
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9101/metrics >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9101/health >/dev/null || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -113,6 +122,7 @@ services:
         max-file: "3"
 
   scheduler:
+    profiles: [worker]
     container_name: ${SCHEDULER_CONTAINER_NAME:-core-scheduler-prod}
     image: ${BACKEND_IMAGE:?BACKEND_IMAGE must be set from release-manifest.json}
     command: ["node", "dist/apps/scheduler/main.js"]
@@ -139,7 +149,7 @@ services:
     networks:
       - core_prod_net
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9102/metrics >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9102/health >/dev/null || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -151,12 +161,15 @@ services:
         max-file: "3"
 
   frontend:
+    profiles: [frontend]
     container_name: ${FRONTEND_CONTAINER_NAME:-core-frontend-prod}
     image: ${FRONTEND_IMAGE:?FRONTEND_IMAGE must be set from release-manifest.json}
     environment:
       - RUNTIME_APP_ENV=${NODE_ENV:-production}
       - RUNTIME_API_BASE_URL=${RUNTIME_API_BASE_URL:-/api/v1}
       - RUNTIME_APP_NAME=${APP_NAME:-Core Framework}
+      - RUNTIME_ENABLE_ADMIN=${RUNTIME_ENABLE_ADMIN:-true}
+      - RUNTIME_ENABLE_MONITORING=${RUNTIME_ENABLE_MONITORING:-true}
       - APP_VERSION=${APP_VERSION:-1.0.0}
       - APP_GIT_COMMIT=${APP_GIT_COMMIT:-}
       - APP_BUILD_TIME=${APP_BUILD_TIME:-}
@@ -173,6 +186,7 @@ services:
         max-file: "2"
 
   prometheus:
+    profiles: [monitoring]
     container_name: ${PROMETHEUS_CONTAINER_NAME:-core-prometheus-prod}
     image: prom/prometheus:v3.5.0
     command:
@@ -199,6 +213,8 @@ services:
         max-file: "2"
 
 volumes:
+  uploads:
+    name: ${COMPOSE_PROJECT_NAME:-core_prod}_uploads
   prometheus_data:
     name: ${COMPOSE_PROJECT_NAME:-core_prod}_prometheus_data
   frontend_dist:

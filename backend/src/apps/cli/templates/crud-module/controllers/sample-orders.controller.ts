@@ -9,7 +9,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { parseOrThrow } from '@packages/http/index.js';
+import { ModuleOwner, parseOrThrow } from '@packages/http/index.js';
 import { CurrentUser, RequirePermissions, type UserIdentity } from '@packages/security/index.js';
 import {
   createSampleOrdersSchema,
@@ -20,6 +20,7 @@ import { SAMPLE_ORDERS_ROUTES as ROUTES } from '../routes/sample-orders.routes.j
 import { SampleOrdersService } from '../services/sample-orders.service.js';
 
 /** Chỉ kiểm tra quyền và dữ liệu gửi lên, phần còn lại nằm ở service. */
+@ModuleOwner('sample-orders')
 @Controller(ROUTES.PREFIX)
 export class SampleOrdersController {
   constructor(private readonly service: SampleOrdersService) {}

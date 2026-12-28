@@ -13,14 +13,8 @@ export class SelectiveApiModule {
     enabledModules?: readonly string[] | null,
   ): Promise<{ readonly dynamicModule: DynamicModule; readonly loadedNames: readonly string[] }> {
     const { modules, loadedNames } = await loadRuntimeFeatureModulesAsync('api', enabledModules);
-    const bootNames = new Set(loadedNames);
-    if (enabledModules) {
-      for (const name of enabledModules) {
-        const norm = name.trim().toLowerCase();
-        if (norm) bootNames.add(norm);
-      }
-    }
-    defaultModuleStateRegistry.setBootEnabledModules([...bootNames]);
+    // Chỉ module đã nạp thật mới được tính là đã cài
+    defaultModuleStateRegistry.setBootEnabledModules(loadedNames);
     return {
       dynamicModule: {
         module: SelectiveApiModule,

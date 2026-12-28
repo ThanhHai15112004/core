@@ -12,8 +12,7 @@
     "database",
     "security",
     "i18n",
-    "settings",
-    "notifications"
+    "settings"
   ],
   "permissions": [
     "exports.read",

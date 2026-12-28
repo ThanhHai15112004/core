@@ -59,6 +59,36 @@ export async function resolveEventTargetUserIds(params: {
   return [...userIds];
 }
 
+/** Người quản trị hoặc quản lý lịch được xem và sửa mọi sự kiện */
+export function hasCalendarManagerPermission(actor: UserIdentity): boolean {
+  const roles = (actor.roles ?? []).map((r) => r.toLowerCase());
+  return (
+    roles.includes('super_admin') ||
+    roles.includes('admin') ||
+    (actor.permissions ?? []).includes('calendar.manage')
+  );
+}
+
+/** Người dùng có phải chủ sự kiện hoặc người tham gia (trực tiếp hay qua đơn vị) không */
+export function isCalendarOwnerOrParticipant(
+  event: CalendarEventEntity,
+  participants: readonly CalendarEventParticipantEntity[],
+  actor: UserIdentity,
+): boolean {
+  const actorId = Number(actor.id);
+  const actorUnitIds = new Set((actor.organizationUnitIds ?? []).map(Number));
+  return (
+    Number(event.ownerUserId) === actorId ||
+    participants.some(
+      (p) =>
+        Number(p.calendarEventId) === Number(event.id) &&
+        (Number(p.userId) === actorId ||
+          (p.participantType === CALENDAR_PARTICIPANT_TYPE.ORGANIZATION_UNIT &&
+            actorUnitIds.has(Number(p.organizationUnitId)))),
+    )
+  );
+}
+
 /**
  * 9.7.6: Phân quyền xem và sửa lịch theo Owner, Participant hoặc Manager.
  */
@@ -102,14 +132,8 @@ export async function evaluateCalendarEventAccess(params: {
 
   // 2. Kiểm tra MANAGER (Quản lý trực tiếp/cấp trên của Owner, hoặc Trưởng đơn vị tổ chức, hoặc SuperAdmin/Manager)
   let isManager = false;
-  const actorRoles = (actor.roles ?? []).map((r) => r.toLowerCase());
-  const actorPerms = new Set(actor.permissions ?? []);
 
-  if (
-    actorRoles.includes('super_admin') ||
-    actorRoles.includes('admin') ||
-    actorPerms.has('calendar.manage')
-  ) {
+  if (hasCalendarManagerPermission(actor)) {
     isManager = true;
     reasons.push('CALENDAR_MANAGER_PERMISSION');
   }

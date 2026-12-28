@@ -1,5 +1,12 @@
-import { Injectable, Optional, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Optional,
+  type OnModuleDestroy,
+  type OnModuleInit,
+  Logger,
+} from '@nestjs/common';
 import { BaseCacheProvider, CacheInvalidationService } from '@packages/cache/index.js';
+import { DatabaseConnectionService } from '@packages/database/index.js';
 import { createPaginatedResult } from '@packages/http/index.js';
 import {
   BadRequestAppException,
@@ -14,7 +21,6 @@ import {
   type PaginatedResult,
   type ProviderTypeName,
 } from '@packages/kernel/index.js';
-import { BaseMessagePublisherProvider, QUEUES } from '@packages/messaging/index.js';
 import {
   FieldEncryptionService,
   defaultFieldEncryptionService,
@@ -34,6 +40,7 @@ import {
   sanitizeProviderErrorMessage,
 } from '../helpers/provider-redaction.helper.js';
 import { validateHealthCheckUrl } from '../helpers/provider-ssrf.helper.js';
+import { publishProviderRegistryEvent } from '../helpers/provider-events.helper.js';
 import { ProviderRegistryEntryRepository } from '../repositories/provider-registry-entry.repository.js';
 import { ProviderUnitAssignmentRepository } from '../repositories/provider-unit-assignment.repository.js';
 import type {
@@ -50,6 +57,7 @@ const PROVIDER_INVALIDATION_TOPIC = 'provider-registry';
 
 @Injectable()
 export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(ProviderEntriesService.name);
   private readonly kernelRegistry: KernelProviderRegistryService;
   private readonly settingRegistry: SettingRegistryService;
   private readonly encryptionService: FieldEncryptionService;
@@ -63,8 +71,8 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
     @Optional() settingRegistry?: SettingRegistryService,
     @Optional() encryptionService?: FieldEncryptionService,
     @Optional() private readonly cacheProvider?: BaseCacheProvider,
-    @Optional() private readonly messagePublisher?: BaseMessagePublisherProvider,
     @Optional() private readonly cacheInvalidation?: CacheInvalidationService,
+    @Optional() private readonly database?: DatabaseConnectionService,
   ) {
     this.kernelRegistry = kernelRegistry ?? defaultProviderRegistry;
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
@@ -78,6 +86,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
   /** Khi khởi động, nạp danh sách nhà cung cấp vào RAM và nghe tin thay đổi từ máy chủ khác; lỗi thì bỏ qua */
   public async onModuleInit(): Promise<void> {
     this.subscribeToCrossInstanceSync();
+    this.database?.onConnected('providers', () => this.syncKernelSnapshot());
     try {
       await this.syncKernelSnapshot();
     } catch {
@@ -242,7 +251,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
       actor,
     });
 
-    await this.publishEventSafe(PROVIDER_REGISTRY_EVENTS.PROVIDER_CREATED, {
+    await publishProviderRegistryEvent(this.logger, PROVIDER_REGISTRY_EVENTS.PROVIDER_CREATED, {
       providerId: afterView.id,
       providerType: afterView.providerType,
       providerCode: afterView.providerCode,
@@ -348,7 +357,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
       actor,
     });
 
-    await this.publishEventSafe(PROVIDER_REGISTRY_EVENTS.PROVIDER_UPDATED, {
+    await publishProviderRegistryEvent(this.logger, PROVIDER_REGISTRY_EVENTS.PROVIDER_UPDATED, {
       providerId: afterView.id,
       providerType: afterView.providerType,
       providerCode: afterView.providerCode,
@@ -393,11 +402,15 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
       actor,
     });
 
-    await this.publishEventSafe(PROVIDER_REGISTRY_EVENTS.PROVIDER_PRIMARY_CHANGED, {
-      providerId: afterView.id,
-      providerType: afterView.providerType,
-      providerCode: afterView.providerCode,
-    });
+    await publishProviderRegistryEvent(
+      this.logger,
+      PROVIDER_REGISTRY_EVENTS.PROVIDER_PRIMARY_CHANGED,
+      {
+        providerId: afterView.id,
+        providerType: afterView.providerType,
+        providerCode: afterView.providerCode,
+      },
+    );
 
     return afterView;
   }
@@ -441,7 +454,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
       actor,
     });
 
-    await this.publishEventSafe(PROVIDER_REGISTRY_EVENTS.PROVIDER_PAUSED, {
+    await publishProviderRegistryEvent(this.logger, PROVIDER_REGISTRY_EVENTS.PROVIDER_PAUSED, {
       providerId: afterView.id,
       providerType: afterView.providerType,
       providerCode: afterView.providerCode,
@@ -489,7 +502,7 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
       actor,
     });
 
-    await this.publishEventSafe(PROVIDER_REGISTRY_EVENTS.PROVIDER_RESUMED, {
+    await publishProviderRegistryEvent(this.logger, PROVIDER_REGISTRY_EVENTS.PROVIDER_RESUMED, {
       providerId: afterView.id,
       providerType: afterView.providerType,
       providerCode: afterView.providerCode,
@@ -617,16 +630,6 @@ export class ProviderEntriesService implements OnModuleInit, OnModuleDestroy {
       return out;
     } catch {
       return {};
-    }
-  }
-
-  /** Gửi sự kiện thay đổi nhà cung cấp vào hàng đợi; gửi lỗi thì bỏ qua, không ảnh hưởng thao tác chính */
-  private async publishEventSafe(topic: string, payload: Record<string, unknown>): Promise<void> {
-    if (!this.messagePublisher) return;
-    try {
-      await this.messagePublisher.publish(topic, payload, QUEUES.SYSTEM_EVENTS);
-    } catch {
-      // Non-critical domain event
     }
   }
 }

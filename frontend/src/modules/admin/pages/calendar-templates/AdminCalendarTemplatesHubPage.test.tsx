@@ -6,6 +6,15 @@ import { ThemeProvider } from '@core/theme';
 import { TooltipProvider } from '@core/ui/primitives';
 import { AdminCalendarTemplatesHubPage } from './AdminCalendarTemplatesHubPage';
 
+const { syncExternalMock, toastMock } = vi.hoisted(() => ({
+  syncExternalMock: vi.fn(),
+  toastMock: { success: vi.fn(), error: vi.fn() },
+}));
+vi.mock('sonner', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('sonner')>()),
+  toast: toastMock,
+}));
+
 const listEventsMock = vi.fn();
 const getEventByIdMock = vi.fn();
 const listProvidersMock = vi.fn();
@@ -28,7 +37,7 @@ vi.mock('../../services/admin-calendar-templates.api', () => ({
     updateRsvp: vi.fn(),
     checkConflicts: vi.fn(),
     scanReminders: vi.fn(),
-    syncExternal: vi.fn(),
+    syncExternal: syncExternalMock,
     listTemplates: () => listTemplatesMock(),
     upsertTemplate: vi.fn(),
     deleteTemplate: vi.fn(),
@@ -366,6 +375,28 @@ describe('AdminCalendarTemplatesHubPage', () => {
       expect(getEventByIdMock).toHaveBeenCalledWith(11);
     });
     expect(await screen.findByText(/CREATED/)).toBeTruthy();
+  });
+
+  it('báo lỗi, không báo đã đồng bộ, khi API trả syncStatus FAILED', async () => {
+    syncExternalMock.mockResolvedValue({
+      bindings: {
+        GOOGLE: { provider: 'GOOGLE', syncStatus: 'FAILED', lastError: 'missing access token' },
+      },
+    });
+    listProvidersMock.mockResolvedValue([
+      { provider: 'GOOGLE', displayName: 'Google Calendar', enabled: true, defaultCalendarId: 'primary' },
+    ]);
+    renderHub('/admin/calendar-templates');
+    fireEvent.click(await screen.findByText('Họp đồng bộ vận hành Q2'));
+    fireEvent.click((await screen.findAllByText(/actions\.syncProvider.*Google/i))[0]!);
+
+    await waitFor(() =>
+      expect(toastMock.error).toHaveBeenCalledWith(
+        'admin.calendarTemplates.calendar.toast.syncFailed:{"provider":"GOOGLE"}',
+        { description: 'missing access token' },
+      ),
+    );
+    expect(toastMock.success).not.toHaveBeenCalled();
   });
 
   it('renders Templates Master-Detail tab, switches versions tab, and previews template', async () => {

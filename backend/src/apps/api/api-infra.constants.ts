@@ -23,6 +23,7 @@ import { RedisModule } from '@packages/redis/index.js';
 import { RuntimeAgentModule } from '@packages/runtime/index.js';
 import { MetricsModule } from '@packages/metrics/index.js';
 import { TracingModule } from '@packages/tracing/index.js';
+import { ApiCleanupRunner } from './runtime/api-cleanup.runner.js';
 import { ApiRuntimeContributor } from './runtime/api-runtime.contributor.js';
 
 /**
@@ -50,6 +51,7 @@ export const API_INFRASTRUCTURE_IMPORTS = [
 
 export const API_GLOBAL_PROVIDERS = [
   ApiRuntimeContributor,
+  ApiCleanupRunner,
   {
     provide: APP_FILTER,
     useClass: GlobalExceptionFilter,

@@ -292,6 +292,51 @@ describe('TransactionManager, Migration Immutability & DatabaseSeederService (2.
       ]);
     });
 
+    describe('trạng thái module trong system_module_states', () => {
+      const savedModules = process.env['CORE_ENABLED_MODULES'];
+
+      afterEach(() => {
+        if (savedModules === undefined) delete process.env['CORE_ENABLED_MODULES'];
+        else process.env['CORE_ENABLED_MODULES'] = savedModules;
+      });
+
+      /** Chạy seeder cho dự án chỉ cài payments (và các module bắt buộc), lấy các câu lệnh ghi trạng thái */
+      async function seedStatesForPaymentsOnly(driver: 'mysql' | 'postgres') {
+        process.env['CORE_ENABLED_MODULES'] = 'payments';
+        const mock = createMockQueryRunner();
+        await new MasterPermissionSeeder([]).run({
+          manager: mock.manager,
+          driver,
+          environment: 'test',
+        });
+        return mock.queries.filter(({ sql }) => sql.includes('system_module_states'));
+      }
+
+      it('chỉ ghi dòng cho module đã cài', async () => {
+        const queries = await seedStatesForPaymentsOnly('mysql');
+        const seededModules = queries
+          .filter(({ sql, params }) => sql.startsWith('INSERT') && params?.[0] === 'module')
+          .map(({ params }) => params?.[1]);
+
+        expect(seededModules).toEqual(expect.arrayContaining(['payments', 'auth', 'users']));
+        expect(seededModules).not.toContain('outbox');
+        expect(seededModules).not.toContain('backup-ops');
+      });
+
+      it.each(['mysql', 'postgres'] as const)(
+        '%s: bật lại module nay đã cài mà seeder từng ghi là tắt, giữ nguyên dòng do người dùng tắt',
+        async (driver) => {
+          const queries = await seedStatesForPaymentsOnly(driver);
+          const turnOn = queries.find(({ sql }) => sql.startsWith('UPDATE'));
+
+          expect(turnOn?.sql).toContain('updated_by IS NULL AND disabled_reason IS NULL');
+          expect(turnOn?.sql).toContain(driver === 'mysql' ? 'IN (?, ?' : 'IN ($1, $2');
+          expect(turnOn?.params).toContain('payments');
+          expect(turnOn?.params).not.toContain('outbox');
+        },
+      );
+    });
+
     it('super_admin được gán mọi quyền đang có, kể cả quyền của module mới', async () => {
       const mock = createMockQueryRunner();
       const newPermission = { id: 900, code: 'sample-orders.read' };

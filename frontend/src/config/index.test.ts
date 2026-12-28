@@ -30,6 +30,14 @@ describe('resolveFrontendConfig (Build-Once Runtime Config)', () => {
     expect(cfg.uploadTimeoutMs).toBe(600000);
   });
 
+  it('mở cả hai trang nếu không khai báo, chỉ bỏ trang khi đặt false', () => {
+    const byDefault = resolveFrontendConfig(undefined, {});
+    expect([byDefault.enableAdmin, byDefault.enableMonitoring]).toEqual([true, true]);
+
+    const adminOnly = resolveFrontendConfig({ enableMonitoring: false }, {});
+    expect([adminOnly.enableAdmin, adminOnly.enableMonitoring]).toEqual([true, false]);
+  });
+
   it('fallback sang build-time env và giá trị mặc định an toàn khi runtime config rỗng hoặc sai số', () => {
     const cfg = resolveFrontendConfig(
       {

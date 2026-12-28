@@ -84,6 +84,7 @@ export const monitoringDrVi = {
     DUPLICATE_KEY: 'Trùng khóa',
     ROW_COUNT_MISMATCH: 'Lệch số dòng',
     SIZE_MISMATCH: 'Lệch dung lượng',
+    CHECK_FAILED: 'Không kiểm tra được',
   },
   drillType: {
     SCHEDULED_SIMULATION: 'Diễn tập định kỳ',

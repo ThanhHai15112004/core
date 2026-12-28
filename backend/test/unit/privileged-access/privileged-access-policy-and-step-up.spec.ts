@@ -11,6 +11,7 @@ import {
   FeatureFlagRegistryService,
   ForbiddenAppException,
   SettingRegistryService,
+  defaultModuleStateRegistry,
 } from '@packages/kernel/index.js';
 import {
   AuthGuard,
@@ -20,6 +21,7 @@ import {
 } from '@packages/security/index.js';
 import { PRIVILEGED_TARGET_TYPE } from '../../../src/modules/privileged-access/enum/privileged-access.enum.js';
 import type { PrivilegedAccessTargetEntity } from '../../../src/modules/privileged-access/entities/privileged-access-target.entity.js';
+import { PrivilegedAccessModule } from '../../../src/modules/privileged-access/privileged-access.module.js';
 import { PrivilegedAlertsService } from '../../../src/modules/privileged-access/services/privileged-alerts.service.js';
 import { PrivilegedPolicyEvaluatorService } from '../../../src/modules/privileged-access/services/privileged-policy-evaluator.service.js';
 import type { PrivilegedTargetsService } from '../../../src/modules/privileged-access/services/privileged-targets.service.js';
@@ -345,5 +347,21 @@ describe('Privileged Access Policy & MFA Step-Up Unit Tests (14.4)', () => {
     await expect(
       bgGuard.canActivate(makeOpsCtx('GET', '/api/v1/ops/overview', { token: breakGlassToken })),
     ).rejects.toThrow(ForbiddenAppException);
+  });
+
+  it('dự án không chọn module thì không bật chốt kiểm tra, dù module được nạp để xóa dữ liệu cá nhân', () => {
+    const guardEvaluatorAfterStart = (chosenModules: readonly string[]) => {
+      defaultModuleStateRegistry.setBootEnabledModules(chosenModules);
+      const hooks = new PrivilegedAccessHookRegistry();
+      const parts = [{}, {}, {}] as unknown as [never, never, never];
+      new PrivilegedAccessModule(...parts, hooks).onModuleInit();
+      return hooks.getGuardEvaluator();
+    };
+    try {
+      expect(guardEvaluatorAfterStart(['data-governance'])).toBeNull();
+      expect(guardEvaluatorAfterStart(['data-governance', 'privileged-access'])).not.toBeNull();
+    } finally {
+      defaultModuleStateRegistry.resetForTest();
+    }
   });
 });

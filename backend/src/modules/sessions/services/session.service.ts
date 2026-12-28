@@ -507,8 +507,7 @@ export class SessionService implements ISessionsPublicService {
       return false;
     }
 
-    session.lastActiveAt = new Date(nowMs);
-    await this.sessionRepository.saveEntity(session);
+    await this.sessionRepository.touchLastActive(sessionId, new Date(nowMs));
     return true;
   }
 
@@ -640,6 +639,13 @@ export class SessionService implements ISessionsPublicService {
     });
 
     return revokedList.length;
+  }
+
+  /** Xóa tên đăng nhập, IP và thiết bị còn lưu của một người; chỉ giữ giờ và loại sự kiện */
+  public async clearLoginTraces(userId: number): Promise<number> {
+    const clearedSessions = await this.sessionRepository.clearDeviceDetails(userId);
+    const clearedEvents = (await this.loginHistoryRepository?.clearLoginDetails(userId)) ?? 0;
+    return clearedSessions + clearedEvents;
   }
 
   /** Ghi trạng thái phiên hợp lệ lên Redis */

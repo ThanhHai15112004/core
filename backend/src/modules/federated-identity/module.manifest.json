@@ -17,8 +17,9 @@
     "credentials",
     "sessions",
     "auth",
-    "settings",
-    "codes",
+    "settings"
+  ],
+  "optionalDependencies": [
     "audit"
   ],
   "permissions": [

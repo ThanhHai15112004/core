@@ -15,7 +15,19 @@ export const uiEn: UiTranslation = {
     error: 'Could not load data',
     noSource: 'No data source configured',
     retry: 'Retry',
+    partialError: 'A zero or empty list below may be caused by the failed load, not by missing data.',
+    forbidden: 'You do not have permission to view this data',
     offline: 'Lost connection to the server — showing the last known data',
+  },
+  moduleOff: {
+    title: 'This part is switched off',
+    modules: 'Switched-off modules: {{modules}}.',
+    hint: 'Your data is kept. An administrator can switch it back on in Admin → Settings → Modules.',
+    partial: 'Some data on this page is missing because these modules are switched off: {{modules}}.',
+  },
+  siteOff: {
+    allTitle: 'The web interface is switched off',
+    allHint: 'Neither the admin site nor the monitoring site is enabled in this deployment. The API still works normally.',
   },
   action: {
     refresh: 'Refresh',

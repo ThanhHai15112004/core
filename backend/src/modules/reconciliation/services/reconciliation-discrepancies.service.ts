@@ -7,7 +7,6 @@ import {
   parseNumericUserId,
   type PaginatedResult,
 } from '@packages/kernel/index.js';
-import { BaseMessagePublisherProvider, QUEUES } from '@packages/messaging/index.js';
 import { AuditLogService, type UserIdentity } from '@packages/security/index.js';
 import {
   NOTIFICATIONS_PUBLIC_SERVICE,
@@ -27,6 +26,7 @@ import {
   type ReconciliationDiscrepancyTypeName,
   type ReconciliationSeverityName,
 } from '../enum/reconciliation.enum.js';
+import { publishReconciliationEvent } from '../helpers/reconciliation-events.helper.js';
 import { ReconciliationDiscrepancyRepository } from '../repositories/reconciliation-discrepancy.repository.js';
 import type {
   AssignDiscrepancyRequest,
@@ -47,7 +47,6 @@ export class ReconciliationDiscrepanciesService {
   constructor(
     private readonly discrepancyRepo: ReconciliationDiscrepancyRepository,
     @Optional() private readonly auditLogService?: AuditLogService,
-    @Optional() private readonly messagePublisher?: BaseMessagePublisherProvider,
     @Optional()
     @Inject(NOTIFICATIONS_PUBLIC_SERVICE)
     private readonly notificationsService: INotificationsPublicService | null = null,
@@ -315,7 +314,7 @@ export class ReconciliationDiscrepanciesService {
         .catch(() => undefined);
     }
 
-    await this.publishEventSafe(RECONCILIATION_EVENTS.DISCREPANCY_ASSIGNED, {
+    await publishReconciliationEvent(this.logger, RECONCILIATION_EVENTS.DISCREPANCY_ASSIGNED, {
       discrepancyId: afterView.id,
       discrepancyCode: afterView.discrepancyCode,
       assigneeUserId: input.assigneeUserId,
@@ -369,17 +368,5 @@ export class ReconciliationDiscrepanciesService {
     });
 
     return afterView;
-  }
-
-  /** Gửi sự kiện về chênh lệch đối soát vào hàng đợi; gửi lỗi chỉ ghi log, không ném lỗi */
-  private async publishEventSafe(topic: string, payload: Record<string, unknown>): Promise<void> {
-    if (!this.messagePublisher) return;
-    try {
-      await this.messagePublisher.publish(topic, payload, QUEUES.SYSTEM_EVENTS);
-    } catch (err) {
-      this.logger.warn(
-        `Failed to publish event ${topic}: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    }
   }
 }

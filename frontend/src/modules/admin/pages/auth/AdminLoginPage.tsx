@@ -5,6 +5,7 @@ import { Link, useNavigate } from '@core/router';
 import { AccentPicker, LocaleToggle, ThemeToggle } from '@core/ui/layout';
 import { Button, Input } from '@core/ui/primitives';
 import type { MfaMethodType } from '../../../auth/types/auth.types';
+import { frontendConfig } from '../../../../config/index';
 import { ROUTES } from '../../../../routes/index';
 import { ADMIN_BASE_PATH } from '../../constants/admin.constants';
 import { useAdminAuth, type AdminMfaChallenge } from '../../context/admin-auth-context';
@@ -175,15 +176,17 @@ export const AdminLoginPage: React.FC<{ redirectTo?: string }> = ({ redirectTo }
           </form>
         )}
 
-        <div className="mt-5 border-t border-border pt-3.5 text-center">
-          <Link
-            to={ROUTES.MONITORING}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-fg"
-          >
-            <ArrowLeft className="size-3.5" />
-            <span>{t('admin.auth.openMonitoring')}</span>
-          </Link>
-        </div>
+        {frontendConfig.enableMonitoring && (
+          <div className="mt-5 border-t border-border pt-3.5 text-center">
+            <Link
+              to={ROUTES.MONITORING}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-fg"
+            >
+              <ArrowLeft className="size-3.5" />
+              <span>{t('admin.auth.openMonitoring')}</span>
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from '@core/data';
+import { useActiveModules } from '@core/hooks/useActiveModules';
 import { useLocale } from '@core/i18n/index';
 import { useLocation, useNavigate } from '@core/router';
+import { isConnectionError, isModuleDisabled } from '@core/services/api';
 import { MONITORING_BASE_PATH } from '../constants/monitoring.constants';
 import {
   getMonitoringPagePath,
@@ -9,6 +11,7 @@ import {
   type MonitoringPageId,
 } from '../constants/navigation';
 import { monitoringApi } from '../services/monitoring.api';
+import { monitoringFetchApi } from '../services/monitoring-http';
 import { DeclareIncidentDialog } from '../components/DeclareIncidentDialog';
 import { buildPlatformSignals, buildSidebarBadges } from './sidebar-badges';
 import {
@@ -63,26 +66,31 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   );
 
   // Chỉ giữ 3 query nền (overview, runtimes, sidebar-summary); pingHealth được cô lập tại SidebarVitals để tránh re-render toàn shell.
-  const overviewQuery = useLiveQuery(MONITORING_KEYS.overview, monitoringApi.getOverview);
+  const { isActive, isAnyActive } = useActiveModules(monitoringFetchApi);
+  const hasSystemOps = isActive('system-ops');
+  const overviewQuery = useLiveQuery(MONITORING_KEYS.overview, monitoringApi.getOverview, {
+    enabled: hasSystemOps,
+  });
   const runtimesQuery = useLiveQuery(MONITORING_KEYS.runtimes, monitoringApi.getRuntimes, {
     tier: 'slow',
+    enabled: isActive('runtimes'),
   });
   const sidebarSummaryQuery = useLiveQuery(
     MONITORING_KEYS.sidebarSummary,
     monitoringApi.getSidebarSummary,
-    { tier: 'slow' },
+    { tier: 'slow', enabled: hasSystemOps },
   );
 
   const {
     data: overview,
     isPending: overviewLoading,
     error: overviewError,
-    isError: overviewIsError,
     refetch: refetchOverviewQuery,
   } = overviewQuery;
   const runtimes = runtimesQuery.data;
   const sidebarSummary = sidebarSummaryQuery.data;
-  const isOffline = Boolean(overviewIsError && !overview);
+  const isOffline = !overview && isConnectionError(overviewError);
+  const isOverviewOff = !hasSystemOps || isModuleDisabled(overviewError);
 
   const refetchOverview = useCallback(() => {
     void refetchOverviewQuery();
@@ -121,6 +129,8 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       refetchOverview,
       runtimes,
       isOffline,
+      isOverviewOff,
+      isAnyActive,
       badges,
       signals,
       openDeclareIncident,
@@ -135,6 +145,8 @@ export const MonitoringProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       refetchOverview,
       runtimes,
       isOffline,
+      isOverviewOff,
+      isAnyActive,
       badges,
       signals,
       openDeclareIncident,

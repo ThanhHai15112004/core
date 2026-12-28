@@ -1,5 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { ADMIN_PAGES, canAccessAdminPage, getAdminPageDef } from './navigation';
+import {
+  ADMIN_PAGES,
+  canAccessAdminPage,
+  findActiveTabPath,
+  getAdminPageDef,
+  getAdminTab,
+} from './navigation';
+
+describe('admin tab modules', () => {
+  it('finds the module of the open tab, falling back to the default tab', () => {
+    expect(getAdminTab('/admin/roles/privileged')).toEqual({ module: 'privileged-access', isDefault: false });
+    expect(getAdminTab('/admin/data-hub/')).toEqual({ module: 'imports', isDefault: true });
+    expect(getAdminTab('/admin/data-hub/unknown')).toEqual({ module: 'imports', isDefault: true });
+    expect(getAdminTab('/admin/settings/modules')).toBeNull();
+    expect(getAdminTab('/admin')).toBeNull();
+  });
+
+  it('picks the first tab that still works', () => {
+    expect(findActiveTabPath('governance', (name) => name === 'compliance')).toBe('/admin/governance/compliance');
+    expect(findActiveTabPath('governance', () => true)).toBe('/admin/governance');
+    expect(findActiveTabPath('governance', () => false)).toBeNull();
+  });
+});
 
 describe('admin navigation RBAC rules', () => {
   it('allows super admin to access all 19 pages', () => {

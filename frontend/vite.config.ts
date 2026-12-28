@@ -68,11 +68,6 @@ export default defineConfig({
               priority: 20,
             },
             {
-              name: 'i18n-locales',
-              test: /src[\\/]core[\\/]i18n[\\/]locales[\\/]/,
-              priority: 20,
-            },
-            {
               name: 'blocks',
               test: /src[\\/]core[\\/]ui[\\/](primitives|blocks|layout)[\\/]/,
               priority: 15,

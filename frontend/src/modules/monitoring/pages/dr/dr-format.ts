@@ -123,6 +123,7 @@ export function drDiscrepancyKindTone(kind: DrDiscrepancyKind): Tone {
     case 'EXTRA_ON_TARGET':
     case 'ROW_COUNT_MISMATCH':
     case 'SIZE_MISMATCH':
+    case 'CHECK_FAILED':
       return 'warn';
   }
 }

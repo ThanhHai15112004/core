@@ -11,11 +11,13 @@
   "dependencies": [
     "database",
     "redis",
-    "organizations",
     "organization-members",
     "roles",
-    "codes",
     "settings"
+  ],
+  "optionalDependencies": [
+    "organizations",
+    "codes"
   ],
   "permissions": [
     "users.read",
@@ -521,7 +523,7 @@
       "code": "IAM_USERS",
       "name": "Người dùng",
       "status": 1,
-      "link": "/iam/users",
+      "link": "/admin/users",
       "linkApi": "/api/v1/users",
       "type": 2,
       "parentCode": "IAM",

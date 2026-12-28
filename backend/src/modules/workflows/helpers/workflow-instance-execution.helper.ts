@@ -12,12 +12,15 @@ import {
   WORKFLOWS_AUDIT_META,
   WORKFLOW_APPROVAL_DECISION,
   WORKFLOW_APPROVAL_MODE,
+  WORKFLOW_EVENTS,
   WORKFLOW_HISTORY_ACTION_TYPE,
   WORKFLOW_INSTANCE_STATUS,
   WORKFLOW_STATE_TYPE,
   type WorkflowInstanceDetailView,
 } from '../contracts/index.js';
 import type { IApprovalStepsPersistenceContract } from '@modules/approvals/index.js';
+import type { WorkflowInstanceEntity } from '../entities/workflow-instance.entity.js';
+import type { WorkflowStateEntity } from '../entities/workflow-state.entity.js';
 import type { WorkflowDefinitionRepository } from '../repositories/workflow-definition.repository.js';
 import type { WorkflowHistoryRepository } from '../repositories/workflow-history.repository.js';
 import type { WorkflowInstanceRepository } from '../repositories/workflow-instance.repository.js';
@@ -37,12 +40,17 @@ import {
 } from './workflow-approver-resolver.helper.js';
 import {
   evaluateTransitionConditions,
+  isBlockedByPendingApproval,
   parseInstanceContextData,
   parseStateApprovalConfig,
   parseTransitionActions,
   resolveStateSlaDueDate,
 } from './workflow-condition-evaluator.helper.js';
+import { publishFinishedEvent, publishWorkflowEvent } from './workflow-events.helper.js';
 import type { WorkflowApprovalDelegationRule } from '../types/workflows.types.js';
+
+/** Việc gửi ra ngoài (thông báo, job, nhật ký) chỉ chạy sau khi dữ liệu đã lưu xong */
+export type AfterCommitJobs = Array<() => Promise<void>>;
 
 /** Mở hồ sơ quy trình cho một bản ghi, báo người duyệt nếu trạng thái đầu cần duyệt; không có mẫu đang dùng thì báo lỗi */
 export async function executeStartWorkflowForEntity(params: {
@@ -57,8 +65,8 @@ export async function executeStartWorkflowForEntity(params: {
   notificationsPublicService: INotificationsPublicService | null;
   messagePublisher: BaseMessagePublisherProvider | null;
   delegationRules?: readonly WorkflowApprovalDelegationRule[] | undefined;
-  getInstanceById: (id: number, actor?: UserIdentity) => Promise<WorkflowInstanceDetailView>;
-}): Promise<WorkflowInstanceDetailView> {
+  afterCommit: AfterCommitJobs;
+}): Promise<number> {
   const {
     input,
     actor,
@@ -71,7 +79,7 @@ export async function executeStartWorkflowForEntity(params: {
     notificationsPublicService,
     messagePublisher,
     delegationRules,
-    getInstanceById,
+    afterCommit,
   } = params;
 
   const def = await definitionRepository.findLatestActiveByCode(input.workflowCode);
@@ -134,7 +142,28 @@ export async function executeStartWorkflowForEntity(params: {
     },
   });
 
-  const triggeredActions = await executeWorkflowTransitionActions({
+  const history = await historyRepository.recordHistory({
+    workflowInstanceId: instanceId,
+    transitionCode: 'START',
+    actionType: WORKFLOW_HISTORY_ACTION_TYPE.START,
+    fromStateCode: null,
+    toStateCode: initialState.code,
+    actorUserId: initiatorUserId,
+    reason: 'Khởi tạo quy trình xử lý cho bản ghi',
+    metadata: {
+      entityType: savedInstance.entityType,
+      entityId: savedInstance.entityId,
+    },
+  });
+
+  await publishWorkflowEvent({
+    eventName: WORKFLOW_EVENTS.INSTANCE_STARTED,
+    instance: savedInstance,
+    actorId: initiatorUserId,
+    afterCommit,
+  });
+
+  runActionsAfterCommit(afterCommit, historyRepository, Number(history.id), {
     instance: savedInstance,
     fromStateCode: null,
     toStateCode: initialState.code,
@@ -152,22 +181,7 @@ export async function executeStartWorkflowForEntity(params: {
     messagePublisher,
   });
 
-  await historyRepository.recordHistory({
-    workflowInstanceId: instanceId,
-    transitionCode: 'START',
-    actionType: WORKFLOW_HISTORY_ACTION_TYPE.START,
-    fromStateCode: null,
-    toStateCode: initialState.code,
-    actorUserId: initiatorUserId,
-    reason: 'Khởi tạo quy trình xử lý cho bản ghi',
-    triggeredActions,
-    metadata: {
-      entityType: savedInstance.entityType,
-      entityId: savedInstance.entityId,
-    },
-  });
-
-  return getInstanceById(instanceId, actor);
+  return instanceId;
 }
 
 /** Chuyển hồ sơ sang trạng thái khác, tính lại hạn, tạo bước duyệt mới; không đủ điều kiện thì báo lỗi */
@@ -185,8 +199,8 @@ export async function executeWorkflowStateTransition(params: {
   notificationsPublicService: INotificationsPublicService | null;
   messagePublisher: BaseMessagePublisherProvider | null;
   delegationRules?: readonly WorkflowApprovalDelegationRule[] | undefined;
-  getInstanceById: (id: number, actor?: UserIdentity) => Promise<WorkflowInstanceDetailView>;
-}): Promise<WorkflowInstanceDetailView> {
+  afterCommit: AfterCommitJobs;
+}): Promise<void> {
   const {
     id,
     dto,
@@ -201,10 +215,10 @@ export async function executeWorkflowStateTransition(params: {
     notificationsPublicService,
     messagePublisher,
     delegationRules,
-    getInstanceById,
+    afterCommit,
   } = params;
 
-  const instance = await instanceRepository.findById(id);
+  const instance = await instanceRepository.findByIdForUpdate(id);
   if (!instance) {
     throw new NotFoundAppException('workflows.instanceNotFound', { id });
   }
@@ -237,6 +251,14 @@ export async function executeWorkflowStateTransition(params: {
     ]);
   }
 
+  const toStateCode = transition.toStateCode.toUpperCase();
+  const targetState = states.find((s) => s.code.toUpperCase() === toStateCode);
+  if (isBlockedByPendingApproval({ instance, targetState, approvalSteps: currentSteps, actor })) {
+    throw new BadRequestAppException('workflows.approvalStillPending', [
+      { id, currentStateCode: instance.currentStateCode, transitionCode: transition.code },
+    ]);
+  }
+
   const mergedContextData = {
     ...parseInstanceContextData(instance.contextDataJson),
     ...(dto.contextDataPatch ?? {}),
@@ -261,8 +283,6 @@ export async function executeWorkflowStateTransition(params: {
   }
 
   const fromStateCode = instance.currentStateCode;
-  const toStateCode = transition.toStateCode.toUpperCase();
-  const targetState = states.find((s) => s.code.toUpperCase() === toStateCode);
 
   instance.currentStateCode = toStateCode;
   instance.contextDataJson = JSON.stringify(mergedContextData);
@@ -310,7 +330,29 @@ export async function executeWorkflowStateTransition(params: {
   });
 
   const configuredActions = parseTransitionActions(transition.actionsJson);
-  const triggeredActions = await executeWorkflowTransitionActions({
+  const history = await historyRepository.recordHistory({
+    workflowInstanceId: Number(instance.id),
+    transitionCode: transition.code,
+    actionType: WORKFLOW_HISTORY_ACTION_TYPE.TRANSITION,
+    fromStateCode,
+    toStateCode,
+    actorUserId: actor?.id ?? null,
+    reason: dto.reason ?? null,
+  });
+
+  const eventInfo = {
+    instance,
+    actorId: actor?.id ?? null,
+    afterCommit,
+  };
+  await publishWorkflowEvent({
+    ...eventInfo,
+    eventName: WORKFLOW_EVENTS.STATE_TRANSITIONED,
+    details: { fromStateCode, transitionCode: transition.code },
+  });
+  await publishFinishedEvent(eventInfo);
+
+  runActionsAfterCommit(afterCommit, historyRepository, Number(history.id), {
     instance,
     fromStateCode,
     toStateCode,
@@ -322,39 +364,126 @@ export async function executeWorkflowStateTransition(params: {
     notificationsPublicService,
     messagePublisher,
   });
+}
 
-  await historyRepository.recordHistory({
+/** Sau khi lưu xong: chạy việc kèm theo rồi ghi kết quả vào dòng lịch sử */
+function runActionsAfterCommit(
+  afterCommit: AfterCommitJobs,
+  historyRepository: WorkflowHistoryRepository,
+  historyId: number,
+  actionParams: Parameters<typeof executeWorkflowTransitionActions>[0],
+): void {
+  afterCommit.push(async () => {
+    const triggeredActions = await executeWorkflowTransitionActions(actionParams);
+    await historyRepository.saveTriggeredActions(historyId, triggeredActions);
+  });
+}
+
+/** Các lựa chọn thêm khi duyệt, gửi từ màn hình phê duyệt */
+type DecideApprovalDto = DecideWorkflowApprovalRequest & {
+  stepId?: number | undefined;
+  returnToStateCode?: string | undefined;
+  contextDataPatch?: Record<string, unknown> | undefined;
+};
+
+/** Chỉ cho trả lại về bước khởi tạo hoặc bước hồ sơ đã đi qua, không cho nhảy tới bước mới */
+async function assertCanReturnToState(params: {
+  stateCode: string;
+  currentStateCode: string;
+  instanceId: number;
+  states: readonly WorkflowStateEntity[];
+  historyRepository: WorkflowHistoryRepository;
+}): Promise<void> {
+  const { stateCode, currentStateCode, instanceId, states, historyRepository } = params;
+  const target = states.find((s) => s.code.toUpperCase() === stateCode);
+  const histories = await historyRepository.findByInstanceId(instanceId);
+  const visitedCodes = new Set(histories.map((h) => h.fromStateCode?.toUpperCase()));
+  const isAllowed =
+    target !== undefined &&
+    stateCode !== currentStateCode.toUpperCase() &&
+    (target.stateType === WORKFLOW_STATE_TYPE.INITIAL ||
+      (target.stateType === WORKFLOW_STATE_TYPE.INTERMEDIATE && visitedCodes.has(stateCode)));
+  if (!isAllowed) {
+    throw new BadRequestAppException('workflows.invalidReturnState', [{ stateCode }]);
+  }
+}
+
+/** Đưa hồ sơ về một bước trước, tạo lại người duyệt cho bước đó và ghi lịch sử */
+async function returnInstanceToState(params: {
+  instance: WorkflowInstanceEntity;
+  stateCode: string;
+  states: readonly WorkflowStateEntity[];
+  actorId: number | null;
+  reason: string;
+  instanceRepository: WorkflowInstanceRepository;
+  approvalStepRepository: IApprovalStepsPersistenceContract;
+  historyRepository: WorkflowHistoryRepository;
+  usersPublicService: IUsersPublicService | null;
+  delegationRules?: readonly WorkflowApprovalDelegationRule[] | undefined;
+  afterCommit: AfterCommitJobs;
+}): Promise<void> {
+  const { instance, stateCode, states, actorId, reason } = params;
+  const fromStateCode = instance.currentStateCode;
+  instance.currentStateCode = stateCode;
+  instance.currentStepOrder = 1;
+  instance.warningSentAt = null;
+  instance.overdueNotifiedAt = null;
+  instance.isOverdue = false;
+  await params.instanceRepository.saveEntity(instance);
+
+  await generateApprovalStepsForState({
     workflowInstanceId: Number(instance.id),
-    transitionCode: transition.code,
-    actionType: WORKFLOW_HISTORY_ACTION_TYPE.TRANSITION,
-    fromStateCode,
-    toStateCode,
-    actorUserId: actor?.id ?? null,
-    reason: dto.reason ?? null,
-    triggeredActions,
+    targetState: states.find((s) => s.code.toUpperCase() === stateCode),
+    initiatorUserId: instance.initiatorUserId ?? null,
+    approvalStepRepository: params.approvalStepRepository,
+    usersPublicService: params.usersPublicService,
+    delegationRules: params.delegationRules,
+    scopeContext: {
+      workflowCode: instance.workflowCode,
+      entityType: instance.entityType,
+      organizationUnitId: instance.organizationUnitId ?? null,
+    },
   });
 
-  return getInstanceById(Number(instance.id), actor);
+  await params.historyRepository.recordHistory({
+    workflowInstanceId: Number(instance.id),
+    transitionCode: 'RETURN',
+    actionType: WORKFLOW_HISTORY_ACTION_TYPE.TRANSITION,
+    fromStateCode,
+    toStateCode: stateCode,
+    actorUserId: actorId,
+    reason,
+  });
+
+  await publishWorkflowEvent({
+    eventName: WORKFLOW_EVENTS.STATE_TRANSITIONED,
+    instance,
+    actorId,
+    details: { fromStateCode, transitionCode: 'RETURN' },
+    afterCommit: params.afterCommit,
+  });
 }
 
 /** Lưu quyết định duyệt, từ chối hoặc trả lại; hết bước chờ duyệt thì tự chuyển trạng thái hồ sơ */
 export async function executeDecideWorkflowApproval(params: {
   id: number;
-  dto: DecideWorkflowApprovalRequest;
+  dto: DecideApprovalDto;
   actor?: UserIdentity | undefined;
   stateRepository: WorkflowStateRepository;
   transitionRepository: WorkflowTransitionRepository;
   instanceRepository: WorkflowInstanceRepository;
   approvalStepRepository: IApprovalStepsPersistenceContract;
   historyRepository: WorkflowHistoryRepository;
+  usersPublicService: IUsersPublicService | null;
+  notificationsPublicService: INotificationsPublicService | null;
   delegationRules?: readonly WorkflowApprovalDelegationRule[] | undefined;
+  afterCommit: AfterCommitJobs;
   executeTransition: (
     id: number,
     dto: ExecuteWorkflowTransitionRequest,
     actor?: UserIdentity,
-  ) => Promise<WorkflowInstanceDetailView>;
-  getInstanceById: (id: number, actor?: UserIdentity) => Promise<WorkflowInstanceDetailView>;
-}): Promise<WorkflowInstanceDetailView> {
+  ) => Promise<void>;
+}): Promise<void> {
   const {
     id,
     dto,
@@ -364,10 +493,17 @@ export async function executeDecideWorkflowApproval(params: {
     instanceRepository,
     approvalStepRepository,
     historyRepository,
+    usersPublicService,
+    notificationsPublicService,
     delegationRules,
+    afterCommit,
     executeTransition,
-    getInstanceById,
   } = params;
+
+  // Không có tác vụ hệ thống nào tự duyệt thay người, nên thiếu người quyết định là lỗi của nơi gọi
+  if (!actor) {
+    throw new ForbiddenAppException('workflows.decisionActorRequired', [{ id }]);
+  }
 
   if (
     (dto.decision === 'REJECTED' || dto.decision === 'RETURNED') &&
@@ -378,7 +514,7 @@ export async function executeDecideWorkflowApproval(params: {
     ]);
   }
 
-  const instance = await instanceRepository.findById(id);
+  const instance = await instanceRepository.findByIdForUpdate(id);
   if (!instance) {
     throw new NotFoundAppException('workflows.instanceNotFound', { id });
   }
@@ -404,8 +540,25 @@ export async function executeDecideWorkflowApproval(params: {
       s.decision === WORKFLOW_APPROVAL_DECISION.PENDING,
   );
 
-  const actorId = actor?.id ?? null;
-  const userRoles = new Set((actor?.roles ?? []).map((r) => r.trim().toLowerCase()));
+  // Không có bước nào đang chờ duyệt (ví dụ hồ sơ còn nháp) thì không cho quyết định
+  if (pendingForState.length === 0) {
+    throw new BadRequestAppException('workflows.noPendingApprovalStepToDecide', [{ id }]);
+  }
+
+  const requestedReturnCode =
+    dto.decision === 'RETURNED' ? dto.returnToStateCode?.trim().toUpperCase() : undefined;
+  if (requestedReturnCode) {
+    await assertCanReturnToState({
+      stateCode: requestedReturnCode,
+      currentStateCode: instance.currentStateCode,
+      instanceId: Number(instance.id),
+      states,
+      historyRepository,
+    });
+  }
+
+  const actorId = actor.id;
+  const userRoles = new Set((actor.roles ?? []).map((r) => r.trim().toLowerCase()));
   const isSuperOrAdmin = userRoles.has('super_admin') || userRoles.has('admin');
 
   const scopeContext = {
@@ -414,134 +567,143 @@ export async function executeDecideWorkflowApproval(params: {
     organizationUnitId: instance.organizationUnitId ?? null,
   };
 
-  if (pendingForState.length > 0) {
-    // 9.4.3: Chỉ mở bước có stepOrder hiện tại (bước sau chỉ mở khi bước trước hoàn thành)
-    const minStepOrder = Math.min(...pendingForState.map((s) => Number(s.stepOrder ?? 1)));
-    const activeStepOrder = pendingForState.some(
-      (s) => Number(s.stepOrder ?? 1) === Number(instance.currentStepOrder ?? 1),
-    )
-      ? Number(instance.currentStepOrder ?? 1)
-      : minStepOrder;
+  // 9.4.3: Chỉ mở bước có stepOrder hiện tại (bước sau chỉ mở khi bước trước hoàn thành)
+  const minStepOrder = Math.min(...pendingForState.map((s) => Number(s.stepOrder ?? 1)));
+  const activeStepOrder = pendingForState.some(
+    (s) => Number(s.stepOrder ?? 1) === Number(instance.currentStepOrder ?? 1),
+  )
+    ? Number(instance.currentStepOrder ?? 1)
+    : minStepOrder;
 
-    const openSteps = pendingForState.filter((s) => Number(s.stepOrder ?? 1) === activeStepOrder);
+  const openSteps = pendingForState.filter((s) => Number(s.stepOrder ?? 1) === activeStepOrder);
 
-    let delegatedFromId: number | null = null;
+  // Người duyệt chỉ định đúng một bước thì chỉ xét bước đó
+  const selectableSteps = dto.stepId
+    ? openSteps.filter((s) => Number(s.id) === dto.stepId)
+    : openSteps;
 
-    // 1. Khớp trực tiếp theo approverUserId
-    let matchingStep = openSteps.find(
-      (s) =>
-        actorId !== null &&
-        s.approverUserId !== null &&
-        s.approverUserId !== undefined &&
-        Number(s.approverUserId) === Number(actorId),
-    );
+  let delegatedFromId: number | null = null;
 
-    // 2. Khớp theo cấu hình ủy quyền có thời gian & phạm vi (9.4.7)
-    if (!matchingStep && actorId !== null && delegationRules && delegationRules.length > 0) {
-      matchingStep = openSteps.find((s) => {
-        if (s.approverUserId === null || s.approverUserId === undefined) return false;
-        const rule = findActiveDelegationRuleForApprover({
-          approverUserId: Number(s.approverUserId),
-          delegationRules,
-          scopeContext,
-        });
-        if (rule && Number(rule.toUserId) === Number(actorId)) {
-          delegatedFromId = Number(s.approverUserId);
-          return true;
-        }
-        return false;
+  // 1. Khớp trực tiếp theo approverUserId
+  let matchingStep = selectableSteps.find(
+    (s) =>
+      s.approverUserId !== null &&
+      s.approverUserId !== undefined &&
+      Number(s.approverUserId) === Number(actorId),
+  );
+
+  // 2. Khớp theo cấu hình ủy quyền có thời gian & phạm vi (9.4.7)
+  if (!matchingStep && delegationRules && delegationRules.length > 0) {
+    matchingStep = selectableSteps.find((s) => {
+      if (s.approverUserId === null || s.approverUserId === undefined) return false;
+      const rule = findActiveDelegationRuleForApprover({
+        approverUserId: Number(s.approverUserId),
+        delegationRules,
+        scopeContext,
       });
-    }
+      if (rule && Number(rule.toUserId) === Number(actorId)) {
+        delegatedFromId = Number(s.approverUserId);
+        return true;
+      }
+      return false;
+    });
+  }
 
-    // 3. Khớp theo vai trò approverRoleCode (9.4.2)
-    if (!matchingStep) {
-      matchingStep = openSteps.find(
-        (s) =>
-          Boolean(s.approverRoleCode?.trim()) &&
-          userRoles.has(s.approverRoleCode!.trim().toLowerCase()),
-      );
-    }
+  // 3. Khớp theo vai trò approverRoleCode (9.4.2)
+  if (!matchingStep) {
+    matchingStep = selectableSteps.find(
+      (s) =>
+        Boolean(s.approverRoleCode?.trim()) &&
+        userRoles.has(s.approverRoleCode!.trim().toLowerCase()),
+    );
+  }
 
-    // 4. Cho phép Admin/SuperAdmin hoặc lời gọi hệ thống (actorId === null)
-    if (!matchingStep && (isSuperOrAdmin || actorId === null)) {
-      matchingStep = openSteps[0];
-    }
+  // 4. Cho phép Admin/SuperAdmin
+  if (!matchingStep && isSuperOrAdmin) {
+    matchingStep = selectableSteps[0];
+  }
 
-    if (!matchingStep) {
-      throw new ForbiddenAppException('workflows.notAssignedApproverForStep', [
-        {
-          currentStateCode: instance.currentStateCode,
-          currentStepOrder: activeStepOrder,
-          actorUserId: actorId,
-        },
-      ]);
-    }
+  if (!matchingStep) {
+    throw new ForbiddenAppException('workflows.notAssignedApproverForStep', [
+      {
+        currentStateCode: instance.currentStateCode,
+        currentStepOrder: activeStepOrder,
+        actorUserId: actorId,
+      },
+    ]);
+  }
 
-    if (delegatedFromId !== null) {
-      matchingStep.delegatedFromUserId = delegatedFromId;
-      matchingStep.approverUserId = actorId;
-    }
+  if (delegatedFromId !== null) {
+    matchingStep.delegatedFromUserId = delegatedFromId;
+    matchingStep.approverUserId = actorId;
+  }
 
-    matchingStep.decision = dto.decision;
-    matchingStep.comment = dto.comment?.trim() || null;
-    matchingStep.decidedAt = new Date();
-    matchingStep.decidedByUserId = actorId;
-    await approvalStepRepository.saveEntity(matchingStep);
+  matchingStep.decision = dto.decision;
+  matchingStep.comment = dto.comment?.trim() || null;
+  matchingStep.decidedAt = new Date();
+  matchingStep.decidedByUserId = actorId;
+  await approvalStepRepository.saveEntity(matchingStep);
 
-    // 9.4.4: Phê duyệt song song (ANY / QUORUM / minApprovals / ALL)
-    if (dto.decision === WORKFLOW_APPROVAL_DECISION.APPROVED) {
-      const mode =
-        matchingStep.approvalMode ?? approvalConfig?.mode ?? WORKFLOW_APPROVAL_MODE.SINGLE;
-      const configuredMinApprovals =
-        approvalConfig?.minApprovals !== undefined &&
-        approvalConfig?.minApprovals !== null &&
-        Number(approvalConfig.minApprovals) > 0
-          ? Number(approvalConfig.minApprovals)
+  // 9.4.4: Phê duyệt song song (ANY / QUORUM / minApprovals / ALL)
+  if (dto.decision === WORKFLOW_APPROVAL_DECISION.APPROVED) {
+    const mode = matchingStep.approvalMode ?? approvalConfig?.mode ?? WORKFLOW_APPROVAL_MODE.SINGLE;
+    const configuredMinApprovals =
+      approvalConfig?.minApprovals !== undefined &&
+      approvalConfig?.minApprovals !== null &&
+      Number(approvalConfig.minApprovals) > 0
+        ? Number(approvalConfig.minApprovals)
+        : null;
+
+    const requiredApprovalsForOrder =
+      mode === WORKFLOW_APPROVAL_MODE.ANY
+        ? 1
+        : mode === WORKFLOW_APPROVAL_MODE.QUORUM || configuredMinApprovals !== null
+          ? (configuredMinApprovals ?? 1)
           : null;
 
-      const requiredApprovalsForOrder =
-        mode === WORKFLOW_APPROVAL_MODE.ANY
-          ? 1
-          : mode === WORKFLOW_APPROVAL_MODE.QUORUM || configuredMinApprovals !== null
-            ? (configuredMinApprovals ?? 1)
-            : null;
+    if (requiredApprovalsForOrder !== null) {
+      const stepsInSameOrder = steps.filter(
+        (s) =>
+          s.stateCode.toUpperCase() === instance.currentStateCode.toUpperCase() &&
+          Number(s.stepOrder ?? 1) === activeStepOrder,
+      );
+      const approvedCount = stepsInSameOrder.filter(
+        (s) => s.id === matchingStep!.id || s.decision === WORKFLOW_APPROVAL_DECISION.APPROVED,
+      ).length;
 
-      if (requiredApprovalsForOrder !== null) {
-        const stepsInSameOrder = steps.filter(
-          (s) =>
-            s.stateCode.toUpperCase() === instance.currentStateCode.toUpperCase() &&
-            Number(s.stepOrder ?? 1) === activeStepOrder,
-        );
-        const approvedCount = stepsInSameOrder.filter(
-          (s) => s.id === matchingStep!.id || s.decision === WORKFLOW_APPROVAL_DECISION.APPROVED,
-        ).length;
-
-        if (approvedCount >= requiredApprovalsForOrder) {
-          for (const other of openSteps) {
-            if (
-              other.id !== matchingStep.id &&
-              other.decision === WORKFLOW_APPROVAL_DECISION.PENDING
-            ) {
-              other.decision = WORKFLOW_APPROVAL_DECISION.SKIPPED;
-              other.decidedAt = new Date();
-              await approvalStepRepository.saveEntity(other);
-            }
+      if (approvedCount >= requiredApprovalsForOrder) {
+        for (const other of openSteps) {
+          if (
+            other.id !== matchingStep.id &&
+            other.decision === WORKFLOW_APPROVAL_DECISION.PENDING
+          ) {
+            other.decision = WORKFLOW_APPROVAL_DECISION.SKIPPED;
+            other.decidedAt = new Date();
+            await approvalStepRepository.saveEntity(other);
           }
         }
       }
-    } else if (
-      dto.decision === WORKFLOW_APPROVAL_DECISION.REJECTED ||
-      dto.decision === WORKFLOW_APPROVAL_DECISION.RETURNED
-    ) {
-      // 9.4.5 & 9.4.6: Khi từ chối hoặc trả lại bước trước, hủy (SKIPPED) toàn bộ các bước PENDING còn lại của state này
-      for (const other of pendingForState) {
-        if (other.id !== matchingStep.id && other.decision === WORKFLOW_APPROVAL_DECISION.PENDING) {
-          other.decision = WORKFLOW_APPROVAL_DECISION.SKIPPED;
-          other.decidedAt = new Date();
-          await approvalStepRepository.saveEntity(other);
-        }
+    }
+  } else if (
+    dto.decision === WORKFLOW_APPROVAL_DECISION.REJECTED ||
+    dto.decision === WORKFLOW_APPROVAL_DECISION.RETURNED
+  ) {
+    // 9.4.5 & 9.4.6: Khi từ chối hoặc trả lại bước trước, hủy (SKIPPED) toàn bộ các bước PENDING còn lại của state này
+    for (const other of pendingForState) {
+      if (other.id !== matchingStep.id && other.decision === WORKFLOW_APPROVAL_DECISION.PENDING) {
+        other.decision = WORKFLOW_APPROVAL_DECISION.SKIPPED;
+        other.decidedAt = new Date();
+        await approvalStepRepository.saveEntity(other);
       }
     }
+  }
+
+  if (dto.contextDataPatch) {
+    instance.contextDataJson = JSON.stringify({
+      ...parseInstanceContextData(instance.contextDataJson),
+      ...dto.contextDataPatch,
+    });
+    await instanceRepository.saveEntity(instance);
   }
 
   const historyAction =
@@ -553,7 +715,7 @@ export async function executeDecideWorkflowApproval(params: {
 
   const trimmedReason = dto.comment?.trim() || `Quyết định phê duyệt: ${dto.decision}`;
 
-  await historyRepository.recordHistory({
+  const decisionHistory = await historyRepository.recordHistory({
     workflowInstanceId: Number(instance.id),
     transitionCode: dto.decision,
     actionType: historyAction,
@@ -561,6 +723,14 @@ export async function executeDecideWorkflowApproval(params: {
     toStateCode: instance.currentStateCode,
     actorUserId: actorId,
     reason: trimmedReason,
+  });
+
+  await publishWorkflowEvent({
+    eventName: WORKFLOW_EVENTS.APPROVAL_DECIDED,
+    instance,
+    actorId,
+    details: { decision: dto.decision },
+    afterCommit,
   });
 
   const refreshedSteps = await approvalStepRepository.findByInstanceId(Number(instance.id));
@@ -571,6 +741,23 @@ export async function executeDecideWorkflowApproval(params: {
   );
 
   if (dto.decision === 'REJECTED' || dto.decision === 'RETURNED' || remainingPending.length === 0) {
+    const returnParams = {
+      instance,
+      states,
+      actorId,
+      reason: trimmedReason,
+      instanceRepository,
+      approvalStepRepository,
+      historyRepository,
+      usersPublicService,
+      delegationRules,
+      afterCommit,
+    };
+    if (requestedReturnCode) {
+      await returnInstanceToState({ ...returnParams, stateCode: requestedReturnCode });
+      return;
+    }
+
     const candidateCode =
       dto.transitionCodeOverride ??
       (dto.decision === 'APPROVED'
@@ -586,7 +773,7 @@ export async function executeDecideWorkflowApproval(params: {
     );
 
     if (hasMatchingTransition) {
-      return executeTransition(
+      await executeTransition(
         Number(instance.id),
         {
           transitionCode: candidateCode,
@@ -594,6 +781,7 @@ export async function executeDecideWorkflowApproval(params: {
         },
         actor,
       );
+      return;
     }
 
     // 9.4.6 Fallback: Nếu quyết định là RETURNED nhưng quy trình chưa khai báo transition RETURN tường minh,
@@ -606,31 +794,36 @@ export async function executeDecideWorkflowApproval(params: {
         initialState?.code ||
         'DRAFT'
       ).toUpperCase();
-      const fromStateCode = instance.currentStateCode;
-      instance.currentStateCode = fallbackReturnStateCode;
-      instance.currentStepOrder = 1;
-      instance.warningSentAt = null;
-      instance.overdueNotifiedAt = null;
-      instance.isOverdue = false;
-      await instanceRepository.saveEntity(instance);
-
-      await historyRepository.recordHistory({
-        workflowInstanceId: Number(instance.id),
-        transitionCode: 'RETURN',
-        actionType: WORKFLOW_HISTORY_ACTION_TYPE.TRANSITION,
-        fromStateCode,
-        toStateCode: fallbackReturnStateCode,
-        actorUserId: actorId,
-        reason: trimmedReason,
-      });
+      await returnInstanceToState({ ...returnParams, stateCode: fallbackReturnStateCode });
     }
   } else {
     const nextStepOrder = Math.min(...remainingPending.map((s) => Number(s.stepOrder)));
+    const hasMovedToNextStep = nextStepOrder !== Number(instance.currentStepOrder);
     instance.currentStepOrder = nextStepOrder;
     await instanceRepository.saveEntity(instance);
-  }
 
-  return getInstanceById(Number(instance.id), actor);
+    // Vừa sang lượt người duyệt kế tiếp thì báo cho họ; duyệt song song cùng lượt thì họ đã được báo từ đầu
+    if (hasMovedToNextStep) {
+      runActionsAfterCommit(afterCommit, historyRepository, Number(decisionHistory.id), {
+        instance,
+        fromStateCode: instance.currentStateCode,
+        toStateCode: instance.currentStateCode,
+        transitionCode: dto.decision,
+        actions: [
+          {
+            type: 'NOTIFY',
+            notifyTargets: ['NEXT_APPROVERS'],
+            content: `Hồ sơ "${instance.title}" đã qua lượt duyệt trước và đang chờ bạn duyệt.`,
+          },
+        ],
+        nextApprovalSteps: remainingPending,
+        actorId,
+        reason: trimmedReason,
+        notificationsPublicService,
+        messagePublisher: null,
+      });
+    }
+  }
 }
 
 /** Giao bước đang chờ duyệt cho người khác; chỉ người duyệt bước đó hoặc quản trị viên làm được */
@@ -652,6 +845,11 @@ export async function executeDelegateWorkflowApproval(params: {
     historyRepository,
     getInstanceById,
   } = params;
+
+  // Thiếu người giao thì không biết họ có quyền giao bước này không, nên từ chối
+  if (!actor) {
+    throw new ForbiddenAppException('workflows.decisionActorRequired', [{ id }]);
+  }
 
   const instance = await instanceRepository.findById(id);
   if (!instance) {
@@ -717,14 +915,13 @@ export async function executeDelegateWorkflowApproval(params: {
     : minStepOrder;
   const openSteps = pendingForState.filter((s) => Number(s.stepOrder ?? 1) === activeStepOrder);
 
-  const actorId = actor?.id ?? null;
-  const userRoles = new Set((actor?.roles ?? []).map((r) => r.trim().toLowerCase()));
+  const actorId = actor.id;
+  const userRoles = new Set((actor.roles ?? []).map((r) => r.trim().toLowerCase()));
   const isSuperOrAdmin = userRoles.has('super_admin') || userRoles.has('admin');
 
   const pendingStep =
     openSteps.find(
       (s) =>
-        actorId !== null &&
         s.approverUserId !== null &&
         s.approverUserId !== undefined &&
         Number(s.approverUserId) === Number(actorId),
@@ -734,7 +931,7 @@ export async function executeDelegateWorkflowApproval(params: {
         Boolean(s.approverRoleCode?.trim()) &&
         userRoles.has(s.approverRoleCode!.trim().toLowerCase()),
     ) ??
-    (isSuperOrAdmin || actorId === null ? openSteps[0] : undefined);
+    (isSuperOrAdmin ? openSteps[0] : undefined);
 
   if (!pendingStep) {
     throw new ForbiddenAppException('workflows.notAssignedApproverForStep', [
@@ -742,7 +939,7 @@ export async function executeDelegateWorkflowApproval(params: {
     ]);
   }
 
-  pendingStep.delegatedFromUserId = pendingStep.approverUserId ?? actor?.id ?? null;
+  pendingStep.delegatedFromUserId = pendingStep.approverUserId ?? actorId;
   pendingStep.approverUserId = dto.toUserId;
   await approvalStepRepository.saveEntity(pendingStep);
 
@@ -752,7 +949,7 @@ export async function executeDelegateWorkflowApproval(params: {
     actionType: WORKFLOW_HISTORY_ACTION_TYPE.DELEGATE,
     fromStateCode: instance.currentStateCode,
     toStateCode: instance.currentStateCode,
-    actorUserId: actor?.id ?? null,
+    actorUserId: actorId,
     reason: dto.reason.trim(),
     metadata: {
       delegatedToUserId: dto.toUserId,
@@ -779,8 +976,8 @@ export async function executeCancelWorkflowInstance(params: {
   approvalStepRepository: IApprovalStepsPersistenceContract;
   historyRepository: WorkflowHistoryRepository;
   auditLogService: AuditLogService | null;
-  getInstanceById: (id: number, actor?: UserIdentity) => Promise<WorkflowInstanceDetailView>;
-}): Promise<WorkflowInstanceDetailView> {
+  afterCommit: AfterCommitJobs;
+}): Promise<void> {
   const {
     id,
     dto,
@@ -789,10 +986,10 @@ export async function executeCancelWorkflowInstance(params: {
     approvalStepRepository,
     historyRepository,
     auditLogService,
-    getInstanceById,
+    afterCommit,
   } = params;
 
-  const instance = await instanceRepository.findById(id);
+  const instance = await instanceRepository.findByIdForUpdate(id);
   if (!instance) {
     throw new NotFoundAppException('workflows.instanceNotFound', { id });
   }
@@ -847,17 +1044,23 @@ export async function executeCancelWorkflowInstance(params: {
     reason: dto.reason.trim(),
   });
 
-  await auditLogService?.record({
-    actorUserId: actor?.id ?? null,
-    module: WORKFLOWS_AUDIT_META.MODULE,
-    feature: WORKFLOWS_AUDIT_META.FEATURES.INSTANCE,
-    action: `workflow.instance.${dto.action.toLowerCase()}`,
-    resourceType: WORKFLOWS_AUDIT_META.RESOURCE_TYPES.INSTANCE,
-    resourceId: instance.id,
-    beforeData: { currentStateCode: fromStateCode, status: WORKFLOW_INSTANCE_STATUS.RUNNING },
-    afterData: { currentStateCode: 'CANCELLED', status: WORKFLOW_INSTANCE_STATUS.CANCELLED },
-    reason: dto.reason.trim(),
+  await publishFinishedEvent({
+    instance,
+    actorId: actor?.id ?? null,
+    afterCommit,
   });
 
-  return getInstanceById(Number(instance.id), actor);
+  afterCommit.push(async () => {
+    await auditLogService?.record({
+      actorUserId: actor?.id ?? null,
+      module: WORKFLOWS_AUDIT_META.MODULE,
+      feature: WORKFLOWS_AUDIT_META.FEATURES.INSTANCE,
+      action: `workflow.instance.${dto.action.toLowerCase()}`,
+      resourceType: WORKFLOWS_AUDIT_META.RESOURCE_TYPES.INSTANCE,
+      resourceId: instance.id,
+      beforeData: { currentStateCode: fromStateCode, status: WORKFLOW_INSTANCE_STATUS.RUNNING },
+      afterData: { currentStateCode: 'CANCELLED', status: WORKFLOW_INSTANCE_STATUS.CANCELLED },
+      reason: dto.reason.trim(),
+    });
+  });
 }

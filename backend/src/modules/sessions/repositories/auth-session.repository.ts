@@ -16,6 +16,11 @@ export class AuthSessionRepository extends BaseTypeOrmRepository<AuthSessionEnti
     });
   }
 
+  /** Chỉ ghi giờ hoạt động cuối, bỏ qua phiên đã thu hồi để không xóa mất lệnh đăng xuất */
+  public async touchLastActive(sessionId: number, lastActiveAt: Date): Promise<void> {
+    await this.repository.update({ id: sessionId, revokedAt: IsNull() }, { lastActiveAt });
+  }
+
   /** Lấy danh sách các phiên đang hoạt động của một người dùng */
   public async findActiveByUserId(userId: number): Promise<AuthSessionEntity[]> {
     return this.repository.find({
@@ -51,6 +56,15 @@ export class AuthSessionRepository extends BaseTypeOrmRepository<AuthSessionEnti
     }
 
     return this.repository.save(toRevoke);
+  }
+
+  /** Xóa IP và thiết bị trong mọi phiên của người dùng, kể cả phiên đã đăng xuất, trả về số phiên */
+  public async clearDeviceDetails(userId: number): Promise<number> {
+    const result = await this.repository.update(
+      { userId: Number(userId) },
+      { ipAddress: null, userAgent: null, deviceName: null },
+    );
+    return result.affected ?? 0;
   }
 
   /** Lấy toàn bộ lịch sử phiên (cả đang hoạt động và đã đăng xuất/thu hồi/hết hạn) của người dùng */

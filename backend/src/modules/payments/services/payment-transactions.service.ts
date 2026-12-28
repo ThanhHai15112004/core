@@ -17,7 +17,6 @@ import {
   parseNumericUserId,
   type PaginatedResult,
 } from '@packages/kernel/index.js';
-import { BaseMessagePublisherProvider, QUEUES } from '@packages/messaging/index.js';
 import { AuditLogService, type UserIdentity } from '@packages/security/index.js';
 import {
   PAYMENT_AUDIT_META,
@@ -39,6 +38,7 @@ import {
   sanitizePaymentErrorMessage,
   serializeRedactedPaymentPayload,
 } from '../helpers/payment-redaction.helper.js';
+import { publishPaymentEvent } from '../helpers/payment-events.helper.js';
 import { PaymentCallbackRepository } from '../repositories/payment-callback.repository.js';
 import { PaymentProviderRepository } from '../repositories/payment-provider.repository.js';
 import { PaymentRefundRepository } from '../repositories/payment-refund.repository.js';
@@ -71,7 +71,6 @@ export class PaymentTransactionsService {
     @Optional() settingRegistry?: SettingRegistryService,
     @Optional() sequenceRegistry?: SequenceRegistryService,
     @Optional() private readonly auditLogService?: AuditLogService,
-    @Optional() private readonly messagePublisher?: BaseMessagePublisherProvider,
     @Optional() providerRegistry?: ProviderRegistryService,
   ) {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
@@ -254,7 +253,7 @@ export class PaymentTransactionsService {
         reason: `Created payment ${updated.paymentCode} via ${updated.providerCode}`,
       });
 
-      await this.publishEventSafe(PAYMENT_EVENTS.TRANSACTION_CREATED, {
+      await publishPaymentEvent(this.logger, PAYMENT_EVENTS.TRANSACTION_CREATED, {
         paymentId: view.id,
         paymentCode: view.paymentCode,
         providerCode: view.providerCode,
@@ -353,17 +352,5 @@ export class PaymentTransactionsService {
       this.callbackRepo.listByTransactionId(entity.id),
     ]);
     return PaymentResponseMapper.toTransactionView(entity, { refunds, callbacks });
-  }
-
-  /** Phát sự kiện giao dịch ra hàng đợi; gửi hỏng chỉ ghi cảnh báo, không ném lỗi */
-  private async publishEventSafe(topic: string, payload: Record<string, unknown>): Promise<void> {
-    if (!this.messagePublisher) return;
-    try {
-      await this.messagePublisher.publish(topic, payload, QUEUES.SYSTEM_EVENTS);
-    } catch (err) {
-      this.logger.warn(
-        `Failed to publish event ${topic}: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    }
   }
 }

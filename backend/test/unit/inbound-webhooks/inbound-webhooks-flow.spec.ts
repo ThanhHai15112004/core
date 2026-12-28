@@ -224,6 +224,7 @@ function createHarness() {
     handlerRegistry,
     auditLog,
     publishedJobs,
+    messagePublisher,
     stores,
   };
 }
@@ -712,5 +713,53 @@ describe('Phase 10.3 — Inbound Webhooks Receive, Idempotency & Worker Processi
     expect(racedRes.duplicate).toBe(true);
     expect(racedRes.eventId).toBe(storedEvent.id);
     expect(callCount).toBe(2);
+  });
+
+  it('queues the event again when the sender retries after a queue outage', async () => {
+    const h = createHarness();
+    const created = await h.providersService.createProvider({
+      providerCode: 'partner',
+      name: 'Partner',
+      status: INBOUND_WEBHOOK_PROVIDER_STATUS.ACTIVE,
+      authType: INBOUND_WEBHOOK_AUTH_TYPE.HMAC_SHA256,
+      signatureHeader: 'x-signature',
+      signaturePrefix: 'v1=',
+      signatureFormat: INBOUND_WEBHOOK_SIGNATURE_FORMAT.TIMESTAMP_DOT_BODY,
+      timestampHeader: 'x-timestamp',
+      requireTimestamp: true,
+      eventIdHeader: 'x-event-id',
+    });
+    const nowSec = 1_760_000_000;
+    const rawBody = '{"action":"paid"}';
+    const signature = computeInboundHmacSignature({
+      rawBody,
+      secret: created.signingSecret,
+      algorithm: INBOUND_WEBHOOK_AUTH_TYPE.HMAC_SHA256,
+      format: INBOUND_WEBHOOK_SIGNATURE_FORMAT.TIMESTAMP_DOT_BODY,
+      timestampSec: nowSec,
+      prefix: 'v1=',
+    });
+    const send = () =>
+      h.receiveService.receiveWebhook(
+        {
+          providerCode: 'partner',
+          rawBody,
+          parsedBody: { action: 'paid' },
+          headers: {
+            'x-signature': signature,
+            'x-timestamp': String(nowSec),
+            'x-event-id': 'evt-outage-1',
+          },
+        },
+        { nowSec },
+      );
+    jest.mocked(h.messagePublisher.publish).mockRejectedValueOnce(new Error('redis down'));
+
+    await expect(send()).rejects.toThrow(BadRequestAppException);
+    const retried = await send();
+
+    expect(retried.duplicate).toBe(true);
+    expect(retried.statusName).toBe('QUEUED');
+    expect(h.publishedJobs).toHaveLength(1);
   });
 });

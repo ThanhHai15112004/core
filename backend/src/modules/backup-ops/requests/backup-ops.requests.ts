@@ -8,7 +8,7 @@ import {
   RESTORE_SCOPE,
   RESTORE_STATUS,
 } from '../enum/backup-ops.enum.js';
-import { parseCronExpression } from '../helpers/backup-cron.helper.js';
+import { isValidTimezone, parseCronExpression } from '../helpers/backup-cron.helper.js';
 
 export const PositiveIdParamSchema = z.coerce.number().int().positive();
 
@@ -21,6 +21,10 @@ const cronExpressionSchema = z
     message: 'Invalid 5-field cron expression (minute hour day month dayOfWeek)',
   });
 
+const timezoneSchema = z.string().trim().min(2).max(64).refine(isValidTimezone, {
+  message: 'Invalid time zone (example: Asia/Ho_Chi_Minh)',
+});
+
 export const CreateBackupPolicySchema = z.object({
   code: z
     .string()
@@ -31,7 +35,7 @@ export const CreateBackupPolicySchema = z.object({
   name: z.string().trim().min(2).max(160),
   targetType: z.enum([BACKUP_TARGET_TYPE.DATABASE, BACKUP_TARGET_TYPE.STORAGE]),
   scheduleCron: cronExpressionSchema,
-  timezone: z.string().trim().min(2).max(64).default('Asia/Ho_Chi_Minh'),
+  timezone: timezoneSchema.default('Asia/Ho_Chi_Minh'),
   isEnabled: z.boolean().default(true),
   encryptionEnabled: z.boolean().default(true),
   compressionEnabled: z.boolean().default(true),
@@ -52,7 +56,7 @@ export const CreateBackupPolicySchema = z.object({
 export const UpdateBackupPolicySchema = z.object({
   name: z.string().trim().min(2).max(160).optional(),
   scheduleCron: cronExpressionSchema.optional(),
-  timezone: z.string().trim().min(2).max(64).optional(),
+  timezone: timezoneSchema.optional(),
   isEnabled: z.boolean().optional(),
   encryptionEnabled: z.boolean().optional(),
   compressionEnabled: z.boolean().optional(),

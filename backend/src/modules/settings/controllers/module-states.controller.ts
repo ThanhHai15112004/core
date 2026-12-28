@@ -5,12 +5,13 @@ import {
   ValidatedBody,
   ValidatedParams,
 } from '@packages/http/index.js';
-import { HTTP_STATUS_CODE } from '@packages/kernel/index.js';
+import { HTTP_STATUS_CODE, type ModuleGroupKey } from '@packages/kernel/index.js';
 import { CurrentUser, type UserIdentity } from '@packages/security/index.js';
 import type {
   ActiveModulesSnapshot,
   ModuleStatesListResult,
   ToggleInfraCapabilityResult,
+  ToggleModuleGroupResult,
   ToggleModuleStateResult,
 } from '../contracts/index.js';
 import {
@@ -19,6 +20,7 @@ import {
   type ToggleModuleStateRequest,
   bulkToggleModuleStatesSchema,
   infraKeyParamSchema,
+  moduleGroupParamSchema,
   moduleNameParamSchema,
   toggleInfraCapabilitySchema,
   toggleModuleStateSchema,
@@ -27,6 +29,7 @@ import {
   activeModulesSnapshotResponseSchema,
   moduleStatesListResponseSchema,
   toggleInfraCapabilityResponseSchema,
+  toggleModuleGroupResponseSchema,
   toggleModuleStateResponseSchema,
 } from '../responses/module-states.response.js';
 import { MODULE_STATES_ROUTES } from '../routes/settings.routes.js';
@@ -89,6 +92,24 @@ export class ModuleStatesController {
     @CurrentUser() actor?: UserIdentity,
   ): Promise<ModuleStatesListResult> {
     return this.moduleStatesService.bulkToggleModules(body, actor);
+  }
+
+  /** Bật hoặc tắt cả một nhóm module bằng một thao tác, ví dụ nhóm giám sát */
+  @Patch(MODULE_STATES_ROUTES.GROUP_TOGGLE)
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions('settings.manage')
+  @ApiDoc({
+    summary:
+      'Bật/tắt cả nhóm module (monitoring, workflow, data-exchange, integrations, compliance)',
+    status: HTTP_STATUS_CODE.OK,
+    response: toggleModuleGroupResponseSchema,
+  })
+  public async toggleModuleGroup(
+    @ValidatedParams(moduleGroupParamSchema) params: { groupKey: ModuleGroupKey },
+    @ValidatedBody(toggleModuleStateSchema) body: ToggleModuleStateRequest,
+    @CurrentUser() actor?: UserIdentity,
+  ): Promise<ToggleModuleGroupResult> {
+    return this.moduleStatesService.toggleModuleGroup(params.groupKey, body, actor);
   }
 
   /** Bật hoặc tắt một thành phần hạ tầng (redis, queue, metrics, tracing, cache) */

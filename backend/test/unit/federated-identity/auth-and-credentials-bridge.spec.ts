@@ -1,7 +1,11 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { CoreConfigService } from '@packages/config/index.js';
 import { ForbiddenAppException } from '@packages/kernel/index.js';
-import { PasswordHasherService, TokenService } from '@packages/security/index.js';
+import {
+  PasswordHasherService,
+  TokenService,
+  defaultPrivilegedAccessHookRegistry,
+} from '@packages/security/index.js';
 import { applyTestEnv } from '../../fixtures/env.fixture.js';
 import { AuthService } from '../../../src/modules/auth/services/auth.service.js';
 import type { AuthPasswordResetRepository } from '../../../src/modules/credentials/repositories/auth-password-reset.repository.js';
@@ -145,6 +149,7 @@ describe('AuthService.completeExternalLogin & PasswordService.hasPassword', () =
       getAvailableMethodsForUser: jest.fn(async () => ['TOTP'] as const),
       verifyTrustedDevice: jest.fn(async () => false),
       maskEmail: (email: string) => email,
+      sendEmailOtp: jest.fn(async () => ({})),
     } as unknown as MfaService;
 
     const authService = new AuthService(
@@ -178,7 +183,24 @@ describe('AuthService.completeExternalLogin & PasswordService.hasPassword', () =
     expect(mfaRes.mfaRequired).toBe(true);
     expect(mfaRes.mfaChallengeToken).toBeTruthy();
 
-    // 3. Locked user is rejected with ForbiddenAppException
+    // 3. Emergency account follows the same rules as password login: forced MFA, then alert
+    const onLoginSucceeded = jest.fn(async () => undefined);
+    let requireMfa = true;
+    defaultPrivilegedAccessHookRegistry.registerLoginPolicy({
+      assertCanLogin: async () => ({ isBreakGlass: true, requireMfa, breakGlassId: 1 }),
+      onLoginSucceeded,
+    });
+    const externalLogin = { userId: 10, providerCode: 'google', issuer: 'https://google' };
+    await expect(authService.completeExternalLogin(externalLogin)).resolves.toMatchObject({
+      mfaRequired: true,
+    });
+    expect(onLoginSucceeded).not.toHaveBeenCalled();
+    requireMfa = false;
+    await authService.completeExternalLogin(externalLogin);
+    expect(onLoginSucceeded).toHaveBeenCalledWith(10, expect.objectContaining({ breakGlassId: 1 }));
+    defaultPrivilegedAccessHookRegistry.clearAll();
+
+    // 4. Locked user is rejected with ForbiddenAppException
     await expect(
       authService.completeExternalLogin({
         userId: 12,

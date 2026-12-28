@@ -224,10 +224,8 @@ export function mapExtractedUserImportRow(
   const firstName = rawFirst || undefined;
   const lastName = combinedLast || undefined;
   const fullName =
-    cleanCellValue(rawByField['fullName'] ?? '') ||
-    `${combinedLast} ${rawFirst}`.trim() ||
-    username;
-  const phone = cleanCellValue(rawByField['phone'] ?? '') || null;
+    cleanCellValue(rawByField['fullName'] ?? '') || `${combinedLast} ${rawFirst}`.trim();
+  const phone = cleanCellValue(rawByField['phone'] ?? '');
   const password = cleanCellValue(rawByField['password'] ?? '') || undefined;
   const rawStatus = cleanCellValue(rawByField['status'] ?? '');
   const status = rawStatus ? parseUserStatus(rawStatus) : USER_STATUS.ACTIVE;
@@ -248,8 +246,9 @@ export function mapExtractedUserImportRow(
     email,
     ...(firstName ? { firstName } : {}),
     ...(lastName ? { lastName } : {}),
-    fullName,
-    phone,
+    // Ô trống hoặc file không có cột này thì giữ tên và số điện thoại cũ của người dùng
+    ...(fullName ? { fullName } : {}),
+    ...(phone ? { phone } : {}),
     ...(password ? { password } : {}),
     status,
     positionTitle,

@@ -7,6 +7,7 @@ import {
   defaultFeatureFlagRegistry,
   defaultSettingRegistry,
 } from '@packages/kernel/index.js';
+import { DATA_SCOPE } from '@packages/security/index.js';
 import type { IOrganizationsPublicService } from '@modules/organizations/contracts/index.js';
 import type { IUsersPublicService } from '@modules/users/contracts/index.js';
 import type { INotificationsPublicService } from '@modules/notifications/contracts/index.js';
@@ -26,6 +27,10 @@ import {
   CALENDAR_VISIBILITY,
   CalendarService,
 } from '../../../src/modules/calendar/index.js';
+import {
+  GoogleCalendarProviderAdapter,
+  MicrosoftCalendarProviderAdapter,
+} from '../../../src/modules/calendar/adapters/calendar-provider.adapters.js';
 import {
   expandEventOccurrences,
   validateRecurrenceRule,
@@ -52,6 +57,7 @@ import type {
 } from '../../../src/modules/calendar/repositories/calendar-event-history.repository.js';
 
 function createInMemoryCalendarHarness() {
+  const searchedFilters: SearchCalendarEventsFilter[] = [];
   defaultCodeRegistry.seedDefaults();
   defaultSettingRegistry.bootstrapFromManifests();
   defaultFeatureFlagRegistry.bootstrapFromManifests();
@@ -82,6 +88,7 @@ function createInMemoryCalendarHarness() {
           (!params?.excludeEventId || Number(e.id) !== Number(params.excludeEventId)),
       ),
     searchPaginated: async (filter: SearchCalendarEventsFilter = {}) => {
+      searchedFilters.push(filter);
       let list = [...events.values()];
       if (filter.eventType) {
         list = list.filter((e) => e.eventType.toUpperCase() === filter.eventType!.toUpperCase());
@@ -94,7 +101,11 @@ function createInMemoryCalendarHarness() {
           (e) => (e.resourceCode ?? '').toUpperCase() === filter.resourceCode!.toUpperCase(),
         );
       }
-      return { items: list, total: list.length };
+      // Giống DB: xếp theo giờ bắt đầu và cắt theo trang
+      list.sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
+      const limit = filter.limit ?? 20;
+      const start = ((filter.page ?? 1) - 1) * limit;
+      return { items: list.slice(start, start + limit), total: list.length };
     },
     saveEntity: async (data: Partial<CalendarEventEntity>) => {
       const id = data.id ? Number(data.id) : eventSeq++;
@@ -382,6 +393,7 @@ function createInMemoryCalendarHarness() {
   );
 
   return {
+    searchedFilters,
     service,
     events,
     participants,
@@ -592,6 +604,32 @@ describe('Calendar & Event Module Unit Tests (Section 9.7)', () => {
       );
       expect(schedulerHistory).toBeDefined();
       expect(schedulerHistory?.actionType).toBe(CALENDAR_HISTORY_ACTION_TYPE.REMINDER_SENT);
+    });
+
+    it('chưa cài module thông báo thì ghi là bỏ qua, không ghi là đã gửi', async () => {
+      const { service, reminders, histories } = createInMemoryCalendarHarness();
+      Object.assign(service, { notificationsPublicService: null });
+      await service.createEvent(
+        {
+          title: 'Họp tuần',
+          eventType: CALENDAR_EVENT_TYPE.MEETING,
+          visibility: CALENDAR_VISIBILITY.PUBLIC,
+          startAt: '2026-11-20T10:00:00.000Z',
+          endAt: '2026-11-20T11:00:00.000Z',
+          timezone: 'Asia/Ho_Chi_Minh',
+          isAllDay: false,
+          reminderRules: [{ minutesBefore: 30, channels: ['IN_APP'] }],
+          participants: [],
+        },
+        { id: 10, username: 'emp10', roles: [], permissions: [] },
+      );
+
+      const result = await service.scanAndDispatchReminders(new Date('2026-11-20T09:31:00.000Z'));
+
+      expect(result).toMatchObject({ dispatchedCount: 0, skippedCount: 1 });
+      expect([...reminders.values()][0]?.status).toBe(CALENDAR_REMINDER_STATUS.SKIPPED);
+      const historyTypes = [...histories.values()].map((item) => item.actionType);
+      expect(historyTypes).not.toContain(CALENDAR_HISTORY_ACTION_TYPE.REMINDER_SENT);
     });
   });
 
@@ -804,11 +842,14 @@ describe('Calendar & Event Module Unit Tests (Section 9.7)', () => {
 
       expect(syncResult.syncedProviders).toEqual(['GOOGLE', 'MICROSOFT']);
       expect(syncResult.bindings.GOOGLE?.externalEventId).toContain('gcal_');
-      expect(syncResult.bindings.GOOGLE?.conferenceUrl).toContain('https://meet.google.com/');
+      // Chưa có token Google: không báo thành công và không tạo link họp giả
+      expect(syncResult.bindings.GOOGLE?.syncStatus).toBe('FAILED');
+      expect(syncResult.bindings.GOOGLE?.conferenceUrl).toBeNull();
       expect(syncResult.bindings.MICROSOFT?.externalEventId).toContain('msgraph_');
-      expect(syncResult.bindings.MICROSOFT?.conferenceUrl).toContain(
-        'https://teams.microsoft.com/',
-      );
+      // Chưa có token Microsoft: cũng không báo thành công và không tạo link Teams giả
+      expect(syncResult.bindings.MICROSOFT?.syncStatus).toBe('FAILED');
+      expect(syncResult.bindings.MICROSOFT?.lastError).toContain('missing access token');
+      expect(syncResult.bindings.MICROSOFT?.conferenceUrl).toBeNull();
 
       // 3. Đồng bộ chiều về từ Google Calendar (nguồn GOOGLE_SYNC)
       const afterGoogleInbound = await service.handleInboundExternalSync(
@@ -860,6 +901,106 @@ describe('Calendar & Event Module Unit Tests (Section 9.7)', () => {
       expect(googleHistories[0]?.afterSnapshot?.title).toBe(
         'Họp Đối tác Chiến lược Q4 (Cập nhật từ Google Calendar)',
       );
+
+      // Người không được sửa sự kiện thì không được hủy qua đường đồng bộ về
+      await expect(
+        service.handleInboundExternalSync(
+          CALENDAR_EXTERNAL_PROVIDER.GOOGLE,
+          { eventId: created.id, externalEventId: 'x', status: 'CANCELLED' },
+          { id: 55, username: 'emp55', roles: ['staff'], permissions: ['calendar.sync'] },
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenAppException);
     });
+  });
+
+  describe('Xem lịch theo khoảng ngày', () => {
+    const owner = { id: 10, username: 'emp10', roles: ['staff'], permissions: ['calendar.create'] };
+    const stranger = {
+      id: 55,
+      username: 'emp55',
+      roles: ['staff'],
+      permissions: ['calendar.read'],
+      dataScope: DATA_SCOPE.ALL,
+    };
+    const createEvent = (
+      service: CalendarService,
+      title: string,
+      visibility: string,
+      day: string,
+    ) =>
+      service.createEvent(
+        {
+          title,
+          eventType: CALENDAR_EVENT_TYPE.MEETING,
+          visibility: visibility as typeof CALENDAR_VISIBILITY.PUBLIC,
+          startAt: `${day}T08:00:00.000Z`,
+          endAt: `${day}T09:00:00.000Z`,
+          timezone: 'UTC',
+          isAllDay: false,
+          changeSource: CALENDAR_CHANGE_SOURCE.WEB_UI,
+        },
+        owner,
+      );
+
+    it('ẩn sự kiện riêng tư với người không liên quan', async () => {
+      const { service, searchedFilters } = createInMemoryCalendarHarness();
+      await createEvent(service, 'Riêng', CALENDAR_VISIBILITY.PRIVATE, '2026-11-02');
+      await createEvent(service, 'Chung', CALENDAR_VISIBILITY.PUBLIC, '2026-11-03');
+      const range = { fromDate: '2026-11-01T00:00:00.000Z', toDate: '2026-11-30T00:00:00.000Z' };
+
+      const seenByStranger = await service.listOccurrencesInRange(range, stranger);
+      const seenByOwner = await service.listOccurrencesInRange(range, owner);
+      expect(seenByStranger.map((o) => o.title)).toEqual(['Chung']);
+      expect(seenByOwner).toHaveLength(2);
+
+      await service.listEventsPaginated({} as never, stranger);
+      expect(searchedFilters.at(-1)?.privateViewer?.userId).toBe(55);
+    });
+
+    it('đọc hết các trang trong khoảng ngày, không dừng ở 100 sự kiện đầu', async () => {
+      const { service, searchedFilters } = createInMemoryCalendarHarness();
+      for (let i = 0; i < 101; i++) {
+        await createEvent(service, `Họp ${i}`, CALENDAR_VISIBILITY.PUBLIC, '2026-11-02');
+      }
+      const range = { fromDate: '2026-11-01T00:00:00.000Z', toDate: '2026-11-30T00:00:00.000Z' };
+
+      const occurrences = await service.listOccurrencesInRange(range, owner);
+      expect(occurrences).toHaveLength(101);
+      expect(searchedFilters.at(-1)).toMatchObject({ ...range, page: 2 });
+    });
+  });
+
+  describe('Hủy sự kiện trên lịch ngoài', () => {
+    it.each([GoogleCalendarProviderAdapter, MicrosoftCalendarProviderAdapter])(
+      '%p: sự kiện chưa từng có trên lịch ngoài thì hủy mà không gọi ra ngoài để tạo mới',
+      async (Adapter) => {
+        const calledMethods: string[] = [];
+        const httpClient = {
+          requestRaw: async (method: string) => {
+            calledMethods.push(method);
+            return { status: 200, data: '{"id":"live-1"}' };
+          },
+        };
+        const adapter = new Adapter(null, httpClient as never);
+
+        const cancelled = await adapter.syncEventCancel({
+          eventId: 7,
+          eventCode: 'EVT-7',
+          title: 'Họp đã hủy',
+          description: null,
+          startAt: new Date('2026-11-02T08:00:00.000Z'),
+          endAt: new Date('2026-11-02T09:00:00.000Z'),
+          timezone: 'UTC',
+          isAllDay: false,
+          location: null,
+          meetingUrl: null,
+          recurrenceRule: null,
+          accessToken: 'token',
+        });
+
+        expect(calledMethods).toEqual([]);
+        expect(cancelled).toMatchObject({ syncStatus: 'CANCELLED', lastError: null });
+      },
+    );
   });
 });

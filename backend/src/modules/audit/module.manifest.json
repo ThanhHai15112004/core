@@ -87,7 +87,7 @@
       "code": "IAM_AUDIT_LOGS",
       "name": "Nhật ký Kiểm toán (Audit Log)",
       "status": 1,
-      "link": "/iam/audit-logs",
+      "link": "/admin/governance",
       "linkApi": "/api/v1/audit/logs",
       "type": 2,
       "parentCode": "IAM",

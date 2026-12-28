@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { defaultModuleStateRegistry } from '@packages/kernel/index.js';
 import {
   type IUserIdentityResolver,
   type IdentityResolutionContext,
@@ -41,7 +42,11 @@ export class UserIdentityResolverService implements IUserIdentityResolver {
       payload.clientType === 'api_client' ||
       (typeof payload.sub === 'string' && payload.sub.startsWith('sa:'))
     ) {
-      if (!this.serviceAccountService) {
+      // Tắt module machine-identities thì token máy hết dùng được ngay
+      if (
+        !this.serviceAccountService ||
+        !defaultModuleStateRegistry.isModuleEnabled('machine-identities')
+      ) {
         return null;
       }
       return this.serviceAccountService.resolveApiClientTokenIdentity(payload, context);
@@ -76,6 +81,12 @@ export class UserIdentityResolverService implements IUserIdentityResolver {
       };
     }
 
+    // Hỏi quyền tạm trước khi kiểm tra phiên: tài khoản khẩn cấp hết giờ bị niêm phong tại đây
+    const pamGrantResolver = defaultPrivilegedAccessHookRegistry.getGrantResolver();
+    const temporaryAccess = pamGrantResolver
+      ? await pamGrantResolver.resolveActiveTemporaryAccess(userId).catch(() => null)
+      : null;
+
     const sessionId = Number(payload.sid);
     const sessionActive = await this.sessionService.isSessionActive(sessionId, userId);
     if (!sessionActive) {
@@ -86,11 +97,6 @@ export class UserIdentityResolverService implements IUserIdentityResolver {
     if (!user || user.status !== USER_STATUS.ACTIVE) {
       return null;
     }
-
-    const pamGrantResolver = defaultPrivilegedAccessHookRegistry.getGrantResolver();
-    const temporaryAccess = pamGrantResolver
-      ? await pamGrantResolver.resolveActiveTemporaryAccess(userId).catch(() => null)
-      : null;
 
     return {
       id: user.id,

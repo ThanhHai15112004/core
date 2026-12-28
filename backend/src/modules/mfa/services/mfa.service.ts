@@ -29,6 +29,7 @@ import {
   type IEmailNotificationAdapter,
   type ISmsOtpProvider,
   SecuritySettingsService,
+  canShowDevSecrets,
   createDefaultEmailNotificationAdapter,
   createDefaultSmsOtpProvider,
 } from '@modules/credentials/index.js';
@@ -146,24 +147,6 @@ export class MfaService implements IMfaPublicService {
         EMAIL_OTP_TTL_SECONDS,
       ),
     );
-  }
-
-  /** Lấy số lần đã nhập sai mã của một phiên xác thực hai lớp */
-  public async getChallengeAttempts(challengeHash: string): Promise<number> {
-    return this.mfaAttemptTracker.getAttempts(challengeHash);
-  }
-
-  /** Tăng số lần nhập sai mã của một phiên xác thực hai lớp thêm 1 và trả về số mới */
-  public async incrementChallengeAttempts(
-    challengeHash: string,
-    currentAttempts: number,
-  ): Promise<number> {
-    return this.mfaAttemptTracker.incrementAttempts(challengeHash, currentAttempts);
-  }
-
-  /** Xóa số lần nhập sai mã của một phiên xác thực hai lớp */
-  public async clearChallengeAttempts(challengeHash: string): Promise<void> {
-    await this.mfaAttemptTracker.clearAttempts(challengeHash);
   }
 
   /** Lấy thời hạn của mã xác thực gửi qua SMS theo cài đặt, tối thiểu 30 giây */
@@ -307,7 +290,7 @@ export class MfaService implements IMfaPublicService {
     };
   }
 
-  /** Kích hoạt (hoặc tắt nếu `enabled: false`) phương thức xác thực nhiều lớp qua Email OTP (6 chữ số) */
+  /** Bật (hoặc tắt nếu `enabled: false`) xác thực qua Email OTP; email chưa xác minh thì phải nhập mã đã gửi */
   public async enableEmailOtp(
     userId: number,
     dto: EnableEmailOtpMfaRequest = {},
@@ -326,6 +309,11 @@ export class MfaService implements IMfaPublicService {
         smsOtpEnabled: Boolean(status.smsOtpEnabled),
         recoveryCodes: [],
       };
+    }
+
+    const user = await this.usersPublicService.findAuthUserById(userId);
+    if (!dto.code && !user?.emailVerifiedAt) {
+      throw new BadRequestAppException('mfa.emailCodeRequired');
     }
 
     let config = await this.findConfigByUserId(userId);
@@ -371,7 +359,7 @@ export class MfaService implements IMfaPublicService {
     };
   }
 
-  /** Kích hoạt (hoặc tắt nếu `enabled: false`) phương thức xác thực nhiều lớp qua SMS OTP (Mục 3.5.2) */
+  /** Bật (hoặc tắt nếu `enabled: false`) xác thực qua SMS OTP; số chưa xác minh thì phải nhập mã đã gửi tới số đó */
   public async enableSmsOtp(
     userId: number,
     dto: EnableSmsOtpMfaRequest = {},
@@ -396,6 +384,9 @@ export class MfaService implements IMfaPublicService {
     if (!user || !user.phone) {
       throw new BadRequestAppException('auth.phoneRequiredForSmsMfa');
     }
+    if (!dto.code && !user.phoneVerifiedAt) {
+      throw new BadRequestAppException('mfa.smsCodeRequired');
+    }
 
     let config = await this.findConfigByUserId(userId);
     if (!config) {
@@ -416,6 +407,7 @@ export class MfaService implements IMfaPublicService {
       if (!validSms) {
         throw new BadRequestAppException('auth.invalidMfaCode');
       }
+      this.assertSmsCodeSentTo(user.phone, envelope);
       envelope.smsOtpCodeHash = null;
       envelope.smsOtpExpiresAt = null;
       envelope.smsOtpFailedAttempts = 0;
@@ -438,6 +430,10 @@ export class MfaService implements IMfaPublicService {
 
     await this.saveConfig(config);
     await this.usersPublicService.setMfaEnabled(userId, true);
+    // Đã nhập đúng mã gửi tới số đang lưu, nên số đó được tính là đã xác minh
+    if (!user.phoneVerifiedAt) {
+      await this.usersPublicService.markPhoneVerified(userId);
+    }
 
     return {
       mfaEnabled: true,
@@ -491,13 +487,12 @@ export class MfaService implements IMfaPublicService {
     const maskedEmail = this.maskEmail(user.email);
     this.logger.log(`Issued Email OTP for user ${user.id} (${maskedEmail})`);
 
-    const isProd = this.configService?.app.env === 'production';
     return {
       sent: true,
       maskedEmail,
       expiresInSeconds: emailOtpTtlSeconds,
       ...(dispatchResult.messageId ? { messageId: dispatchResult.messageId } : {}),
-      ...(!isProd ? { devOtpCode: otpCode } : {}),
+      ...(canShowDevSecrets(this.configService) ? { devOtpCode: otpCode } : {}),
     };
   }
 
@@ -534,6 +529,7 @@ export class MfaService implements IMfaPublicService {
     envelope.smsOtpCodeHash = otpHash;
     envelope.smsOtpExpiresAt = expiresAt.toISOString();
     envelope.smsOtpFailedAttempts = 0;
+    envelope.smsOtpPhoneHash = this.passwordHasher.sha256(targetPhone);
     config.recoveryCodesHashJson = this.serializeExtendedEnvelope(envelope);
     await this.saveConfig(config);
 
@@ -548,7 +544,6 @@ export class MfaService implements IMfaPublicService {
     const maskedPhone = this.maskPhone(targetPhone);
     this.logger.log(`Issued SMS OTP for user ${user.id} (${maskedPhone})`);
 
-    const isProd = this.configService?.app.env === 'production';
     return {
       sent: true,
       maskedPhone,
@@ -556,7 +551,7 @@ export class MfaService implements IMfaPublicService {
       ...(dispatchResult.providerMessageId
         ? { providerMessageId: dispatchResult.providerMessageId }
         : {}),
-      ...(!isProd ? { devOtpCode: otpCode } : {}),
+      ...(canShowDevSecrets(this.configService) ? { devOtpCode: otpCode } : {}),
     };
   }
 
@@ -572,7 +567,7 @@ export class MfaService implements IMfaPublicService {
     return this.sendEmailOtp(targetUserId);
   }
 
-  /** Gửi mã OTP 6 số qua SMS (dùng trong bước MFA Challenge hoặc cho người dùng đã đăng nhập — Mục 3.5.2) */
+  /** Gửi mã OTP qua SMS; người chưa đăng nhập xong chỉ nhận mã ở số điện thoại đã lưu của tài khoản */
   public async sendMfaSmsOtp(
     dto: SendSmsOtpRequest,
     authenticatedUserId?: number,
@@ -581,7 +576,49 @@ export class MfaService implements IMfaPublicService {
       authenticatedUserId,
       dto?.mfaChallengeToken,
     );
-    return this.sendSmsOtp(targetUserId, dto?.phone);
+    if (authenticatedUserId) {
+      return this.sendSmsOtp(targetUserId, dto?.phone);
+    }
+
+    await this.assertPhoneBelongsToAccount(targetUserId, dto?.phone);
+    return this.sendSmsOtp(targetUserId);
+  }
+
+  /** Báo lỗi nếu số điện thoại gửi lên khác số đã lưu của tài khoản */
+  private async assertPhoneBelongsToAccount(
+    userId: number,
+    requestedPhone?: string,
+  ): Promise<void> {
+    if (!requestedPhone) return;
+
+    const user = await this.usersPublicService.findAuthUserById(userId);
+    if (normalizePhoneNumber(requestedPhone) !== normalizePhoneNumber(user?.phone)) {
+      throw new BadRequestAppException('mfa.mfaPhoneMustMatchAccount');
+    }
+  }
+
+  /** Báo lỗi nếu mã SMS vừa nhập đã được gửi tới số khác số đang lưu của tài khoản */
+  private assertSmsCodeSentTo(
+    savedPhone: string | null | undefined,
+    envelope: MfaExtendedEnvelope,
+  ): void {
+    const phone = normalizePhoneNumber(savedPhone);
+    if (!phone || envelope.smsOtpPhoneHash !== this.passwordHasher.sha256(phone)) {
+      throw new BadRequestAppException('mfa.smsCodeSentToOtherPhone');
+    }
+  }
+
+  /** Mã SMS chỉ chứng minh được chủ tài khoản khi gửi tới số đã lưu; ngoài lúc đăng nhập thì số đó phải đã xác minh */
+  private async assertSmsCodeProvesIdentity(
+    userId: number,
+    envelope: MfaExtendedEnvelope,
+    isSigningIn: boolean,
+  ): Promise<void> {
+    const user = await this.usersPublicService.findAuthUserById(userId);
+    this.assertSmsCodeSentTo(user?.phone, envelope);
+    if (!user?.phoneVerifiedAt && !isSigningIn) {
+      throw new BadRequestAppException('mfa.smsPhoneNotVerified');
+    }
   }
 
   /** Xác thực mã MFA/2FA bước 2 (TOTP, Email OTP, SMS OTP hoặc Recovery Code) để hoàn tất đăng nhập */
@@ -611,16 +648,23 @@ export class MfaService implements IMfaPublicService {
       dto,
       meta,
       this.mfaAttemptTracker,
-      (userId, code, preferredMethod) => this.verifyMfaCode(userId, code, preferredMethod),
+      (userId, code, preferredMethod, allowedMethods) =>
+        this.verifyMfaCode(userId, code, preferredMethod, allowedMethods),
     );
   }
 
-  /** Xác minh mã MFA bước 2 (hỗ trợ cả TOTP, Email OTP, SMS OTP và Recovery Code) */
+  /** Xác minh mã MFA bước 2; có `allowedMethods` thì chỉ thử những cách nằm trong danh sách đó */
   public async verifyMfaCode(
     userId: number,
     code: string,
     preferredMethod?: MfaMethodType,
+    allowedMethods: readonly MfaMethodType[] = [],
   ): Promise<boolean> {
+    const isAllowed = (method: MfaMethodType) =>
+      allowedMethods.length === 0 || allowedMethods.includes(method);
+    const shouldTry = (method: MfaMethodType) =>
+      isAllowed(method) && (!preferredMethod || preferredMethod === method);
+
     const config = await this.findConfigByUserId(userId);
     if (!config) {
       return false;
@@ -630,7 +674,10 @@ export class MfaService implements IMfaPublicService {
     const envelope = this.parseExtendedEnvelope(config.recoveryCodesHashJson);
 
     // 1. Kiểm tra nếu người dùng truyền mã khôi phục dự phòng (Recovery Code)
-    if (preferredMethod === 'RECOVERY_CODE' || trimmedCode.includes('-')) {
+    if (
+      isAllowed('RECOVERY_CODE') &&
+      (preferredMethod === 'RECOVERY_CODE' || trimmedCode.includes('-'))
+    ) {
       if (await this.consumeRecoveryCode(config, trimmedCode)) {
         return true;
       }
@@ -640,11 +687,7 @@ export class MfaService implements IMfaPublicService {
     }
 
     // 2. Kiểm tra mã TOTP từ ứng dụng Google Authenticator
-    if (
-      (preferredMethod === 'TOTP' || !preferredMethod) &&
-      config.totpEnabled &&
-      config.totpSecret
-    ) {
+    if (shouldTry('TOTP') && config.totpEnabled && config.totpSecret) {
       const plainSecret = this.fieldEncryption.decrypt(config.totpSecret);
       if (this.totpService.verifyCode(plainSecret, trimmedCode)) {
         return true;
@@ -655,7 +698,7 @@ export class MfaService implements IMfaPublicService {
     }
 
     // 3. Kiểm tra mã Email OTP 6 chữ số (kèm giới hạn số lần nhập sai)
-    if (preferredMethod === 'EMAIL_OTP' || !preferredMethod) {
+    if (shouldTry('EMAIL_OTP')) {
       if (await this.verifyAndTrackEmailOtp(config, trimmedCode)) {
         config.emailOtpCodeHash = null;
         config.emailOtpExpiresAt = null;
@@ -669,8 +712,11 @@ export class MfaService implements IMfaPublicService {
     }
 
     // 4. Kiểm tra mã SMS OTP 6 chữ số (Mục 3.5.2)
-    if (preferredMethod === 'SMS_OTP' || !preferredMethod) {
+    if (shouldTry('SMS_OTP')) {
       if (await this.verifyAndTrackSmsOtp(config, envelope, trimmedCode)) {
+        // Chỉ bước đăng nhập mới truyền danh sách cách được phép
+        const isSigningIn = allowedMethods.includes('SMS_OTP');
+        await this.assertSmsCodeProvesIdentity(userId, envelope, isSigningIn);
         envelope.smsOtpCodeHash = null;
         envelope.smsOtpExpiresAt = null;
         envelope.smsOtpFailedAttempts = 0;
@@ -684,7 +730,11 @@ export class MfaService implements IMfaPublicService {
     }
 
     // 5. Fallback kiểm tra Recovery Code không có dấu gạch ngang
-    if (!preferredMethod && (await this.consumeRecoveryCode(config, trimmedCode))) {
+    if (
+      !preferredMethod &&
+      isAllowed('RECOVERY_CODE') &&
+      (await this.consumeRecoveryCode(config, trimmedCode))
+    ) {
       return true;
     }
 

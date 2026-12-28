@@ -1,5 +1,5 @@
 import { describe, it, expect, jest } from '@jest/globals';
-import { LogsOpsService, LogsStoreService, type LogAuditService } from '@modules/logs-ops/index.js';
+import { LogsStoreService, type LogAuditService } from '@modules/logs-ops/index.js';
 import {
   EMPTY_LOG_FILTER,
   decodeLogCursor,
@@ -14,6 +14,7 @@ import {
 import type { CoreConfigService } from '@packages/config/index.js';
 import { LogStreamReader, type LogEntry } from '@packages/logging/index.js';
 import type { RedisService } from '@packages/redis/index.js';
+import { buildLogsOps } from './build-logs-ops.js';
 
 const e = (over: Partial<LogEntry>): LogEntry => ({
   id: 'a-1',
@@ -163,7 +164,7 @@ describe('log query', () => {
     expect(snap3.entries[0]?.id).toBe('1700000003000-0');
 
     // Kiểm tra LogsOpsService.tail với cursor
-    const ops = new LogsOpsService(
+    const ops = buildLogsOps(
       {} as unknown as CoreConfigService,
       store,
       {} as unknown as LogAuditService,
@@ -232,7 +233,7 @@ describe('log query', () => {
     expect(freshSnap.entries[0]?.id).toBe('1700000003000-0');
 
     const auditAll = jest.fn();
-    const ops = new LogsOpsService({} as unknown as CoreConfigService, store, {
+    const ops = buildLogsOps({} as unknown as CoreConfigService, store, {
       all: auditAll,
     } as unknown as LogAuditService);
     const signal = await ops.getSidebarSignal('15m', Date.parse('2026-09-30T14:05:00.000Z'));

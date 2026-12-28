@@ -48,6 +48,8 @@ kubectl get --raw "/apis/external.metrics.k8s.io/v1beta1/namespaces/default/core
 - **Canary:** `rollout-canary.yaml` (`core-api-canary` + NGINX Ingress `canary-weight: 10 -> 50 -> 100`).
 - Triển khai & auto-rollback tự động bằng `scripts/deploy/deploy.sh --target k8s --strategy <rolling|blue-green|canary> --manifest reports/release-manifest.json`.
 
+- **Không dùng worker/scheduler:** bỏ qua `deployment-worker-scheduler.yaml`, `hpa-worker.yaml` và đặt `COMPOSE_PROFILES` không có `worker` (trong `.env.docker.prod` hoặc biến shell) để `deploy.sh` / `rollback.sh` không đụng tới hai deployment đó.
+
 ## 5. Lưu ý bắt buộc về Database Connection Pool
 Công thức kiểm tra trước khi nâng `maxReplicas`:
 ```text

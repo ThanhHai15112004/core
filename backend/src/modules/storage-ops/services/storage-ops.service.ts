@@ -123,7 +123,7 @@ export class StorageOpsService {
     return this.cfg.largeObjectMb * 1024 * 1024;
   }
 
-  /** Lấy các thiết lập cấu hình phân tích lưu lượng truy cập */
+  /** Lấy các thao tác quản trị được phép làm trên kho lưu trữ */
   private settings(): StorageSettingsDto {
     const c = this.cfg;
     return {

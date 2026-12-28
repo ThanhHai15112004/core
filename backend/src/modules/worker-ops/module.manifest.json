@@ -14,5 +14,21 @@
   "database": {
     "hasMigrations": false,
     "tables": []
-  }
+  },
+  "menus": [
+    {
+      "code": "SC_WORKER",
+      "name": "Worker & Queue",
+      "status": 1,
+      "link": "/monitoring/workers",
+      "linkApi": "/api/v1/ops/workers/overview",
+      "type": 2,
+      "parentCode": "SC_BACKGROUND",
+      "level": 2,
+      "key": "settings.read",
+      "numOrder": 1,
+      "icon": "Boxes",
+      "position": "SYSTEM_CONSOLE"
+    }
+  ]
 }

@@ -154,10 +154,10 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('AdminRouter', () => {
-  it('renders AdminOverviewPage at /admin', () => {
+  it('renders AdminOverviewPage at /admin', async () => {
     renderAdminAt('/admin');
     expect(screen.getByTestId('admin-shell').getAttribute('data-active-page')).toBe('overview');
-    expect(screen.getByTestId('admin-overview-page')).toBeTruthy();
+    expect(await screen.findByTestId('admin-overview-page')).toBeTruthy();
   });
 
   it('renders AdminUsersHubPage lazily for /admin/users and sub-routes', async () => {

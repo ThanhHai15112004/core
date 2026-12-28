@@ -249,6 +249,7 @@ export interface CleanupUnusedFilesResponse {
   readonly action: 'trash' | 'purge';
   readonly cleanedCount: number;
   readonly cleanedIds: readonly number[];
+  readonly skippedLegalHoldCount?: number;
 }
 
 export const cleanupUnusedFilesResponseSchema = z.object({
@@ -256,6 +257,7 @@ export const cleanupUnusedFilesResponseSchema = z.object({
   action: z.enum(['trash', 'purge']),
   cleanedCount: z.number().int().min(0),
   cleanedIds: z.array(z.number().int().min(1)),
+  skippedLegalHoldCount: z.number().int().min(0).optional(),
 });
 
 export interface ChunkedUploadInitResponse {
@@ -381,7 +383,7 @@ export const fileStatsResponseSchema = z.object({
     imageMaxWidth: z.number().int().min(1).optional(),
     imageMaxHeight: z.number().int().min(1).optional(),
     imageQuality: z.number().int().min(1).max(100).optional(),
-    unusedRetentionDays: z.number().int().min(1).optional(),
+    unusedRetentionDays: z.number().int().min(0).optional(),
     cdnBaseUrl: z.string().nullable().optional(),
   }),
 });

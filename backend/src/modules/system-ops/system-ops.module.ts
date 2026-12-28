@@ -26,97 +26,38 @@ import { IncidentsOpsModule } from '@modules/incidents-ops/index.js';
 import { BackupOpsModule } from '@modules/backup-ops/index.js';
 import { DrOpsModule } from '@modules/dr-ops/index.js';
 
-@Module({
-  imports: [
-    DiscoveryModule,
-    SystemVersioningModule,
-    HealthModule,
-    RuntimesModule,
-    TrafficModule,
-    PerformanceModule,
-    DatabaseOpsModule,
-    CacheOpsModule,
-    StorageOpsModule,
-    MessagingOpsModule,
-    HttpClientOpsModule,
-    WorkerOpsModule,
-    SchedulerOpsModule,
-    JobsOpsModule,
-    LogsOpsModule,
-    MetricsOpsModule,
-    IncidentsOpsModule,
-    BackupOpsModule,
-    DrOpsModule,
-  ],
-  controllers: [SystemOpsController, SystemVersioningController],
-  providers: [
-    PackageRegistryService,
-    SystemInfoService,
-    SystemOverviewService,
-    SystemSidebarSummaryService,
-    OpsEventService,
-  ],
-  exports: [
-    PackageRegistryService,
-    SystemInfoService,
-    SystemOverviewService,
-    SystemSidebarSummaryService,
-    OpsEventService,
-    SystemVersioningModule,
-    HealthModule,
-    RuntimesModule,
-    TrafficModule,
-    PerformanceModule,
-    DatabaseOpsModule,
-    CacheOpsModule,
-    StorageOpsModule,
-    MessagingOpsModule,
-    HttpClientOpsModule,
-    WorkerOpsModule,
-    SchedulerOpsModule,
-    JobsOpsModule,
-    LogsOpsModule,
-    MetricsOpsModule,
-    IncidentsOpsModule,
-    BackupOpsModule,
-    DrOpsModule,
-  ],
-})
+/** Các module giám sát được nạp cùng system-ops nếu có trong danh sách. */
+const MONITORING_MODULES: Readonly<Record<string, Type<unknown>>> = {
+  runtimes: RuntimesModule,
+  traffic: TrafficModule,
+  performance: PerformanceModule,
+  'database-ops': DatabaseOpsModule,
+  'cache-ops': CacheOpsModule,
+  'storage-ops': StorageOpsModule,
+  'messaging-ops': MessagingOpsModule,
+  'http-client-ops': HttpClientOpsModule,
+  'worker-ops': WorkerOpsModule,
+  'scheduler-ops': SchedulerOpsModule,
+  'jobs-ops': JobsOpsModule,
+  'logs-ops': LogsOpsModule,
+  'metrics-ops': MetricsOpsModule,
+  'incidents-ops': IncidentsOpsModule,
+  'backup-ops': BackupOpsModule,
+  'dr-ops': DrOpsModule,
+};
+
+/** Để trống ở đây: NestJS gộp phần khai báo này với danh sách bên dưới, ghi vào là không bỏ bớt được. */
+@Module({})
 export class SystemOpsModule {
-  /** Nạp chọn lọc các sub-ops module theo danh sách `enabledModules` (khi tắt lẻ từng module ops). */
+  /** Nạp system-ops cùng các module giám sát được chọn; không truyền danh sách thì nạp đủ */
   public static forEnabledModules(enabledModules?: readonly string[] | null): DynamicModule {
-    const subOpsByName: ReadonlyArray<readonly [name: string, mod: Type<unknown>]> = [
-      ['health', HealthModule],
-      ['runtimes', RuntimesModule],
-      ['traffic', TrafficModule],
-      ['performance', PerformanceModule],
-      ['database-ops', DatabaseOpsModule],
-      ['cache-ops', CacheOpsModule],
-      ['storage-ops', StorageOpsModule],
-      ['messaging-ops', MessagingOpsModule],
-      ['http-client-ops', HttpClientOpsModule],
-      ['worker-ops', WorkerOpsModule],
-      ['scheduler-ops', SchedulerOpsModule],
-      ['jobs-ops', JobsOpsModule],
-      ['logs-ops', LogsOpsModule],
-      ['metrics-ops', MetricsOpsModule],
-      ['incidents-ops', IncidentsOpsModule],
-      ['backup-ops', BackupOpsModule],
-      ['dr-ops', DrOpsModule],
-    ];
-
-    const enabledSet =
-      enabledModules && enabledModules.length > 0
-        ? new Set(enabledModules.map((m) => m.trim().toLowerCase()))
-        : null;
-
-    const selectedSubOps = subOpsByName
-      .filter(([name]) => !enabledSet || enabledSet.has(name))
-      .map(([, mod]) => mod);
+    const chosenModules = Object.entries(MONITORING_MODULES)
+      .filter(([name]) => !enabledModules || enabledModules.includes(name))
+      .map(([, monitoringModule]) => monitoringModule);
 
     return {
       module: SystemOpsModule,
-      imports: [DiscoveryModule, SystemVersioningModule, ...selectedSubOps],
+      imports: [DiscoveryModule, SystemVersioningModule, HealthModule, ...chosenModules],
       controllers: [SystemOpsController, SystemVersioningController],
       providers: [
         PackageRegistryService,
@@ -132,7 +73,8 @@ export class SystemOpsModule {
         SystemSidebarSummaryService,
         OpsEventService,
         SystemVersioningModule,
-        ...selectedSubOps,
+        HealthModule,
+        ...chosenModules,
       ],
     };
   }

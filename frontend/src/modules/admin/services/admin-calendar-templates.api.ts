@@ -114,6 +114,13 @@ export interface SyncCalendarExternalPayload {
   readonly providers: readonly ('GOOGLE' | 'MICROSOFT')[];
 }
 
+export interface SyncCalendarExternalResult {
+  readonly bindings: Record<
+    string,
+    { readonly provider: string; readonly syncStatus: string; readonly lastError?: string | null }
+  >;
+}
+
 export interface TemplateItem {
   readonly id: number;
   readonly code: string;
@@ -401,8 +408,8 @@ export const adminCalendarTemplatesApi = {
   listProviders: (): Promise<CalendarProviderStatus[]> =>
     fetchApi<CalendarProviderStatus[]>(API_ROUTES.CALENDAR.INTEGRATION_PROVIDERS),
 
-  syncExternal: (id: number, payload: SyncCalendarExternalPayload): Promise<unknown> =>
-    fetchApi<unknown>(API_ROUTES.CALENDAR.EVENT_SYNC_EXTERNAL(id), {
+  syncExternal: (id: number, payload: SyncCalendarExternalPayload): Promise<SyncCalendarExternalResult> =>
+    fetchApi<SyncCalendarExternalResult>(API_ROUTES.CALENDAR.EVENT_SYNC_EXTERNAL(id), {
       method: 'POST',
       body: JSON.stringify(payload),
     }),

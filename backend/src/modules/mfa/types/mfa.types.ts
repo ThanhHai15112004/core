@@ -15,6 +15,8 @@ export interface MfaExtendedEnvelope {
   smsOtpCodeHash?: string | null;
   smsOtpExpiresAt?: string | null;
   smsOtpFailedAttempts?: number;
+  /** Mã băm của số điện thoại đã nhận mã SMS gần nhất */
+  smsOtpPhoneHash?: string | null;
   trustedDevices?: StoredTrustedDeviceRecord[];
 }
 

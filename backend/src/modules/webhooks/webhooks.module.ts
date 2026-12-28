@@ -3,7 +3,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { DatabaseModule } from '@packages/database/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
 import { SecurityModule } from '@packages/security/index.js';
-import { NotificationsModule } from '@modules/notifications/index.js';
 import { WEBHOOKS_PUBLIC_SERVICE } from './contracts/index.js';
 import { WebhooksController } from './controllers/webhooks.controller.js';
 import { WebhookDeliveryAttemptEntity } from './entities/webhook-delivery-attempt.entity.js';
@@ -28,7 +27,6 @@ new CoreI18nService().registerNamespace('webhooks', {
   imports: [
     DatabaseModule,
     SecurityModule,
-    NotificationsModule,
     TypeOrmModule.forFeature([
       WebhookEndpointEntity,
       WebhookDeliveryEntity,

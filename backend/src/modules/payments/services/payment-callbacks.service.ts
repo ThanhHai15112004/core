@@ -12,7 +12,6 @@ import {
   parseNumericUserId,
   type PaginatedResult,
 } from '@packages/kernel/index.js';
-import { BaseMessagePublisherProvider, QUEUES } from '@packages/messaging/index.js';
 import { AuditLogService, type UserIdentity } from '@packages/security/index.js';
 import { SandboxPaymentAdapter } from '../adapters/sandbox-payment.adapter.js';
 import {
@@ -36,6 +35,7 @@ import {
 } from '../helpers/payment-redaction.helper.js';
 import { sha256PayloadHex } from '../helpers/payment-signature.helper.js';
 import { canTransitionPaymentStatus } from '../helpers/payment-state-machine.helper.js';
+import { publishPaymentEvent } from '../helpers/payment-events.helper.js';
 import { PaymentCallbackRepository } from '../repositories/payment-callback.repository.js';
 import { PaymentProviderRepository } from '../repositories/payment-provider.repository.js';
 import { PaymentTransactionRepository } from '../repositories/payment-transaction.repository.js';
@@ -65,7 +65,6 @@ export class PaymentCallbacksService {
     @Optional() settingRegistry?: SettingRegistryService,
     @Optional() private readonly transactionManager?: TransactionManager,
     @Optional() private readonly auditLogService?: AuditLogService,
-    @Optional() private readonly messagePublisher?: BaseMessagePublisherProvider,
   ) {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
   }
@@ -373,7 +372,7 @@ export class PaymentCallbacksService {
             ? PAYMENT_EVENTS.TRANSACTION_FAILED
             : null;
     if (eventName) {
-      await this.publishEventSafe(eventName, {
+      await publishPaymentEvent(this.logger, eventName, {
         paymentId: txView.id,
         paymentCode: txView.paymentCode,
         providerCode: txView.providerCode,
@@ -549,7 +548,7 @@ export class PaymentCallbacksService {
       reason: params.rejectionReason,
     });
 
-    await this.publishEventSafe(PAYMENT_EVENTS.CALLBACK_REJECTED, {
+    await publishPaymentEvent(this.logger, PAYMENT_EVENTS.CALLBACK_REJECTED, {
       providerCode: params.providerCode,
       paymentCode: params.verified.paymentCode,
       verificationStatus: getPaymentCallbackStatusName(params.verificationStatus),
@@ -606,17 +605,5 @@ export class PaymentCallbacksService {
       out[k.toLowerCase()] = Array.isArray(v) ? String(v[0] ?? '') : String(v);
     }
     return out;
-  }
-
-  /** Phát sự kiện nhận báo kết quả thanh toán ra hàng đợi; gửi hỏng chỉ ghi cảnh báo, không ném lỗi */
-  private async publishEventSafe(topic: string, payload: Record<string, unknown>): Promise<void> {
-    if (!this.messagePublisher) return;
-    try {
-      await this.messagePublisher.publish(topic, payload, QUEUES.SYSTEM_EVENTS);
-    } catch (err) {
-      this.logger.warn(
-        `Failed to publish event ${topic}: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    }
   }
 }

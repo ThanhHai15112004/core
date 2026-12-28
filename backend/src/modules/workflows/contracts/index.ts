@@ -1,4 +1,5 @@
 import { defaultCodeRegistry } from '@packages/kernel/index.js';
+import type { UserIdentity } from '@packages/security/index.js';
 import {
   WORKFLOWS_AUDIT_META,
   WORKFLOWS_CODE_TYPES,
@@ -7,6 +8,7 @@ import {
   WORKFLOW_APPROVAL_DECISION,
   WORKFLOW_APPROVAL_MODE,
   WORKFLOW_DEFINITION_STATUS,
+  WORKFLOW_EVENTS,
   WORKFLOW_HISTORY_ACTION_TYPE,
   WORKFLOW_INSTANCE_STATUS,
   WORKFLOW_STATE_TYPE,
@@ -14,11 +16,17 @@ import {
   type WorkflowApprovalMode,
   type WorkflowDefinitionStatusCode,
   type WorkflowDefinitionStatusName,
+  type WorkflowEventName,
   type WorkflowHistoryActionType,
   type WorkflowInstanceStatusCode,
   type WorkflowInstanceStatusName,
   type WorkflowStateType,
 } from '../enum/workflows.enum.js';
+import type {
+  CancelWorkflowInstanceRequest,
+  CreateWorkflowDefinitionRequest,
+  ExecuteWorkflowTransitionRequest,
+} from '../requests/workflows.requests.js';
 import type {
   AvailableWorkflowTransitionView,
   WorkflowActivityTimelineEntryView,
@@ -55,6 +63,7 @@ export {
   WORKFLOW_APPROVAL_DECISION,
   WORKFLOW_APPROVAL_MODE,
   WORKFLOW_DEFINITION_STATUS,
+  WORKFLOW_EVENTS,
   WORKFLOW_HISTORY_ACTION_TYPE,
   WORKFLOW_INSTANCE_STATUS,
   WORKFLOW_STATE_TYPE,
@@ -62,6 +71,7 @@ export {
   type WorkflowApprovalMode,
   type WorkflowDefinitionStatusCode,
   type WorkflowDefinitionStatusName,
+  type WorkflowEventName,
   type WorkflowHistoryActionType,
   type WorkflowInstanceStatusCode,
   type WorkflowInstanceStatusName,
@@ -171,8 +181,39 @@ export interface StartWorkflowPublicInput {
   readonly dueHoursOverride?: number | null | undefined;
 }
 
+/** Nội dung có trong mọi sự kiện của hồ sơ; `status` là COMPLETED khi hồ sơ đã được duyệt xong */
+export type WorkflowEventPayload = {
+  readonly instanceId: number;
+  readonly workflowCode: string;
+  readonly entityType: string;
+  readonly entityId: string;
+  readonly stateCode: string;
+  readonly status: WorkflowInstanceStatusName;
+  readonly actorId: number | null;
+};
+
+export type WorkflowStateTransitionedPayload = WorkflowEventPayload & {
+  readonly fromStateCode: string;
+  readonly transitionCode: string;
+};
+
+export type WorkflowApprovalDecidedPayload = WorkflowEventPayload & {
+  readonly decision: WorkflowApprovalDecision;
+};
+
 export interface IWorkflowsPublicService {
+  createDefinitionIfMissing(input: CreateWorkflowDefinitionRequest): Promise<void>;
   startWorkflowForEntity(input: StartWorkflowPublicInput): Promise<WorkflowInstanceDetailView>;
+  executeTransition(
+    id: number,
+    input: ExecuteWorkflowTransitionRequest,
+    actor: UserIdentity,
+  ): Promise<WorkflowInstanceDetailView>;
+  cancelInstance(
+    id: number,
+    input: CancelWorkflowInstanceRequest,
+    actor: UserIdentity,
+  ): Promise<WorkflowInstanceDetailView>;
   getInstanceById(id: number): Promise<WorkflowInstanceDetailView>;
   findInstancesByEntity(entityType: string, entityId: string): Promise<WorkflowInstanceItemView[]>;
   scanSlaAndNotifyOverdue(now?: Date): Promise<WorkflowSlaScanResultView>;

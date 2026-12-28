@@ -7,6 +7,9 @@ set -e
 COMPOSE_FILE="-f docker-compose.prod.yml"
 ENV_FILE=".env.docker.prod"
 
+. "$(dirname "$0")/scripts/compose-services.sh"
+choose_profiles "$ENV_FILE"
+
 # Kiểm tra file cấu hình môi trường production
 check_env_file() {
   if [ ! -f "$ENV_FILE" ]; then
@@ -28,20 +31,22 @@ SERVICE="${2:-}"
 case "$1" in
   up)
     check_env_file
-    echo "🚀 Đang khởi động toàn bộ Core Framework Production Stack..."
+    echo "🚀 Đang khởi động Core Framework Production Stack (phần tuỳ chọn: ${COMPOSE_PROFILES})..."
     docker compose $COMPOSE_FILE up -d --build
     echo ""
-    echo "✅ Toàn bộ hệ thống Production đã sẵn sàng:"
+    echo "✅ Hệ thống Production đã sẵn sàng:"
     echo "   👉 Nginx Reverse Proxy: Cổng 80 (HTTP) & 443 (HTTPS)"
     echo "   👉 Backend Fastify API: Nội bộ Docker (Backend :3005)"
-    echo "   👉 Frontend React SPA:  Được Nginx phục vụ trực tiếp"
+    if has_profile frontend; then
+      echo "   👉 Frontend React SPA:  Được Nginx phục vụ trực tiếp"
+    fi
     echo ""
     echo "Kiểm tra log với: ./docker-prod.sh logs"
     ;;
 
   down)
     echo "🛑 Đang dừng toàn bộ Core Framework Production Stack..."
-    docker compose $COMPOSE_FILE down
+    docker compose $COMPOSE_FILE --profile "*" down
     ;;
 
   restart)

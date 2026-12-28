@@ -968,6 +968,28 @@ describe('P2 Upgrades: Real Channel Adapters, Calendar, ES/OpenSearch, Sharp/Cla
     expect(drillRes.status).toBe(DR_DRILL_STATUS.FAILED);
   });
 
+  it('reports a table that DR reconciliation could not check', async () => {
+    const recSvc = new DrReconciliationService(
+      { dr: { reconcileTables: ['files'], db: { host: '', database: '', username: '' } } } as never,
+      { getOrCreateDefaultProfile: async () => ({ code: 'DEFAULT' }) } as never,
+      { saveEntity: async (e: Record<string, unknown>) => ({ id: 1, ...e }) } as never,
+      { isDatabaseReady: () => false } as never,
+      { publishEvent: async () => true, emitAlert: async () => ({}) } as never,
+      {
+        isInitialized: true,
+        query: async (sql: string) => {
+          if (sql.includes('storage_key')) throw new Error("Unknown column 'storage_key'");
+          return [{ cnt: 3 }];
+        },
+      } as never,
+    );
+
+    const report = await recSvc.runReconciliation({ scope: DR_SYNC_SCOPE.DATABASE });
+    expect(report.status).toBe(DR_RECONCILE_STATUS.DISCREPANCIES_FOUND);
+    expect(report.totalDiscrepancies).toBe(1);
+    expect(JSON.stringify(report)).toContain("Unknown column 'storage_key'");
+  });
+
   it('14.5.2/11.4.8 — ExportsService masks PII in XLSX & PDF outputs; HttpClientOpsService publishes RetryStorm DomainEvents', async () => {
     const expReg = new ExportRegistryService();
     const govHooks = new DataGovernanceHookRegistry();

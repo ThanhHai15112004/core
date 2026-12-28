@@ -285,7 +285,7 @@ export class WebhooksDeliveryService {
     return WebhooksResponseMapper.toDeliveryView(refreshed, { endpoint });
   }
 
-  /** Gửi lại một lượt webhook cũ bằng lượt gửi mới; lượt cũ còn đang chờ gửi thì báo lỗi */
+  /** Gửi lại một lượt webhook cũ bằng lượt gửi mới; lượt đang tự thử lại thì báo lỗi, lượt kẹt ở chờ gửi thì hủy */
   public async replayDelivery(
     deliveryId: number,
     input: ReplayWebhookDeliveryRequest,
@@ -296,10 +296,7 @@ export class WebhooksDeliveryService {
       throw new NotFoundAppException('webhooks.deliveryNotFound', { id: deliveryId });
     }
 
-    if (
-      original.status === WEBHOOK_DELIVERY_STATUS.PENDING ||
-      original.status === WEBHOOK_DELIVERY_STATUS.RETRYING
-    ) {
+    if (original.status === WEBHOOK_DELIVERY_STATUS.RETRYING) {
       throw new BadRequestAppException('webhooks.deliveryNotReplayable', [{ id: deliveryId }]);
     }
 
@@ -347,6 +344,11 @@ export class WebhooksDeliveryService {
       throw new BadRequestAppException('webhooks.queuePublishFailed', [
         { deliveryId: Number(replayed.id) },
       ]);
+    }
+    // Lượt cũ còn chờ gửi phải hủy để không bị gửi hai lần
+    if (original.status === WEBHOOK_DELIVERY_STATUS.PENDING) {
+      original.status = WEBHOOK_DELIVERY_STATUS.CANCELLED;
+      await this.deliveryRepo.saveEntity(original);
     }
 
     await this.auditLogService?.record({

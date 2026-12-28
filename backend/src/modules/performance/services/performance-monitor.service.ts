@@ -5,6 +5,7 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
+import { defaultModuleStateRegistry } from '@packages/kernel/index.js';
 import { PerformanceEventsService, type StoredPerfEvent } from './performance-events.service.js';
 import { PerformanceService } from './performance.service.js';
 import { diffBottlenecks } from '../helpers/performance-rules.helper.js';
@@ -42,6 +43,7 @@ export class PerformanceMonitorService implements OnApplicationBootstrap, OnModu
 
   /** Thực hiện kiểm tra định kỳ và cập nhật trạng thái kết nối */
   public async tick(now = Date.now()): Promise<void> {
+    if (!defaultModuleStateRegistry.isModuleEnabled('performance')) return;
     if (this.running || !this.events.isAvailable() || !this.performance.telemetryConfigured) return;
     this.running = true;
     try {

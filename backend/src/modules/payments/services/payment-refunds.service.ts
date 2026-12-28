@@ -13,7 +13,6 @@ import {
   parseNumericUserId,
   type PaginatedResult,
 } from '@packages/kernel/index.js';
-import { BaseMessagePublisherProvider, QUEUES } from '@packages/messaging/index.js';
 import { AuditLogService, type UserIdentity } from '@packages/security/index.js';
 import {
   PAYMENT_AUDIT_META,
@@ -40,6 +39,7 @@ import {
   serializeRedactedPaymentPayload,
 } from '../helpers/payment-redaction.helper.js';
 import { isRefundablePaymentStatus } from '../helpers/payment-state-machine.helper.js';
+import { publishPaymentEvent } from '../helpers/payment-events.helper.js';
 import { PaymentRefundRepository } from '../repositories/payment-refund.repository.js';
 import { PaymentTransactionRepository } from '../repositories/payment-transaction.repository.js';
 import type { ListPaymentRefundsQuery } from '../requests/payments.requests.js';
@@ -67,7 +67,6 @@ export class PaymentRefundsService {
     @Optional() sequenceRegistry?: SequenceRegistryService,
     @Optional() private readonly transactionManager?: TransactionManager,
     @Optional() private readonly auditLogService?: AuditLogService,
-    @Optional() private readonly messagePublisher?: BaseMessagePublisherProvider,
   ) {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
     this.sequenceRegistry = sequenceRegistry ?? defaultSequenceRegistry;
@@ -295,7 +294,7 @@ export class PaymentRefundsService {
         refundView.status === PAYMENT_REFUND_STATUS.SUCCEEDED
           ? PAYMENT_EVENTS.REFUND_SUCCEEDED
           : PAYMENT_EVENTS.REFUND_FAILED;
-      await this.publishEventSafe(eventName, {
+      await publishPaymentEvent(this.logger, eventName, {
         refundId: refundView.id,
         refundCode: refundView.refundCode,
         paymentCode: txView.paymentCode,
@@ -335,17 +334,5 @@ export class PaymentRefundsService {
       paged.meta.page,
       paged.meta.limit,
     );
-  }
-
-  /** Phát sự kiện hoàn tiền ra hàng đợi; gửi hỏng chỉ ghi cảnh báo, không ném lỗi */
-  private async publishEventSafe(topic: string, payload: Record<string, unknown>): Promise<void> {
-    if (!this.messagePublisher) return;
-    try {
-      await this.messagePublisher.publish(topic, payload, QUEUES.SYSTEM_EVENTS);
-    } catch (err) {
-      this.logger.warn(
-        `Failed to publish event ${topic}: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    }
   }
 }

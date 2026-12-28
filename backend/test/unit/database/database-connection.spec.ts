@@ -80,6 +80,40 @@ describe('DatabaseConnectionService & TypeOrmConfigService', () => {
     await svc.onApplicationShutdown();
   });
 
+  it('nạp lại dữ liệu mỗi khi nối được database, một việc lỗi không chặn việc khác', async () => {
+    const { ds, state } = fakeDataSource(1);
+    const svc = create(ds);
+    const loaded: string[] = [];
+    svc.onConnected('broken', async () => {
+      throw new Error('table does not exist');
+    });
+    svc.onConnected('settings', async () => {
+      loaded.push(`settings khi ${svc.getStatus().state}`);
+    });
+    svc.onApplicationBootstrap();
+    await advance(0);
+    expect(loaded).toEqual([]);
+
+    // Nối được lần đầu: nạp xong mới báo connected.
+    await advance(1000);
+    expect(loaded).toEqual(['settings khi connecting']);
+    expect(svc.isConnected()).toBe(true);
+
+    // Đăng ký muộn, khi đã nối sẵn: chạy ngay.
+    svc.onConnected('late', async () => loaded.push('late'));
+    await advance(0);
+    expect(loaded).toContain('late');
+
+    // Mất rồi nối lại: nạp lại từ đầu.
+    state.down = true;
+    await advance(1000);
+    state.down = false;
+    loaded.length = 0;
+    await advance(5000);
+    expect(loaded).toEqual(['settings khi reconnecting', 'late']);
+    await svc.onApplicationShutdown();
+  });
+
   it('mất kết nối khi đang chạy → reconnecting → unavailable → hồi phục, có sự kiện', async () => {
     const { ds, state } = fakeDataSource(0);
     const svc = create(ds);

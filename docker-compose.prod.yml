@@ -24,6 +24,8 @@ services:
         condition: service_healthy
       frontend:
         condition: service_started
+        # Tắt profile frontend thì nginx vẫn chạy, chỉ phục vụ API
+        required: false
     networks:
       - core_prod_net
     healthcheck:
@@ -52,6 +54,9 @@ services:
       - PROMETHEUS_URL=http://prometheus:9090
     env_file:
       - .env.docker.prod
+    volumes:
+      # Chỉ dùng khi STORAGE_DRIVER=local; dùng S3 thì để trống
+      - uploads:/app/uploads
     mem_limit: 512m
     mem_reservation: 256m
     stop_grace_period: 40s
@@ -74,6 +79,7 @@ services:
   # 2b. Worker runtime (consumer BullMQ) & Scheduler runtime (cron) — cùng image backend
   # ==============================================================================
   worker:
+    profiles: [worker]
     container_name: core-worker-prod
     build:
       context: .
@@ -85,6 +91,9 @@ services:
       - METRICS_PORT=9101
     env_file:
       - .env.docker.prod
+    volumes:
+      # Chỉ dùng khi STORAGE_DRIVER=local; dùng S3 thì để trống
+      - uploads:/app/uploads
     mem_limit: 512m
     mem_reservation: 256m
     stop_grace_period: 40s
@@ -95,7 +104,7 @@ services:
     networks:
       - core_prod_net
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9101/metrics >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9101/health >/dev/null || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -107,6 +116,7 @@ services:
         max-file: "3"
 
   scheduler:
+    profiles: [worker]
     container_name: core-scheduler-prod
     build:
       context: .
@@ -128,7 +138,7 @@ services:
     networks:
       - core_prod_net
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9102/metrics >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9102/health >/dev/null || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -143,12 +153,16 @@ services:
   # 3. Frontend React Vite (Build tĩnh và cung cấp file cho Nginx)
   # ==============================================================================
   frontend:
+    profiles: [frontend]
     container_name: core-frontend-prod
     build:
       context: .
       dockerfile: docker/frontend/Dockerfile.prod
       args:
         - VITE_API_BASE_URL=/api/v1
+    environment:
+      - RUNTIME_ENABLE_ADMIN=${RUNTIME_ENABLE_ADMIN:-true}
+      - RUNTIME_ENABLE_MONITORING=${RUNTIME_ENABLE_MONITORING:-true}
     volumes:
       - frontend_dist:/var/www/frontend
     mem_limit: 128m
@@ -179,6 +193,7 @@ services:
   # 5. Prometheus (chỉ trong mạng nội bộ — không expose ra Internet)
   # ==============================================================================
   prometheus:
+    profiles: [monitoring]
     container_name: core-prometheus-prod
     image: prom/prometheus:v3.5.0
     command:
@@ -208,6 +223,8 @@ services:
 # Volumes & Networks
 # ==============================================================================
 volumes:
+  uploads:
+    name: core_prod_uploads
   prometheus_data:
     name: core_prod_prometheus_data
   frontend_dist:

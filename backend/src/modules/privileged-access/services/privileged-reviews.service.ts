@@ -54,6 +54,11 @@ import { PrivilegedBreakGlassService } from './privileged-break-glass.service.js
 import { PrivilegedGrantsService } from './privileged-grants.service.js';
 import { PrivilegedTargetsService } from './privileged-targets.service.js';
 
+/** Tên hiện trên dòng rà soát khi không có, hoặc không được giữ, tên đăng nhập thật */
+function usernamePlaceholder(userId: number): string {
+  return `user_${userId}`;
+}
+
 @Injectable()
 export class PrivilegedReviewsService {
   constructor(
@@ -157,7 +162,7 @@ export class PrivilegedReviewsService {
         this.reviewItemRepository.create({
           reviewId: Number(savedReview.id),
           userId: Number(grant.userId),
-          username: user?.username ?? `user_${grant.userId}`,
+          username: user?.username ?? usernamePlaceholder(grant.userId),
           email: user?.email ?? null,
           grantSource: PRIVILEGED_REVIEW_SOURCE.TEMPORARY_GRANT,
           targetType: grant.targetType,
@@ -179,7 +184,7 @@ export class PrivilegedReviewsService {
         this.reviewItemRepository.create({
           reviewId: Number(savedReview.id),
           userId: Number(bg.userId),
-          username: user?.username ?? `user_${bg.userId}`,
+          username: user?.username ?? usernamePlaceholder(bg.userId),
           email: user?.email ?? null,
           grantSource: PRIVILEGED_REVIEW_SOURCE.BREAK_GLASS,
           targetType: PRIVILEGED_TARGET_TYPE.ROLE,
@@ -544,5 +549,34 @@ export class PrivilegedReviewsService {
       reviewCode: created.reviewCode,
       totalItems: created.totalItems,
     };
+  }
+
+  /** Lấy các dòng rà soát còn chép tên đăng nhập hoặc email của một người */
+  private async findItemsNamingUser(userId: number): Promise<PrivilegedAccessReviewItemEntity[]> {
+    const items = await this.reviewItemRepository.findByUserId(userId);
+    return items.filter((item) => item.email || item.username !== usernamePlaceholder(userId));
+  }
+
+  /** Liệt kê các dòng rà soát còn chép tên đăng nhập, email của một người */
+  public async listItemsNamingUser(userId: number): Promise<Record<string, unknown>[]> {
+    const items = await this.findItemsNamingUser(userId);
+    return items.map((item) => ({
+      id: Number(item.id),
+      reviewId: Number(item.reviewId),
+      username: item.username,
+      email: item.email,
+      targetCode: item.targetCode,
+    }));
+  }
+
+  /** Bỏ tên đăng nhập, email chép để hiển thị; id người dùng và quyết định rà soát vẫn giữ làm bằng chứng */
+  public async anonymizeItemsOfUser(userId: number): Promise<number> {
+    const items = await this.findItemsNamingUser(userId);
+    for (const item of items) {
+      item.username = usernamePlaceholder(userId);
+      item.email = null;
+    }
+    await this.reviewItemRepository.saveMany(items);
+    return items.length;
   }
 }

@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import {
   BadRequestAppException,
   ConflictAppException,
@@ -7,6 +8,7 @@ import {
   NotFoundAppException,
   ReportRegistryService,
   SearchRegistryService,
+  defaultModuleStateRegistry,
   SettingRegistryService,
   parseXlsxToMatrix,
   type ExternalSearchEngineClientContract,
@@ -34,6 +36,7 @@ import { UserImportService } from '@modules/users/import/user-import.service.js'
 import { UserExportService } from '@modules/users/export/user-export.service.js';
 import { UserReportService } from '@modules/users/reports/user-report.service.js';
 import { UserSearchService } from '@modules/users/search/user-search.service.js';
+import { SearchService } from '@modules/search/services/search.service.js';
 import type { UserEntity } from '@modules/users/entities/user.entity.js';
 import type { UserProfileEntity } from '@modules/users/entities/user-profile.entity.js';
 import type { UserRepository } from '@modules/users/repositories/user.repository.js';
@@ -702,6 +705,12 @@ describe('Users Module — Helpers & UsersService Unit Suite', () => {
 
     it('8.2.1 & 8.2.2 — Generates Excel (.xlsx) and CSV (.csv) templates and imports both formats accurately', async () => {
       const { importService, exportService } = createImportTestHarness();
+      const superAdmin = {
+        id: 1,
+        roles: ['super_admin'],
+        permissions: ['*'],
+        dataScope: DATA_SCOPE.ALL,
+      };
 
       const xlsxTemplate = exportService.exportImportTemplate('xlsx');
       expect(xlsxTemplate.fileName).toBe('mau_import_nhan_vien.xlsx');
@@ -715,6 +724,8 @@ describe('Users Module — Helpers & UsersService Unit Suite', () => {
           skipDuplicates: true,
         },
         1,
+        undefined,
+        superAdmin,
       );
       expect(xlsxResult.totalRows).toBe(3);
       expect(xlsxResult.importedCount).toBe(3);
@@ -732,6 +743,8 @@ describe('Users Module — Helpers & UsersService Unit Suite', () => {
           skipDuplicates: true,
         },
         1,
+        undefined,
+        superAdmin,
       );
       expect(csvResult.importedCount).toBe(1);
       expect(csvResult.status).toBe('COMPLETED');
@@ -844,14 +857,19 @@ describe('Users Module — Helpers & UsersService Unit Suite', () => {
       expect(skipRes.importedCount).toBe(0);
 
       // 2. UPDATE strategy
-      const updateRes = await importService.bulkImport({
-        csvContent: [
-          'Username,Email,Họ và tên,Số điện thoại,Vai trò',
-          'trung.nguyen,trung@core.vn,Nguyễn Thành Trung,0909999888,admin',
-        ].join('\n'),
-        duplicateStrategy: 'UPDATE',
-        skipDuplicates: false,
-      });
+      const updateRes = await importService.bulkImport(
+        {
+          csvContent: [
+            'Username,Email,Họ và tên,Số điện thoại,Vai trò',
+            'trung.nguyen,trung@core.vn,Nguyễn Thành Trung,0909999888,admin',
+          ].join('\n'),
+          duplicateStrategy: 'UPDATE',
+          skipDuplicates: false,
+        },
+        1,
+        undefined,
+        { id: 1, roles: ['super_admin'], permissions: ['*'], dataScope: DATA_SCOPE.ALL },
+      );
       expect(updateRes.updatedCount).toBe(1);
       expect(updateRes.successCount).toBe(1);
       expect(updateRes.updatedUserIds).toEqual([userId]);
@@ -2255,9 +2273,50 @@ describe('Users Module — Helpers & UsersService Unit Suite', () => {
       return {
         searchService,
         searchRegistry,
+        messagePublisher,
         publishedMessages,
       };
     }
+
+    it('không gửi được vào hàng đợi thì lịch sử đồng bộ là thất bại, không treo "đang chờ"', async () => {
+      const { searchService, searchRegistry, messagePublisher } = createSearchTestHarness();
+      messagePublisher.publish = async () => Promise.reject(new Error('redis down'));
+
+      await expect(searchService.syncUsersToSearchIndex({ async: true })).rejects.toThrow(
+        'redis down',
+      );
+      await expect(searchService.rebuildSearchIndex({ async: true })).rejects.toThrow('redis down');
+
+      const failed = { status: 'FAILED', errorMessage: 'redis down' };
+      expect(searchRegistry.listSyncHistories()).toEqual([
+        expect.objectContaining({ operation: 'REBUILD', ...failed }),
+        expect.objectContaining({ operation: 'SYNC', ...failed }),
+      ]);
+    });
+
+    it('đồng bộ và tạo lại Index ngay khi hàng đợi đang tắt, dù yêu cầu chạy nền', async () => {
+      const { searchService, searchRegistry, publishedMessages } = createSearchTestHarness();
+      const searchApi = new SearchService(undefined, undefined, undefined, searchRegistry);
+      const saveDocuments = jest.spyOn(
+        searchApi as unknown as { persistSearchDocumentsToDb: () => Promise<void> },
+        'persistSearchDocumentsToDb',
+      );
+      defaultModuleStateRegistry.setInfraBootFlags({ queue: false });
+      try {
+        const synced = await searchService.syncUsersToSearchIndex({ async: true });
+        const rebuilt = await searchService.rebuildSearchIndex({ async: true });
+        expect(synced.status).toBe('COMPLETED');
+        expect(rebuilt.status).toBe('COMPLETED');
+
+        // Gọi qua API tìm kiếm chung: tài liệu vẫn phải được lưu xuống Database
+        await searchApi.syncSearchIndex({ module: 'users', async: true });
+        await searchApi.rebuildSearchIndex({ module: 'users', async: true });
+        expect(saveDocuments).toHaveBeenCalledTimes(2);
+        expect(publishedMessages).toEqual([]);
+      } finally {
+        defaultModuleStateRegistry.setInfraBootFlags({ queue: true });
+      }
+    });
 
     it('8.5.1 & 8.5.2 — Registers searchable entities per module and searches via built-in Database Search Provider without requiring external search engines', async () => {
       const { searchService, searchRegistry } = createSearchTestHarness();

@@ -250,7 +250,8 @@ async function runMonitoringRequest<T>(
     if (!response.ok && !isAccepted503) {
       const message = isErrorEnvelope(body) ? body.error.message : response.statusText;
       const code = isErrorEnvelope(body) ? body.error.code : undefined;
-      throw new ApiError(message, response.status, code);
+      const details = isErrorEnvelope(body) ? body.error.details : undefined;
+      throw new ApiError(message, response.status, code, details);
     }
 
     const data = isEnvelope<T>(body) ? body.data : (body as T);

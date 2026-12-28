@@ -16,6 +16,7 @@ import {
   ReportRegistryService,
   defaultDomainEventBus,
   defaultExportRegistry,
+  defaultModuleStateRegistry,
   defaultReportRegistry,
   type DomainEvent,
   type TriggeredReportScheduleItemResult,
@@ -24,9 +25,18 @@ import { MetricsRegistryService } from '@packages/metrics/index.js';
 import { JOB_LOCK_DURATION_MS, QUEUES, type MessageEnvelope } from '@packages/messaging/index.js';
 import { JobProgressTrackerService } from '@packages/queue/index.js';
 import { FILES_PUBLIC_SERVICE, type IFilesPublicService } from '@modules/files/contracts/index.js';
-import { NotificationChannelsService } from '@modules/notification-delivery/index.js';
-import { WorkflowsService } from '@modules/workflows/index.js';
-import { CalendarService } from '@modules/calendar/index.js';
+import {
+  NOTIFICATION_DELIVERY_PUBLIC_SERVICE,
+  type INotificationDeliveryPublicService,
+} from '@modules/notification-delivery/contracts/index.js';
+import {
+  WORKFLOWS_PUBLIC_SERVICE,
+  type IWorkflowsPublicService,
+} from '@modules/workflows/contracts/index.js';
+import {
+  CALENDAR_PUBLIC_SERVICE,
+  type ICalendarPublicService,
+} from '@modules/calendar/contracts/index.js';
 import {
   WEBHOOKS_PUBLIC_SERVICE,
   WEBHOOKS_QUEUE_TOPICS,
@@ -81,12 +91,43 @@ import {
   REPORTS_PUBLIC_SERVICE,
   type IReportsPublicService,
 } from '@modules/reports/contracts/index.js';
-import { BaseQueueProcessor } from '../base-queue.processor.js';
+import { BaseQueueProcessor, isInstalledButSwitchedOff } from '../base-queue.processor.js';
 
 export interface SystemMaintenanceTickPayload {
   readonly triggeredBy?: string | undefined;
   readonly now?: string | number | Date | undefined;
   readonly module?: string | undefined;
+}
+
+/** Số liệu cộng dồn của một lượt bảo trì */
+interface MaintenanceTotals {
+  purgedTrashCount: number;
+  cleanedUnusedFilesCount: number;
+  retriedDeliveriesCount: number;
+  purgedExportArtifactsCount: number;
+  purgedReportArtifactsCount: number;
+  triggeredReportSchedulesCount: number;
+  triggeredReportSchedules: readonly TriggeredReportScheduleItemResult[];
+  workflowSlaWarningsCount: number;
+  workflowSlaOverdueCount: number;
+  calendarRemindersDispatchedCount: number;
+}
+
+/** Một việc trong lượt bảo trì, kèm module sở hữu việc đó */
+interface MaintenanceStep {
+  readonly moduleName: string;
+  readonly run: () => Promise<void>;
+}
+
+/** Hai module này còn file tạm trong RAM cần dọn, kể cả khi dự án không cài */
+const MODULES_WITH_FILES_IN_MEMORY: readonly string[] = ['exports', 'reports'];
+
+/** Chỉ bảo trì module dự án có chọn và đang bật; module bị nạp ké thì không đụng tới */
+function shouldRunMaintenance(moduleName: string): boolean {
+  if (MODULES_WITH_FILES_IN_MEMORY.includes(moduleName)) {
+    return !isInstalledButSwitchedOff(moduleName);
+  }
+  return defaultModuleStateRegistry.isModuleEnabled(moduleName);
 }
 
 /**
@@ -105,11 +146,17 @@ export class SystemProcessor extends BaseQueueProcessor {
     @Optional()
     @Inject(FILES_PUBLIC_SERVICE)
     private readonly filesService?: IFilesPublicService,
-    @Optional() private readonly notificationChannelsService?: NotificationChannelsService,
+    @Optional()
+    @Inject(NOTIFICATION_DELIVERY_PUBLIC_SERVICE)
+    private readonly notificationChannelsService?: INotificationDeliveryPublicService,
     @Optional() private readonly exportRegistry?: ExportRegistryService,
     @Optional() private readonly reportRegistry?: ReportRegistryService,
-    @Optional() private readonly workflowsService?: WorkflowsService,
-    @Optional() private readonly calendarService?: CalendarService,
+    @Optional()
+    @Inject(WORKFLOWS_PUBLIC_SERVICE)
+    private readonly workflowsService?: IWorkflowsPublicService,
+    @Optional()
+    @Inject(CALENDAR_PUBLIC_SERVICE)
+    private readonly calendarService?: ICalendarPublicService,
     @Optional()
     @Inject(WEBHOOKS_PUBLIC_SERVICE)
     private readonly webhooksService?: IWebhooksPublicService,
@@ -379,84 +426,122 @@ export class SystemProcessor extends BaseQueueProcessor {
           : new Date();
     const nowDate = Number.isNaN(effectiveNow.getTime()) ? new Date() : effectiveNow;
 
-    let purgedTrashCount = 0;
-    let cleanedUnusedFilesCount = 0;
-    let retriedDeliveriesCount = 0;
+    const totals: MaintenanceTotals = {
+      purgedTrashCount: 0,
+      cleanedUnusedFilesCount: 0,
+      retriedDeliveriesCount: 0,
+      purgedExportArtifactsCount: 0,
+      purgedReportArtifactsCount: 0,
+      triggeredReportSchedulesCount: 0,
+      triggeredReportSchedules: [],
+      workflowSlaWarningsCount: 0,
+      workflowSlaOverdueCount: 0,
+      calendarRemindersDispatchedCount: 0,
+    };
+    await this.runMaintenanceSteps(this.listMaintenanceSteps(nowDate, payload.module, totals));
 
-    if (this.filesService) {
-      const trashRes = await this.filesService.purgeExpiredTrash(undefined, {
-        skipQueuePublish: true,
-      });
-      purgedTrashCount = trashRes.purgedCount;
+    return { handled: true, topic: envelope.topic, id: envelope.id, ...totals };
+  }
 
-      if (typeof this.filesService.cleanupUnusedFiles === 'function') {
-        const unusedRes = await this.filesService
-          .cleanupUnusedFiles({ action: 'trash' })
-          .catch(() => null);
-        cleanedUnusedFilesCount = unusedRes?.cleanedCount ?? 0;
+  /** Danh sách việc bảo trì theo thứ tự chạy: mỗi việc thuộc module nào và làm gì */
+  private listMaintenanceSteps(
+    nowDate: Date,
+    onlyModule: string | undefined,
+    totals: MaintenanceTotals,
+  ): readonly MaintenanceStep[] {
+    const exportRegistry = this.exportRegistry ?? defaultExportRegistry;
+    const reportRegistry = this.reportRegistry ?? defaultReportRegistry;
+    const reportFilter = onlyModule ? { module: onlyModule } : undefined;
+
+    return [
+      {
+        moduleName: 'files',
+        run: async () => {
+          if (!this.filesService) return;
+          const trashRes = await this.filesService.purgeExpiredTrash(undefined, {
+            skipQueuePublish: true,
+          });
+          totals.purgedTrashCount = trashRes.purgedCount;
+
+          if (typeof this.filesService.cleanupUnusedFiles !== 'function') return;
+          const unusedRes = await this.filesService
+            .cleanupUnusedFiles({ action: 'trash' })
+            .catch(() => null);
+          totals.cleanedUnusedFilesCount = unusedRes?.cleanedCount ?? 0;
+        },
+      },
+      {
+        moduleName: 'notification-delivery',
+        run: async () => {
+          if (!this.notificationChannelsService) return;
+          const retryRes = await this.notificationChannelsService.retryDueDeliveries();
+          totals.retriedDeliveriesCount = retryRes.retriedCount;
+        },
+      },
+      {
+        moduleName: 'exports',
+        run: async () => {
+          const purged = this.exportsService
+            ? await this.exportsService.purgeExpiredExports(nowDate)
+            : exportRegistry.purgeExpiredArtifacts(nowDate);
+          totals.purgedExportArtifactsCount = purged.purgedCount;
+        },
+      },
+      {
+        moduleName: 'reports',
+        run: async () => {
+          const purged =
+            this.reportsService && typeof this.reportsService.purgeExpiredReports === 'function'
+              ? await this.reportsService.purgeExpiredReports(nowDate)
+              : reportRegistry.purgeExpiredReportArtifacts(nowDate);
+          totals.purgedReportArtifactsCount = purged.purgedCount;
+        },
+      },
+      {
+        moduleName: 'workflows',
+        run: async () => {
+          if (!this.workflowsService) return;
+          const slaRes = await this.workflowsService.scanSlaAndNotifyOverdue(nowDate);
+          totals.workflowSlaWarningsCount = slaRes.warningsTriggeredCount;
+          totals.workflowSlaOverdueCount = slaRes.overdueMarkedCount;
+        },
+      },
+      {
+        moduleName: 'calendar',
+        run: async () => {
+          if (!this.calendarService) return;
+          const calRes = await this.calendarService.scanAndDispatchReminders(nowDate);
+          totals.calendarRemindersDispatchedCount = calRes.dispatchedCount;
+        },
+      },
+      {
+        moduleName: 'reports',
+        run: async () => {
+          const dueScheduleResult = this.reportsService
+            ? await this.reportsService.triggerDueReportSchedules(nowDate, reportFilter)
+            : await reportRegistry.triggerDueSchedules(nowDate, reportFilter);
+          totals.triggeredReportSchedulesCount = dueScheduleResult.triggeredCount;
+          totals.triggeredReportSchedules = dueScheduleResult.results;
+        },
+      },
+    ];
+  }
+
+  /** Chạy lần lượt, bỏ qua module không dùng; một việc lỗi không chặn việc sau, cuối lượt mới báo lỗi */
+  private async runMaintenanceSteps(steps: readonly MaintenanceStep[]): Promise<void> {
+    const failures: unknown[] = [];
+    for (const step of steps) {
+      if (!shouldRunMaintenance(step.moduleName)) continue;
+      try {
+        await step.run();
+      } catch (err) {
+        this.logger.error(
+          `Maintenance step of module "${step.moduleName}" failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
+        failures.push(err);
       }
     }
-
-    if (this.notificationChannelsService) {
-      const retryRes = await this.notificationChannelsService.retryDueDeliveries();
-      retriedDeliveriesCount = retryRes.retriedCount;
-    }
-
-    const activeExportRegistry = this.exportRegistry ?? defaultExportRegistry;
-    const activeReportRegistry = this.reportRegistry ?? defaultReportRegistry;
-
-    const purgedExports = this.exportsService
-      ? await this.exportsService.purgeExpiredExports(nowDate)
-      : activeExportRegistry.purgeExpiredArtifacts(nowDate);
-    const purgedReports =
-      this.reportsService && typeof this.reportsService.purgeExpiredReports === 'function'
-        ? await this.reportsService.purgeExpiredReports(nowDate)
-        : activeReportRegistry.purgeExpiredReportArtifacts(nowDate);
-
-    let triggeredReportSchedulesCount = 0;
-    let triggeredReportSchedules: readonly TriggeredReportScheduleItemResult[] = [];
-    let workflowSlaWarningsCount = 0;
-    let workflowSlaOverdueCount = 0;
-    let calendarRemindersDispatchedCount = 0;
-
-    if (this.workflowsService) {
-      const slaRes = await this.workflowsService.scanSlaAndNotifyOverdue(nowDate);
-      workflowSlaWarningsCount = slaRes.warningsTriggeredCount;
-      workflowSlaOverdueCount = slaRes.overdueMarkedCount;
-    }
-
-    if (this.calendarService) {
-      const calRes = await this.calendarService.scanAndDispatchReminders(nowDate);
-      calendarRemindersDispatchedCount = calRes.dispatchedCount;
-    }
-
-    const dueScheduleResult = this.reportsService
-      ? await this.reportsService.triggerDueReportSchedules(
-          nowDate,
-          payload.module ? { module: payload.module } : undefined,
-        )
-      : await activeReportRegistry.triggerDueSchedules(
-          nowDate,
-          payload.module ? { module: payload.module } : undefined,
-        );
-    triggeredReportSchedulesCount = dueScheduleResult.triggeredCount;
-    triggeredReportSchedules = dueScheduleResult.results;
-
-    return {
-      handled: true,
-      topic: envelope.topic,
-      id: envelope.id,
-      purgedTrashCount,
-      cleanedUnusedFilesCount,
-      retriedDeliveriesCount,
-      purgedExportArtifactsCount: purgedExports.purgedCount,
-      purgedReportArtifactsCount: purgedReports.purgedCount,
-      triggeredReportSchedulesCount,
-      triggeredReportSchedules,
-      workflowSlaWarningsCount,
-      workflowSlaOverdueCount,
-      calendarRemindersDispatchedCount,
-    };
+    if (failures.length > 0) throw failures[0];
   }
 
   /** 2. Xử lý các sự kiện nội bộ mặc định trên hàng đợi `system.events` */

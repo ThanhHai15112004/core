@@ -49,7 +49,7 @@ export class ProjectCommand implements ICliCommandProvider {
         description:
           'Khởi tạo một dự án quản trị mẫu / Pilot bằng Core CLI (manifest, .env, docker-compose, pilot config)',
         usage:
-          'npm run cli -- project:init <name> [--preset=minimal|admin-sample|pilot|full] [--out=<dir>] [--modules=a,b] [--with-sample-module] [--force]',
+          'npm run cli -- project:init <name> [--preset=minimal|web|web-worker|admin-sample|pilot|full] [--out=<dir>] [--modules=a,b] [--with-sample-module] [--force]',
         execute: (args) => this.initProject(args),
       },
       {
@@ -104,7 +104,7 @@ export class ProjectCommand implements ICliCommandProvider {
     const name = args.find((a) => !a.startsWith('--'));
     if (!name) {
       throw new Error(
-        'Project name is required. Usage: npm run cli -- project:init <name> [--preset=minimal|admin-sample|pilot|full] [--out=<dir>]',
+        'Project name is required. Usage: npm run cli -- project:init <name> [--preset=minimal|web|web-worker|admin-sample|pilot|full] [--out=<dir>]',
       );
     }
 

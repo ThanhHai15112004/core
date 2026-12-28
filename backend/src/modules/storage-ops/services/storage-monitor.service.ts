@@ -7,6 +7,7 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
+import { defaultModuleStateRegistry } from '@packages/kernel/index.js';
 import { RedisService } from '@packages/redis/index.js';
 import {
   StorageConnectionService,
@@ -69,6 +70,7 @@ export class StorageMonitorService implements OnApplicationBootstrap, OnModuleDe
 
   /** Thực hiện kiểm tra định kỳ và cập nhật trạng thái kết nối */
   public async tick(now = Date.now()): Promise<void> {
+    if (!defaultModuleStateRegistry.isModuleEnabled('storage-ops')) return;
     if (this.running || !this.store.isAvailable()) return;
     this.running = true;
     try {

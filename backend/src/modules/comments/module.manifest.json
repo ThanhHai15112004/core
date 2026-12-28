@@ -14,9 +14,11 @@
     "i18n",
     "users",
     "roles",
-    "notifications",
-    "files",
     "settings"
+  ],
+  "optionalDependencies": [
+    "notifications",
+    "files"
   ],
   "permissions": [
     "comments.read",
@@ -90,7 +92,7 @@
       "code": "COMMENTS_MANAGER",
       "name": "Bình luận & Ghi chú",
       "status": 1,
-      "link": "/comments",
+      "link": "/admin/calendar-templates",
       "linkApi": "/api/v1/comments",
       "type": 2,
       "parent": null,

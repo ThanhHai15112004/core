@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
+import { Controller, Get, HttpCode, HttpStatus, Logger, Post, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import {
   ApiDoc,
@@ -8,10 +8,11 @@ import {
   ValidatedParams,
   resolveClientIp,
 } from '@packages/http/index.js';
+import { buildVnPayRejectionAck } from '../helpers/vnpay-callback-ack.helper.js';
 import { paymentProviderCodeParamSchema } from '../requests/payments.requests.js';
 import { PAYMENTS_ROUTES } from '../routes/payments.routes.js';
 import { PaymentsService } from '../services/payments.service.js';
-import type { ReceivePaymentCallbackResult } from '../types/payments.types.js';
+import type { ReceivePaymentCallbackInput } from '../types/payments.types.js';
 
 @ApiGroup(
   'Payments — Callbacks',
@@ -19,6 +20,8 @@ import type { ReceivePaymentCallbackResult } from '../types/payments.types.js';
 )
 @Controller(PAYMENTS_ROUTES.PREFIX)
 export class PaymentsCallbackController {
+  private readonly logger = new Logger(PaymentsCallbackController.name);
+
   constructor(private readonly paymentsService: PaymentsService) {}
 
   /** Nhận Payment Callback / Webhook (POST) theo mã Provider */
@@ -33,8 +36,8 @@ export class PaymentsCallbackController {
   public async receivePostCallback(
     @ValidatedParams(paymentProviderCodeParamSchema) params: { providerCode: string },
     @Req() req: FastifyRequest & RawBodyRequest,
-    @Res({ passthrough: true }) reply: FastifyReply,
-  ): Promise<ReceivePaymentCallbackResult> {
+    @Res() reply: FastifyReply,
+  ): Promise<void> {
     return this.dispatchCallback(params.providerCode, 'POST', req, reply);
   }
 
@@ -50,18 +53,18 @@ export class PaymentsCallbackController {
   public async receiveGetCallback(
     @ValidatedParams(paymentProviderCodeParamSchema) params: { providerCode: string },
     @Req() req: FastifyRequest & RawBodyRequest,
-    @Res({ passthrough: true }) reply: FastifyReply,
-  ): Promise<ReceivePaymentCallbackResult> {
+    @Res() reply: FastifyReply,
+  ): Promise<void> {
     return this.dispatchCallback(params.providerCode, 'GET', req, reply);
   }
 
-  /** Chuyển nguyên thông báo kết quả từ cổng thanh toán sang service xử lý rồi trả mã HTTP 200 */
+  /** Xử lý thông báo từ cổng rồi trả đúng câu xác nhận của cổng, không bọc trong khung trả lời chung */
   private async dispatchCallback(
     providerCode: string,
     httpMethod: 'POST' | 'GET',
     req: FastifyRequest & RawBodyRequest,
     reply: FastifyReply,
-  ): Promise<ReceivePaymentCallbackResult> {
+  ): Promise<void> {
     const rawBody =
       typeof req.rawBody === 'string'
         ? req.rawBody
@@ -73,7 +76,7 @@ export class PaymentsCallbackController {
 
     const sourceIp = resolveClientIp(req) ?? undefined;
 
-    const result = await this.paymentsService.receiveCallback({
+    const ackBody = await this.receiveAndBuildAck({
       providerCode,
       httpMethod,
       rawBody,
@@ -83,7 +86,23 @@ export class PaymentsCallbackController {
       sourceIp,
     });
 
-    reply?.status?.(HttpStatus.OK);
-    return result;
+    reply.status(HttpStatus.OK).send(ackBody);
+  }
+
+  /** Nhận thông báo và lấy câu trả lời cho cổng; VNPay bị từ chối vẫn phải nhận được RspCode */
+  private async receiveAndBuildAck(
+    input: ReceivePaymentCallbackInput,
+  ): Promise<Record<string, unknown>> {
+    try {
+      const result = await this.paymentsService.receiveCallback(input);
+      return result.ackBody;
+    } catch (error) {
+      const sentByVnPay = 'vnp_TxnRef' in (input.query ?? {});
+      if (!sentByVnPay) throw error;
+      this.logger.warn(
+        `Rejected VNPay callback for ${input.providerCode}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return buildVnPayRejectionAck(error);
+    }
   }
 }

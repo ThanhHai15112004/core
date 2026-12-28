@@ -18,10 +18,9 @@ import type { BackupRecordRepository } from '@modules/backup-ops/repositories/ba
 import type { BackupAlertService } from '@modules/backup-ops/services/backup-alert.service.js';
 import { BackupOrchestratorService } from '@modules/backup-ops/services/backup-orchestrator.service.js';
 import type { BackupRestoreDrillService } from '@modules/backup-ops/services/backup-restore-drill.service.js';
-import type { DatabaseBackupEngineService } from '@modules/backup-ops/services/database-backup-engine.service.js';
+import type { BackupRunService } from '@modules/backup-ops/services/backup-run.service.js';
 import type { StorageBackupService } from '@modules/backup-ops/services/storage-backup.service.js';
 import type { DatabaseMetricsService } from '@modules/database-ops/services/database-metrics.service.js';
-import { DatabaseOpsService } from '@modules/database-ops/services/database-ops.service.js';
 import type { DatabaseStoreService } from '@modules/database-ops/services/database-store.service.js';
 import type { DrDrillRepository } from '@modules/dr-ops/repositories/dr-drill.repository.js';
 import type { DrProfileRepository } from '@modules/dr-ops/repositories/dr-profile.repository.js';
@@ -45,6 +44,7 @@ import {
 } from '@modules/system-ops/index.js';
 import type { CorePilotFeedbackRepository } from '@modules/system-ops/repositories/core-pilot-feedback.repository.js';
 import type { CoreProjectVersionRepository } from '@modules/system-ops/repositories/core-project-version.repository.js';
+import { createDatabaseOpsService } from '../../fixtures/database-ops.fixture.js';
 
 describe('Ops Services Caching & Mutation Invalidation', () => {
   it('BackupOrchestratorService caches getOverview() and invalidates on policy/action mutations', async () => {
@@ -92,11 +92,10 @@ describe('Ops Services Caching & Mutation Invalidation', () => {
       storage,
       policyRepo,
       recordRepo,
-      {} as DatabaseBackupEngineService,
+      {} as BackupRunService,
       storageBackup,
       {} as BackupRestoreDrillService,
       {} as BackupAlertService,
-      undefined,
       undefined,
       new DomainEventBusService(),
     );
@@ -355,15 +354,15 @@ describe('Ops Services Caching & Mutation Invalidation', () => {
       },
     } as unknown as CoreConfigService;
 
-    const service = new DatabaseOpsService(
+    const service = createDatabaseOpsService({
       connection,
       monitoring,
       operations,
       metrics,
       store,
       config,
-      new CoreI18nService(),
-    );
+      i18n: new CoreI18nService(),
+    });
 
     await LocaleContext.run('vi', () => service.getOverview('1h'));
     await LocaleContext.run('vi', () => service.getOverview('1h'));

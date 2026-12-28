@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { LocaleContext } from './locale-context';
 import {
   type SupportedLocale,
@@ -7,7 +7,9 @@ import {
   TIMEZONE_STORAGE_KEY,
   formatTime,
   formatRelative,
+  isLocaleLoaded,
   isSupportedLocale,
+  loadLocale,
   isValidTimezone,
   readStoredLocale,
   readStoredTimezone,
@@ -28,9 +30,18 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setActiveTimezone(timezone);
   }, [timezone]);
 
+  const wantedLocale = useRef(locale);
+
+  // Chỉ đổi màn hình khi đã nạp xong chữ của ngôn ngữ mới
   const setLocale = useCallback((newLocale: SupportedLocale) => {
-    setActiveLocale(newLocale);
-    setLocaleState(newLocale);
+    wantedLocale.current = newLocale;
+    const showNewLocale = () => {
+      if (wantedLocale.current !== newLocale) return;
+      setActiveLocale(newLocale);
+      setLocaleState(newLocale);
+    };
+    if (isLocaleLoaded(newLocale)) showNewLocale();
+    else void loadLocale(newLocale).then(showNewLocale);
     try {
       localStorage.setItem(LOCALE_STORAGE_KEY, newLocale);
     } catch {

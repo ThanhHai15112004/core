@@ -9,8 +9,12 @@ import {
 } from './constants/navigation';
 import { useAdminAuth } from './context/admin-auth-context';
 import { AdminForbiddenPage } from './pages/AdminForbiddenPage';
-import { AdminOverviewPage } from './pages/overview/AdminOverviewPage';
 import { AdminShell } from './shell/AdminShell';
+
+const AdminOverviewPage = lazyNamed(
+  () => import('./pages/overview/AdminOverviewPage'),
+  'AdminOverviewPage',
+);
 
 const AdminUsersHubPage = lazyNamed(
   () => import('./pages/users/AdminUsersHubPage'),
@@ -153,7 +157,9 @@ export const AdminRouter: React.FC = () => (
       index
       element={
         <AdminShell activePage="overview">
-          <AdminOverviewPage />
+          <Suspense fallback={<AdminRouteFallback />}>
+            <AdminOverviewPage />
+          </Suspense>
         </AdminShell>
       }
     />

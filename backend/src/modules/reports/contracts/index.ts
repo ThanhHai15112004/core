@@ -90,5 +90,5 @@ export interface IReportsPublicService {
     readonly purgedHistoryIds: readonly number[];
   }>;
   persistScheduleToDb(record: ReportScheduleRecord): Promise<void>;
-  persistHistoryToDb(record: ReportExecutionHistoryRecord): Promise<void>;
+  persistHistoryToDb(record: ReportExecutionHistoryRecord): Promise<number | null>;
 }

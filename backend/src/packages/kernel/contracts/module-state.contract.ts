@@ -21,7 +21,16 @@ export const LOCKED_CORE_MODULES = [
   'roles',
   'permissions',
   'settings',
+  'sessions',
+  'credentials',
+  'mfa',
 ] as const;
+
+/**
+ * Module có thể không cài, nhưng đã cài thì không được tắt khi đang chạy:
+ * tắt `outbox` làm mất sự kiện, tắt `idempotency` làm bảng chống gửi trùng đầy lên mãi.
+ */
+export const LOCKED_WHEN_INSTALLED_MODULES = ['outbox', 'idempotency'] as const;
 
 /** Xác định hạ tầng nào yêu cầu khởi động lại process khi thay đổi trạng thái bật/tắt. */
 export const INFRA_REQUIRES_RESTART: Readonly<Record<InfraCapabilityKey, boolean>> = {
@@ -61,6 +70,8 @@ export const MODULE_INFRA_REQUIREMENTS: Readonly<Record<string, readonly InfraCa
   'metrics-ops': ['metrics'],
   'logs-ops': ['redis', 'log-stream'],
   runtimes: ['redis', 'runtime-agent'],
+  webhooks: ['queue'],
+  'inbound-webhooks': ['queue'],
 };
 
 export interface ModuleStateOverride {

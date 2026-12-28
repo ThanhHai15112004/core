@@ -14,14 +14,20 @@ import {
   NOTIFICATION_PUSH_PLATFORM,
   NOTIFICATION_SUPPRESSION_REASON,
   getNotificationChannelName,
+  getNotificationDeliveryStatusName,
   parseNotificationChannel,
   parseNotificationDeliveryStatus,
   parseNotificationPushPlatform,
   parseNotificationSuppressionReason,
   type NotificationChannelCode,
 } from '../contracts/index.js';
+import type { NotificationSuppressionEntity } from '../entities/notification-suppression.entity.js';
+import { ERASED_RECIPIENT } from '../enum/notification-delivery.enum.js';
 import { resolveNotificationRuntimeConfig } from '../helpers/notification-delivery-config.helper.js';
-import { resolveCurrentQuotaPeriodKeys } from '../helpers/notification-delivery-policy.helper.js';
+import {
+  resolveCurrentQuotaPeriodKeys,
+  validateAndNormalizeDestination,
+} from '../helpers/notification-delivery-policy.helper.js';
 import { NotificationDeliveryMapper } from '../mappers/notification-delivery.mapper.js';
 import { NotificationDeliveryRepository } from '../repositories/notification-delivery.repository.js';
 import type {
@@ -40,8 +46,20 @@ import type {
 import type {
   NotificationChannelQuotaItemView,
   NotificationDeliveryItemView,
+  NotificationRecipientContact,
   ResolvedNotificationRuntimeConfig,
 } from '../types/notification-delivery.types.js';
+
+/** Các cách viết của một địa chỉ có thể nằm trong danh sách chặn: như đã nhập, dạng chuẩn khi gửi, số 0 đầu */
+function storedAddressForms(channel: NotificationChannelCode, address: string | null): string[] {
+  if (!address) return [];
+  const { normalizedDestination } = validateAndNormalizeDestination(channel, address);
+  return [
+    address.trim().toLowerCase(),
+    normalizedDestination,
+    normalizedDestination.replace(/^\+84/, '0'),
+  ];
+}
 
 @Injectable()
 export class NotificationDeliveryGovernanceService {
@@ -60,7 +78,7 @@ export class NotificationDeliveryGovernanceService {
   ): Promise<NotificationDeliveryItemResponse> {
     const delivery = await this.channelsRepo.findDeliveryById(deliveryId);
     if (!delivery) {
-      throw new NotFoundAppException('notifications.deliveryNotFound', { id: deliveryId });
+      throw new NotFoundAppException('notification-delivery.deliveryNotFound', { id: deliveryId });
     }
 
     const previousStatus = parseNotificationDeliveryStatus(delivery.status);
@@ -69,8 +87,15 @@ export class NotificationDeliveryGovernanceService {
     const periodKeys = resolveCurrentQuotaPeriodKeys(now);
     const runtimeConfig = resolveNotificationRuntimeConfig(delivery.organizationUnitId ?? null);
 
+    // Người nhận đã xóa dữ liệu: vẫn cập nhật trạng thái cho báo cáo, nhưng không lưu lại gì về họ
+    const recipientErased = delivery.destination === ERASED_RECIPIENT;
+
     delivery.status = targetStatus;
-    if (input.providerMessageId !== undefined && input.providerMessageId !== null) {
+    if (
+      !recipientErased &&
+      input.providerMessageId !== undefined &&
+      input.providerMessageId !== null
+    ) {
       delivery.providerMessageId = input.providerMessageId;
     }
 
@@ -94,8 +119,9 @@ export class NotificationDeliveryGovernanceService {
       delivery.failedAt = now;
       delivery.nextRetryAt = null;
       delivery.errorCode = input.errorCode ?? delivery.errorCode ?? 'WEBHOOK_DELIVERY_FAILED';
-      delivery.errorMessage =
-        input.errorMessage ?? delivery.errorMessage ?? 'Delivery failed reported by webhook';
+      delivery.errorMessage = recipientErased
+        ? null
+        : (input.errorMessage ?? delivery.errorMessage ?? 'Delivery failed reported by webhook');
       delivery.errorType = input.isPermanentFailure
         ? NOTIFICATION_ERROR_TYPE.PERMANENT
         : NOTIFICATION_ERROR_TYPE.TRANSIENT;
@@ -109,7 +135,11 @@ export class NotificationDeliveryGovernanceService {
         failedDelta: 1,
       });
 
-      if (input.isPermanentFailure && runtimeConfig.autoSuppressOnPermanentFailure) {
+      if (
+        input.isPermanentFailure &&
+        runtimeConfig.autoSuppressOnPermanentFailure &&
+        !recipientErased
+      ) {
         const reason =
           input.suppressionReason !== undefined
             ? parseNotificationSuppressionReason(input.suppressionReason)
@@ -249,7 +279,7 @@ export class NotificationDeliveryGovernanceService {
   ): Promise<{ removed: boolean; id: number }> {
     const removed = await this.channelsRepo.removeSuppressionById(id);
     if (!removed) {
-      throw new NotFoundAppException('notifications.suppressionNotFound', { id });
+      throw new NotFoundAppException('notification-delivery.suppressionNotFound', { id });
     }
     await this.recordAudit(
       actor,
@@ -311,7 +341,7 @@ export class NotificationDeliveryGovernanceService {
   ): Promise<{ removed: true; id: number }> {
     const removed = await this.channelsRepo.removeUserPushSubscription(subscriptionId, userId);
     if (!removed) {
-      throw new NotFoundAppException('notifications.pushSubscriptionNotFound', {
+      throw new NotFoundAppException('notification-delivery.pushSubscriptionNotFound', {
         id: subscriptionId,
       });
     }
@@ -324,6 +354,71 @@ export class NotificationDeliveryGovernanceService {
       null,
     );
     return { removed: true, id: subscriptionId };
+  }
+
+  /** Tìm email, số điện thoại và thiết bị của một người trong danh sách chặn gửi */
+  private async findSuppressionsOfRecipient(
+    recipient: NotificationRecipientContact,
+  ): Promise<NotificationSuppressionEntity[]> {
+    const { EMAIL, SMS, PUSH } = NOTIFICATION_CHANNEL;
+    const devices = await this.channelsRepo.findUserPushSubscriptions(recipient.userId);
+    return this.channelsRepo.findSuppressionsByAddresses([
+      { channel: EMAIL, destinations: storedAddressForms(EMAIL, recipient.email) },
+      { channel: SMS, destinations: storedAddressForms(SMS, recipient.phone) },
+      { channel: PUSH, destinations: devices.map((device) => device.deviceToken) },
+    ]);
+  }
+
+  /** Liệt kê lượt gửi, địa chỉ bị chặn và thiết bị còn giữ thông tin của một người */
+  public async listPersonalDataOfRecipient(
+    recipient: NotificationRecipientContact,
+  ): Promise<Record<string, unknown>[]> {
+    const deliveries = await this.channelsRepo.findDeliveriesHoldingAddress(recipient.userId);
+    const suppressions = await this.findSuppressionsOfRecipient(recipient);
+    const devices = await this.channelsRepo.findUserPushSubscriptions(recipient.userId);
+    return [
+      ...deliveries.map((delivery) => ({
+        kind: 'delivery',
+        id: Number(delivery.id),
+        channel: getNotificationChannelName(delivery.channel),
+        destination: delivery.destination,
+        subject: delivery.renderedSubject ?? null,
+        status: getNotificationDeliveryStatusName(delivery.status),
+        queuedAt: delivery.queuedAt,
+      })),
+      ...suppressions.map((suppression) => ({
+        kind: 'blocked_address',
+        id: Number(suppression.id),
+        channel: getNotificationChannelName(suppression.channel),
+        destination: suppression.destination,
+        suppressedAt: suppression.suppressedAt,
+      })),
+      ...devices.map((device) => ({
+        kind: 'push_device',
+        id: Number(device.id),
+        deviceName: device.deviceName ?? null,
+        lastUsedAt: device.lastUsedAt ?? null,
+      })),
+    ];
+  }
+
+  /**
+   * Xóa thông tin của một người khỏi phần gửi thông báo. Địa chỉ bị chặn được xóa hẳn: sau đó không còn
+   * tài khoản nào giữ địa chỉ này và tin cũ không gửi lại được, nên không có tin nào tới họ nữa.
+   */
+  public async erasePersonalDataOfRecipient(
+    recipient: NotificationRecipientContact,
+  ): Promise<{ readonly erasedCount: number; readonly anonymizedCount: number }> {
+    // Bước 1: xóa trắng các lượt gửi, tin còn chờ thì hủy
+    const anonymizedCount = await this.channelsRepo.clearRecipientFromDeliveries(recipient.userId);
+
+    // Bước 2: xóa địa chỉ bị chặn, phải trước khi xóa thiết bị vì cần mã thiết bị để tìm
+    const suppressions = await this.findSuppressionsOfRecipient(recipient);
+    await this.channelsRepo.deleteSuppressionsByIds(suppressions.map((item) => Number(item.id)));
+
+    // Bước 3: xóa thiết bị nhận thông báo đẩy
+    const deviceCount = await this.channelsRepo.deletePushSubscriptionsByUserId(recipient.userId);
+    return { erasedCount: suppressions.length + deviceCount, anonymizedCount };
   }
 
   /** Tổng hợp số đã gửi, chi phí và hạn mức theo ngày, tháng của kênh SMS, email và push */

@@ -1,4 +1,4 @@
-import { Module, Optional } from '@nestjs/common';
+import { Global, Module, Optional } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DatabaseModule } from '@packages/database/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
@@ -24,6 +24,8 @@ import viFiles from './locales/vi/files.json' with { type: 'json' };
 
 new CoreI18nService().registerNamespace('files', { vi: viFiles, en: enFiles });
 
+/** Dùng chung toàn hệ thống: module khác tự nhận được nếu dự án có cài, không cần import */
+@Global()
 @Module({
   imports: [
     DatabaseModule,

@@ -1,4 +1,5 @@
 import { defaultCodeRegistry } from '@packages/kernel/index.js';
+import { DEFAULT_NOTIFICATION_PREFERENCE_MATRIX } from '@modules/notification-delivery/contracts/index.js';
 import { getNotificationCategoryLabel, getNotificationCategoryName } from '../contracts/index.js';
 import type { NotificationPreferenceEntity } from '../entities/notification-preference.entity.js';
 import {
@@ -12,7 +13,6 @@ import type {
   NotificationPreferenceItemView,
   ResolvedNotificationRuntimeConfig,
 } from '../types/notifications.types.js';
-import { DEFAULT_NOTIFICATION_PREFERENCE_MATRIX } from './notification-config.helper.js';
 
 /** Lấy các loại thông báo đang dùng; chưa khai báo loại nào thì trả về 4 loại mặc định */
 export function getRegisteredNotificationCategories(): {

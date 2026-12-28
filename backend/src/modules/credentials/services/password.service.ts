@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
 import {
   BadRequestAppException,
@@ -30,6 +30,7 @@ import {
   PASSWORD_RESET_TTL_SECONDS,
   type SuggestedPasswordResponse,
 } from '../contracts/index.js';
+import { canShowDevSecrets } from '../helpers/dev-secrets.helper.js';
 import type { AuthPasswordResetEntity } from '../entities/auth-password-reset.entity.js';
 import { AuthPasswordResetRepository } from '../repositories/auth-password-reset.repository.js';
 import { UserCredentialRepository } from '../repositories/user-credential.repository.js';
@@ -63,6 +64,7 @@ export async function resolveUserCredentialsById(
 
 @Injectable()
 export class PasswordService implements ICredentialsPublicService {
+  private readonly logger = new Logger(PasswordService.name);
   private readonly emailAdapter: IEmailNotificationAdapter;
   private readonly settingRegistry: SettingRegistryService;
 
@@ -308,23 +310,29 @@ export class PasswordService implements ICredentialsPublicService {
     });
 
     if (user.email) {
-      await this.emailAdapter.sendOtpEmail({
-        userId: user.id,
-        email: user.email,
-        otpCode,
-        expiresInSeconds: resetTtlSeconds,
-        purpose: 'PASSWORD_RESET',
-        verificationToken: plainToken,
-      });
+      // Không chờ gửi xong, vì trả lời chậm hơn bình thường sẽ lộ email này có tài khoản
+      this.emailAdapter
+        .sendOtpEmail({
+          userId: user.id,
+          email: user.email,
+          otpCode,
+          expiresInSeconds: resetTtlSeconds,
+          purpose: 'PASSWORD_RESET',
+          verificationToken: plainToken,
+        })
+        .catch((error: unknown) =>
+          this.logger.warn(
+            `Could not send password reset email to user #${user.id}: ${error instanceof Error ? error.message : String(error)}`,
+          ),
+        );
     }
 
     const maskedTarget = user.email ? this.maskEmail(user.email) : undefined;
-    const isProd = this.configService?.app.env === 'production';
     return {
       accepted: true,
       expiresInSeconds: resetTtlSeconds,
       ...(maskedTarget ? { maskedTarget } : {}),
-      ...(!isProd
+      ...(canShowDevSecrets(this.configService)
         ? {
             devResetToken: plainToken,
             devResetOtp: otpCode,

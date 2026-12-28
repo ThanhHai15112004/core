@@ -12,8 +12,12 @@
     "database",
     "storage",
     "redis",
-    "security",
+    "security"
+  ],
+  "optionalDependencies": [
     "notifications",
+    "backup-ops",
+    "incidents-ops",
     "audit"
   ],
   "permissions": [
@@ -48,5 +52,21 @@
       "dr_reconciliation_reports",
       "dr_drills"
     ]
-  }
+  },
+  "menus": [
+    {
+      "code": "SC_DR",
+      "name": "Disaster Recovery (DR)",
+      "status": 1,
+      "link": "/monitoring/dr",
+      "linkApi": "/api/v1/ops/dr/overview",
+      "type": 2,
+      "parentCode": "SC_INFRASTRUCTURE",
+      "level": 2,
+      "key": "settings.read",
+      "numOrder": 5,
+      "icon": "RefreshCw",
+      "position": "SYSTEM_CONSOLE"
+    }
+  ]
 }

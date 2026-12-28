@@ -1,6 +1,6 @@
 import { Injectable, Optional, type OnModuleInit } from '@nestjs/common';
 import type { Gauge } from 'prom-client';
-import { MetricsRegistryService } from '@packages/metrics/index.js';
+import { MetricsRegistryService, MetricsServer } from '@packages/metrics/index.js';
 import { QUEUES, QueueRegistry } from '@packages/messaging/index.js';
 import {
   RuntimeAgentService,
@@ -32,6 +32,7 @@ export class WorkerRuntimeContributor implements RuntimeContributor, OnModuleIni
     @Optional() heavyJobProcessor?: HeavyJobProcessor,
     @Optional() private readonly outboxRelay?: OutboxRelayService,
     @Optional() metrics?: MetricsRegistryService,
+    @Optional() private readonly healthServer?: MetricsServer,
   ) {
     this.processors = [
       processor,
@@ -189,8 +190,9 @@ export class WorkerRuntimeContributor implements RuntimeContributor, OnModuleIni
     }
   }
 
-  /** Đóng worker và outbox relay sau khi hoàn tất job/batch đang xử lý. */
+  /** Báo đang tắt dần, rồi đóng worker và outbox relay sau khi hoàn tất job/batch đang xử lý. */
   public async drain(): Promise<void> {
+    this.healthServer?.markStopping();
     await Promise.all([
       ...this.processors.map((p) => p.worker?.close()),
       this.outboxRelay?.stopPollingAndDrain(),

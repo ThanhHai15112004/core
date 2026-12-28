@@ -12,7 +12,7 @@ import { monitoringApi } from '../services/monitoring.api';
 /** Thẻ trạng thái hệ thống gọn ở đáy Sidebar — tự theo dõi độ trễ API để không kéo re-render toàn shell. */
 export const SidebarVitals: React.FC = React.memo(() => {
   const { t } = useLocale();
-  const { overview, runtimes, isOffline } = useMonitoring();
+  const { overview, overviewError, runtimes, isOffline, isOverviewOff } = useMonitoring();
   const pingQuery = useLiveQuery(MONITORING_KEYS.healthPing, monitoringApi.pingLiveness);
   const latencyMs = pingQuery.data?.latencyMs ?? null;
 
@@ -22,13 +22,15 @@ export const SidebarVitals: React.FC = React.memo(() => {
   const memPercent =
     memMb !== null && memLimit !== null && memLimit > 0 ? Math.min(100, (memMb / memLimit) * 100) : null;
 
-  const overallStatus = isOffline ? 'down' : (overview?.overallHealth.status ?? 'healthy');
-  const statusTone: Tone = isOffline ? 'crit' : toneOf(overallStatus);
+  const overallStatus = overview?.overallHealth.status ?? (overviewError ? 'degraded' : 'healthy');
+  const statusTone: Tone = isOffline ? 'crit' : isOverviewOff ? 'unknown' : toneOf(overallStatus);
   const statusLabel = isOffline
     ? t('mon.vitals.offline')
-    : statusTone === 'ok'
-      ? t('mon.vitals.online')
-      : t('mon.vitals.degraded');
+    : isOverviewOff
+      ? t('mon.vitals.moduleOff')
+      : statusTone === 'ok'
+        ? t('mon.vitals.online')
+        : t('mon.vitals.degraded');
 
   const pingTone: Tone = isOffline
     ? 'crit'

@@ -428,6 +428,7 @@ jobs:
                 timeout: 3s
                 retries: 15
           EOF
+          . scripts/compose-services.sh && choose_profiles .env.docker.prod
           docker compose -f docker-compose.prod.yml -f /tmp/ci-smoke-redis.yml up -d --build
 
       - name: Run Multi-Runtime Smoke Test (API, Worker, Scheduler, Nginx, Prometheus)
@@ -436,8 +437,8 @@ jobs:
       - name: Tear Down Docker Stack
         if: always()
         run: |
-          docker compose -f docker-compose.prod.yml -f /tmp/ci-smoke-redis.yml logs --tail=50 || true
-          docker compose -f docker-compose.prod.yml -f /tmp/ci-smoke-redis.yml down -v --remove-orphans || true
+          docker compose -f docker-compose.prod.yml -f /tmp/ci-smoke-redis.yml --profile "*" logs --tail=50 || true
+          docker compose -f docker-compose.prod.yml -f /tmp/ci-smoke-redis.yml --profile "*" down -v --remove-orphans || true
           rm -f /tmp/ci-smoke-redis.yml .env.docker.prod
 
   # ============================================================================

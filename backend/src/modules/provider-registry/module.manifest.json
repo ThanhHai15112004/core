@@ -12,8 +12,10 @@
     "database",
     "security",
     "http-client",
-    "settings",
-    "codes",
+    "settings"
+  ],
+  "optionalDependencies": [
+    "organizations",
     "audit"
   ],
   "permissions": [
@@ -552,7 +554,7 @@
       "name": "Quản lý Nhà cung cấp",
       "module": "provider-registry",
       "status": 1,
-      "link": "/provider-registry",
+      "link": "/admin/providers-payments",
       "linkApi": "/api/v1/provider-registry/dashboard",
       "type": 2,
       "parent": null,

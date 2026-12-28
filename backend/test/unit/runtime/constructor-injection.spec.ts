@@ -6,6 +6,8 @@ import { Test } from '@nestjs/testing';
 import { ApiModule } from '@apps/api/api.module.js';
 import { CliModule } from '@apps/cli/cli.module.js';
 import { SchedulerModule } from '@apps/scheduler/scheduler.module.js';
+import { HeavyJobProcessor } from '@apps/worker/processors/heavy/heavy-job.processor.js';
+import { SystemProcessor } from '@apps/worker/processors/system/system.processor.js';
 import { WorkerModule } from '@apps/worker/worker.module.js';
 import { REDIS_CLIENT_FACTORY } from '@packages/redis/index.js';
 import { mockRedisFactory } from '../../concerns/test-app.concern.js';
@@ -119,5 +121,20 @@ describe('Mọi tham số constructor đều có kiểu hoặc token để NestJ
     expect([...found].sort()).toEqual(
       Object.keys({ ...ALLOWED_WITHOUT_TOKEN, ...WAITING_FOR_APPROVAL }).sort(),
     );
+  }, 60_000);
+
+  it('worker nhận được dịch vụ của các module tùy chọn; thiếu token thì việc nền bị bỏ mà không báo lỗi', async () => {
+    const app = await Test.createTestingModule({ imports: [WorkerModule] })
+      .overrideProvider(REDIS_CLIENT_FACTORY)
+      .useValue(mockRedisFactory)
+      .compile();
+
+    expect(app.get(SystemProcessor)).toMatchObject({
+      notificationChannelsService: expect.anything(),
+      workflowsService: expect.anything(),
+      calendarService: expect.anything(),
+    });
+    expect(app.get(HeavyJobProcessor)).toMatchObject({ backfillOrchestrator: expect.anything() });
+    await app.close();
   }, 60_000);
 });

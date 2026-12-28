@@ -6,6 +6,7 @@ import { evaluateGatewayConsistency } from '@packages/http/index.js';
 import { RedisService } from '@packages/redis/index.js';
 import { StorageConnectionService } from '@packages/storage/index.js';
 import { evaluateStatelessReadiness } from '@packages/runtime/index.js';
+import { resolveSelectiveModuleConfig } from '../../../runtime-module.loaders.js';
 import {
   type CliCommandDescriptor,
   type ICliCommandProvider,
@@ -46,6 +47,26 @@ export class DoctorCommand implements ICliCommandProvider {
         execute: () => this.runDoctor(),
       },
     ];
+  }
+
+  /** Kiểm tra danh sách module của dự án: ghi sai thì báo lỗi, cài outbox mà tắt hàng đợi thì cảnh báo */
+  private checkModuleList(): CheckItem {
+    const name = 'Module List';
+    try {
+      const { enabledModuleNames } = resolveSelectiveModuleConfig();
+      const eventsNeverSent =
+        enabledModuleNames.includes('outbox') && !this.config.messaging.enabled;
+      return {
+        name,
+        passed: true,
+        warning: eventsNeverSent,
+        message: eventsNeverSent
+          ? 'Module "outbox" is installed but the queue is off: events are saved but never sent and the table keeps growing. Remove "outbox" from the module list, or turn the queue and the worker on'
+          : `${enabledModuleNames.length} modules installed`,
+      };
+    } catch (err) {
+      return { name, passed: false, message: err instanceof Error ? err.message : String(err) };
+    }
   }
 
   /** Thực hiện chẩn đoán toàn diện môi trường Node.js, cấu hình, Redis, Database, Storage và V8 Heap */
@@ -125,6 +146,9 @@ export class DoctorCommand implements ICliCommandProvider {
         `log-stream=${this.config.logs.streamEnabled}`,
       ].join(' | '),
     });
+
+    // 3c. Check the list of installed modules
+    results.push(this.checkModuleList());
 
     // 4. Check Database Connection
     if (this.database) {

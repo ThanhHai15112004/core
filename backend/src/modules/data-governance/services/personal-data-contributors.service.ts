@@ -16,13 +16,43 @@ import {
   EXPORTS_PUBLIC_SERVICE,
   type IExportsPublicService,
 } from '@modules/exports/contracts/index.js';
+import {
+  FEDERATED_IDENTITY_PUBLIC_SERVICE,
+  type IFederatedIdentityPublicService,
+} from '@modules/federated-identity/contracts/index.js';
 import { FILES_PUBLIC_SERVICE, type IFilesPublicService } from '@modules/files/contracts/index.js';
+import {
+  IDENTITY_PROVISIONING_PUBLIC_SERVICE,
+  type IIdentityProvisioningPublicService,
+} from '@modules/identity-provisioning/contracts/index.js';
+import {
+  type INotificationDeliveryPublicService,
+  NOTIFICATION_DELIVERY_PUBLIC_SERVICE,
+} from '@modules/notification-delivery/contracts/index.js';
+import {
+  type INotificationsPublicService,
+  NOTIFICATIONS_PUBLIC_SERVICE,
+} from '@modules/notifications/contracts/index.js';
+import {
+  type IPrivilegedAccessPublicService,
+  PRIVILEGED_ACCESS_PUBLIC_SERVICE,
+} from '@modules/privileged-access/contracts/index.js';
 import {
   SESSIONS_PUBLIC_SERVICE,
   type ISessionsPublicService,
 } from '@modules/sessions/contracts/index.js';
 import { USERS_PUBLIC_SERVICE, type IUsersPublicService } from '@modules/users/contracts/index.js';
+import {
+  buildAccessReviewContributor,
+  buildInboxContributor,
+  buildNotificationDeliveryContributor,
+  buildScimContributor,
+  buildSsoLinkContributor,
+} from '../helpers/linked-data-contributors.helper.js';
 import { ConsentManagementService } from './consent-management.service.js';
+
+/** Mã loại đối tượng mà module users dùng khi lưu trường tùy chỉnh của người dùng */
+const USER_CUSTOM_FIELD_ENTITY = 'users.user';
 
 @Injectable()
 export class PersonalDataContributorsService {
@@ -49,14 +79,71 @@ export class PersonalDataContributorsService {
     @Optional()
     @Inject(FILES_PUBLIC_SERVICE)
     private readonly filesService?: IFilesPublicService,
+    @Optional()
+    @Inject(NOTIFICATION_DELIVERY_PUBLIC_SERVICE)
+    private readonly notificationDelivery?: INotificationDeliveryPublicService,
+    @Optional()
+    @Inject(IDENTITY_PROVISIONING_PUBLIC_SERVICE)
+    private readonly identityProvisioning?: IIdentityProvisioningPublicService,
+    @Optional()
+    @Inject(FEDERATED_IDENTITY_PUBLIC_SERVICE)
+    private readonly federatedIdentity?: IFederatedIdentityPublicService,
+    @Optional()
+    @Inject(PRIVILEGED_ACCESS_PUBLIC_SERVICE)
+    private readonly privilegedAccess?: IPrivilegedAccessPublicService,
+    @Optional()
+    @Inject(NOTIFICATIONS_PUBLIC_SERVICE)
+    private readonly notifications?: INotificationsPublicService,
   ) {
     this.hookRegistry = hookRegistry ?? defaultDataGovernanceHookRegistry;
+  }
+
+  /** Các nơi phải xóa trước hồ sơ người dùng, khi email và số điện thoại thật vẫn còn */
+  private registerContributorsBeforeUserProfile(): void {
+    // Cần email, số điện thoại thật để tìm trong danh sách chặn gửi
+    if (this.notificationDelivery) {
+      this.hookRegistry.registerPersonalDataContributor(
+        buildNotificationDeliveryContributor(
+          this.hookRegistry,
+          this.notificationDelivery,
+          this.usersService,
+        ),
+      );
+    }
+    // Cắt liên kết trước, để hệ thống ngoài không ghi lại tên thật lên hồ sơ vừa xóa
+    if (this.identityProvisioning) {
+      this.hookRegistry.registerPersonalDataContributor(
+        buildScimContributor(this.hookRegistry, this.identityProvisioning),
+      );
+    }
+  }
+
+  /** Các nơi phải xóa sau hồ sơ người dùng, để không chép lại được tên và email thật từ hồ sơ */
+  private registerContributorsAfterUserProfile(): void {
+    if (this.federatedIdentity) {
+      this.hookRegistry.registerPersonalDataContributor(
+        buildSsoLinkContributor(this.hookRegistry, this.federatedIdentity),
+      );
+    }
+    if (this.privilegedAccess) {
+      this.hookRegistry.registerPersonalDataContributor(
+        buildAccessReviewContributor(this.hookRegistry, this.privilegedAccess),
+      );
+    }
+    if (this.notifications) {
+      this.hookRegistry.registerPersonalDataContributor(
+        buildInboxContributor(this.hookRegistry, this.notifications),
+      );
+    }
   }
 
   /** Đăng ký cách từng module cung cấp, xóa dữ liệu cá nhân và dọn dữ liệu quá thời hạn lưu */
   public registerBuiltinContributorsAndRetention(): void {
     this.hookRegistry.registerPersonalDataContributor(this.consentService);
     this.hookRegistry.registerRetentionExecutor(this.consentService);
+
+    // Yêu cầu xóa chạy theo đúng thứ tự đăng ký dưới đây
+    this.registerContributorsBeforeUserProfile();
 
     if (this.usersService) {
       const usersSvc = this.usersService;
@@ -134,6 +221,8 @@ export class PersonalDataContributorsService {
       });
     }
 
+    this.registerContributorsAfterUserProfile();
+
     if (this.sessionsService) {
       const sessionsSvc = this.sessionsService;
       this.hookRegistry.registerPersonalDataContributor({
@@ -159,14 +248,17 @@ export class PersonalDataContributorsService {
           };
         },
         eraseOrAnonymizePersonalData: async (opts): Promise<PersonalDataErasureModuleResult> => {
-          const revoked = await sessionsSvc
-            .revokeAllUserSessions(opts.subjectUserId, `DSAR Erasure (${opts.requestCode})`)
-            .catch(() => 0);
+          // Đăng xuất trước, vì việc đăng xuất cũng ghi thêm một dòng có IP và thiết bị
+          const revoked = await sessionsSvc.revokeAllUserSessions(
+            opts.subjectUserId,
+            `DSAR Erasure (${opts.requestCode})`,
+          );
+          const anonymizedCount = await sessionsSvc.clearLoginTraces(opts.subjectUserId);
           return {
             moduleName: 'sessions',
             dataTypeCode: 'auth.sessions',
             erasedCount: revoked,
-            anonymizedCount: 0,
+            anonymizedCount,
             retainedExceptions: [],
           };
         },
@@ -182,9 +274,10 @@ export class PersonalDataContributorsService {
         defaultClassification: 'CONFIDENTIAL',
         collectPersonalData: async (subjectUserId: number): Promise<PersonalDataModuleSection> => {
           const values = await cfSvc
-            .getRecordValuesForApi('users', subjectUserId, {
+            .getRecordValuesForApi(USER_CUSTOM_FIELD_ENTITY, subjectUserId, {
               viewMode: 'detail',
               actor: { permissions: ['*'] },
+              storedOnly: true,
             })
             .catch(() => ({}));
           const hasValues = Object.keys(values).length > 0;
@@ -194,6 +287,22 @@ export class PersonalDataContributorsService {
             classificationLevel: 'CONFIDENTIAL',
             recordCount: hasValues ? 1 : 0,
             records: hasValues ? [values] : [],
+          };
+        },
+        eraseOrAnonymizePersonalData: async (opts): Promise<PersonalDataErasureModuleResult> => {
+          await this.hookRegistry
+            .getLegalHoldGuard()
+            ?.assertNotOnLegalHold({ userId: opts.subjectUserId });
+          const erasedCount = await cfSvc.deleteRecordValues(
+            USER_CUSTOM_FIELD_ENTITY,
+            opts.subjectUserId,
+          );
+          return {
+            moduleName: 'custom-fields',
+            dataTypeCode: 'custom_fields.user_values',
+            erasedCount,
+            anonymizedCount: 0,
+            retainedExceptions: [],
           };
         },
       });
@@ -292,6 +401,29 @@ export class PersonalDataContributorsService {
             records,
           };
         },
+        eraseOrAnonymizePersonalData: async (opts): Promise<PersonalDataErasureModuleResult> => {
+          const { erasedCount, heldCount } = await exportsSvc.eraseHistoriesOfActor(
+            opts.subjectUserId,
+          );
+          return {
+            moduleName: 'exports',
+            dataTypeCode: 'exports.artifacts',
+            erasedCount,
+            anonymizedCount: 0,
+            retainedExceptions:
+              heldCount > 0
+                ? [
+                    {
+                      moduleName: 'exports',
+                      dataTypeCode: 'exports.artifacts',
+                      reasonCode: 'RESOURCE_LEGAL_HOLD',
+                      reason: 'Một số lần xuất dữ liệu đang nằm trong lệnh tạm giữ pháp lý.',
+                      retainedCount: heldCount,
+                    },
+                  ]
+                : [],
+          };
+        },
       });
 
       this.hookRegistry.registerRetentionExecutor({
@@ -360,7 +492,7 @@ export class PersonalDataContributorsService {
           }
           const trashRes = await filesSvc
             .purgeExpiredTrash(undefined, { skipQueuePublish: true })
-            .catch(() => ({ purgedCount: 0, purgedIds: [] as number[] }));
+            .catch(() => ({ purgedCount: 0, purgedIds: [] as number[], skippedLegalHoldCount: 0 }));
           const unusedAction = input.retentionAction === 'PURGE' ? 'purge' : 'trash';
           const unusedRes = await filesSvc
             .cleanupUnusedFiles({ olderThanDays, action: unusedAction })
@@ -369,13 +501,16 @@ export class PersonalDataContributorsService {
               action: unusedAction,
               cleanedCount: 0,
               cleanedIds: [] as number[],
+              skippedLegalHoldCount: 0,
             }));
           const affectedCount = trashRes.purgedCount + unusedRes.cleanedCount;
+          const skippedLegalHoldCount =
+            (trashRes.skippedLegalHoldCount ?? 0) + (unusedRes.skippedLegalHoldCount ?? 0);
           return {
             dataTypeCode: 'files.records',
-            scannedCount: affectedCount,
+            scannedCount: affectedCount + skippedLegalHoldCount,
             affectedCount,
-            skippedLegalHoldCount: 0,
+            skippedLegalHoldCount,
             actionApplied: input.retentionAction,
           };
         },

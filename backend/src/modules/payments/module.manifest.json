@@ -13,8 +13,9 @@
     "security",
     "http-client",
     "settings",
-    "codes",
-    "sequences",
+    "sequences"
+  ],
+  "optionalDependencies": [
     "audit"
   ],
   "permissions": [
@@ -492,7 +493,7 @@
       "name": "Thanh toán & Đối soát",
       "module": "payments",
       "status": 1,
-      "link": "/payments",
+      "link": "/admin/providers-payments",
       "linkApi": "/api/v1/payments/reconciliations",
       "type": 2,
       "parent": null,

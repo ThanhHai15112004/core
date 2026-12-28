@@ -14,5 +14,21 @@
   "database": {
     "hasMigrations": false,
     "tables": []
-  }
+  },
+  "menus": [
+    {
+      "code": "SC_CACHE",
+      "name": "Bộ nhớ đệm",
+      "status": 1,
+      "link": "/monitoring/cache",
+      "linkApi": "/api/v1/ops/cache/overview",
+      "type": 2,
+      "parentCode": "SC_INFRASTRUCTURE",
+      "level": 2,
+      "key": "settings.read",
+      "numOrder": 2,
+      "icon": "Zap",
+      "position": "SYSTEM_CONSOLE"
+    }
+  ]
 }

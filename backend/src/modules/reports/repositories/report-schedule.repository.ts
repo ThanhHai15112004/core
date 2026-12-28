@@ -48,6 +48,11 @@ export class ReportScheduleRepository extends BaseTypeOrmRepository<ReportSchedu
     return (res.affected ?? 0) > 0;
   }
 
+  /** Database đã kết nối chưa, để phân biệt "không có lịch nào" với "chưa đọc được" */
+  public isConnected(): boolean {
+    return Boolean(this.dataSource?.isInitialized);
+  }
+
   /** Lấy các lịch gửi báo cáo theo module, báo cáo, chu kỳ và bật/tắt, mới nhất trước */
   public async listFiltered(filter?: {
     readonly module?: string | undefined;

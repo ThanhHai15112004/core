@@ -434,8 +434,17 @@ export const CalendarEventDetailDrawer: React.FC<{
     mutationFn: (provider: 'GOOGLE' | 'MICROSOFT') =>
       adminCalendarTemplatesApi.syncExternal(eventId ?? 0, { providers: [provider] }),
     success: false,
-    onSuccess: (_res, provider) => {
-      toast.success(t('admin.calendarTemplates.calendar.toast.synced', { provider }));
+    onSuccess: (res, provider) => {
+      const failed = Object.values(res.bindings).find(
+        (binding) => binding.provider === provider && binding.syncStatus === 'FAILED',
+      );
+      if (failed) {
+        toast.error(t('admin.calendarTemplates.calendar.toast.syncFailed', { provider }), {
+          description: failed.lastError ?? undefined,
+        });
+      } else {
+        toast.success(t('admin.calendarTemplates.calendar.toast.synced', { provider }));
+      }
       void refetch();
       onUpdated();
     },

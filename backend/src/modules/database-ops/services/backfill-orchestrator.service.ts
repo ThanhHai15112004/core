@@ -9,6 +9,7 @@ import {
 import { BaseMessagePublisherProvider, QUEUES } from '@packages/messaging/index.js';
 import { RedisService } from '@packages/redis/index.js';
 import { MigrationChecksumBackfillScript } from '../../../database/backfills/migration-checksum.backfill.js';
+import { DATABASE_BACKFILL_TOPIC, type IDatabaseOpsPublicService } from '../contracts/index.js';
 import type {
   DbBackfillJobEntity,
   DbBackfillJobStatus,
@@ -19,8 +20,6 @@ import {
   DatabaseNotFoundException,
 } from '../exceptions/database-ops.exceptions.js';
 import { DbBackfillJobRepository } from '../repositories/db-backfill-job.repository.js';
-
-export const DATABASE_BACKFILL_TOPIC = 'database.backfill';
 
 export interface BackfillDefinitionDto {
   readonly name: string;
@@ -73,7 +72,7 @@ export interface EnqueueBackfillInput {
  * - Lưu tiến độ từng batch + cursor checkpoint vào bảng `db_backfill_jobs`.
  */
 @Injectable()
-export class BackfillOrchestratorService implements OnModuleInit {
+export class BackfillOrchestratorService implements OnModuleInit, IDatabaseOpsPublicService {
   private readonly logger = new Logger(BackfillOrchestratorService.name);
 
   constructor(

@@ -26,6 +26,7 @@ import {
   ORGANIZATIONS_PUBLIC_SERVICE,
 } from '@modules/organizations/contracts/index.js';
 import { type IUsersPublicService, USERS_PUBLIC_SERVICE } from '@modules/users/contracts/index.js';
+import type { CalendarEventEntity } from '../entities/calendar-event.entity.js';
 import { CalendarProviderAdapterRegistry } from '../adapters/calendar-provider.adapters.js';
 import {
   CALENDAR_AUDIT_META,
@@ -62,6 +63,8 @@ import {
   assertCanEditCalendarEvent,
   assertCanViewCalendarEvent,
   evaluateCalendarEventAccess,
+  hasCalendarManagerPermission,
+  isCalendarOwnerOrParticipant,
 } from '../helpers/calendar-permission.helper.js';
 import {
   buildScheduledReminderInputs,
@@ -179,6 +182,14 @@ export class CalendarService implements ICalendarPublicService {
       limit,
       countMode,
       ...(scopeFilter ? { scopeFilter } : {}),
+      ...(actor && !hasCalendarManagerPermission(actor)
+        ? {
+            privateViewer: {
+              userId: Number(actor.id),
+              organizationUnitIds: (actor.organizationUnitIds ?? []).map(Number),
+            },
+          }
+        : {}),
     });
 
     const eventIds = items.map((e) => Number(e.id));
@@ -200,10 +211,10 @@ export class CalendarService implements ICalendarPublicService {
     return createPaginatedResult(hydrated, countMode === 'none' ? null : total, page, limit);
   }
 
-  /** Liệt kê từng buổi trong khoảng ngày, tách cả lịch lặp; mặc định chỉ xét khoảng 100 sự kiện bắt đầu sớm nhất */
+  /** Liệt kê từng buổi trong khoảng ngày, tách cả lịch lặp, chỉ gồm sự kiện người dùng được xem */
   public async listOccurrencesInRange(
     query: ListCalendarOccurrencesQuery,
-    _actor?: UserIdentity,
+    actor?: UserIdentity,
   ): Promise<CalendarEventOccurrenceView[]> {
     const maxOccurrences =
       query.maxOccurrences ??
@@ -215,21 +226,11 @@ export class CalendarService implements ICalendarPublicService {
     const rangeStart = query.fromDate ? new Date(query.fromDate) : undefined;
     const rangeEnd = query.toDate ? new Date(query.toDate) : undefined;
 
-    const { items } = await this.eventRepository.searchPaginated({
-      ...(query.participantUserId !== undefined
-        ? { participantUserId: query.participantUserId }
-        : {}),
-      ...(query.participantOrgUnitId !== undefined
-        ? { participantOrgUnitId: query.participantOrgUnitId }
-        : {}),
-      ...(query.resourceCode ? { resourceCode: query.resourceCode } : {}),
-      page: 1,
-      limit: 200,
-      countMode: 'none',
-    });
+    const events = await this.findAllEventsInRange(query);
+    const visibleEvents = actor ? await this.filterVisibleEvents(events, actor) : events;
 
     const allOccurrences: CalendarEventOccurrenceView[] = [];
-    for (const ev of items) {
+    for (const ev of visibleEvents) {
       if (ev.status === CALENDAR_EVENT_STATUS.CANCELLED) continue;
       const expanded = expandEventOccurrences({
         event: ev,
@@ -243,6 +244,77 @@ export class CalendarService implements ICalendarPublicService {
     return allOccurrences.sort(
       (a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime(),
     );
+  }
+
+  /** Đọc hết các trang sự kiện nằm trong khoảng ngày cần xem */
+  private async findAllEventsInRange(
+    query: ListCalendarOccurrencesQuery,
+  ): Promise<CalendarEventEntity[]> {
+    const events: CalendarEventEntity[] = [];
+    let total = 0;
+    for (let page = 1; page === 1 || events.length < total; page++) {
+      const result = await this.eventRepository.searchPaginated({
+        ...(query.fromDate ? { fromDate: query.fromDate } : {}),
+        ...(query.toDate ? { toDate: query.toDate } : {}),
+        ...(query.participantUserId !== undefined
+          ? { participantUserId: query.participantUserId }
+          : {}),
+        ...(query.participantOrgUnitId !== undefined
+          ? { participantOrgUnitId: query.participantOrgUnitId }
+          : {}),
+        ...(query.resourceCode ? { resourceCode: query.resourceCode } : {}),
+        page,
+        limit: 100,
+      });
+      if (result.items.length === 0) break;
+      events.push(...result.items);
+      total = result.total ?? 0;
+    }
+    return events;
+  }
+
+  /** Giữ sự kiện người dùng được xem: riêng tư theo quyền xem, còn lại theo phạm vi dữ liệu hoặc được mời */
+  private async filterVisibleEvents(
+    events: readonly CalendarEventEntity[],
+    actor: UserIdentity,
+  ): Promise<CalendarEventEntity[]> {
+    const participants = await this.participantRepository.findByEventIds(
+      events.map((e) => Number(e.id)),
+    );
+    const visibleEvents: CalendarEventEntity[] = [];
+    for (const event of events) {
+      if (event.visibility === CALENDAR_VISIBILITY.PRIVATE) {
+        const access = await evaluateCalendarEventAccess({
+          event,
+          participants: participants.filter((p) => Number(p.calendarEventId) === Number(event.id)),
+          actor,
+          usersPublicService: this.usersPublicService,
+          organizationsPublicService: this.organizationsPublicService,
+        });
+        if (access.canView) visibleEvents.push(event);
+      } else if (
+        isCalendarOwnerOrParticipant(event, participants, actor) ||
+        (await this.isEventInDataScope(event, actor))
+      ) {
+        visibleEvents.push(event);
+      }
+    }
+    return visibleEvents;
+  }
+
+  /** Sự kiện có nằm trong phạm vi dữ liệu người dùng được đọc không */
+  private async isEventInDataScope(
+    event: CalendarEventEntity,
+    actor: UserIdentity,
+  ): Promise<boolean> {
+    const unitId = event.organizationUnitId ? Number(event.organizationUnitId) : null;
+    const check = await this.effectiveDataScopeService.canAccessRecord(actor, 'calendar', {
+      id: Number(event.id),
+      ownerId: Number(event.ownerUserId),
+      primaryOrganizationUnitId: unitId,
+      ...(unitId ? { organizationUnitIds: [unitId] } : {}),
+    });
+    return check.allowed;
   }
 
   /** Lấy chi tiết sự kiện kèm người tham gia, lời nhắc và lịch sử; không được xem thì báo lỗi */

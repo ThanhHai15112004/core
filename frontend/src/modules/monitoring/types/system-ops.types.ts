@@ -113,17 +113,6 @@ export interface ModuleStatesListResponseDto {
   modules: ModuleStateViewDto[];
 }
 
-export interface ToggleModuleResponseDto {
-  module: ModuleStateViewDto;
-  affectedModules: string[];
-  requiresRestart: boolean;
-}
-
-export interface ToggleInfraResponseDto {
-  capability: InfraCapabilityViewDto;
-  requiresRestart: boolean;
-}
-
 export interface OwnershipTeamDto {
   handle: string;
   name: string;

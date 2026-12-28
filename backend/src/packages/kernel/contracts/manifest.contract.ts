@@ -8,6 +8,7 @@ import type {
 } from './custom-field.contract.js';
 import type { FeatureFlagManifestItem } from './feature-flag.contract.js';
 import type { MenuManifestItem } from './menu.contract.js';
+import { LOCKED_CORE_MODULES } from './module-state.contract.js';
 import type { ReportManifestItem } from './report.contract.js';
 import type { SearchableEntityManifestItem } from './search.contract.js';
 import type { SequenceManifestItem } from './sequence.contract.js';
@@ -52,6 +53,8 @@ export interface ModuleManifest {
   ownership?: ModuleOwnershipManifest;
   entryModule: string;
   dependencies?: string[];
+  /** Module dùng thêm nếu có; tắt nó thì module này vẫn chạy. */
+  optionalDependencies?: string[];
   permissions?: string[];
   codeTypes?: CodeTypeManifestItem[];
   settingGroups?: SettingGroupManifestItem[];
@@ -87,6 +90,14 @@ export interface ProjectManifest {
   enabledModules: string[];
   moduleVersions?: Record<string, string>;
   settings?: ProjectManifestSettings;
+}
+
+/** Dự án tự chọn module bằng biến môi trường; để trống thì đọc `project.manifest.json` của backend. */
+export interface ProjectModuleChoice {
+  /** Tên module cách nhau bằng dấu phẩy (`CORE_ENABLED_MODULES`). */
+  readonly enabledModules?: string | null;
+  /** Đường dẫn file manifest riêng (`CORE_PROJECT_MANIFEST_PATH`). */
+  readonly manifestPath?: string | null;
 }
 
 export interface DiscoveredModuleManifestEntry<T = Record<string, unknown>> {
@@ -144,17 +155,27 @@ export function scanModuleManifests<T extends { name?: string } = ModuleManifest
   return results;
 }
 
+/** Các vị trí có thể đặt file manifest của dự án, xếp theo thứ tự ưu tiên */
+function projectManifestPaths(customPath?: string | null): string[] {
+  return customPath
+    ? [resolve(process.cwd(), customPath), resolve(process.cwd(), '..', customPath)]
+    : [
+        resolve(process.cwd(), 'project.manifest.json'),
+        resolve(process.cwd(), 'backend/project.manifest.json'),
+      ];
+}
+
+/** Tìm file manifest của dự án (file riêng hoặc file mặc định); không có thì trả về `null` */
+export function findProjectManifestPath(customPath?: string | null): string | null {
+  return projectManifestPaths(customPath).find((filePath) => existsSync(filePath)) ?? null;
+}
+
 /**
  * Đọc và parse `project.manifest.json` từ root backend hoặc thư mục hiện tại.
  * Trả về `null` nếu không tìm thấy hoặc file không hợp lệ.
  */
-export function loadProjectManifest(): Partial<ProjectManifest> | null {
-  const candidateFiles = [
-    resolve(process.cwd(), 'project.manifest.json'),
-    resolve(process.cwd(), 'backend/project.manifest.json'),
-  ];
-
-  for (const filePath of candidateFiles) {
+export function loadProjectManifest(customPath?: string | null): Partial<ProjectManifest> | null {
+  for (const filePath of projectManifestPaths(customPath)) {
     if (!existsSync(filePath)) continue;
     try {
       const raw = safeJsonParseObject<Partial<ProjectManifest>>(readFileSync(filePath, 'utf8'));
@@ -168,25 +189,46 @@ export function loadProjectManifest(): Partial<ProjectManifest> | null {
   return null;
 }
 
-/**
- * Đọc danh sách các module đã được cài đặt và kích hoạt từ `project.manifest.json`.
- * Nếu không tìm thấy `project.manifest.json`, fallback về danh sách module quét được từ `scanModuleManifests()`.
- */
-export function discoverInstalledModules(): string[] {
-  const installedSet = new Set<string>(['core']);
-  const raw = loadProjectManifest();
+/** Viết thường, bỏ khoảng trắng, bỏ tên trống và tên trùng trong danh sách module */
+export function normalizeModuleNames(names: readonly string[]): string[] {
+  return [...new Set(names.map((name) => String(name).trim().toLowerCase()).filter(Boolean))];
+}
 
-  if (raw && Array.isArray(raw.enabledModules)) {
-    for (const mod of raw.enabledModules) {
-      if (typeof mod === 'string' && mod.trim().length > 0) {
-        installedSet.add(mod.trim().toLowerCase());
-      }
+/** Thêm phần còn thiếu cho danh sách module: module lõi và mọi module mà các module đã chọn cần tới */
+export function addRequiredModules(chosenModules: readonly string[]): string[] {
+  const dependenciesByModule = new Map(
+    scanModuleManifests().map(({ moduleName, raw }) => [
+      moduleName,
+      normalizeModuleNames(raw.dependencies ?? []),
+    ]),
+  );
+  const complete = new Set<string>();
+
+  const add = (name: string): void => {
+    if (complete.has(name)) return;
+    complete.add(name);
+    for (const dependency of dependenciesByModule.get(name) ?? []) {
+      // Tên không có manifest là gói hạ tầng trong `packages/`, luôn có sẵn
+      if (dependenciesByModule.has(dependency)) add(dependency);
     }
-    return Array.from(installedSet);
-  }
+  };
+  for (const name of [...chosenModules, ...LOCKED_CORE_MODULES]) add(name);
+  return [...complete];
+}
 
-  for (const entry of scanModuleManifests()) {
-    installedSet.add(entry.moduleName);
-  }
-  return Array.from(installedSet);
+/**
+ * Danh sách module dự án đã cài: lấy theo lựa chọn của dự án rồi thêm các module bắt buộc.
+ * Dự án không chọn gì và cũng không có `project.manifest.json` thì coi như cài đủ mọi module.
+ */
+export function discoverInstalledModules(choice?: ProjectModuleChoice): string[] {
+  const namesFromEnv = normalizeModuleNames((choice?.enabledModules ?? '').split(','));
+  const chosenModules =
+    namesFromEnv.length > 0
+      ? namesFromEnv
+      : loadProjectManifest(choice?.manifestPath)?.enabledModules;
+
+  const installedModules = Array.isArray(chosenModules)
+    ? addRequiredModules(normalizeModuleNames(chosenModules))
+    : scanModuleManifests().map((entry) => entry.moduleName);
+  return [...new Set(['core', ...installedModules])];
 }

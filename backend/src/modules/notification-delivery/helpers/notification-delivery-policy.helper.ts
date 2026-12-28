@@ -2,7 +2,7 @@ import { PasswordHasherService } from '@packages/security/index.js';
 import {
   calculateSmsSegments,
   type SmsSegmentCalculationResult,
-} from '@modules/templates/index.js';
+} from '@modules/templates/contracts/index.js';
 import {
   NOTIFICATION_CHANNEL,
   NOTIFICATION_SUPPRESSION_REASON,

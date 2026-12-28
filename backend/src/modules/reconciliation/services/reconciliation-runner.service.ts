@@ -7,6 +7,7 @@ import {
   ReconciliationRegistryService,
   SequenceRegistryService,
   SettingRegistryService,
+  defaultModuleStateRegistry,
   defaultReconciliationRegistry,
   defaultSequenceRegistry,
   defaultSettingRegistry,
@@ -44,6 +45,7 @@ import {
   resolveReconciliationRuntimeConfig,
 } from '../helpers/reconciliation-config.helper.js';
 import { runReconciliationComparison } from '../helpers/reconciliation-engine.helper.js';
+import { publishReconciliationEvent } from '../helpers/reconciliation-events.helper.js';
 import { ReconciliationDiscrepancyRepository } from '../repositories/reconciliation-discrepancy.repository.js';
 import { ReconciliationJobRepository } from '../repositories/reconciliation-job.repository.js';
 import { ReconciliationRunRepository } from '../repositories/reconciliation-run.repository.js';
@@ -126,7 +128,10 @@ export class ReconciliationRunnerService {
       RECONCILIATION_SEQUENCE_KEYS.RUN_CODE,
       'RRN',
     );
-    const shouldQueue = Boolean(input.async && this.messagePublisher);
+    // Hàng đợi đang tắt thì chạy thẳng, không để phiên nằm "đang chờ"
+    const shouldQueue = Boolean(
+      input.async && this.messagePublisher && defaultModuleStateRegistry.isInfraEnabled('queue'),
+    );
 
     const run = await this.runRepo.saveEntity({
       runCode,
@@ -160,14 +165,19 @@ export class ReconciliationRunnerService {
         externalCsv: input.externalCsv,
         parameters: input.parameters,
       };
-      await this.messagePublisher.publish(
-        RECONCILIATION_QUEUE_TOPICS.RUN_JOB,
-        queuedPayload as unknown as Record<string, unknown>,
-        QUEUES.SYSTEM_EVENTS,
-        {
-          idempotencyKey: input.idempotencyKey?.trim() || `recon-run:${run.runCode}`,
-        },
-      );
+      try {
+        await this.messagePublisher.publish(
+          RECONCILIATION_QUEUE_TOPICS.RUN_JOB,
+          queuedPayload as unknown as Record<string, unknown>,
+          QUEUES.SYSTEM_EVENTS,
+          {
+            idempotencyKey: input.idempotencyKey?.trim() || `recon-run:${run.runCode}`,
+          },
+        );
+      } catch (err) {
+        await this.markRunFailed(run, err);
+        throw err;
+      }
 
       const view = ReconciliationResponseMapper.toRunView(run);
       await this.recordManualRunAudit(view, actor, actorUserId, input.reason, true);
@@ -420,7 +430,7 @@ export class ReconciliationRunnerService {
       }
 
       const view = ReconciliationResponseMapper.toRunView(savedRun);
-      await this.publishEventSafe(RECONCILIATION_EVENTS.RUN_COMPLETED, {
+      await publishReconciliationEvent(this.logger, RECONCILIATION_EVENTS.RUN_COMPLETED, {
         runId: view.id,
         runCode: view.runCode,
         jobCode: view.jobCode,
@@ -432,20 +442,25 @@ export class ReconciliationRunnerService {
 
       return view;
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : String(err);
-      run.status = RECONCILIATION_RUN_STATUS.FAILED;
-      run.errorMessage = errorMessage.slice(0, 1000);
-      run.completedAt = new Date();
-      await this.runRepo.saveEntity(run);
-
-      await this.publishEventSafe(RECONCILIATION_EVENTS.RUN_FAILED, {
-        runId: Number(run.id),
-        runCode: run.runCode,
-        jobCode: run.jobCode,
-        errorMessage: run.errorMessage,
-      });
+      await this.markRunFailed(run, err);
       throw err;
     }
+  }
+
+  /** Ghi phiên đối soát là thất bại kèm lý do và phát sự kiện báo lỗi */
+  private async markRunFailed(run: ReconciliationRunEntity, err: unknown): Promise<void> {
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    run.status = RECONCILIATION_RUN_STATUS.FAILED;
+    run.errorMessage = errorMessage.slice(0, 1000);
+    run.completedAt = new Date();
+    await this.runRepo.saveEntity(run);
+
+    await publishReconciliationEvent(this.logger, RECONCILIATION_EVENTS.RUN_FAILED, {
+      runId: Number(run.id),
+      runCode: run.runCode,
+      jobCode: run.jobCode,
+      errorMessage: run.errorMessage,
+    });
   }
 
   /** Xác định khoảng thời gian đối soát, mặc định 24 giờ gần nhất; ngày sai hoặc ngược thì báo lỗi */
@@ -505,17 +520,5 @@ export class ReconciliationRunnerService {
       },
       reason: reason?.trim() || `Triggered manual reconciliation for job ${view.jobCode}`,
     });
-  }
-
-  /** Gửi sự kiện phiên chạy đối soát xong hoặc lỗi vào hàng đợi; gửi lỗi chỉ ghi log */
-  private async publishEventSafe(topic: string, payload: Record<string, unknown>): Promise<void> {
-    if (!this.messagePublisher) return;
-    try {
-      await this.messagePublisher.publish(topic, payload, QUEUES.SYSTEM_EVENTS);
-    } catch (err) {
-      this.logger.warn(
-        `Failed to publish event ${topic}: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    }
   }
 }

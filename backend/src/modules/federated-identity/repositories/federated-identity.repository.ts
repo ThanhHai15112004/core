@@ -64,4 +64,10 @@ export class FederatedIdentityRepository extends BaseTypeOrmRepository<Federated
     if (!this.dataSource?.isInitialized) return;
     await this.repository.delete({ id: Number(id) });
   }
+
+  /** Xóa hẳn mọi liên kết tài khoản ngoài của một người dùng, trả về số liên kết đã xóa */
+  public async hardDeleteByUserId(userId: number): Promise<number> {
+    const result = await this.repository.delete({ userId: Number(userId) });
+    return Number(result.affected ?? 0);
+  }
 }

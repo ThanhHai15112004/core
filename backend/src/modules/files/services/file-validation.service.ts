@@ -212,14 +212,14 @@ export class FileValidationService {
     return days > 0 ? days : DEFAULT_TRASH_RETENTION_DAYS;
   }
 
-  /** Đọc thời gian an toàn (ngày) trước khi dọn file không còn sử dụng (`usageCount = 0` — Mục 6.3.7) */
+  /** Số ngày giữ file không nơi nào dùng trước khi tự dọn; 0 là tắt tự dọn */
   public getUnusedRetentionDays(organizationUnitId?: number | null): number {
     const days = this.settingRegistry.getNumber(
       'file.cleanup.unused_retention_days',
       organizationUnitId ? { organizationUnitId } : undefined,
       DEFAULT_UNUSED_RETENTION_DAYS,
     );
-    return days > 0 ? days : DEFAULT_UNUSED_RETENTION_DAYS;
+    return days >= 0 ? days : DEFAULT_UNUSED_RETENTION_DAYS;
   }
 
   /** Đọc số lượng tệp tối đa cho phép trong một lần tải lên hàng loạt (Batch Upload) */

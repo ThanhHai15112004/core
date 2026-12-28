@@ -399,6 +399,13 @@ export class CalendarCollaborationService {
     }
 
     const participants = await this.participantRepository.findByEventId(Number(event.id));
+    await assertCanEditCalendarEvent({
+      event,
+      participants,
+      actor,
+      usersPublicService: this.usersPublicService,
+      organizationsPublicService: this.organizationsPublicService,
+    });
     const beforeSnapshot = buildEventSnapshot(event, participants);
 
     if (dto.title !== undefined) event.title = dto.title.trim();
@@ -443,6 +450,7 @@ export class CalendarCollaborationService {
       externalEventId: dto.externalEventId,
       etag: dto.etag ?? updatedBinding.etag,
       syncStatus: dto.status === 'CANCELLED' ? 'CANCELLED' : 'SYNCED',
+      lastError: null,
     };
     event.externalBindingsJson = JSON.stringify(bindings);
     const saved = await this.eventRepository.saveEntity(event);

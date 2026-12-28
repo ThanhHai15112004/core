@@ -12,7 +12,6 @@ import {
   parseNumericUserId,
   type PaginatedResult,
 } from '@packages/kernel/index.js';
-import { BaseMessagePublisherProvider, QUEUES } from '@packages/messaging/index.js';
 import { AuditLogService, type UserIdentity } from '@packages/security/index.js';
 import {
   PAYMENT_AUDIT_META,
@@ -37,6 +36,7 @@ import {
   resolvePaymentRuntimeConfig,
 } from '../helpers/payment-config.helper.js';
 import { canTransitionPaymentStatus } from '../helpers/payment-state-machine.helper.js';
+import { publishPaymentEvent } from '../helpers/payment-events.helper.js';
 import { PaymentReconciliationItemRepository } from '../repositories/payment-reconciliation-item.repository.js';
 import { PaymentReconciliationRepository } from '../repositories/payment-reconciliation.repository.js';
 import { PaymentTransactionRepository } from '../repositories/payment-transaction.repository.js';
@@ -93,7 +93,6 @@ export class PaymentReconciliationService {
     @Optional() sequenceRegistry?: SequenceRegistryService,
     @Optional() private readonly transactionManager?: TransactionManager,
     @Optional() private readonly auditLogService?: AuditLogService,
-    @Optional() private readonly messagePublisher?: BaseMessagePublisherProvider,
   ) {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
     this.sequenceRegistry = sequenceRegistry ?? defaultSequenceRegistry;
@@ -153,8 +152,14 @@ export class PaymentReconciliationService {
         });
       }
     } else {
+      // Không hỏi được hết thì dừng, nếu không các giao dịch chưa hỏi sẽ bị báo nhầm là cổng không có
       const limit = Math.max(1, runtimeConfig.reconcileMaxLiveQueries);
-      for (const tx of internalTxs.slice(0, limit)) {
+      if (internalTxs.length > limit) {
+        throw new BadRequestAppException('payments.reconciliationPeriodTooLarge', [
+          { transactionCount: internalTxs.length, limit },
+        ]);
+      }
+      for (const tx of internalTxs) {
         const snapshot = await adapter.queryTransaction({
           config: resolvedConfig,
           paymentCode: tx.paymentCode,
@@ -408,7 +413,7 @@ export class PaymentReconciliationService {
       reason: `Ran ${input.sourceMode} reconciliation for ${providerCode}`,
     });
 
-    await this.publishEventSafe(PAYMENT_EVENTS.RECONCILIATION_COMPLETED, {
+    await publishPaymentEvent(this.logger, PAYMENT_EVENTS.RECONCILIATION_COMPLETED, {
       reconciliationId: view.id,
       reconciliationCode: view.reconciliationCode,
       providerCode: view.providerCode,
@@ -643,17 +648,5 @@ export class PaymentReconciliationService {
       discrepancyStatus: PAYMENT_RECONCILIATION_DISCREPANCY.MATCHED,
       diffDetails: {},
     };
-  }
-
-  /** Phát sự kiện đối soát ra hàng đợi; gửi hỏng chỉ ghi cảnh báo, không ném lỗi */
-  private async publishEventSafe(topic: string, payload: Record<string, unknown>): Promise<void> {
-    if (!this.messagePublisher) return;
-    try {
-      await this.messagePublisher.publish(topic, payload, QUEUES.SYSTEM_EVENTS);
-    } catch (err) {
-      this.logger.warn(
-        `Failed to publish event ${topic}: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    }
   }
 }

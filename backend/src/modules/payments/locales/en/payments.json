@@ -26,6 +26,7 @@
   "reconciliationNotFound": "Payment reconciliation run not found.",
   "reconciliationItemNotFound": "Payment reconciliation item not found.",
   "invalidReconciliationPeriod": "Invalid reconciliation date period.",
+  "reconciliationPeriodTooLarge": "This period has too many transactions for live reconciliation. Choose a shorter period or reconcile with a statement file.",
   "statementInputRequired": "STATEMENT reconciliation mode requires provider statement items or CSV.",
   "unsafeSyncFromProvider": "Cannot auto-sync from provider when amount/currency mismatches or internal transaction is missing.",
   "reconciliationItemAlreadyResolved": "This reconciliation item has already been resolved."

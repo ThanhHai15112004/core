@@ -178,7 +178,8 @@ export class PrivilegedAlertsService {
       httpMethod: input.httpMethod ?? null,
       ipAddress: input.ipAddress ?? null,
       detailsJson: input.details ? JSON.stringify(input.details) : null,
-      notifiedRecipientsJson: JSON.stringify(recipients),
+      // Chỉ ghi người nhận khi thông báo đã thật sự được gửi
+      notifiedRecipientsJson: JSON.stringify(dispatchId ? recipients : []),
       notificationDispatchId: dispatchId,
       incidentId,
       acknowledgedBy: null,

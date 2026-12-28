@@ -1,11 +1,5 @@
-import { randomUUID } from 'node:crypto';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
-import {
-  BACKUP_HISTORY_SIZE,
-  databaseKeys,
-  type DbBackupReportRecord,
-} from '@packages/database/index.js';
 import {
   BACKUP_DOMAIN_EVENTS,
   DomainEventBusService,
@@ -13,7 +7,6 @@ import {
   defaultDomainEventBus,
   type PaginatedResult,
 } from '@packages/kernel/index.js';
-import { RedisService } from '@packages/redis/index.js';
 import { AuditLogService } from '@packages/security/index.js';
 import { BaseStorageProvider } from '@packages/storage/index.js';
 import type { IBackupOpsPublicService } from '../contracts/index.js';
@@ -23,16 +16,14 @@ import {
   BACKUP_TARGET_TYPE,
   BACKUP_TRIGGER_SOURCE,
   BACKUP_VERIFY_STATUS,
-  type BackupTargetType,
-  type BackupTriggerSource,
 } from '../enum/backup-ops.enum.js';
 import {
-  BackupInProgressException,
   BackupPolicyCodeDuplicateException,
   BackupPolicyNotFoundException,
   BackupRecordNotFoundException,
 } from '../exceptions/backup-ops.exceptions.js';
-import { encryptBackupPayload } from '../helpers/backup-crypto.helper.js';
+import type { BackupPolicyEntity } from '../entities/backup-policy.entity.js';
+import type { BackupRecordEntity } from '../entities/backup-record.entity.js';
 import { computeNextRunAt, isCronDue } from '../helpers/backup-cron.helper.js';
 import { buildBackupRunbook } from '../helpers/backup-runbook.helper.js';
 import { BackupPolicyRepository } from '../repositories/backup-policy.repository.js';
@@ -55,18 +46,21 @@ import type {
 } from '../types/backup-ops.types.js';
 import { BackupAlertService } from './backup-alert.service.js';
 import { BackupRestoreDrillService } from './backup-restore-drill.service.js';
-import { DatabaseBackupEngineService } from './database-backup-engine.service.js';
+import { BackupRunService, type RunBackupInput } from './backup-run.service.js';
 import { StorageBackupService } from './storage-backup.service.js';
 
-const LOCK_TTL_SEC = 600;
-const DAY_MS = 24 * 60 * 60 * 1000;
 const BACKUP_OVERVIEW_CACHE_TTL_MS = 20_000;
+
+// Số giờ kể từ lần chạy trước; chưa chạy lần nào thì tính từ lúc tạo chính sách
+function hoursSinceLastRun(policy: BackupPolicyEntity, nowMs: number): number {
+  const since = policy.lastRunAt ?? policy.createdAt;
+  return (nowMs - new Date(since).getTime()) / 3_600_000;
+}
 
 @Injectable()
 export class BackupOrchestratorService implements IBackupOpsPublicService {
   private readonly logger = new Logger(BackupOrchestratorService.name);
   private readonly eventBus: DomainEventBusService;
-  private readonly activeLocalLocks = new Set<string>();
   private readonly overviewCache = new InMemoryTtlCache<BackupOverviewView>({
     defaultTtlMs: BACKUP_OVERVIEW_CACHE_TTL_MS,
   });
@@ -76,11 +70,10 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     private readonly storage: BaseStorageProvider,
     private readonly policyRepo: BackupPolicyRepository,
     private readonly recordRepo: BackupRecordRepository,
-    private readonly dbEngine: DatabaseBackupEngineService,
+    private readonly backupRun: BackupRunService,
     private readonly storageBackup: StorageBackupService,
     private readonly drillService: BackupRestoreDrillService,
     private readonly alertService: BackupAlertService,
-    @Optional() private readonly redis?: RedisService,
     @Optional() private readonly auditLog?: AuditLogService,
     @Optional() eventBus?: DomainEventBusService,
   ) {
@@ -116,8 +109,7 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     let stalePoliciesCount = 0;
     for (const p of policies) {
       if (!p.isEnabled) continue;
-      if (!p.lastRunAt) continue;
-      const ageHours = (nowMs - new Date(p.lastRunAt).getTime()) / 3_600_000;
+      const ageHours = hoursSinceLastRun(p, nowMs);
       if (ageHours > p.staleThresholdHours) stalePoliciesCount++;
     }
 
@@ -179,7 +171,7 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
       alertOnFailure: input.alertOnFailure,
       staleThresholdHours: input.staleThresholdHours,
       storagePrefix: input.storagePrefix,
-      nextRunAt: computeNextRunAt(input.scheduleCron),
+      nextRunAt: computeNextRunAt(input.scheduleCron, new Date(), input.timezone),
     });
 
     await this.auditLog
@@ -212,11 +204,11 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     }
 
     if (input.name !== undefined) entity.name = input.name;
-    if (input.scheduleCron !== undefined) {
-      entity.scheduleCron = input.scheduleCron;
-      entity.nextRunAt = computeNextRunAt(input.scheduleCron);
-    }
+    if (input.scheduleCron !== undefined) entity.scheduleCron = input.scheduleCron;
     if (input.timezone !== undefined) entity.timezone = input.timezone;
+    if (input.scheduleCron !== undefined || input.timezone !== undefined) {
+      entity.nextRunAt = computeNextRunAt(entity.scheduleCron, new Date(), entity.timezone);
+    }
     if (input.isEnabled !== undefined) entity.isEnabled = input.isEnabled;
     if (input.encryptionEnabled !== undefined) entity.encryptionEnabled = input.encryptionEnabled;
     if (input.compressionEnabled !== undefined)
@@ -267,268 +259,9 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     return BackupOpsResponseMapper.toRecordView(record);
   }
 
-  /** Giữ khóa để mỗi loại dữ liệu chỉ có một lượt sao lưu chạy cùng lúc; đang có lượt khác thì trả null */
-  private async acquireRunLock(lockName: string): Promise<string | null> {
-    const token = randomUUID();
-    if (this.redis?.isReady()) {
-      const ok = await this.redis.client.set(
-        this.redis.key('backup', 'lock', lockName),
-        token,
-        'EX',
-        LOCK_TTL_SEC,
-        'NX',
-      );
-      if (ok !== 'OK') return null;
-      return token;
-    }
-    if (this.activeLocalLocks.has(lockName)) return null;
-    this.activeLocalLocks.add(lockName);
-    return token;
-  }
-
-  /** Nhả khóa sao lưu sau khi chạy xong, chỉ xóa khóa Redis do chính lượt này giữ */
-  private async releaseRunLock(lockName: string, token: string): Promise<void> {
-    this.activeLocalLocks.delete(lockName);
-    if (this.redis?.isReady()) {
-      const key = this.redis.key('backup', 'lock', lockName);
-      const current = await this.redis.client.get(key).catch(() => null);
-      if (current === token) {
-        await this.redis.client.del(key).catch(() => undefined);
-      }
-    }
-  }
-
   /** Thực thi sao lưu Database hoặc Object Storage, mã hóa, upload và đồng bộ trạng thái. */
-  public async runBackup(input: {
-    policyId?: number | undefined;
-    policyCode?: string | undefined;
-    targetType?: BackupTargetType | undefined;
-    triggerSource: BackupTriggerSource;
-    actorUserId?: number | null | undefined;
-    actorName?: string | null | undefined;
-    note?: string | undefined;
-  }): Promise<BackupRecordView> {
-    let policy = null;
-    if (input.policyId) {
-      policy = await this.policyRepo.findByIdSafe(input.policyId);
-      if (!policy) throw new BackupPolicyNotFoundException(input.policyId);
-    } else if (input.policyCode) {
-      policy = await this.policyRepo.findByCodeSafe(input.policyCode);
-      if (!policy) throw new BackupPolicyNotFoundException(input.policyCode);
-    } else if (input.targetType) {
-      policy = await this.policyRepo.findFirstEnabledByTarget(input.targetType);
-    } else {
-      policy = await this.policyRepo.findFirstEnabledByTarget(BACKUP_TARGET_TYPE.DATABASE);
-    }
-
-    const targetType = input.targetType ?? policy?.targetType ?? BACKUP_TARGET_TYPE.DATABASE;
-    const lockToken = await this.acquireRunLock(targetType.toLowerCase());
-    if (!lockToken) {
-      throw new BackupInProgressException(targetType);
-    }
-
-    const startedAt = new Date();
-    const dateSlug = startedAt.toISOString().slice(0, 10);
-    const backupCode = `BKP-${targetType === BACKUP_TARGET_TYPE.DATABASE ? 'DB' : 'STG'}-${dateSlug.replace(/-/g, '')}-${randomUUID().slice(0, 8).toUpperCase()}`;
-    const retentionDays = policy?.retentionDays ?? this.config.backup.defaultRetentionDays;
-    const encrypt = policy ? policy.encryptionEnabled : this.config.backup.encryptionEnabled;
-    const compress = policy ? policy.compressionEnabled : true;
-    const storagePrefix = (policy?.storagePrefix || this.config.backup.storagePrefix).replace(
-      /^\/+|\/+$/g,
-      '',
-    );
-
-    let record = await this.recordRepo.saveEntity({
-      backupCode,
-      policyId: policy ? Number(policy.id) : null,
-      policyCode: policy?.code ?? null,
-      targetType,
-      triggerSource: input.triggerSource,
-      status: BACKUP_RECORD_STATUS.RUNNING,
-      engine: null,
-      storageDriver: this.storage.driverName,
-      storageKey: null,
-      encrypted: encrypt,
-      encryptionAlgorithm: null,
-      compressed: compress,
-      originalSizeBytes: null,
-      storedSizeBytes: null,
-      plaintextSha256: null,
-      artifactSha256: null,
-      retentionDays,
-      expiresAt: new Date(startedAt.getTime() + retentionDays * DAY_MS),
-      startedAt,
-      completedAt: null,
-      durationMs: null,
-      verifyStatus: BACKUP_VERIFY_STATUS.PENDING,
-      triggeredByUserId: input.actorUserId ?? null,
-      triggeredByName: input.actorName ?? input.triggerSource,
-      errorMessage: null,
-      metadataJson: input.note ? JSON.stringify({ note: input.note }) : null,
-    });
-
-    try {
-      let plainPayload: Buffer;
-      let engine: string;
-      let extraMeta: Record<string, unknown> = input.note ? { note: input.note } : {};
-
-      if (targetType === BACKUP_TARGET_TYPE.DATABASE) {
-        const dump = await this.dbEngine.dumpDatabase();
-        plainPayload = dump.payload;
-        engine = dump.engine;
-        extraMeta = {
-          ...extraMeta,
-          tableCount: dump.tableCount,
-          rowCountEstimate: dump.rowCountEstimate,
-        };
-      } else {
-        const snap = await this.storageBackup.createStorageSnapshot(storagePrefix);
-        plainPayload = snap.payload;
-        engine = 'storage-snapshot-v1';
-        extraMeta = {
-          ...extraMeta,
-          objectCount: snap.objectCount,
-          totalPlainBytes: snap.totalPlainBytes,
-          truncated: snap.truncated,
-        };
-      }
-
-      const packed = encryptBackupPayload(plainPayload, this.config.backup.encryptionKey, {
-        encrypt,
-        compress,
-      });
-
-      const storageKey = `${storagePrefix}/${targetType.toLowerCase()}/${dateSlug}/${backupCode}.cbkp`;
-      await this.storage.upload(storageKey, packed.artifact, 'application/octet-stream');
-
-      const completedAt = new Date();
-      const durationMs = Math.max(0, completedAt.getTime() - startedAt.getTime());
-
-      record.status = BACKUP_RECORD_STATUS.SUCCESS;
-      record.engine = engine;
-      record.storageKey = storageKey;
-      record.encrypted = packed.encrypted;
-      record.encryptionAlgorithm = packed.encryptionAlgorithm;
-      record.compressed = packed.compressed;
-      record.originalSizeBytes = packed.originalSizeBytes;
-      record.storedSizeBytes = packed.storedSizeBytes;
-      record.plaintextSha256 = packed.plaintextSha256;
-      record.artifactSha256 = packed.artifactSha256;
-      record.completedAt = completedAt;
-      record.durationMs = durationMs;
-      record.metadataJson = JSON.stringify(extraMeta);
-      record = await this.recordRepo.saveEntity(record);
-
-      if (policy) {
-        policy.lastRunAt = completedAt;
-        policy.lastStatus = BACKUP_RECORD_STATUS.SUCCESS;
-        policy.nextRunAt = computeNextRunAt(policy.scheduleCron, completedAt);
-        await this.policyRepo.saveEntity(policy);
-      }
-
-      if (targetType === BACKUP_TARGET_TYPE.DATABASE) {
-        await this.syncDatabaseOpsBackupStatus({
-          id: record.backupCode,
-          at: completedAt.toISOString(),
-          status: 'success',
-          durationMs,
-          sizeBytes: packed.storedSizeBytes,
-          location: storageKey,
-          provider: `${this.storage.driverName}:${engine}`,
-          retentionDays,
-          nextScheduledAt: policy?.nextRunAt ? policy.nextRunAt.toISOString() : null,
-          error: null,
-          reportedBy: input.actorName ?? 'backup-ops',
-        });
-      }
-
-      await this.eventBus
-        .publish({
-          type: BACKUP_DOMAIN_EVENTS.COMPLETED,
-          dotName: BACKUP_DOMAIN_EVENTS.COMPLETED,
-          sourceModule: 'backup-ops',
-          aggregateType: 'BackupRecord',
-          aggregateId: record.backupCode,
-          payload: {
-            backupCode: record.backupCode,
-            targetType,
-            engine,
-            storageKey,
-            storedSizeBytes: packed.storedSizeBytes,
-            encrypted: packed.encrypted,
-          },
-        })
-        .catch(() => undefined);
-
-      if (policy?.autoVerifyDrill && targetType === BACKUP_TARGET_TYPE.DATABASE) {
-        await this.drillService
-          .verifyBackupRecord(Number(record.id), {
-            actorUserId: input.actorUserId ?? null,
-            actorName: input.actorName ?? 'auto-verify-drill',
-            reason: `Auto verify drill after ${record.backupCode}`,
-          })
-          .catch((drillErr) => {
-            this.logger.warn(
-              `Auto verify drill failed for ${record.backupCode}: ${drillErr instanceof Error ? drillErr.message : String(drillErr)}`,
-            );
-          });
-        record = (await this.recordRepo.findByIdSafe(Number(record.id))) ?? record;
-      }
-
-      return BackupOpsResponseMapper.toRecordView(record);
-    } catch (err) {
-      const completedAt = new Date();
-      const durationMs = Math.max(0, completedAt.getTime() - startedAt.getTime());
-      const message = err instanceof Error ? err.message : String(err);
-
-      record.status = BACKUP_RECORD_STATUS.FAILED;
-      record.completedAt = completedAt;
-      record.durationMs = durationMs;
-      record.errorMessage = message;
-      await this.recordRepo.saveEntity(record);
-
-      if (policy) {
-        policy.lastRunAt = completedAt;
-        policy.lastStatus = BACKUP_RECORD_STATUS.FAILED;
-        policy.nextRunAt = computeNextRunAt(policy.scheduleCron, completedAt);
-        await this.policyRepo.saveEntity(policy);
-      }
-
-      if (targetType === BACKUP_TARGET_TYPE.DATABASE) {
-        await this.syncDatabaseOpsBackupStatus({
-          id: record.backupCode,
-          at: completedAt.toISOString(),
-          status: 'failed',
-          durationMs,
-          sizeBytes: null,
-          location: null,
-          provider: this.storage.driverName,
-          retentionDays,
-          nextScheduledAt: policy?.nextRunAt ? policy.nextRunAt.toISOString() : null,
-          error: message.slice(0, 480),
-          reportedBy: input.actorName ?? 'backup-ops',
-        });
-      }
-
-      if (!policy || policy.alertOnFailure) {
-        await this.alertService.emitAlert({
-          eventName: BACKUP_DOMAIN_EVENTS.FAILED,
-          alertCode: 'BACKUP_EXECUTION_FAILED',
-          title: `Sao lưu ${targetType} thất bại (${backupCode})`,
-          description: `Quá trình sao lưu ${targetType} gặp lỗi: ${message}`,
-          severity: 'P1',
-          backupCode,
-          policyCode: policy?.code ?? null,
-          targetType,
-          metadata: { error: message, durationMs },
-        });
-      }
-
-      throw err;
-    } finally {
-      await this.releaseRunLock(targetType.toLowerCase(), lockToken);
-      this.clearOverviewCache();
-    }
+  public runBackup(input: RunBackupInput): Promise<BackupRecordView> {
+    return this.backupRun.runBackup(input, () => this.clearOverviewCache());
   }
 
   /** Quét các chính sách đến hạn theo Cron và kiểm tra chính sách quá hạn (stale). */
@@ -551,7 +284,9 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     let triggeredCount = 0;
 
     for (const policy of policies) {
-      if (!isCronDue(policy.scheduleCron, policy.lastRunAt, now)) {
+      // Chính sách chưa chạy lần nào thì tính giờ hẹn từ lúc được tạo
+      const since = policy.lastRunAt ?? policy.createdAt;
+      if (!isCronDue(policy.scheduleCron, since, now, policy.timezone)) {
         continue;
       }
       try {
@@ -580,8 +315,7 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     const policies = await this.policyRepo.listEnabled();
     let staleCount = 0;
     for (const p of policies) {
-      if (!p.lastRunAt) continue;
-      const ageHours = (now.getTime() - new Date(p.lastRunAt).getTime()) / 3_600_000;
+      const ageHours = hoursSinceLastRun(p, now.getTime());
       if (ageHours > p.staleThresholdHours) {
         staleCount++;
         if (p.alertOnFailure) {
@@ -612,15 +346,7 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
     ]);
 
     const policyByCode = new Map(policies.map((p) => [p.code, p]));
-    const groups = new Map<string, typeof records>();
-
-    for (const r of records) {
-      const groupKey = r.policyCode ?? `__NO_POLICY_${r.targetType}`;
-      const list = groups.get(groupKey) ?? [];
-      list.push(r);
-      groups.set(groupKey, list);
-    }
-
+    const groups = this.groupRecordsByPolicy(records);
     const purgedBackupCodes: string[] = [];
     let skippedLastGoodCount = 0;
 
@@ -644,43 +370,14 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
 
         if (!isExpiredByAge && !exceedsMaxCount) continue;
 
-        if (rec.storageKey) {
-          await this.storage.delete(rec.storageKey).catch((err) => {
-            this.logger.warn(
-              `Failed deleting expired backup object ${rec.storageKey}: ${err instanceof Error ? err.message : String(err)}`,
-            );
-          });
-        }
-
-        rec.status = BACKUP_RECORD_STATUS.PURGED;
-        await this.recordRepo.saveEntity(rec);
+        await this.purgeRecord(rec);
         purgedBackupCodes.push(rec.backupCode);
       }
     }
 
     if (purgedBackupCodes.length > 0) {
       this.clearOverviewCache();
-      await this.eventBus
-        .publish({
-          type: BACKUP_DOMAIN_EVENTS.PRUNED,
-          dotName: BACKUP_DOMAIN_EVENTS.PRUNED,
-          sourceModule: 'backup-ops',
-          aggregateType: 'BackupRetention',
-          aggregateId: 'retention-prune',
-          payload: { purgedCount: purgedBackupCodes.length, purgedBackupCodes },
-        })
-        .catch(() => undefined);
-
-      await this.auditLog
-        ?.record({
-          module: 'backup-ops',
-          feature: 'backup_retention',
-          action: BACKUP_AUDIT_ACTIONS.BACKUP_PRUNED,
-          resourceType: 'BACKUP_RETENTION',
-          resourceId: 'retention-prune',
-          afterData: { purgedCount: purgedBackupCodes.length, purgedBackupCodes },
-        })
-        .catch(() => undefined);
+      await this.announcePruned(purgedBackupCodes);
     }
 
     return {
@@ -689,6 +386,57 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
       purgedBackupCodes,
       skippedLastGoodCount,
     };
+  }
+
+  /** Gom bản sao lưu theo chính sách; bản không có chính sách thì gom theo loại dữ liệu */
+  private groupRecordsByPolicy(records: BackupRecordEntity[]): Map<string, BackupRecordEntity[]> {
+    const groups = new Map<string, BackupRecordEntity[]>();
+    for (const r of records) {
+      const groupKey = r.policyCode ?? `__NO_POLICY_${r.targetType}`;
+      const list = groups.get(groupKey) ?? [];
+      list.push(r);
+      groups.set(groupKey, list);
+    }
+    return groups;
+  }
+
+  /** Xóa file của bản sao lưu khỏi kho rồi đánh dấu đã dọn; xóa file lỗi thì chỉ ghi log */
+  private async purgeRecord(rec: BackupRecordEntity): Promise<void> {
+    if (rec.storageKey) {
+      await this.storage.delete(rec.storageKey).catch((err) => {
+        this.logger.warn(
+          `Failed deleting expired backup object ${rec.storageKey}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      });
+    }
+
+    rec.status = BACKUP_RECORD_STATUS.PURGED;
+    await this.recordRepo.saveEntity(rec);
+  }
+
+  /** Phát sự kiện và ghi nhật ký kiểm toán sau khi dọn bản sao lưu cũ */
+  private async announcePruned(purgedBackupCodes: string[]): Promise<void> {
+    await this.eventBus
+      .publish({
+        type: BACKUP_DOMAIN_EVENTS.PRUNED,
+        dotName: BACKUP_DOMAIN_EVENTS.PRUNED,
+        sourceModule: 'backup-ops',
+        aggregateType: 'BackupRetention',
+        aggregateId: 'retention-prune',
+        payload: { purgedCount: purgedBackupCodes.length, purgedBackupCodes },
+      })
+      .catch(() => undefined);
+
+    await this.auditLog
+      ?.record({
+        module: 'backup-ops',
+        feature: 'backup_retention',
+        action: BACKUP_AUDIT_ACTIONS.BACKUP_PRUNED,
+        resourceType: 'BACKUP_RETENTION',
+        resourceId: 'retention-prune',
+        afterData: { purgedCount: purgedBackupCodes.length, purgedBackupCodes },
+      })
+      .catch(() => undefined);
   }
 
   /** Xem kho file có hỗ trợ và đang bật giữ nhiều phiên bản hay không */
@@ -760,22 +508,5 @@ export class BackupOrchestratorService implements IBackupOpsPublicService {
   /** Trả về tài liệu hướng dẫn các bước sao lưu và khôi phục */
   public getRunbook(): BackupRunbookView {
     return buildBackupRunbook();
-  }
-
-  /** Đồng bộ kết quả backup DB gần nhất sang Redis để tab Database Monitor (`database-ops`) giữ tương thích ngược. */
-  private async syncDatabaseOpsBackupStatus(record: DbBackupReportRecord): Promise<void> {
-    if (!this.redis?.isReady()) return;
-    try {
-      const keys = databaseKeys(this.redis);
-      const json = JSON.stringify(record);
-      await this.redis.client
-        .multi()
-        .set(keys.backupStatus(), json)
-        .lpush(keys.backupHistory(), json)
-        .ltrim(keys.backupHistory(), 0, BACKUP_HISTORY_SIZE - 1)
-        .exec();
-    } catch {
-      // Best-effort sync with database-ops Redis dashboard
-    }
   }
 }

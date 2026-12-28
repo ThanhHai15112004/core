@@ -8,56 +8,28 @@ Giao diện mẫu xây dựng trên **React 19 + Vite 8 + TypeScript**, theo tri
 
 ```text
 src/
-├── core/                          # Tầng kỹ thuật + UI dùng chung — COPY được sang dự án khác
-│   ├── components/                # UI Primitive (không hardcode nghiệp vụ)
-│   │   └── card/                  #   Card component
-│   ├── layouts/                   # Layout khung trang dùng chung
-│   │   ├── Header.tsx             #   Header với navigation tabs
-│   │   ├── Footer.tsx             #   Footer
-│   │   └── MainLayout.tsx         #   Layout wrapper
-│   ├── hooks/                     # Hook thuần kỹ thuật (useFetch, useFormat, useTicker)
-│   ├── theme/                     # Hệ theme: tokens.css (dark/light), ThemeProvider, tone.ts — NGUỒN MÀU DUY NHẤT
-│   ├── ui/                        # Bộ UI dùng chung (Tailwind v4 + Radix)
-│   │   ├── primitives/            #   Button, Badge, Tabs, Dialog, Sheet, Select, Tooltip…
-│   │   ├── blocks/                #   PageHeader, StatTile, Panel, DataTable, AlertList, DetailSheet, ConfirmDialog…
-│   │   ├── charts/                #   ECharts theo theme: TimeSeriesChart, MetricChart, BarList, Heatmap, Gantt…
-│   │   ├── layout/                #   AppShell, Sidebar, TopBar, TimeRangePicker, RefreshControl, CommandPalette
-│   │   └── kit/                   #   Trang demo bộ UI (chỉ dev: /system-console/_kit)
-│   ├── data/                      # TanStack Query: DataProvider, useLiveQuery (theo nút làm mới), useAppMutation
-│   ├── router/                    # Router path nhỏ (pushState): navigateTo, useLocation, useQueryState
-│   ├── lib/                       # format.ts (số, đơn vị, NO_VALUE), csv.ts, cn.ts
-│   ├── i18n/                      # useLocale + locales/{vi,en}.ts, ui.*.ts (chữ của core/ui), console/<ns>.*.ts
-│   ├── services/                  # HTTP client dùng chung
-│   │   └── api.ts                 #   Fetch wrapper — đọc VITE_API_BASE_URL
-│   ├── types/                     # Types dùng chung toàn app
-│   │   └── index.ts               #   ApiResponse<T>, PaginationMeta, ...
-│   └── constants/                 # Hằng số dùng chung
-│       ├── index.ts               #   APP_NAME, API_BASE_URL
-│       └── navigation.ts          #   NavigationTabId, navigation config
+├── core/                 # Phần dùng chung, copy được sang dự án khác
+│   ├── ui/               #   primitives/ (Button, Dialog…), blocks/ (DataTable, Panel…), charts/, layout/ (AppShell, Sidebar…)
+│   ├── theme/            #   Màu và theme sáng/tối (tokens.css) — nơi duy nhất khai báo màu
+│   ├── i18n/             #   useLocale + locales/: ui.* dùng chung, admin* và monitoring* chỉ nạp khi mở app đó
+│   ├── data/             #   TanStack Query: useLiveQuery, useAppMutation
+│   ├── router/           #   Bọc react-router-dom: lazyNamed, useQueryState
+│   ├── hooks/ · lib/     #   Hook và hàm kỹ thuật (useActiveModules, format, csv)
+│   ├── services/         #   api.ts (gọi backend), module-switch.api.ts (bật/tắt module)
+│   └── types/ · constants/
 │
-├── modules/                       # Modules nghiệp vụ (Bounded Context — giống backend)
-│   ├── home/                      # Trang chủ demo
-│   │   └── pages/
-│   │       └── Home.tsx
-│   └── system-console/            # System Console — /system-console/<section>/<tab>?query
-│       ├── shell/                 #   sections.ts (registry: sidebar, route, breadcrumb, Ctrl K), ConsoleShell
-│       ├── sections/<x>/          #   Trang của từng section (tab, trang chi tiết, *-keys.ts, use<X>Page.ts)
-│       ├── components/<x>/        #   Phần riêng của section (bảng, sheet chi tiết…)
-│       ├── services/ · types/     #   API client + kiểu dữ liệu khớp backend
-│       └── constants/ · utils/    #   Hằng số có tên (range, ngưỡng, page size), helper riêng
+├── modules/
+│   ├── admin/            # Trang quản trị /admin
+│   ├── monitoring/       # Trang giám sát /monitoring
+│   └── <module>/         # Phần gọi API và kiểu dữ liệu của một module backend (users, files, payments…)
 │
-├── providers/                     # Provider gốc toàn app
-│   └── index.tsx                  #   AppProviders wrapper (ErrorBoundary, future: QueryClient)
-├── routes/                        # Định nghĩa routing
-│   └── index.ts
-├── config/                        # Cấu hình build-time/env
-│   └── index.ts                   #   frontendConfig (appName, version, isProduction)
-├── assets/                        # Ảnh, font, svg tĩnh
-├── App.tsx                        # Root component — điều hướng module theo tab
-├── main.tsx                       # Entrypoint React
-├── index.css                      # Global styles + CSS variables
-└── App.css                        # App-level styles
+├── routes/               # Đường dẫn hai app (app.routes.ts) và API vận hành (api.routes.ts)
+├── config/               # frontendConfig: địa chỉ API, bật/bỏ trang quản trị và trang giám sát
+├── App.tsx               # Chọn app theo đường dẫn
+└── main.tsx              # Điểm bắt đầu
 ```
+
+`admin/` và `monitoring/` có cùng cách chia: `constants/navigation.ts` (danh sách trang), `pages/<trang>/`, `services/` (gọi API), `shell/` (khung trang), `context/` (đăng nhập). Quy ước giao diện nằm trong `DESIGN.md` của từng app.
 
 ---
 
@@ -77,9 +49,12 @@ npm run preview   # Preview bản build production
 
 | Biến | Mô tả | Mặc định |
 | :--- | :---- | :------- |
-| `VITE_API_BASE_URL` | Base URL của Backend API | `http://localhost:3005/api/v1` |
+| `VITE_API_BASE_URL` | Địa chỉ Backend API khi build hoặc chạy dev | `http://localhost:3006/api/v1` |
+| `RUNTIME_API_BASE_URL` | Địa chỉ Backend API, đọc lúc container khởi động | `/api/v1` |
+| `RUNTIME_ENABLE_ADMIN` | `false` thì bỏ trang quản trị | `true` |
+| `RUNTIME_ENABLE_MONITORING` | `false` thì bỏ trang giám sát | `true` |
 
-Đặt trong file `.env` (local) hoặc qua Docker Compose `environment:`.
+Biến `VITE_*` đặt trong file `.env` (local); biến `RUNTIME_*` đặt qua Docker Compose, đổi không cần build lại.
 
 ---
 
@@ -90,8 +65,8 @@ npm run preview   # Preview bản build production
 - **Không hardcode nghiệp vụ**: Component nhận dữ liệu qua props, không tự fetch API nghiệp vụ.
 - **API theo hình dạng dữ liệu**: Table nhận `columns` + `data` generic, không hardcode field nghiệp vụ.
 
-### Giao diện (System Console và mọi chỗ dùng `core/ui`)
-- **Dùng chung thì ở `core/`**: component được từ 2 section trở lên dùng phải nằm trong `core/ui`, generic, nhận chữ qua props / `t('ui.*')`.
+### Giao diện (mọi chỗ dùng `core/ui`)
+- **Dùng chung thì ở `core/`**: component được từ 2 trang trở lên dùng phải nằm trong `core/ui`, generic, nhận chữ qua props / `t('ui.*')`.
 - **Không hardcode màu**: chỉ dùng utility map từ token (`bg-panel`, `text-fg`, `text-crit-fg`, `TONE_CLASS[tone]`); palette mặc định của Tailwind đã bị xoá. Biểu đồ lấy màu từ theme lúc chạy.
 - **Không hardcode chữ / số**: chữ qua `t()`, số cấu hình là hằng có tên trong `constants/`.
 - **Ít chữ, dữ liệu rõ**: header không subtext; giải thích để trong tooltip ⓘ (`hint`); null hiện `—`, không tự thành 0.
@@ -99,7 +74,7 @@ npm run preview   # Preview bản build production
 
 ### `modules/` — nghiệp vụ của app này
 - Được phép phụ thuộc `core/`, không có chiều ngược lại.
-- Đặt tên module khớp với module backend tương ứng (ví dụ: `user/` ↔ `modules/user/`).
+- Đặt tên module khớp với module backend tương ứng (ví dụ: `users/` ↔ `backend/src/modules/users/`).
 - Không tạo sẵn thư mục con — chỉ tạo khi có file thật.
 
 ### Thứ tự tái sử dụng component
@@ -109,11 +84,12 @@ Dùng lại → Kết hợp → Mở rộng → Tách vào core/ → Tạo mới
 
 ---
 
-## Thêm Module Nghiệp Vụ Mới
+## Thêm Trang Mới
 
-1. Tạo `src/modules/<ten>/pages/MyPage.tsx` (và `components/`, `hooks/`, `services/` khi cần)
-2. Thêm navigation vào `src/core/constants/navigation.ts`
-3. Cập nhật `src/App.tsx` để render module mới theo tab/route
+1. Tạo `src/modules/<admin|monitoring>/pages/<trang>/` và file gọi API trong `services/` khi cần
+2. Khai báo trang trong `constants/navigation.ts` của app đó (module backend, quyền xem)
+3. Nối trang vào `AdminRouter.tsx`; trang giám sát thì vào `MonitoringRouter.tsx` và `constants/page-loaders.ts`
+4. Thêm chữ tiếng Việt và tiếng Anh vào `src/core/i18n/locales/`
 
 ---
 
@@ -121,13 +97,13 @@ Dùng lại → Kết hợp → Mở rộng → Tách vào core/ → Tạo mới
 
 `core/services/api.ts` là fetch wrapper dùng chung:
 ```typescript
-import { api } from '../core/services/api';
+import { fetchApi } from '@core/services/api';
 
-// GET request
-const packages = await api.get<Package[]>('/ops/packages');
+// GET
+const packages = await fetchApi<Package[]>('/ops/packages');
 
-// POST request
-const result = await api.post('/ops/packages/cache/actions/flush', {});
+// POST
+const result = await fetchApi('/ops/packages/cache/actions/flush', { method: 'POST', body: '{}' });
 ```
 
-Base URL được đọc từ `VITE_API_BASE_URL` (môi trường) hoặc fallback về `http://localhost:3005/api/v1`.
+Base URL được đọc từ `VITE_API_BASE_URL` (môi trường) hoặc fallback về `http://localhost:3006/api/v1`.

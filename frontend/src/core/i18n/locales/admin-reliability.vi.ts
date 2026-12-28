@@ -279,6 +279,7 @@ export const adminReliabilityVi = {
       proposeDialog: {
         title: 'Đề xuất sửa dữ liệu (có Dry-Run)',
         handlerCode: 'Data Repair Handler',
+        actionMode: 'Chế độ sửa',
         targetEntityType: 'Loại thực thể (Entity Type)',
         targetEntityId: 'ID thực thể (Entity ID)',
         reason: 'Lý do sửa dữ liệu',

@@ -1,5 +1,7 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
+  AppException,
+  defaultModuleStateRegistry,
   ImportRegistryService,
   NotFoundAppException,
   SettingRegistryService,
@@ -8,6 +10,7 @@ import {
   defaultImportRegistry,
   defaultSettingRegistry,
   parseDeclarativeImportPayload,
+  pickQueuedImportActor,
   resolveImportDuplicateStrategy,
   validateImportRowsAndCells,
   type ExistingDuplicateMatch,
@@ -17,13 +20,16 @@ import {
   type ImportPayloadInput,
   type ImportPreviewResult,
   type ImportProgressSnapshot,
+  type ResolvedImportColumnMatch,
 } from '@packages/kernel/index.js';
+import { CoreI18nService } from '@packages/i18n/index.js';
 import {
   BaseMessagePublisherProvider,
   JOB_PRIORITIES,
   QUEUES,
   type MessageEnvelope,
 } from '@packages/messaging/index.js';
+import type { UserIdentity } from '@packages/security/index.js';
 import {
   type IOrganizationsPublicService,
   ORGANIZATIONS_PUBLIC_SERVICE,
@@ -50,6 +56,12 @@ import {
   findUnknownCodeIssues,
   loadImportCodes,
 } from './user-import-codes.helper.js';
+import {
+  type ImportRowRefusal,
+  findChangedRoles,
+  findImportRowRefusal,
+  loadCurrentRoles,
+} from './user-import-permission.helper.js';
 import { USER_IMPORT_COLUMNS, mapExtractedUserImportRow } from './user-import.parser.js';
 
 const DEFAULT_BULK_PASSWORD = 'Abcd@454647#';
@@ -83,6 +95,7 @@ export class UserImportService {
     @Optional()
     private readonly messagePublisher?: BaseMessagePublisherProvider | null,
     @Optional() importRegistry?: ImportRegistryService,
+    @Optional() private readonly i18n: CoreI18nService = new CoreI18nService(),
   ) {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
     this.importRegistry = importRegistry ?? defaultImportRegistry;
@@ -109,10 +122,18 @@ export class UserImportService {
       ) => this.findExistingUserDuplicates(rows),
       previewImport: (dto: ImportPayloadInput<BulkImportUserRowInput>) =>
         this.previewImport(dto as never),
-      executeImport: async (dto: Readonly<Record<string, unknown>>, actorId?: number) =>
-        (await this.bulkImport(dto as never, actorId)) as unknown as Readonly<
-          Record<string, unknown>
-        >,
+      // Dùng đúng người đang nhập để giữ phạm vi dữ liệu và quyền gán vai trò của họ
+      executeImport: async (
+        dto: Readonly<Record<string, unknown>>,
+        actorId?: number,
+        actor?: unknown,
+      ) =>
+        (await this.bulkImport(
+          dto as never,
+          actorId,
+          undefined,
+          actor as UserIdentity | undefined,
+        )) as unknown as Readonly<Record<string, unknown>>,
     };
     this.importRegistry.registerProfile<BulkImportUserRowInput>(profileHandler);
     if (this.importRegistry !== defaultImportRegistry) {
@@ -153,6 +174,7 @@ export class UserImportService {
         readonly duplicateStrategy?: ImportDuplicateStrategy | undefined;
         readonly defaultPassword?: string | undefined;
         readonly actorId?: number | undefined;
+        readonly actor?: unknown;
         readonly options?:
           | {
               readonly skipQueuePublish?: boolean | undefined;
@@ -171,6 +193,7 @@ export class UserImportService {
           },
           input.actorId,
           input.options ?? { skipQueuePublish: true, skipHistoryRecord: true },
+          input.actor as UserIdentity | undefined,
         ),
     };
 
@@ -327,6 +350,7 @@ export class UserImportService {
     dto: BulkImportUsersRequest,
     actorId?: number,
     existingHistoryId?: number,
+    actor?: UserIdentity,
   ): Promise<MessageEnvelope<{
     readonly operation: 'import';
     readonly executeInWorker: true;
@@ -339,6 +363,7 @@ export class UserImportService {
     readonly fileName?: string | undefined;
     readonly historyId?: number | undefined;
     readonly actorId?: number | undefined;
+    readonly actor?: UserIdentity | undefined;
   }> | null> {
     if (!this.messagePublisher) return null;
     const { format, rows: rawRows } = this.parseImportDataWithMatrixContext(dto);
@@ -361,7 +386,7 @@ export class UserImportService {
             columnMapping: dto.columnMapping ?? null,
           });
 
-    const envelope = await this.messagePublisher.publish(
+    const publishing = this.messagePublisher.publish(
       'users.import',
       {
         operation: 'import' as const,
@@ -375,6 +400,7 @@ export class UserImportService {
         ...(dto.fileName !== undefined ? { fileName: dto.fileName } : {}),
         ...(historyRecord ? { historyId: historyRecord.id } : {}),
         ...(actorId !== undefined ? { actorId } : {}),
+        ...(actor ? { actor: pickQueuedImportActor(actor) } : {}),
       },
       QUEUES.SYSTEM_HEAVY,
       {
@@ -388,6 +414,17 @@ export class UserImportService {
         },
       },
     );
+
+    // Gửi vào hàng đợi không được thì lịch sử phải ghi là thất bại, không để treo "đang chờ"
+    const envelope = await publishing.catch((err: unknown) => {
+      if (historyRecord) {
+        this.importRegistry.updateImportHistory(historyRecord.id, {
+          status: 'FAILED',
+          completedAt: new Date().toISOString(),
+        });
+      }
+      throw err;
+    });
 
     if (historyRecord && envelope?.id) {
       this.importRegistry.updateImportHistory(historyRecord.id, {
@@ -406,6 +443,7 @@ export class UserImportService {
    * - Kiểm tra lỗi theo từng dòng và cột (`row`, `sheetRowNumber`, `column`, `columnLetter`, `field`, `code`, `value`, `message`)
    * - Xử lý trùng lặp theo 3 chiến lược: `SKIP` (bỏ qua), `UPDATE` (cập nhật), `REJECT` (từ chối)
    * - Chạy nền qua Queue (`async: true`) + theo dõi tiến độ & lưu lịch sử Import
+   * - Kiểm tra quyền theo `actor` như khi làm tay; không có `actor` thì chỉ tạo được người mới không kèm vai trò
    */
   public async bulkImport(
     dto: BulkImportUsersRequest,
@@ -414,6 +452,7 @@ export class UserImportService {
       readonly skipQueuePublish?: boolean | undefined;
       readonly skipHistoryRecord?: boolean | undefined;
     },
+    actor?: UserIdentity,
   ): Promise<BulkImportUsersResultResponse> {
     const duplicateStrategy = resolveImportDuplicateStrategy(
       dto.duplicateStrategy,
@@ -427,7 +466,12 @@ export class UserImportService {
     } = this.parseImportDataWithMatrixContext(dto);
 
     // 8.2.7 — Nếu yêu cầu chạy bất đồng bộ qua Queue (`async: true`), đẩy vào `system.heavy` và trả về ngay không treo request
-    if (dto.async === true && !options?.skipQueuePublish && this.messagePublisher) {
+    if (
+      dto.async === true &&
+      !options?.skipQueuePublish &&
+      this.messagePublisher &&
+      defaultModuleStateRegistry.isInfraEnabled('queue')
+    ) {
       const history = this.importRegistry.startImportHistory({
         profileCode: USERS_IMPORT_PROFILE_CODE,
         module: 'users',
@@ -439,7 +483,7 @@ export class UserImportService {
         status: 'QUEUED',
         columnMapping: dto.columnMapping ?? null,
       });
-      const envelope = await this.enqueueBulkImport(dto, actorId, history.id);
+      const envelope = await this.enqueueBulkImport(dto, actorId, history.id, actor);
       return {
         totalRows: rawRows.length,
         importedCount: 0,
@@ -519,6 +563,15 @@ export class UserImportService {
     const { byEmail: existingUserByEmail, byUsername: existingUserByUsername } =
       await this.batchResolveExistingUsers(validRows.map((item) => item.data));
 
+    // File có ghi đè vai trò thì cần biết vai trò hiện có, để biết dòng nào thêm hoặc gỡ vai trò đặc quyền
+    const replacesRoles = duplicateStrategy === 'UPDATE' && codeLookup.roles.length > 0;
+    const existingUsers = [...existingUserByEmail.values(), ...existingUserByUsername.values()];
+    const existingUserIds = [...new Set(existingUsers.map((user) => Number(user.id)))];
+    const currentRolesByUser = await loadCurrentRoles(
+      replacesRoles ? existingUserIds : [],
+      this.rolesPublicService,
+    );
+
     for (const validItem of validRows) {
       const rowNumber = validItem.row;
       const sheetRowNumber = validItem.sheetRowNumber;
@@ -531,9 +584,10 @@ export class UserImportService {
       const existingUsername = existingUserByUsername.get(normalizedUsername) ?? null;
 
       const existingUser = existingEmail ?? existingUsername;
+      const willSaveRow = !existingUser || duplicateStrategy === 'UPDATE';
 
       // Dòng sắp được lưu mà có mã vai trò/đơn vị không tồn tại: báo lỗi, không lưu thiếu.
-      if (!existingUser || duplicateStrategy === 'UPDATE') {
+      if (willSaveRow) {
         const unknownCodeIssues = findUnknownCodeIssues(validItem, codeLookup, mapping.matches);
         if (unknownCodeIssues.length > 0) {
           historyIssues.push(...unknownCodeIssues);
@@ -543,6 +597,28 @@ export class UserImportService {
       }
 
       const roleIds = findIdsByCodes(validRow.roleCodes, codeLookup.roleIds);
+
+      // Người nhập không được phép làm việc này khi làm tay thì dòng đó cũng bị từ chối, chưa ghi gì
+      const newRoles = codeLookup.roles.filter((role) => roleIds.includes(Number(role.id)));
+      const currentRoles = existingUser ? currentRolesByUser.get(Number(existingUser.id)) : [];
+      const refusal = willSaveRow
+        ? findImportRowRefusal({
+            actor,
+            isUpdate: existingUser !== null,
+            changedRoles: findChangedRoles(newRoles, currentRoles ?? []),
+          })
+        : null;
+      if (refusal) {
+        const refusedIssue: ImportCellIssue = {
+          row: rowNumber,
+          sheetRowNumber,
+          ...this.toRefusedCell(refusal, matchByField.get('roleCodes'), identifier),
+        };
+        historyIssues.push(refusedIssue);
+        errors.push(toRowError(identifier, [refusedIssue]));
+        continue;
+      }
+
       const matchedOrgIds = findIdsByCodes(validRow.organizationCodes, codeLookup.organizationIds);
 
       const organizationUnits = matchedOrgIds.map((organizationUnitId, idx) => ({
@@ -551,10 +627,12 @@ export class UserImportService {
         positionTitle: idx === 0 ? (validRow.positionTitle ?? null) : null,
       }));
 
+      // Tạo mới mà file không có tên thì lấy tạm username; cập nhật thì giữ tên cũ
+      const hasName = Boolean(validRow.fullName || validRow.firstName || validRow.lastName);
       const nameParts = resolveVietnameseNameParts({
         firstName: validRow.firstName,
         lastName: validRow.lastName,
-        fullName: validRow.fullName,
+        fullName: hasName ? validRow.fullName : validRow.username,
       });
 
       // 8.2.6 — Xử lý dữ liệu trùng theo 3 chiến lược: SKIP | UPDATE | REJECT
@@ -570,15 +648,15 @@ export class UserImportService {
             await this.usersService.update(
               targetUserId,
               {
-                firstName: nameParts.firstName,
-                lastName: nameParts.lastName,
-                fullName: nameParts.fullName,
+                ...(hasName ? nameParts : {}),
                 ...(validRow.phone !== undefined ? { phone: validRow.phone } : {}),
               },
               actorId,
+              actor,
             );
             if (roleIds.length > 0) {
-              await this.usersService.assignRoles(targetUserId, { roleIds }, actorId, undefined, {
+              // Nhập từ file không xác thực lại được: vai trò đặc quyền đã bị chặn ở bước kiểm tra phía trên
+              await this.usersService.assignRoles(targetUserId, { roleIds }, actorId, actor, {
                 bypassStepUpForInternalSystem: true,
               });
             }
@@ -587,11 +665,12 @@ export class UserImportService {
                 targetUserId,
                 { organizationUnits },
                 actorId,
+                actor,
               );
             }
             updatedUserIds.push(targetUserId);
           } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : 'Failed to update existing user';
+            const message = this.describeError(err, 'Failed to update existing user');
             const issue: ImportCellIssue = {
               row: rowNumber,
               sheetRowNumber,
@@ -671,10 +750,11 @@ export class UserImportService {
             organizationUnits,
           },
           actorId,
+          actor,
         );
         importedUserIds.push(Number(created.id));
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'Failed to import user row';
+        const message = this.describeError(err, 'Failed to import user row');
         const createIssue: ImportCellIssue = {
           row: rowNumber,
           sheetRowNumber,
@@ -778,6 +858,39 @@ export class UserImportService {
       updatedUserIds,
       errors,
     };
+  }
+
+  /** Ô bị từ chối trong file: cột vai trò nếu lỗi do vai trò, còn lại là cả dòng */
+  private toRefusedCell(
+    refusal: ImportRowRefusal,
+    roleColumn: ResolvedImportColumnMatch | undefined,
+    identifier: string,
+  ): Omit<ImportCellIssue, 'row' | 'sheetRowNumber'> {
+    const message = this.i18n.t(refusal.messageKey, { roles: refusal.roleCodes });
+    if (refusal.code === 'UPDATE_NOT_ALLOWED') {
+      return {
+        column: null,
+        columnLetter: null,
+        field: null,
+        code: refusal.code,
+        value: identifier,
+        message,
+      };
+    }
+    return {
+      column: roleColumn?.matchedHeader ?? roleColumn?.header ?? 'roleCodes',
+      columnLetter: roleColumn?.matchedColumnLetter ?? null,
+      field: 'roleCodes',
+      code: refusal.code,
+      value: refusal.roleCodes,
+      message,
+    };
+  }
+
+  /** Câu báo lỗi để người nhập đọc được; lỗi của hệ thống chỉ mang khóa dịch nên phải dịch ra */
+  private describeError(error: unknown, fallback: string): string {
+    if (error instanceof AppException) return this.i18n.t(error.message, error.messageParams);
+    return error instanceof Error ? error.message : fallback;
   }
 
   /** 8.2.8 — Xem tiến độ Import (số dòng thành công, lỗi và còn lại) theo `jobId` hoặc `historyId` */

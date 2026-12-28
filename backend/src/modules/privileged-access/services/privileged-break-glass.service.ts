@@ -551,12 +551,20 @@ export class PrivilegedBreakGlassService implements IPrivilegedLoginPolicyHook {
     return { autoSealedCount: sealedIds.length, autoSealedIds: sealedIds };
   }
 
-  /** Kiểm tra người dùng có đang dùng tài khoản khẩn cấp còn trong thời gian cho phép không */
+  /** Người dùng đang dùng tài khoản khẩn cấp còn hạn không; quá hạn thì niêm phong ngay, không chờ lịch quét */
   public async isActiveBreakGlassUser(userId: number): Promise<boolean> {
     const bg = await this.breakGlassRepository.findByUserId(userId);
     if (!bg) return false;
     if (Number(bg.status) !== BREAK_GLASS_STATUS.ACTIVE) return false;
-    if (bg.expiresAt && bg.expiresAt.getTime() <= Date.now()) return false;
+    if (bg.expiresAt && bg.expiresAt.getTime() <= Date.now()) {
+      await this.sealBreakGlass(
+        Number(bg.id),
+        { reason: 'Auto-sealed after emergency window expired' },
+        undefined,
+        { autoSealed: true },
+      );
+      return false;
+    }
     return true;
   }
 

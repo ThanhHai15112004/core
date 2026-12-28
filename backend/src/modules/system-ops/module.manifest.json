@@ -17,6 +17,24 @@
     "storage",
     "health"
   ],
+  "optionalDependencies": [
+    "backup-ops",
+    "cache-ops",
+    "database-ops",
+    "dr-ops",
+    "http-client-ops",
+    "incidents-ops",
+    "jobs-ops",
+    "logs-ops",
+    "messaging-ops",
+    "metrics-ops",
+    "performance",
+    "runtimes",
+    "scheduler-ops",
+    "storage-ops",
+    "traffic",
+    "worker-ops"
+  ],
   "permissions": [
     "system.ops.read",
     "system.ops.manage",
@@ -338,6 +356,64 @@
         "vi": "Yêu cầu kiểm tra chặt chẽ quyền queues.* và jobs.* khi thực hiện retry/cancel/remove/pause/drain",
         "en": "Require explicit queues.* and jobs.* permissions for retry, cancel, remove, pause, and drain actions."
       }
+    }
+  ],
+  "menus": [
+    {
+      "code": "SYSTEM_CONSOLE",
+      "name": "Tổng quan (Overview)",
+      "status": 1,
+      "link": "/monitoring",
+      "linkApi": "/api/v1/ops/overview",
+      "type": 2,
+      "parent": null,
+      "level": 1,
+      "key": "settings.read",
+      "numOrder": 1,
+      "icon": "LayoutDashboard",
+      "position": "SYSTEM_CONSOLE"
+    },
+    {
+      "code": "SC_SECRETS",
+      "name": "Secrets",
+      "status": 1,
+      "link": "/monitoring/security",
+      "linkApi": "/api/v1/ops/secrets",
+      "type": 2,
+      "parentCode": "SC_GOVERNANCE",
+      "level": 2,
+      "key": "settings.manage",
+      "numOrder": 3,
+      "icon": "KeyRound",
+      "position": "SYSTEM_CONSOLE"
+    },
+    {
+      "code": "SC_CONFIGURATION",
+      "name": "Cấu hình",
+      "status": 1,
+      "link": "/monitoring/security",
+      "linkApi": "/api/v1/ops/configuration",
+      "type": 2,
+      "parentCode": "SC_GOVERNANCE",
+      "level": 2,
+      "key": "settings.read",
+      "numOrder": 4,
+      "icon": "Settings2",
+      "position": "SYSTEM_CONSOLE"
+    },
+    {
+      "code": "SC_PACKAGES",
+      "name": "Packages",
+      "status": 1,
+      "link": "/monitoring/releases",
+      "linkApi": "/api/v1/ops/packages",
+      "type": 2,
+      "parentCode": "SC_GOVERNANCE",
+      "level": 2,
+      "key": "settings.manage",
+      "numOrder": 5,
+      "icon": "Package",
+      "position": "SYSTEM_CONSOLE"
     }
   ]
 }

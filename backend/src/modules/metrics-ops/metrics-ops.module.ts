@@ -2,7 +2,6 @@ import { Module, Optional } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DatabaseModule } from '@packages/database/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
-import { NotificationsModule } from '@modules/notifications/index.js';
 import { METRICS_OPS_PUBLIC_SERVICE } from './contracts/index.js';
 import { MetricsOpsController } from './controllers/metrics-ops.controller.js';
 import { AlertEventEntity } from './entities/alert-event.entity.js';
@@ -24,11 +23,7 @@ new CoreI18nService().registerNamespace('metricsOps', {
 });
 
 @Module({
-  imports: [
-    DatabaseModule,
-    NotificationsModule,
-    TypeOrmModule.forFeature([AlertRuleEntity, AlertEventEntity]),
-  ],
+  imports: [DatabaseModule, TypeOrmModule.forFeature([AlertRuleEntity, AlertEventEntity])],
   controllers: [MetricsOpsController],
   providers: [
     AlertRuleRepository,

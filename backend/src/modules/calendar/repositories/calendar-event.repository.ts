@@ -1,5 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { DataSource, In } from 'typeorm';
+import { DataSource, In, type SelectQueryBuilder } from 'typeorm';
 import type { CountMode } from '@packages/kernel/index.js';
 import {
   BaseTypeOrmRepository,
@@ -9,6 +9,7 @@ import {
 import { CalendarEventEntity } from '../entities/calendar-event.entity.js';
 import {
   CALENDAR_EVENT_STATUS,
+  CALENDAR_VISIBILITY,
   type CalendarEventStatusCode,
   type CalendarVisibility,
 } from '../enum/calendar.enum.js';
@@ -29,6 +30,12 @@ export interface SearchCalendarEventsFilter {
   readonly limit?: number | undefined;
   readonly countMode?: CountMode | undefined;
   readonly scopeFilter?: DataScopeQueryFilterInput | undefined;
+  readonly privateViewer?: PrivateEventViewer | undefined;
+}
+
+export interface PrivateEventViewer {
+  readonly userId: number;
+  readonly organizationUnitIds: readonly number[];
 }
 
 @Injectable()
@@ -162,6 +169,10 @@ export class CalendarEventRepository extends BaseTypeOrmRepository<CalendarEvent
         );
       }
 
+      if (filter.privateViewer) {
+        this.hidePrivateEventsOfOthers(qb, filter.privateViewer);
+      }
+
       if (filter.scopeFilter) {
         this.applyDataScope(qb, filter.scopeFilter, {
           userColumn: 'e.owner_user_id',
@@ -177,5 +188,29 @@ export class CalendarEventRepository extends BaseTypeOrmRepository<CalendarEvent
         ...(filter.countMode ? { countMode: filter.countMode } : {}),
       });
     });
+  }
+
+  /** Bỏ sự kiện riêng tư mà người xem không phải chủ và không được mời */
+  private hidePrivateEventsOfOthers(
+    qb: SelectQueryBuilder<CalendarEventEntity>,
+    viewer: PrivateEventViewer,
+  ): void {
+    const invitedByUnit =
+      viewer.organizationUnitIds.length > 0
+        ? 'OR p.organization_unit_id IN (:...viewerUnitIds)'
+        : '';
+    qb.andWhere(
+      `(UPPER(e.visibility) <> :privateVisibility OR e.owner_user_id = :viewerUserId OR EXISTS (
+        SELECT 1 FROM calendar_event_participants p
+        WHERE p.calendar_event_id = e.id
+          AND p.deleted_at IS NULL
+          AND (p.user_id = :viewerUserId ${invitedByUnit})
+      ))`,
+      {
+        privateVisibility: CALENDAR_VISIBILITY.PRIVATE,
+        viewerUserId: viewer.userId,
+        viewerUnitIds: viewer.organizationUnitIds,
+      },
+    );
   }
 }

@@ -292,10 +292,11 @@ docker-smoke-test:
           networks:
             - core_prod_net
       EOF
+    - . scripts/compose-services.sh && choose_profiles .env.docker.prod
     - docker compose -f docker-compose.prod.yml -f /tmp/ci-smoke-redis.yml up -d --build
     - bash ./docker/smoke-test.sh prod
   after_script:
-    - docker compose -f docker-compose.prod.yml -f /tmp/ci-smoke-redis.yml down -v --remove-orphans >/dev/null 2>&1 || true
+    - docker compose -f docker-compose.prod.yml -f /tmp/ci-smoke-redis.yml --profile "*" down -v --remove-orphans >/dev/null 2>&1 || true
     - rm -f /tmp/ci-smoke-redis.yml .env.docker.prod
 
 # ==============================================================================

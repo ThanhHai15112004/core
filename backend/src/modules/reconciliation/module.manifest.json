@@ -13,11 +13,11 @@
     "messaging",
     "security",
     "settings",
-    "codes",
-    "sequences",
+    "sequences"
+  ],
+  "optionalDependencies": [
     "notifications",
     "audit",
-    "idempotency",
     "payments"
   ],
   "permissions": [
@@ -715,7 +715,7 @@
       "name": "Đối soát & Sửa dữ liệu",
       "module": "reconciliation",
       "status": 1,
-      "link": "/reconciliation",
+      "link": "/admin/reliability",
       "linkApi": "/api/v1/reconciliation/jobs",
       "type": 2,
       "parent": null,

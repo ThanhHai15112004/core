@@ -39,6 +39,7 @@ export interface ISessionsPublicService {
     exceptSessionId?: number,
     meta?: { ipAddress?: string | null; userAgent?: string | null },
   ): Promise<number>;
+  clearLoginTraces(userId: number): Promise<number>;
   recordAuthEvent(input: RecordAuthEventInput): Promise<unknown>;
   setSecuritySettingsService(service?: ISessionSecuritySettingsReader): void;
 }

@@ -1,8 +1,6 @@
 import { Module, Optional } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CoreI18nService } from '@packages/i18n/index.js';
-import { FilesModule } from '@modules/files/index.js';
-import { NotificationsModule } from '@modules/notifications/index.js';
 import { RolesModule } from '@modules/roles/index.js';
 import { UsersModule } from '@modules/users/index.js';
 import { COMMENTS_PUBLIC_SERVICE } from './contracts/index.js';
@@ -25,8 +23,6 @@ new CoreI18nService().registerNamespace('comments', {
     TypeOrmModule.forFeature([RecordCommentEntity, RecordCommentHistoryEntity]),
     UsersModule,
     RolesModule,
-    NotificationsModule,
-    FilesModule,
   ],
   controllers: [CommentsController],
   providers: [

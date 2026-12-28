@@ -11,17 +11,17 @@
   "dependencies": [
     "database",
     "security",
+    "settings",
+    "users",
+    "sequences"
+  ],
+  "optionalDependencies": [
     "audit",
     "files",
     "reports",
     "exports",
     "notifications",
-    "settings",
-    "feature-flags",
-    "codes",
-    "sequences",
-    "users",
-    "organizations"
+    "feature-flags"
   ],
   "permissions": [
     "compliance.read",

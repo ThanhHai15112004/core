@@ -1,6 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   BadRequestAppException,
+  ForbiddenAppException,
   NotFoundAppException,
   safeJsonParseStringArray,
 } from '@packages/kernel/index.js';
@@ -82,6 +83,7 @@ export class ApprovalsService implements IApprovalsPublicService {
   ): Promise<ApprovalDelegationRuleView> {
     const fromUserId = Number(input.fromUserId ?? actor?.id ?? 0);
     const toUserId = Number(input.toUserId);
+    this.assertCanDelegateFor(fromUserId, actor);
 
     if (!fromUserId || fromUserId <= 0) {
       throw new BadRequestAppException('approvals.delegationMissingFromUser');
@@ -138,6 +140,16 @@ export class ApprovalsService implements IApprovalsPublicService {
     }
 
     return this.mapDelegationEntity(saved);
+  }
+
+  /** Chặn tạo ủy quyền thay người khác, trừ super admin hoặc người có quyền quản lý phê duyệt */
+  private assertCanDelegateFor(fromUserId: number, actor?: UserIdentity): void {
+    if (!actor || Number(actor.id) === fromUserId) return;
+    const canDelegateForOthers =
+      actor.roles?.includes('super_admin') || actor.permissions?.includes('approvals.manage');
+    if (!canDelegateForOthers) {
+      throw new ForbiddenAppException('approvals.delegationForbidden');
+    }
   }
 
   /** Liệt kê các ủy quyền phê duyệt; có thể chỉ lấy ủy quyền đang bật và còn trong thời hạn */

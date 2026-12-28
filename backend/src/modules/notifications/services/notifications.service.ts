@@ -10,14 +10,14 @@ import {
   defaultCodeRegistry,
   defaultFeatureFlagRegistry,
   defaultSequenceRegistry,
-  defaultSettingRegistry,
   resolvePagination,
 } from '@packages/kernel/index.js';
 import { AuditLogService, type UserIdentity } from '@packages/security/index.js';
 import {
   type INotificationDeliveryPublicService,
   NOTIFICATION_DELIVERY_PUBLIC_SERVICE,
-} from '@modules/notification-delivery/index.js';
+  resolveNotificationRuntimeConfig,
+} from '@modules/notification-delivery/contracts/index.js';
 import {
   type IOrganizationsPublicService,
   ORGANIZATIONS_PUBLIC_SERVICE,
@@ -27,11 +27,12 @@ import {
   type ISequencesPublicService,
   SEQUENCES_PUBLIC_SERVICE,
 } from '@modules/sequences/contracts/index.js';
+import { SettingsService } from '@modules/settings/index.js';
 import {
   type ITemplatesPublicService,
   TEMPLATES_PUBLIC_SERVICE,
   renderNotificationTemplateContent,
-} from '@modules/templates/index.js';
+} from '@modules/templates/contracts/index.js';
 import { type IUsersPublicService, USERS_PUBLIC_SERVICE } from '@modules/users/contracts/index.js';
 import {
   type DispatchNotificationPublicInput,
@@ -42,6 +43,7 @@ import {
   NOTIFICATIONS_SEQUENCE_KEYS,
   NOTIFICATIONS_SETTING_KEYS,
   NOTIFICATION_CATEGORY,
+  NOTIFICATION_CHANNEL,
   NOTIFICATION_DISPATCH_STATUS,
   NOTIFICATION_INBOX_STATUS,
   NOTIFICATION_PRIORITY,
@@ -58,7 +60,6 @@ import type {
   NotificationChannelCode,
   NotificationChannelName,
 } from '../enum/notifications.enum.js';
-import { resolveNotificationRuntimeConfig } from '../helpers/notification-config.helper.js';
 import {
   buildUserPreferencesViewList,
   isChannelAllowedForRecipient,
@@ -92,6 +93,45 @@ import type {
 } from '../responses/notifications.response.js';
 import type { ResolvedNotificationRuntimeConfig } from '../types/notifications.types.js';
 
+/** Trường trong yêu cầu đổi cấu hình -> khóa cài đặt được lưu */
+const SETTING_KEY_BY_FIELD = {
+  enabled: NOTIFICATIONS_SETTING_KEYS.ENABLED,
+  orgUnitTargetingEnabled: NOTIFICATIONS_SETTING_KEYS.ORG_UNIT_TARGETING_ENABLED,
+  orgUnitIncludeSubUnitsDefault: NOTIFICATIONS_SETTING_KEYS.ORG_UNIT_INCLUDE_SUB_UNITS_DEFAULT,
+  roleTargetingEnabled: NOTIFICATIONS_SETTING_KEYS.ROLE_TARGETING_ENABLED,
+  allowUserCustomization: NOTIFICATIONS_SETTING_KEYS.ALLOW_USER_CUSTOMIZATION,
+  lockSecurityInApp: NOTIFICATIONS_SETTING_KEYS.LOCK_SECURITY_IN_APP,
+  autoReadOnOpen: NOTIFICATIONS_SETTING_KEYS.AUTO_READ_ON_OPEN,
+  retentionDays: NOTIFICATIONS_SETTING_KEYS.RETENTION_DAYS,
+  pollingIntervalSec: NOTIFICATIONS_SETTING_KEYS.POLLING_INTERVAL_SEC,
+  maxRecipientsPerBatch: NOTIFICATIONS_SETTING_KEYS.MAX_RECIPIENTS_PER_BATCH,
+  maxTitleLength: NOTIFICATIONS_SETTING_KEYS.MAX_TITLE_LENGTH,
+  maxBodyLength: NOTIFICATIONS_SETTING_KEYS.MAX_BODY_LENGTH,
+  enabledChannels: NOTIFICATIONS_SETTING_KEYS.CHANNELS_ENABLED,
+  defaultChannels: NOTIFICATIONS_SETTING_KEYS.CHANNELS_DEFAULT,
+  emailProvider: NOTIFICATIONS_SETTING_KEYS.EMAIL_PROVIDER,
+  emailFromAddress: NOTIFICATIONS_SETTING_KEYS.EMAIL_FROM_ADDRESS,
+  emailFromName: NOTIFICATIONS_SETTING_KEYS.EMAIL_FROM_NAME,
+  smsProvider: NOTIFICATIONS_SETTING_KEYS.SMS_PROVIDER,
+  smsSenderId: NOTIFICATIONS_SETTING_KEYS.SMS_SENDER_ID,
+  pushProvider: NOTIFICATIONS_SETTING_KEYS.PUSH_PROVIDER,
+  dispatchBatchSize: NOTIFICATIONS_SETTING_KEYS.DISPATCH_BATCH_SIZE,
+  dispatchRateLimitPerSec: NOTIFICATIONS_SETTING_KEYS.DISPATCH_RATE_LIMIT_PER_SEC,
+  retryEnabled: NOTIFICATIONS_SETTING_KEYS.RETRY_ENABLED,
+  retryMaxAttempts: NOTIFICATIONS_SETTING_KEYS.RETRY_MAX_ATTEMPTS,
+  retryBaseDelaySec: NOTIFICATIONS_SETTING_KEYS.RETRY_BASE_DELAY_SEC,
+  autoSuppressOnPermanentFailure: NOTIFICATIONS_SETTING_KEYS.AUTO_SUPPRESS_ON_PERMANENT_FAILURE,
+  quotaCurrency: NOTIFICATIONS_SETTING_KEYS.QUOTA_CURRENCY,
+  quotaHardStopOnExceed: NOTIFICATIONS_SETTING_KEYS.QUOTA_HARD_STOP_ON_EXCEED,
+  smsDailyQuota: NOTIFICATIONS_SETTING_KEYS.SMS_DAILY_QUOTA,
+  smsMonthlyBudget: NOTIFICATIONS_SETTING_KEYS.SMS_MONTHLY_BUDGET,
+  smsCostPerSegment: NOTIFICATIONS_SETTING_KEYS.SMS_COST_PER_SEGMENT,
+  emailDailyQuota: NOTIFICATIONS_SETTING_KEYS.EMAIL_DAILY_QUOTA,
+  emailCostPerMessage: NOTIFICATIONS_SETTING_KEYS.EMAIL_COST_PER_MESSAGE,
+  pushDailyQuota: NOTIFICATIONS_SETTING_KEYS.PUSH_DAILY_QUOTA,
+  pushCostPerMessage: NOTIFICATIONS_SETTING_KEYS.PUSH_COST_PER_MESSAGE,
+} as const;
+
 @Injectable()
 export class NotificationsService implements INotificationsPublicService, INotificationDispatcher {
   private readonly logger = new Logger(NotificationsService.name);
@@ -102,6 +142,7 @@ export class NotificationsService implements INotificationsPublicService, INotif
     private readonly recipientsRepo: NotificationRecipientsRepository,
     private readonly preferencesRepo: NotificationPreferencesRepository,
     private readonly mapper: NotificationsMapper,
+    private readonly settingsService: SettingsService,
     @Optional() private readonly auditLogService?: AuditLogService,
     @Optional()
     @Inject(USERS_PUBLIC_SERVICE)
@@ -169,217 +210,16 @@ export class NotificationsService implements INotificationsPublicService, INotif
     });
   }
 
-  /** Đổi cấu hình và cờ tính năng thông báo toàn hệ thống; cấu hình chỉ đổi trong RAM, cờ thì lưu cả vào database */
+  /** Đổi cấu hình và cờ tính năng thông báo toàn hệ thống; lưu vào database nên khởi động lại vẫn còn */
   public async updateRuntimeConfig(
     input: UpdateNotificationRuntimeConfigRequest,
     actor?: UserIdentity,
   ): Promise<NotificationRuntimeConfigResponse> {
-    if (input.enabled !== undefined) {
-      defaultSettingRegistry.setGlobalValue(NOTIFICATIONS_SETTING_KEYS.ENABLED, input.enabled);
-    }
-    if (input.orgUnitTargetingEnabled !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.ORG_UNIT_TARGETING_ENABLED,
-        input.orgUnitTargetingEnabled,
-      );
-    }
-    if (input.orgUnitIncludeSubUnitsDefault !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.ORG_UNIT_INCLUDE_SUB_UNITS_DEFAULT,
-        input.orgUnitIncludeSubUnitsDefault,
-      );
-    }
-    if (input.roleTargetingEnabled !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.ROLE_TARGETING_ENABLED,
-        input.roleTargetingEnabled,
-      );
-    }
-    if (input.allowUserCustomization !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.ALLOW_USER_CUSTOMIZATION,
-        input.allowUserCustomization,
-      );
-    }
-    if (input.lockSecurityInApp !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.LOCK_SECURITY_IN_APP,
-        input.lockSecurityInApp,
-      );
-    }
-    if (input.autoReadOnOpen !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.AUTO_READ_ON_OPEN,
-        input.autoReadOnOpen,
-      );
-    }
-    if (input.retentionDays !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.RETENTION_DAYS,
-        input.retentionDays,
-      );
-    }
-    if (input.pollingIntervalSec !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.POLLING_INTERVAL_SEC,
-        input.pollingIntervalSec,
-      );
-    }
-    if (input.maxRecipientsPerBatch !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.MAX_RECIPIENTS_PER_BATCH,
-        input.maxRecipientsPerBatch,
-      );
-    }
-    if (input.maxTitleLength !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.MAX_TITLE_LENGTH,
-        input.maxTitleLength,
-      );
-    }
-    if (input.maxBodyLength !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.MAX_BODY_LENGTH,
-        input.maxBodyLength,
-      );
-    }
-    if (input.enabledChannels !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.CHANNELS_ENABLED,
-        input.enabledChannels,
-      );
-    }
-    if (input.defaultChannels !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.CHANNELS_DEFAULT,
-        input.defaultChannels,
-      );
-    }
-    if (input.emailProvider !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.EMAIL_PROVIDER,
-        input.emailProvider,
-      );
-    }
-    if (input.emailFromAddress !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.EMAIL_FROM_ADDRESS,
-        input.emailFromAddress,
-      );
-    }
-    if (input.emailFromName !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.EMAIL_FROM_NAME,
-        input.emailFromName,
-      );
-    }
-    if (input.smsProvider !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.SMS_PROVIDER,
-        input.smsProvider,
-      );
-    }
-    if (input.smsSenderId !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.SMS_SENDER_ID,
-        input.smsSenderId,
-      );
-    }
-    if (input.pushProvider !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.PUSH_PROVIDER,
-        input.pushProvider,
-      );
-    }
-    if (input.dispatchBatchSize !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.DISPATCH_BATCH_SIZE,
-        input.dispatchBatchSize,
-      );
-    }
-    if (input.dispatchRateLimitPerSec !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.DISPATCH_RATE_LIMIT_PER_SEC,
-        input.dispatchRateLimitPerSec,
-      );
-    }
-    if (input.retryEnabled !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.RETRY_ENABLED,
-        input.retryEnabled,
-      );
-    }
-    if (input.retryMaxAttempts !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.RETRY_MAX_ATTEMPTS,
-        input.retryMaxAttempts,
-      );
-    }
-    if (input.retryBaseDelaySec !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.RETRY_BASE_DELAY_SEC,
-        input.retryBaseDelaySec,
-      );
-    }
-    if (input.autoSuppressOnPermanentFailure !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.AUTO_SUPPRESS_ON_PERMANENT_FAILURE,
-        input.autoSuppressOnPermanentFailure,
-      );
-    }
-    if (input.quotaCurrency !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.QUOTA_CURRENCY,
-        input.quotaCurrency,
-      );
-    }
-    if (input.quotaHardStopOnExceed !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.QUOTA_HARD_STOP_ON_EXCEED,
-        input.quotaHardStopOnExceed,
-      );
-    }
-    if (input.smsDailyQuota !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.SMS_DAILY_QUOTA,
-        input.smsDailyQuota,
-      );
-    }
-    if (input.smsMonthlyBudget !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.SMS_MONTHLY_BUDGET,
-        input.smsMonthlyBudget,
-      );
-    }
-    if (input.smsCostPerSegment !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.SMS_COST_PER_SEGMENT,
-        input.smsCostPerSegment,
-      );
-    }
-    if (input.emailDailyQuota !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.EMAIL_DAILY_QUOTA,
-        input.emailDailyQuota,
-      );
-    }
-    if (input.emailCostPerMessage !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.EMAIL_COST_PER_MESSAGE,
-        input.emailCostPerMessage,
-      );
-    }
-    if (input.pushDailyQuota !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.PUSH_DAILY_QUOTA,
-        input.pushDailyQuota,
-      );
-    }
-    if (input.pushCostPerMessage !== undefined) {
-      defaultSettingRegistry.setGlobalValue(
-        NOTIFICATIONS_SETTING_KEYS.PUSH_COST_PER_MESSAGE,
-        input.pushCostPerMessage,
-      );
+    const changedSettings = Object.entries(SETTING_KEY_BY_FIELD)
+      .map(([field, key]) => ({ key, value: input[field as keyof typeof SETTING_KEY_BY_FIELD] }))
+      .filter((setting) => setting.value !== undefined);
+    if (changedSettings.length > 0) {
+      await this.settingsService.bulkUpdateSettings({ items: changedSettings }, actor);
     }
 
     const toggleFlag = (flagKey: string, enabled?: boolean) => {
@@ -533,6 +373,9 @@ export class NotificationsService implements INotificationsPublicService, INotif
       let deliveredForUser = false;
 
       for (const channelCode of requestedChannels) {
+        // Chưa cài notification-delivery thì chỉ gửi được trong ứng dụng, kênh khác tính là bỏ qua
+        if (channelCode !== NOTIFICATION_CHANNEL.IN_APP && !this.channelsService) continue;
+
         const allowed = isChannelAllowedForRecipient({
           channel: channelCode,
           category,
@@ -1013,6 +856,29 @@ export class NotificationsService implements INotificationsPublicService, INotif
       locale,
       channelDeliveries,
     );
+  }
+
+  /** Liệt kê thông báo của một người: trong hộp thư và các thông báo gửi riêng cho người đó */
+  public async listInboxDataOfUser(userId: number): Promise<Record<string, unknown>[]> {
+    const inbox = await this.recipientsRepo.findAllOfUser(userId);
+    const sentOnlyToUser = await this.notificationsRepo.findSentOnlyToUser(userId);
+    const shared = await this.notificationsRepo.findByIds(
+      inbox.map((entry) => Number(entry.notificationId)),
+    );
+    const byId = new Map([...sentOnlyToUser, ...shared].map((item) => [Number(item.id), item]));
+    return [...byId.values()].map(({ code, title, content, dispatchedAt }) => ({
+      code,
+      title,
+      content,
+      dispatchedAt,
+    }));
+  }
+
+  /** Xóa hẳn hộp thư và các thông báo gửi riêng cho một người; thông báo gửi chung vẫn giữ */
+  public async eraseInboxDataOfUser(userId: number): Promise<number> {
+    const deletedNotifications = await this.notificationsRepo.hardDeleteSentOnlyToUser(userId);
+    const deletedInboxEntries = await this.recipientsRepo.hardDeleteAllOfUser(userId);
+    return deletedNotifications + deletedInboxEntries;
   }
 
   /** Sinh mã thông báo kế tiếp theo quy tắc đánh số của đơn vị */

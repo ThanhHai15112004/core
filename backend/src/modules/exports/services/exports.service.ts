@@ -1,10 +1,12 @@
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Injectable, Logger, Optional, type OnModuleInit } from '@nestjs/common';
+import { CacheInvalidationService } from '@packages/cache/index.js';
 import {
   DataGovernanceHookRegistry,
   ExportRegistryService,
   ForbiddenAppException,
   HTTP_ERROR_CODE,
   NotFoundAppException,
+  assertDatasetModuleEnabled,
   buildCsvContent,
   buildMinimalTabularPdfBuffer,
   buildXlsxBuffer,
@@ -34,8 +36,11 @@ import type {
 } from '../requests/exports.requests.js';
 import type { ExecuteExportResponse } from '../responses/exports.response.js';
 
+/** Tin báo các máy chủ khác bỏ khỏi RAM lịch sử và file xuất của một người, khóa là id người đó */
+const ACTOR_EXPORTS_ERASED_TOPIC = 'exports.actor-exports-erased';
+
 @Injectable()
-export class ExportsService implements IExportsPublicService {
+export class ExportsService implements IExportsPublicService, OnModuleInit {
   private readonly logger = new Logger(ExportsService.name);
   private readonly exportRegistry: ExportRegistryService;
   private readonly governanceHooks: DataGovernanceHookRegistry;
@@ -46,9 +51,17 @@ export class ExportsService implements IExportsPublicService {
     @Optional() private readonly platformSecurityService?: PlatformSecurityService,
     @Optional() governanceHooks?: DataGovernanceHookRegistry,
     @Optional() private readonly progressTracker?: JobProgressTrackerService,
+    @Optional() private readonly cacheInvalidation?: CacheInvalidationService,
   ) {
     this.exportRegistry = exportRegistry ?? defaultExportRegistry;
     this.governanceHooks = governanceHooks ?? defaultDataGovernanceHookRegistry;
+  }
+
+  /** Khi khởi động: nghe tin máy chủ khác vừa xóa các lần xuất của một người để bỏ bản trong RAM */
+  public onModuleInit(): void {
+    this.cacheInvalidation?.subscribe(ACTOR_EXPORTS_ERASED_TOPIC, ({ key }) => {
+      this.forgetHistoriesOfActor(Number(key));
+    });
   }
 
   /** Để trống, không làm gì: mỗi module đã tự đăng ký phần xuất dữ liệu của mình */
@@ -81,6 +94,7 @@ export class ExportsService implements IExportsPublicService {
     }
 
     this.assertProfilePermission(executor.requiredPermission, actor);
+    assertDatasetModuleEnabled(executor.module);
 
     const jobResult = await executor.executeExport({
       query: query as unknown as Readonly<Record<string, unknown>>,
@@ -180,11 +194,10 @@ export class ExportsService implements IExportsPublicService {
               : Buffer.from(effectiveCsvContent, 'utf8');
         this.exportRegistry.updateStoredArtifactBuffer?.(response.downloadToken, sanitizedBuf);
       }
-      if (memRecord) {
-        await this.persistHistoryRecordToDb(memRecord, response);
-      }
-      await this.recordExportSecurityEvent(executor.module, cleanProfile, response, actor);
-      return response;
+      const savedId = memRecord ? await this.persistHistoryRecordToDb(memRecord, response) : null;
+      const savedResponse = savedId ? { ...response, historyId: savedId } : response;
+      await this.recordExportSecurityEvent(executor.module, cleanProfile, savedResponse, actor);
+      return savedResponse;
     }
 
     const started = this.exportRegistry.startExportHistory({
@@ -234,9 +247,10 @@ export class ExportsService implements IExportsPublicService {
       expiresAt: artifact.expiresAt,
     };
     const memRecord = this.exportRegistry.getHistoryById(started.id) ?? started;
-    await this.persistHistoryRecordToDb(memRecord, response);
-    await this.recordExportSecurityEvent(executor.module, cleanProfile, response, actor);
-    return response;
+    const savedId = await this.persistHistoryRecordToDb(memRecord, response);
+    const savedResponse = savedId ? { ...response, historyId: savedId } : response;
+    await this.recordExportSecurityEvent(executor.module, cleanProfile, savedResponse, actor);
+    return savedResponse;
   }
 
   /** Ghi sự kiện bảo mật khi có người xuất dữ liệu; bỏ qua module users, lỗi thì không chặn việc xuất */
@@ -296,8 +310,40 @@ export class ExportsService implements IExportsPublicService {
     ]);
   }
 
+  /** Người có quyền đọc hoặc quản lý export (hoặc lời gọi nội bộ) thì xem được của mọi người */
+  private canSeeAllExports(actor?: UserIdentity): boolean {
+    if (!actor) return true;
+    return ['*', 'system.admin', 'exports.read', 'exports.manage'].some((permission) =>
+      actor.permissions?.includes(permission),
+    );
+  }
+
+  /** Người thường chỉ được đụng tới file do chính mình xuất, file khác coi như không tồn tại */
+  private async assertOwnsExport(token: string, actor: UserIdentity, now: Date): Promise<void> {
+    const owner =
+      this.exportRegistry.getTemporaryArtifactByToken(token, now) ??
+      (await this.historyRepository?.findByToken(token).catch(() => null));
+    if (owner?.actorId !== actor.id) {
+      throw new NotFoundAppException('exports.exportFileExpired', { token });
+    }
+  }
+
+  /** Xem tiến độ export, chặn xem link tải của người khác */
+  public async getJobProgress(
+    jobIdOrHistoryId: string | number,
+    actor?: UserIdentity,
+  ): Promise<ExportProgressSnapshot> {
+    const progress = await this.readJobProgress(jobIdOrHistoryId);
+    if (actor && !this.canSeeAllExports(actor) && progress.downloadToken) {
+      await this.assertOwnsExport(progress.downloadToken, actor, new Date());
+    }
+    return progress;
+  }
+
   /** 8.3.4 — Xem tiến độ thực thi Export theo `jobId` hoặc `historyId` (tự động đồng bộ từ RAM, Redis & DB liên tiến trình) */
-  public async getJobProgress(jobIdOrHistoryId: string | number): Promise<ExportProgressSnapshot> {
+  private async readJobProgress(
+    jobIdOrHistoryId: string | number,
+  ): Promise<ExportProgressSnapshot> {
     const key = String(jobIdOrHistoryId).trim();
     const memProgress = this.exportRegistry.getProgress(jobIdOrHistoryId);
     const isMemTerminal =
@@ -420,7 +466,10 @@ export class ExportsService implements IExportsPublicService {
   }
 
   /** 8.3.7 — Tra cứu danh sách lịch sử Export (từ bảng `export_histories` kết hợp Registry) */
-  public async listHistories(query?: ListExportHistoriesQuery): Promise<ExportHistoryRecord[]> {
+  public async listHistories(
+    query?: ListExportHistoriesQuery,
+    actor?: UserIdentity,
+  ): Promise<ExportHistoryRecord[]> {
     const filter: ExportHistoryQueryFilter = {
       ...(query?.profileCode ? { profileCode: query.profileCode } : {}),
       ...(query?.module ? { module: query.module } : {}),
@@ -429,6 +478,7 @@ export class ExportsService implements IExportsPublicService {
       ...(query?.status ? { status: query.status } : {}),
       ...(query?.includeExpired !== undefined ? { includeExpired: query.includeExpired } : {}),
       ...(query?.limit !== undefined ? { limit: query.limit } : {}),
+      ...(actor && !this.canSeeAllExports(actor) ? { actorId: actor.id } : {}),
     };
 
     const memList = this.exportRegistry.listHistories(filter);
@@ -457,12 +507,20 @@ export class ExportsService implements IExportsPublicService {
   }
 
   /** 8.3.7 — Xem chi tiết 1 bản ghi lịch sử Export theo ID */
-  public async getHistoryById(historyId: number): Promise<ExportHistoryRecord> {
-    const mem = this.exportRegistry.getHistoryById(historyId);
-    if (mem) {
-      return mem;
+  public async getHistoryById(
+    historyId: number,
+    actor?: UserIdentity,
+  ): Promise<ExportHistoryRecord> {
+    const record = await this.findHistory(historyId);
+    const isHidden = actor && !this.canSeeAllExports(actor) && record?.actorId !== actor.id;
+    if (!record || isHidden) {
+      throw new NotFoundAppException('exports.exportHistoryNotFound', { id: historyId });
     }
+    return record;
+  }
 
+  /** Tìm một bản ghi export, ưu tiên database vì đó là ID người dùng nhìn thấy */
+  private async findHistory(historyId: number): Promise<ExportHistoryRecord | null> {
     if (this.historyRepository) {
       const entity = await this.historyRepository.findById(historyId).catch((err) => {
         this.logger.warn(
@@ -475,14 +533,19 @@ export class ExportsService implements IExportsPublicService {
       }
     }
 
-    throw new NotFoundAppException('exports.exportHistoryNotFound', { id: historyId });
+    return this.exportRegistry.getHistoryById(historyId);
   }
 
   /** Cập nhật thông tin hoặc trạng thái của một bản ghi lịch sử Export (Sửa) */
   public async updateHistory(
     historyId: number,
     patch: UpdateExportHistoryRequest,
+    actor?: UserIdentity,
   ): Promise<ExportHistoryRecord> {
+    if (actor && !this.canSeeAllExports(actor)) {
+      await this.getHistoryById(historyId, actor);
+    }
+
     const updatedMem = this.exportRegistry.updateExportHistory(historyId, {
       ...(patch.status !== undefined ? { status: patch.status } : {}),
       ...(patch.fileName !== undefined ? { fileName: patch.fileName } : {}),
@@ -522,20 +585,83 @@ export class ExportsService implements IExportsPublicService {
   }
 
   /** Xóa một bản ghi lịch sử Export và thu hồi tệp tạm liên quan khỏi Registry & Database (Xóa) */
-  public async deleteHistory(historyId: number): Promise<{
+  public async deleteHistory(
+    historyId: number,
+    actor?: UserIdentity,
+  ): Promise<{
     readonly deleted: true;
     readonly id: number;
   }> {
-    const deletedMem = this.exportRegistry.deleteHistory(historyId);
+    if (actor && !this.canSeeAllExports(actor)) {
+      await this.getHistoryById(historyId, actor);
+    }
+
+    // Xóa trong database trước: database từ chối thì báo lỗi, không báo là đã xóa
     const deletedDb = this.historyRepository
-      ? await this.historyRepository.deleteById(historyId).catch(() => false)
+      ? await this.historyRepository.deleteById(historyId)
       : false;
+    const deletedMem = this.exportRegistry.deleteHistory(historyId);
 
     if (!deletedMem && !deletedDb) {
       throw new NotFoundAppException('exports.exportHistoryNotFound', { id: historyId });
     }
 
     return { deleted: true, id: historyId };
+  }
+
+  /** Xóa mọi lần xuất do một người tạo, kèm file đã lưu; bản đang bị tạm giữ pháp lý thì giữ lại */
+  public async eraseHistoriesOfActor(
+    actorId: number,
+  ): Promise<{ readonly erasedCount: number; readonly heldCount: number }> {
+    // Bước 1: tìm các lần xuất của người này, để riêng bản đang bị tạm giữ pháp lý
+    const savedIds = (await this.historyRepository?.findIdsByActor(actorId)) ?? [];
+    const heldIds = await this.findHeldHistoryIds(actorId, savedIds);
+    const idsToErase = savedIds.filter((id) => !heldIds.has(id));
+
+    // Bước 2: xóa trong database trước; database từ chối thì báo lỗi, bản trong RAM giữ nguyên
+    await this.historyRepository?.deleteByIds(idsToErase);
+
+    // Bước 3: bỏ bản trong RAM ở máy này và báo các máy chủ khác bỏ theo
+    const forgottenIds = this.forgetHistoriesOfActor(actorId).filter((id) => !heldIds.has(id));
+    await this.cacheInvalidation?.publish(ACTOR_EXPORTS_ERASED_TOPIC, { key: String(actorId) });
+
+    const erasedIds = new Set([...idsToErase, ...forgottenIds]);
+    return { erasedCount: erasedIds.size, heldCount: heldIds.size };
+  }
+
+  /** Tìm trong các lần xuất của một người những bản đang bị tạm giữ pháp lý */
+  private async findHeldHistoryIds(
+    actorId: number,
+    historyIds: readonly number[],
+  ): Promise<Set<number>> {
+    const heldIds = new Set<number>();
+    const legalHoldGuard = this.governanceHooks.getLegalHoldGuard();
+    if (!legalHoldGuard) return heldIds;
+
+    for (const id of historyIds) {
+      const { onHold } = await legalHoldGuard.checkLegalHold({
+        userId: actorId,
+        resourceType: 'exports',
+        resourceId: id,
+      });
+      if (onHold) heldIds.add(id);
+    }
+    return heldIds;
+  }
+
+  /** Bỏ khỏi RAM mọi lần xuất của một người kèm file tạm; bản bị giữ vẫn còn trong database */
+  private forgetHistoriesOfActor(actorId: number): number[] {
+    const forgottenIds: number[] = [];
+    // Kho trong RAM trả mỗi lượt tối đa 200 bản, nên lấy tới khi hết
+    const nextCopies = () =>
+      this.exportRegistry.listHistories({ actorId, includeExpired: true, limit: 200 });
+    for (let copies = nextCopies(); copies.length > 0; copies = nextCopies()) {
+      for (const copy of copies) {
+        this.exportRegistry.deleteHistory(copy.id);
+        forgottenIds.push(copy.id);
+      }
+    }
+    return forgottenIds;
   }
 
   /**
@@ -545,6 +671,7 @@ export class ExportsService implements IExportsPublicService {
   public async downloadTemporaryExport(
     token: string,
     now: Date = new Date(),
+    actor?: UserIdentity,
   ): Promise<{
     readonly token: string;
     readonly downloadUrl: string;
@@ -559,6 +686,10 @@ export class ExportsService implements IExportsPublicService {
     readonly xlsxBase64?: string;
     readonly pdfBase64?: string;
   }> {
+    if (actor && !this.canSeeAllExports(actor)) {
+      await this.assertOwnsExport(token, actor, now);
+    }
+
     if (this.exportRegistry.getTemporaryArtifactByToken(token, now)) {
       return this.exportRegistry.formatTemporaryArtifactDownload(token, {
         now,
@@ -622,19 +753,17 @@ export class ExportsService implements IExportsPublicService {
     };
   }
 
-  /** Lưu đồng bộ bản ghi lịch sử Export xuống bảng `export_histories` (tự động lưu kèm nội dung file tạm từ Registry khi Worker chạy nền) */
+  /** Lưu lịch sử export và file tạm xuống database, trả về ID database cấp (null nếu không lưu được) */
   public async persistHistoryRecordToDb(
     record: ExportHistoryRecord,
     payload?: ExecuteExportResponse,
-  ): Promise<void> {
-    if (!this.historyRepository) return;
+  ): Promise<number | null> {
+    if (!this.historyRepository) return null;
     try {
       const existing =
         (record.downloadToken
           ? await this.historyRepository.findByToken(record.downloadToken)
-          : null) ??
-        (record.jobId ? await this.historyRepository.findByJobId(record.jobId) : null) ??
-        (await this.historyRepository.findById(record.id));
+          : null) ?? (record.jobId ? await this.historyRepository.findByJobId(record.jobId) : null);
 
       let payloadBase64: string | null = null;
       if (payload) {
@@ -666,7 +795,7 @@ export class ExportsService implements IExportsPublicService {
         existing?.contentType ??
         resolveExportContentType(record.format);
 
-      await this.historyRepository.saveEntity({
+      const saved = await this.historyRepository.saveEntity({
         ...(existing ? { id: existing.id } : {}),
         profileCode: record.profileCode,
         module: record.module,
@@ -674,7 +803,8 @@ export class ExportsService implements IExportsPublicService {
         format: record.format,
         status: record.status,
         jobId: record.jobId,
-        actorId: record.actorId,
+        // Dòng đã lưu giữ nguyên chủ file, vì quyền tải dựa vào người này
+        actorId: existing?.actorId ?? record.actorId,
         filtersJson: JSON.stringify(record.filters ?? {}),
         totalExported: record.totalExported,
         processedRows: record.processedRows,
@@ -693,8 +823,12 @@ export class ExportsService implements IExportsPublicService {
         startedAt: new Date(record.createdAt),
         completedAt: record.completedAt ? new Date(record.completedAt) : null,
       });
+      const savedId = Number(saved.id);
+      this.exportRegistry.rebindHistoryId(record, savedId);
+      return savedId;
     } catch {
       // Fallback an toàn cho môi trường test không bật DB
+      return null;
     }
   }
 

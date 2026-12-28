@@ -86,6 +86,7 @@ export const monitoringDrEn: typeof monitoringDrVi = {
     DUPLICATE_KEY: 'Duplicate Key',
     ROW_COUNT_MISMATCH: 'Row Mismatch',
     SIZE_MISMATCH: 'Size Mismatch',
+    CHECK_FAILED: 'Check Failed',
   },
   drillType: {
     SCHEDULED_SIMULATION: 'Scheduled Simulation',

@@ -1,4 +1,4 @@
-import { defaultCodeRegistry } from '@packages/kernel/index.js';
+import { BadRequestAppException, defaultCodeRegistry } from '@packages/kernel/index.js';
 import type { UserIdentity } from '@packages/security/index.js';
 
 export const FILE_STATUS = {
@@ -232,7 +232,7 @@ export interface IFilesPublicService {
   purgeExpiredTrash(
     actor?: UserIdentity,
     options?: { readonly skipQueuePublish?: boolean },
-  ): Promise<{ purgedCount: number; purgedIds: number[] }>;
+  ): Promise<{ purgedCount: number; purgedIds: number[]; skippedLegalHoldCount?: number }>;
   verifyFileIntegrity(id: number, actor?: UserIdentity): Promise<FileIntegrityVerificationSummary>;
   cleanupUnusedFiles(
     input?: {
@@ -245,8 +245,26 @@ export interface IFilesPublicService {
     readonly retentionDays: number;
     readonly action: 'trash' | 'purge';
     readonly cleanedCount: number;
+    readonly skippedLegalHoldCount?: number;
     readonly cleanedIds: readonly number[];
   }>;
 }
 
 export const FILES_PUBLIC_SERVICE = Symbol('FILES_PUBLIC_SERVICE');
+
+/** Báo lỗi khi file đính kèm không có thật; dự án chưa cài module files thì cũng từ chối */
+export async function ensureAttachedFilesExist(
+  filesService: IFilesPublicService | null | undefined,
+  fileIds: readonly number[],
+): Promise<void> {
+  if (fileIds.length === 0) return;
+  if (!filesService) {
+    throw new BadRequestAppException(
+      'settings.moduleNotInstalled',
+      undefined,
+      { module: 'files' },
+      'MODULE_NOT_INSTALLED',
+    );
+  }
+  await filesService.ensureActiveFilesExist(fileIds);
+}

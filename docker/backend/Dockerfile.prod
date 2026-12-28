@@ -16,6 +16,11 @@ RUN npm ci
 COPY backend/src ./src
 RUN npm run build
 
+# Gom module.manifest.json để app biết có những module nào (thiếu thì màn bật/tắt, menu và quyền đều trống)
+RUN mkdir /manifests && cd src \
+  && find modules project-modules -name module.manifest.json -exec cp --parents {} /manifests \; \
+  && test -f /manifests/modules/settings/module.manifest.json
+
 # ==============================================================================
 # Stage 2: Production Runner siêu nhẹ (Non-root user)
 # ==============================================================================
@@ -42,12 +47,19 @@ ENV NODE_ENV=production \
     APP_IMAGE=${APP_IMAGE} \
     APP_BUILD_TIME=${APP_BUILD_TIME}
 
+# Công cụ dump/khôi phục database cho chức năng sao lưu
+RUN apk add --no-cache mysql-client mariadb-connector-c postgresql-client
+
 # Chỉ cài production dependencies bằng lockfile cố định
 COPY backend/package*.json backend/project.manifest.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 # Copy mã nguồn đã build từ Stage 1
 COPY --from=builder /app/dist ./dist
+COPY --from=builder /manifests ./src
+
+# Chỗ lưu file khi STORAGE_DRIVER=local (server nhỏ không dùng S3), user node phải ghi được
+RUN mkdir -p uploads && chown node:node uploads
 
 # Chạy dưới quyền user node an toàn (chống leo thang đặc quyền container)
 USER node

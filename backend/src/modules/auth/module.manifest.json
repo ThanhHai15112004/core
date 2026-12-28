@@ -346,5 +346,21 @@
         "en": "Minimum wait time in seconds before requesting a new OTP code."
       }
     }
+  ],
+  "menus": [
+    {
+      "code": "SC_SECURITY",
+      "name": "Bảo mật",
+      "status": 1,
+      "link": "/monitoring/security",
+      "linkApi": "/api/v1/auth/security-settings",
+      "type": 2,
+      "parentCode": "SC_GOVERNANCE",
+      "level": 2,
+      "key": "auth.settings.read",
+      "numOrder": 2,
+      "icon": "ShieldCheck",
+      "position": "SYSTEM_CONSOLE"
+    }
   ]
 }

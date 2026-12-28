@@ -77,6 +77,12 @@ describe('ModuleScaffolderService', () => {
       expect(await fs.readFile(path.join(targetDirectory, migration), 'utf8')).toContain(
         `class CreateCustomerNotesTable${migrationTime} `,
       );
+      expect(
+        await fs.readFile(
+          path.join(targetDirectory, 'controllers/customer-notes.controller.ts'),
+          'utf8',
+        ),
+      ).toContain("@ModuleOwner('customer-notes')");
       expect(await readManifest('customer-notes')).toMatchObject({
         name: 'customer-notes',
         entryModule: 'CustomerNotesModule',

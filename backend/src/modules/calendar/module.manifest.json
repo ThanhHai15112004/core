@@ -13,11 +13,14 @@
     "security",
     "i18n",
     "users",
-    "roles",
-    "organizations",
-    "codes",
     "settings",
-    "notifications"
+    "roles",
+    "sequences"
+  ],
+  "optionalDependencies": [
+    "organizations",
+    "notifications",
+    "codes"
   ],
   "permissions": [
     "calendar.read",
@@ -554,7 +557,7 @@
       "name": "Lịch & Sự kiện",
       "module": "calendar",
       "status": 1,
-      "link": "/calendar",
+      "link": "/admin/calendar-templates",
       "linkApi": "/api/v1/calendar/events",
       "type": 2,
       "parent": null,

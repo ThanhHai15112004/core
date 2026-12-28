@@ -12,9 +12,10 @@ import {
   Users,
 } from 'lucide-react';
 import { useLiveQuery } from '@core/data';
+import { useActiveModules } from '@core/hooks/useActiveModules';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
-import { formatBytes, formatNumber, formatPercent } from '@core/lib/format';
+import { NO_VALUE, formatBytes, formatNumber, formatPercent } from '@core/lib/format';
 import { Link } from '@core/router';
 import { RelativeTime, UsageBar } from '@core/ui/blocks';
 import { DonutGauge, Sparkline } from '@core/ui/charts';
@@ -27,6 +28,7 @@ import {
 } from '../../constants/navigation';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import { adminDashboardApi } from '../../services/admin-dashboard.api';
+import { LoadErrorBanner } from '../../shell/LoadErrorBanner';
 import {
   ActivityBarChart,
   MiniStackedBars,
@@ -51,6 +53,7 @@ function getInitials(name: string): string {
 export const AdminOverviewPage: React.FC = () => {
   const { t, locale } = useLocale();
   const { user, isSuperAdmin, hasPermission } = useAdminAuth();
+  const { isActive, isAnyActive } = useActiveModules();
   const [days, setDays] = useState<7 | 30>(7);
 
   const { data, isFetching, refetch } = useLiveQuery(
@@ -58,33 +61,34 @@ export const AdminOverviewPage: React.FC = () => {
     () => adminDashboardApi.getSummary(days),
   );
 
+  /** Số liệu của một module; module đang tắt hoặc tải lỗi thì hiện gạch ngang, không hiện 0. */
+  const countOf = (moduleName: string, value: number | null | undefined) =>
+    isActive(moduleName) && value != null ? formatNumber(value, locale) : NO_VALUE;
+
+  /** Câu hiện trong ô danh sách không có dòng nào: module tắt, tải lỗi hay thật sự trống. */
+  const emptyText = (moduleName: string, rows: unknown[] | null | undefined, emptyKey: string) =>
+    t(!isActive(moduleName) ? 'ui.moduleOff.title' : rows === null ? 'ui.state.error' : emptyKey);
+
   const greetingName = user?.fullName || user?.username || '';
   const greeting = `${t(`admin.overview.${getGreetingKey()}`)}${greetingName ? `, ${greetingName}` : ''}`;
 
-  const sparkValues = useMemo(() => {
-    const pts = data?.dailyActivity ?? [];
-    if (pts.length < 2) return [2, 4, 3, 5, 4, 6];
-    return pts.slice(-7).map((p) => p.loginsOk + p.auditCount);
-  }, [data]);
+  const sparkValues = useMemo(
+    () => (data?.dailyActivity ?? []).slice(-7).map((p) => p.loginsOk + p.auditCount),
+    [data],
+  );
 
+  /** Phần trăm dung lượng đã dùng; chưa đặt hạn mức thì không có để hiện. */
   const storagePercent = useMemo(() => {
-    if (!data) return null;
-    if (data.storageQuotaBytes && data.storageQuotaBytes > 0) {
-      return Math.min(100, Math.round((data.filesBytes / data.storageQuotaBytes) * 100));
-    }
-    return data.filesTotal > 0 ? Math.min(100, Math.max(8, Math.round(data.filesTotal % 100))) : 0;
+    if (!data?.storageQuotaBytes || data.filesBytes === null) return null;
+    return Math.min(100, Math.round((data.filesBytes / data.storageQuotaBytes) * 100));
   }, [data]);
 
   const orgActiveRatio = useMemo(() => {
-    if (!data || data.orgsTotal === 0) return null;
+    if (!data || !data.orgsTotal || data.orgsActive === null) return null;
     return Math.round((data.orgsActive / data.orgsTotal) * 100);
   }, [data]);
 
-  const recentMiniBars = useMemo(() => {
-    const pts = data?.dailyActivity.slice(-6) ?? [];
-    if (pts.length === 0) return [12, 18, 14, 24, 19, 26];
-    return pts.map((p) => Math.max(2, p.loginsOk + p.auditCount));
-  }, [data]);
+  const recentMiniBars = sparkValues.slice(-6);
 
   const hubDescriptions: Record<string, string> = {
     users: t('admin.overview.hubUsersDesc'),
@@ -134,6 +138,8 @@ export const AdminOverviewPage: React.FC = () => {
         </div>
       </div>
 
+      <LoadErrorBanner errors={data?.errors ?? []} onRetry={() => void refetch()} />
+
       {/* Row 1: 4 Bento KPI Cards with Icon Badges & Mini-Charts */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {/* KPI 1: Users */}
@@ -149,12 +155,12 @@ export const AdminOverviewPage: React.FC = () => {
               <span className="text-xs font-medium text-muted">{t('admin.overview.users')}</span>
             </div>
             <span className="rounded-full bg-pastel-mint-bg px-2 py-0.5 text-2xs font-medium tabular-nums text-pastel-mint-fg">
-              {t('admin.overview.activeRate', { count: formatNumber(data?.usersActive ?? 0, locale) })}
+              {t('admin.overview.activeRate', { count: countOf('users', data?.usersActive) })}
             </span>
           </div>
           <div className="flex items-end justify-between gap-2">
             <span className="text-2xl font-bold tracking-tight tabular-nums text-fg">
-              {formatNumber(data?.usersTotal ?? 0, locale)}
+              {countOf('users', data?.usersTotal)}
             </span>
             <MiniStackedBars values={recentMiniBars} />
           </div>
@@ -175,12 +181,12 @@ export const AdminOverviewPage: React.FC = () => {
               </span>
             </div>
             <span className="rounded-full bg-pastel-sky-bg px-2 py-0.5 text-2xs font-medium tabular-nums text-pastel-sky-fg">
-              {t('admin.overview.rolesUnit', { count: formatNumber(data?.rolesTotal ?? 0, locale) })}
+              {t('admin.overview.rolesUnit', { count: countOf('roles', data?.rolesTotal) })}
             </span>
           </div>
           <div className="flex items-end justify-between gap-2">
             <span className="text-2xl font-bold tracking-tight tabular-nums text-fg">
-              {formatNumber(data?.orgsTotal ?? 0, locale)}
+              {countOf('organizations', data?.orgsTotal)}
             </span>
             <MiniVerticalBars values={recentMiniBars} />
           </div>
@@ -199,12 +205,12 @@ export const AdminOverviewPage: React.FC = () => {
               <span className="text-xs font-medium text-muted">{t('admin.overview.workflows')}</span>
             </div>
             <span className="rounded-full bg-pastel-amber-bg px-2 py-0.5 text-2xs font-medium tabular-nums text-pastel-amber-fg">
-              {t('admin.overview.pendingCount', { count: formatNumber(data?.workflowsPending ?? 0, locale) })}
+              {t('admin.overview.pendingCount', { count: countOf('workflows', data?.workflowsPending) })}
             </span>
           </div>
           <div className="flex items-end justify-between gap-3">
             <span className="text-2xl font-bold tracking-tight tabular-nums text-fg">
-              {formatNumber(data?.workflowsTotal ?? 0, locale)}
+              {countOf('workflows', data?.workflowsTotal)}
             </span>
             <Sparkline values={sparkValues} tone="ok" smooth className="max-w-28" />
           </div>
@@ -223,13 +229,13 @@ export const AdminOverviewPage: React.FC = () => {
               <span className="text-xs font-medium text-muted">{t('admin.overview.storage')}</span>
             </div>
             <div className="text-2xl font-bold tracking-tight tabular-nums text-fg">
-              {formatBytes(data?.filesBytes ?? 0)}
+              {isActive('files') && data?.filesBytes != null ? formatBytes(data.filesBytes) : NO_VALUE}
             </div>
             <div className="text-2xs tabular-nums text-muted">
-              {t('admin.overview.filesCount', { count: formatNumber(data?.filesTotal ?? 0, locale) })}
+              {t('admin.overview.filesCount', { count: countOf('files', data?.filesTotal) })}
             </div>
           </div>
-          <DonutGauge percent={storagePercent} size="sm" tone="info" />
+          <DonutGauge percent={isActive('files') ? storagePercent : null} size="sm" tone="info" />
         </Link>
       </div>
 
@@ -267,7 +273,7 @@ export const AdminOverviewPage: React.FC = () => {
               <div className="flex items-center justify-between rounded-xl border border-border bg-bg p-3">
                 <span className="text-xs text-muted">{t('admin.overview.auditEvents')}</span>
                 <span className="text-sm font-bold tabular-nums text-fg">
-                  {formatNumber(data?.auditTotal ?? 0, locale)}
+                  {countOf('audit', data?.auditTotal)}
                 </span>
               </div>
               <Link
@@ -338,13 +344,13 @@ export const AdminOverviewPage: React.FC = () => {
             </Hint>
           </div>
 
-          {(data?.pendingWorkflows.length ?? 0) === 0 ? (
+          {(data?.pendingWorkflows?.length ?? 0) === 0 ? (
             <div className="flex flex-1 items-center justify-center py-8 text-xs text-muted">
-              {t('admin.overview.noApprovals')}
+              {emptyText('workflows', data?.pendingWorkflows, 'admin.overview.noApprovals')}
             </div>
           ) : (
             <div className="divide-y divide-border">
-              {data?.pendingWorkflows.map((wf) => (
+              {data?.pendingWorkflows?.map((wf) => (
                 <div key={String(wf.id)} className="flex items-center justify-between gap-2 py-2.5">
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold text-fg">{wf.title}</div>
@@ -380,13 +386,13 @@ export const AdminOverviewPage: React.FC = () => {
             </Hint>
           </div>
 
-          {(data?.recentUsers.length ?? 0) === 0 ? (
+          {(data?.recentUsers?.length ?? 0) === 0 ? (
             <div className="flex flex-1 items-center justify-center py-8 text-xs text-muted">
-              {t('admin.overview.noUsers')}
+              {emptyText('users', data?.recentUsers, 'admin.overview.noUsers')}
             </div>
           ) : (
             <div className="divide-y divide-border">
-              {data?.recentUsers.slice(0, 5).map((u) => (
+              {data?.recentUsers?.slice(0, 5).map((u) => (
                 <div key={u.id} className="flex items-center justify-between gap-2 py-2">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-panel-2 text-2xs font-semibold text-fg">
@@ -437,13 +443,13 @@ export const AdminOverviewPage: React.FC = () => {
             </Hint>
           </div>
 
-          {(data?.recentAudits.length ?? 0) === 0 ? (
+          {(data?.recentAudits?.length ?? 0) === 0 ? (
             <div className="flex flex-1 items-center justify-center py-8 text-xs text-muted">
-              {t('admin.overview.noAudit')}
+              {emptyText('audit', data?.recentAudits, 'admin.overview.noAudit')}
             </div>
           ) : (
             <div className="divide-y divide-border">
-              {data?.recentAudits.map((ev) => (
+              {data?.recentAudits?.map((ev) => (
                 <div key={String(ev.id)} className="flex items-center justify-between gap-2 py-2.5">
                   <div className="min-w-0">
                     <div className="truncate text-xs font-medium text-fg">
@@ -464,9 +470,10 @@ export const AdminOverviewPage: React.FC = () => {
 
       {/* Row 4: 6-Hub Quick Access Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        {QUICK_HUB_IDS.filter((hubId) =>
-          canAccessAdminPage(getAdminPageDef(hubId), isSuperAdmin, hasPermission),
-        ).map((hubId) => {
+        {QUICK_HUB_IDS.filter((hubId) => {
+          const def = getAdminPageDef(hubId);
+          return canAccessAdminPage(def, isSuperAdmin, hasPermission) && isAnyActive(def.modules);
+        }).map((hubId) => {
           const def = getAdminPageDef(hubId);
           const HubIcon = def.icon;
           return (

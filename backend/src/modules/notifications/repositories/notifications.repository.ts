@@ -17,6 +17,11 @@ export interface NotificationDispatchFilterOptions extends RawPaginationInput {
   readonly senderUserId?: number | undefined;
 }
 
+/** Điều kiện "chỉ gửi cho đúng một người này", khớp cách phần gửi thông báo lưu người nhận */
+const sentOnlyToUser = (userId: number) => ({
+  targetIdsJson: JSON.stringify({ userIds: [userId] }),
+});
+
 @Injectable()
 export class NotificationsRepository extends BaseTypeOrmRepository<NotificationEntity> {
   constructor(dataSource: DataSource, @Optional() transactionManager?: TransactionManager) {
@@ -33,6 +38,19 @@ export class NotificationsRepository extends BaseTypeOrmRepository<NotificationE
         order: { id: 'DESC' },
       }),
     );
+  }
+
+  /** Lấy các thông báo chỉ gửi riêng cho một người */
+  public async findSentOnlyToUser(userId: number): Promise<NotificationEntity[]> {
+    return this.executeReadOnly(async (repo) =>
+      repo.find({ where: sentOnlyToUser(userId), withDeleted: true }),
+    );
+  }
+
+  /** Xóa hẳn các thông báo chỉ gửi riêng cho một người; trả về số thông báo đã xóa */
+  public async hardDeleteSentOnlyToUser(userId: number): Promise<number> {
+    const result = await this.repository.delete(sentOnlyToUser(userId));
+    return Number(result.affected ?? 0);
   }
 
   /** Lấy lịch sử gửi thông báo có lọc và phân trang, lần gửi mới nhất trước */

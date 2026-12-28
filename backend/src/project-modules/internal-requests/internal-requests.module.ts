@@ -3,10 +3,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { DatabaseModule } from '@packages/database/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
 import { SecurityModule } from '@packages/security/index.js';
-import { FilesModule } from '@modules/files/index.js';
-import { NotificationsModule } from '@modules/notifications/index.js';
-import { ImportsModule } from '@modules/imports/index.js';
-import { ExportsModule } from '@modules/exports/index.js';
 import { INTERNAL_REQUESTS_PUBLIC_SERVICE } from './contracts/index.js';
 import { InternalRequestsController } from './controllers/internal-requests.controller.js';
 import { InternalRequestEntity } from './entities/internal-request.entity.js';
@@ -17,15 +13,7 @@ import viMessages from './locales/vi/internal-requests.json' with { type: 'json'
 import enMessages from './locales/en/internal-requests.json' with { type: 'json' };
 
 @Module({
-  imports: [
-    DatabaseModule,
-    SecurityModule,
-    FilesModule,
-    NotificationsModule,
-    ImportsModule,
-    ExportsModule,
-    TypeOrmModule.forFeature([InternalRequestEntity]),
-  ],
+  imports: [DatabaseModule, SecurityModule, TypeOrmModule.forFeature([InternalRequestEntity])],
   controllers: [InternalRequestsController],
   providers: [
     InternalRequestRepository,

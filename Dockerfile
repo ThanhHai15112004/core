@@ -1,5 +1,5 @@
 # ==============================================================================
-# Stage 1: Build Frontend & Backend
+# Stage 1: Build Backend (image này chỉ chạy API, không phục vụ frontend)
 # ==============================================================================
 FROM node:22-alpine AS builder
 
@@ -7,16 +7,17 @@ WORKDIR /app
 
 COPY package.json pnpm-workspace.yaml* ./
 COPY backend/package*.json ./backend/
-COPY frontend/package*.json ./frontend/
 
 RUN npm --prefix backend install
-RUN npm --prefix frontend install
 
 COPY backend ./backend
-COPY frontend ./frontend
 
 RUN npm --prefix backend run build
-RUN npm --prefix frontend run build
+
+# Gom module.manifest.json để app biết có những module nào (thiếu thì màn bật/tắt, menu và quyền đều trống)
+RUN mkdir /manifests && cd backend/src \
+  && find modules project-modules -name module.manifest.json -exec cp --parents {} /manifests \; \
+  && test -f /manifests/modules/settings/module.manifest.json
 
 # ==============================================================================
 # Stage 2: Production Runner
@@ -42,13 +43,19 @@ ENV NODE_ENV=production \
     APP_IMAGE=${APP_IMAGE} \
     APP_BUILD_TIME=${APP_BUILD_TIME}
 
+# Công cụ dump/khôi phục database cho chức năng sao lưu
+RUN apk add --no-cache mysql-client mariadb-connector-c postgresql-client
+
 COPY package.json pnpm-workspace.yaml* ./
 COPY backend/package*.json backend/project.manifest.json ./backend/
 COPY --from=builder /app/backend/dist ./backend/dist
-COPY --from=builder /app/frontend/dist ./frontend/dist
+COPY --from=builder /manifests ./backend/src
 COPY docker/entrypoint.prod.sh /app/docker/entrypoint.prod.sh
 
 RUN npm --prefix backend install --omit=dev && chmod +x /app/docker/entrypoint.prod.sh
+
+# Chỗ lưu file khi STORAGE_DRIVER=local (server nhỏ không dùng S3), user node phải ghi được
+RUN mkdir -p uploads && chown node:node uploads
 
 EXPOSE 3005
 

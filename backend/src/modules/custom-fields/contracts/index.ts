@@ -22,6 +22,8 @@ export interface ICustomFieldsPublicService {
     options?: {
       viewMode?: 'list' | 'detail';
       actor?: CustomFieldActorContext;
+      /** Chỉ lấy trường đã có giá trị được lưu, bỏ trường trống và giá trị mặc định */
+      storedOnly?: boolean;
     },
   ): Promise<Record<string, unknown>>;
   getBatchRecordValuesForApi(
@@ -39,6 +41,7 @@ export interface ICustomFieldsPublicService {
     mode?: 'create' | 'update';
     actor?: CustomFieldActorContext;
   }): Promise<CustomFieldValueRecord[]>;
+  deleteRecordValues(entityCode: string, recordId: string | number): Promise<number>;
   filterRecordIdsByCustomFields(params: {
     entityCode: string;
     filters: readonly CustomFieldFilterCondition[];

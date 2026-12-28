@@ -619,5 +619,21 @@
         "en": "Activate Retry Budget Shedding during an active storm to halt extra retries and prevent cascading failure."
       }
     }
+  ],
+  "menus": [
+    {
+      "code": "SC_HTTP_CLIENT",
+      "name": "HTTP Client",
+      "status": 1,
+      "link": "/monitoring/resilience",
+      "linkApi": "/api/v1/ops/http-client/overview",
+      "type": 2,
+      "parentCode": "SC_INFRASTRUCTURE",
+      "level": 2,
+      "key": "settings.read",
+      "numOrder": 5,
+      "icon": "Network",
+      "position": "SYSTEM_CONSOLE"
+    }
   ]
 }

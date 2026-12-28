@@ -5,6 +5,7 @@ import {
   INFRA_CAPABILITY_KEYS,
   INFRA_REQUIRES_RESTART,
   LOCKED_CORE_MODULES,
+  LOCKED_WHEN_INSTALLED_MODULES,
   type InfraCapabilityKey,
   type InfraCapabilityStateView,
   type ModuleStateChangeEvent,
@@ -15,6 +16,7 @@ import {
 export type ModuleStateChangeListener = (event: ModuleStateChangeEvent) => void;
 
 const LOCKED_CORE_SET = new Set<string>(LOCKED_CORE_MODULES);
+const LOCKED_WHEN_INSTALLED_SET = new Set<string>(LOCKED_WHEN_INSTALLED_MODULES);
 
 /**
  * Registry dùng chung ở tầng Kernel lưu trạng thái bật/tắt của từng Module và từng Hạ tầng
@@ -78,9 +80,17 @@ export class ModuleStateRegistryService {
     this.initializeDefaults();
   }
 
-  /** Kiểm tra module có nằm trong nhóm lõi bắt buộc (không thể tắt) hay không. */
+  /** Kiểm tra module có bị khóa không cho tắt: nhóm lõi, hoặc nhóm "đã cài thì phải bật". */
   public isLockedModule(moduleName: string): boolean {
-    return LOCKED_CORE_SET.has(moduleName.trim().toLowerCase());
+    const norm = moduleName.trim().toLowerCase();
+    if (LOCKED_CORE_SET.has(norm)) return true;
+    return LOCKED_WHEN_INSTALLED_SET.has(norm) && this.bootEnabledModules.has(norm);
+  }
+
+  /** Tên này có phải một module thật mà hệ thống biết không (tên lạ thì không coi là module đã tắt) */
+  public isKnownModule(moduleName: string): boolean {
+    const norm = moduleName.trim().toLowerCase();
+    return this.knownModules.has(norm) || this.isLockedModule(norm);
   }
 
   /** Cập nhật danh sách module đã được nạp lúc khởi động (SelectiveApiModule / SelectiveWorkerModule). */

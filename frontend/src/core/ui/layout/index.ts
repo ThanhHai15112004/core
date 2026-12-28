@@ -1,6 +1,7 @@
 export { AppShell, type SidebarRenderOptions } from './AppShell';
 export { Sidebar, type NavGroup, type NavItem } from './Sidebar';
 export { TopBar } from './TopBar';
+export { SiteOffPage } from './SiteOffPage';
 export { Breadcrumb, type Crumb } from './Breadcrumb';
 export { TimeRangePicker } from './TimeRangePicker';
 export { RefreshControl } from './RefreshControl';

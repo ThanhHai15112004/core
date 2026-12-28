@@ -13,10 +13,12 @@
     "i18n",
     "users",
     "roles",
+    "settings",
+    "sequences"
+  ],
+  "optionalDependencies": [
     "organizations",
     "codes",
-    "settings",
-    "sequences",
     "templates",
     "notification-delivery"
   ],

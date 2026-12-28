@@ -9,6 +9,7 @@
   "discrepancyAlreadyClosed": "Reconciliation discrepancy has already been resolved or compensated.",
   "repairHandlerNotFound": "Registered data repair handler not found.",
   "repairModeNotSupported": "The selected data repair handler does not support the requested action mode.",
+  "repairNoWriter": "This repair handler cannot write to the source data, so a direct repair is not possible. Fix the record in the source system or use a compensating action.",
   "repairNotFound": "Data repair request not found.",
   "repairMissingTarget": "Either discrepancyId or explicit target entity info (targetEntityType, targetEntityId) is required.",
   "repairDryRunRequired": "A valid Dry-Run preview is required before applying a data repair.",

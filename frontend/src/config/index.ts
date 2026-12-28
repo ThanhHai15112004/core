@@ -7,6 +7,8 @@ export interface RuntimeFrontendConfig {
   apiBaseUrl?: string;
   apiTimeoutMs?: number | string;
   uploadTimeoutMs?: number | string;
+  enableAdmin?: boolean;
+  enableMonitoring?: boolean;
 }
 
 declare global {
@@ -55,6 +57,8 @@ export function resolveFrontendConfig(
       runtime?.uploadTimeoutMs ?? buildEnv['VITE_UPLOAD_TIMEOUT_MS'],
       300000,
     ),
+    enableAdmin: runtime?.enableAdmin !== false,
+    enableMonitoring: runtime?.enableMonitoring !== false,
   };
 }
 

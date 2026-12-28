@@ -14,14 +14,20 @@
     "logging",
     "users",
     "sessions",
+    "settings",
+    "sequences"
+  ],
+  "optionalDependencies": [
     "audit",
     "files",
     "custom-fields",
     "exports",
-    "settings",
-    "feature-flags",
-    "codes",
-    "sequences"
+    "notification-delivery",
+    "notifications",
+    "identity-provisioning",
+    "federated-identity",
+    "privileged-access",
+    "feature-flags"
   ],
   "permissions": [
     "data-governance.read",

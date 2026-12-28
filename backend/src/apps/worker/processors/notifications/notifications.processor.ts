@@ -16,7 +16,8 @@ import {
   NotificationChannelAdapterRegistry,
   type NotificationChannelCode,
   type INotificationChannelProviderAdapter,
-} from '@modules/notification-delivery/index.js';
+  findConfiguredProvider,
+} from '@modules/notification-delivery/contracts/index.js';
 import {
   NOTIFICATIONS_PUBLIC_SERVICE,
   type DispatchNotificationPublicInput,
@@ -381,7 +382,16 @@ export class NotificationsProcessor extends BaseQueueProcessor {
   ): Promise<NotificationBatchDispatchResult> {
     const channelCode = resolveNotificationChannelCode(payload.channel);
     const adapter = this.adapterRegistry.getAdapter(channelCode);
-    const providerCode = (payload.providerCode ?? 'CONSOLE').trim().toUpperCase();
+    const configuredProvider = findConfiguredProvider(channelCode);
+    const providerCode = (payload.providerCode || configuredProvider.providerCode)
+      .trim()
+      .toUpperCase();
+    const payloadToSend: NotificationQueueJobPayload = payload.providerCode
+      ? payload
+      : {
+          ...payload,
+          metadata: { ...payload.metadata, providerConfig: configuredProvider.providerConfig },
+        };
 
     let processed = 0;
     let deliveredCount = 0;
@@ -394,7 +404,7 @@ export class NotificationsProcessor extends BaseQueueProcessor {
       const batch = recipients.slice(offset, offset + batchSize);
       const batchResult = await this.sendSingleBatch(
         envelope,
-        payload,
+        payloadToSend,
         batch,
         offset,
         channelCode,

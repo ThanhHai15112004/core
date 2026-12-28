@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MONITORING_MODULES } from '@core/hooks/useActiveModules';
 import {
   LEGACY_SECTION_ALIAS,
   MONITORING_GROUPS,
@@ -36,6 +37,12 @@ describe('monitoring navigation registry', () => {
     expect(resolveMonitoringPage('')).toBe('overview');
     expect(resolveMonitoringPage(null)).toBe('overview');
     expect(resolveMonitoringPage('non-existent-route')).toBe('overview');
+  });
+
+  it('covers exactly the modules of the monitoring group, and keeps health always visible', () => {
+    const pageModules = new Set(MONITORING_PAGES.flatMap((page) => page.modules));
+    expect([...pageModules].sort()).toEqual([...MONITORING_MODULES].sort());
+    expect(getMonitoringPageDef('health').modules).toEqual([]);
   });
 
   it('builds canonical URL paths and exposes legacy alias mappings', () => {

@@ -4,7 +4,6 @@ import { CoreI18nService } from '@packages/i18n/index.js';
 import { OrganizationMembersModule } from '@modules/organization-members/index.js';
 import { RolesModule } from '@modules/roles/index.js';
 import { OrganizationsModule } from '@modules/organizations/index.js';
-import { CodesModule } from '@modules/codes/index.js';
 import { SettingsModule } from '@modules/settings/index.js';
 import { USERS_PUBLIC_SERVICE } from './contracts/index.js';
 import { UserEntity } from './entities/user.entity.js';
@@ -35,7 +34,6 @@ new CoreI18nService().registerNamespace('users', {
     RolesModule,
     OrganizationsModule,
     OrganizationMembersModule,
-    CodesModule,
     SettingsModule,
   ],
   controllers: [UsersController],

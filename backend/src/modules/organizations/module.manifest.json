@@ -267,7 +267,7 @@
       "code": "IAM_ORGANIZATIONS",
       "name": "Sơ đồ Tổ chức & Chi nhánh",
       "status": 1,
-      "link": "/iam/organizations",
+      "link": "/admin/organizations",
       "linkApi": "/api/v1/organizations",
       "type": 2,
       "parentCode": "IAM",

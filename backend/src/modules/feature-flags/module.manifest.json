@@ -42,7 +42,7 @@
       "code": "SETTINGS_FEATURE_FLAGS",
       "name": "Cờ tính năng (Feature Flags)",
       "status": 1,
-      "link": "/settings/feature-flags",
+      "link": "/admin/feature-flags",
       "linkApi": "/api/v1/feature-flags",
       "type": 2,
       "parentCode": "SETTINGS",

@@ -261,6 +261,33 @@ describe('Phase 7.3 — Hàng đợi công việc (Multi-Queue, Worker Concurren
     });
   });
 
+  it('Nhập người dùng trong worker: chưa có bộ xử lý đăng ký sẵn thì vẫn giữ đúng người yêu cầu', async () => {
+    const receivedActors: unknown[] = [];
+    const importRegistry = new ImportRegistryService();
+    new HeavyJobProcessor(
+      config,
+      new MetricsRegistryService({ runtime: 'worker' }),
+      progressTracker,
+      {
+        bulkImport: async (_dto, _actorId, _options, actor) => {
+          receivedActors.push(actor);
+          return { importedCount: 0, skippedCount: 0, failedCount: 0, errors: [] };
+        },
+      },
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      importRegistry,
+    );
+    const actor = { id: 20, roles: ['admin_hr'], permissions: ['users.import'] };
+
+    const executor = importRegistry.resolveWorkerExecutor({ profileCode: 'users' })!;
+    await executor.executeChunkImport({ items: [], actorId: actor.id, actor });
+
+    expect(receivedActors).toEqual([actor]);
+  });
+
   it('7.3.7: cho phép chạy lại (retry) hoặc hủy hợp tác (cooperative cancel) job đang chạy, có kiểm tra Permission RBAC và ghi AuditLogService', async () => {
     const now = Date.now();
     let jobState: 'active' | 'failed' | 'waiting' = 'active';
@@ -598,7 +625,7 @@ describe('Phase 7.3 — Hàng đợi công việc (Multi-Queue, Worker Concurren
     expect(notifRes.failedCount).toBe(0);
     expect(notifRes.providerMessageIds).toHaveLength(2);
 
-    // 4. CriticalProcessor gửi OTP khẩn cấp thật qua Adapter
+    // 4. CriticalProcessor chưa cấu hình nhà cung cấp SMS: chỉ ghi log nên không tính là đã gửi
     const criticalProcessor = new CriticalProcessor(config, metrics, progressTracker);
     const criticalJob = {
       id: 'job-crit-404',
@@ -622,7 +649,7 @@ describe('Phase 7.3 — Hàng đợi công việc (Multi-Queue, Worker Concurren
       deliveredCount: number;
       providerMessageId: string | null;
     };
-    expect(critRes.deliveredCount).toBe(1);
+    expect(critRes.deliveredCount).toBe(0);
     expect(critRes.providerMessageId).toContain('sms-');
 
     // 5. DefaultEmailNotificationAdapter đẩy job OTP / Password Reset vào system.critical với priority CRITICAL

@@ -6,6 +6,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { BaseCacheProvider, CacheInvalidationService } from '@packages/cache/index.js';
+import { DatabaseConnectionService } from '@packages/database/index.js';
 import {
   ConflictAppException,
   FEATURE_FLAG_STATUS,
@@ -90,6 +91,9 @@ export class FeatureFlagsService
     @Optional()
     @Inject(CacheInvalidationService)
     private readonly cacheInvalidation?: CacheInvalidationService | null,
+    @Optional()
+    @Inject(DatabaseConnectionService)
+    private readonly database?: DatabaseConnectionService | null,
   ) {
     this.registry = featureFlagRegistry ?? defaultFeatureFlagRegistry;
     this.registry.onFlagChanged(async (evt) => {
@@ -129,6 +133,7 @@ export class FeatureFlagsService
         this.applyChangeFromOtherProcess(evt.key),
       );
     }
+    this.database?.onConnected('feature flags', () => this.applyChangeFromOtherProcess());
 
     try {
       await this.syncManifestsWithoutBroadcast();
@@ -137,7 +142,7 @@ export class FeatureFlagsService
     }
   }
 
-  /** Tiến trình khác vừa đổi cờ: xóa cache ở đây rồi đọc lại từ database, không phát tin tiếp. */
+  /** Database vừa nối xong hoặc tiến trình khác vừa đổi cờ: xóa cache rồi đọc lại, không phát tin tiếp. */
   private async applyChangeFromOtherProcess(flagKey?: string): Promise<void> {
     if (flagKey) {
       await this.clearEvaluationCache(flagKey);
@@ -267,28 +272,24 @@ export class FeatureFlagsService
     let flagId = ++this.flagSeq;
 
     if (this.flagRepository) {
-      try {
-        const saved = await this.flagRepository.saveEntity({
-          flagKey: key,
-          module: moduleName,
-          name: input.name.trim(),
-          description: input.description.trim(),
-          isEnabled,
-          rolloutPercentage: validated.rolloutPercentage,
-          targetUserIdsJson: JSON.stringify(validated.targetUserIds),
-          targetRolesJson: JSON.stringify(validated.targetRoles),
-          targetOrgUnitIdsJson: JSON.stringify(validated.targetOrganizationUnitIds),
-          startsAt: validated.startsAt ? new Date(validated.startsAt) : null,
-          endsAt: validated.endsAt ? new Date(validated.endsAt) : null,
-          metadataJson: input.metadata ? JSON.stringify(input.metadata) : null,
-          isSystem: input.isSystem ?? false,
-          status: FEATURE_FLAG_STATUS.ACTIVE,
-          updatedBy: actorUserId,
-        });
-        flagId = saved.id;
-      } catch {
-        // Fallback in-memory
-      }
+      const saved = await this.flagRepository.saveEntity({
+        flagKey: key,
+        module: moduleName,
+        name: input.name.trim(),
+        description: input.description.trim(),
+        isEnabled,
+        rolloutPercentage: validated.rolloutPercentage,
+        targetUserIdsJson: JSON.stringify(validated.targetUserIds),
+        targetRolesJson: JSON.stringify(validated.targetRoles),
+        targetOrgUnitIdsJson: JSON.stringify(validated.targetOrganizationUnitIds),
+        startsAt: validated.startsAt ? new Date(validated.startsAt) : null,
+        endsAt: validated.endsAt ? new Date(validated.endsAt) : null,
+        metadataJson: input.metadata ? JSON.stringify(input.metadata) : null,
+        isSystem: input.isSystem ?? false,
+        status: FEATURE_FLAG_STATUS.ACTIVE,
+        updatedBy: actorUserId,
+      });
+      flagId = saved.id;
     }
 
     const definition: RegisteredFeatureFlagDefinition = {
@@ -393,27 +394,23 @@ export class FeatureFlagsService
     const nowIso = new Date().toISOString();
 
     if (this.flagRepository) {
-      try {
-        const existingEntity = await this.flagRepository.findByKey(key);
-        if (existingEntity) {
-          await this.flagRepository.saveEntity({
-            ...existingEntity,
-            name: nextName,
-            description: nextDescription,
-            isEnabled: nextIsEnabled,
-            rolloutPercentage: validated.rolloutPercentage,
-            targetUserIdsJson: JSON.stringify(validated.targetUserIds),
-            targetRolesJson: JSON.stringify(validated.targetRoles),
-            targetOrgUnitIdsJson: JSON.stringify(validated.targetOrganizationUnitIds),
-            startsAt: validated.startsAt ? new Date(validated.startsAt) : null,
-            endsAt: validated.endsAt ? new Date(validated.endsAt) : null,
-            metadataJson: nextMetadata ? JSON.stringify(nextMetadata) : null,
-            status: nextStatus,
-            updatedBy: actorUserId,
-          });
-        }
-      } catch {
-        // Fallback in-memory
+      const existingEntity = await this.flagRepository.findByKey(key);
+      if (existingEntity) {
+        await this.flagRepository.saveEntity({
+          ...existingEntity,
+          name: nextName,
+          description: nextDescription,
+          isEnabled: nextIsEnabled,
+          rolloutPercentage: validated.rolloutPercentage,
+          targetUserIdsJson: JSON.stringify(validated.targetUserIds),
+          targetRolesJson: JSON.stringify(validated.targetRoles),
+          targetOrgUnitIdsJson: JSON.stringify(validated.targetOrganizationUnitIds),
+          startsAt: validated.startsAt ? new Date(validated.startsAt) : null,
+          endsAt: validated.endsAt ? new Date(validated.endsAt) : null,
+          metadataJson: nextMetadata ? JSON.stringify(nextMetadata) : null,
+          status: nextStatus,
+          updatedBy: actorUserId,
+        });
       }
     }
 
@@ -487,17 +484,13 @@ export class FeatureFlagsService
     const nowIso = new Date().toISOString();
 
     if (this.flagRepository) {
-      try {
-        const existingEntity = await this.flagRepository.findByKey(key);
-        if (existingEntity) {
-          await this.flagRepository.saveEntity({
-            ...existingEntity,
-            isEnabled: input.isEnabled,
-            updatedBy: actorUserId,
-          });
-        }
-      } catch {
-        // Fallback in-memory
+      const existingEntity = await this.flagRepository.findByKey(key);
+      if (existingEntity) {
+        await this.flagRepository.saveEntity({
+          ...existingEntity,
+          isEnabled: input.isEnabled,
+          updatedBy: actorUserId,
+        });
       }
     }
 

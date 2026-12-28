@@ -59,6 +59,19 @@ export class NotificationRecipientsRepository extends BaseTypeOrmRepository<Noti
     );
   }
 
+  /** Lấy mọi mục trong hộp thư của một người, kể cả mục người đó đã ẩn */
+  public async findAllOfUser(recipientUserId: number): Promise<NotificationRecipientEntity[]> {
+    return this.executeReadOnly(async (repo) =>
+      repo.find({ where: { recipientUserId }, withDeleted: true }),
+    );
+  }
+
+  /** Xóa hẳn hộp thư của một người; trả về số mục đã xóa */
+  public async hardDeleteAllOfUser(recipientUserId: number): Promise<number> {
+    const result = await this.repository.delete({ recipientUserId });
+    return Number(result.affected ?? 0);
+  }
+
   /** Lưu nhiều dòng người nhận cùng lúc, chia mỗi lượt 200 dòng */
   public async saveEntitiesBatch(
     items: readonly Partial<NotificationRecipientEntity>[],

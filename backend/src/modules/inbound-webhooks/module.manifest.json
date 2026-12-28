@@ -11,8 +11,9 @@
   "dependencies": [
     "database",
     "security",
-    "settings",
-    "codes",
+    "settings"
+  ],
+  "optionalDependencies": [
     "audit"
   ],
   "permissions": [

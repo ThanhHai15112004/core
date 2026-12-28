@@ -13,6 +13,7 @@ import { RedisModule } from '@packages/redis/index.js';
 import { RuntimeAgentModule } from '@packages/runtime/index.js';
 import { MetricsModule } from '@packages/metrics/index.js';
 import { TracingModule } from '@packages/tracing/index.js';
+import { SettingsModule } from '@modules/settings/index.js';
 import { SystemProcessor } from './processors/system/system.processor.js';
 import { CriticalProcessor } from './processors/critical/critical.processor.js';
 import { NotificationsProcessor } from './processors/notifications/notifications.processor.js';
@@ -43,6 +44,8 @@ export const WORKER_INFRASTRUCTURE_IMPORTS = [
   CacheModule,
   StorageModule,
   HttpClientModule,
+  // Để worker biết module nào đang bị tắt trong database.
+  SettingsModule,
 ];
 
 export const WORKER_PROVIDERS = [...WORKER_PROCESSORS, WorkerRuntimeContributor, OutboxRelayRunner];

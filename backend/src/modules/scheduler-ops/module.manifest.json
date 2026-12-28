@@ -14,5 +14,21 @@
   "database": {
     "hasMigrations": false,
     "tables": []
-  }
+  },
+  "menus": [
+    {
+      "code": "SC_SCHEDULER",
+      "name": "Scheduler",
+      "status": 1,
+      "link": "/monitoring/scheduler",
+      "linkApi": "/api/v1/ops/scheduler/overview",
+      "type": 2,
+      "parentCode": "SC_BACKGROUND",
+      "level": 2,
+      "key": "settings.read",
+      "numOrder": 2,
+      "icon": "Clock",
+      "position": "SYSTEM_CONSOLE"
+    }
+  ]
 }

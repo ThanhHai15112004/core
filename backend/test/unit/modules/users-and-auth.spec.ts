@@ -7,6 +7,7 @@ import {
   AuditLogService,
   DATA_SCOPE,
   DataScopeService,
+  defaultPrivilegedAccessHookRegistry,
   FieldEncryptionService,
   inferDefaultDataScopeForRoleCode,
   PasswordHasherService,
@@ -126,9 +127,10 @@ import { SettingsService } from '@modules/settings/services/settings.service.js'
 import { MasterPermissionSeeder } from '../../../src/database/seeders/master-permission.seeder.js';
 
 /** Tạo bộ lưu trữ in-memory với ID số nguyên tăng dần (1, 2, 3...) và bảng permissions + user_profiles độc lập */
-function createIamInMemoryHarness() {
+function createIamInMemoryHarness(appEnv = 'test') {
   applyTestEnv();
   const config = new CoreConfigService();
+  Object.defineProperty(config, 'app', { value: { ...config.app, env: appEnv } });
   const passwordHasher = new PasswordHasherService();
   const fieldEncryption = new FieldEncryptionService(config);
   const totpService = new TotpService();
@@ -702,6 +704,10 @@ function createIamInMemoryHarness() {
       sessionStore.set(entity.id, entity);
       return entity;
     },
+    touchLastActive: async (sessionId: number, lastActiveAt: Date) => {
+      const session = sessionStore.get(sessionId);
+      if (session && !session.revokedAt) session.lastActiveAt = lastActiveAt;
+    },
     revokeAllForUser: async (userId: number, reason: string, exceptSessionId?: number) => {
       const active = [...sessionStore.values()].filter(
         (s) =>
@@ -1131,6 +1137,9 @@ function createIamInMemoryHarness() {
     emailAdapter,
     smsProvider,
     securitySettingsService,
+    undefined,
+    tokenService,
+    sessionService,
   );
   const verificationService = new VerificationService(
     passwordHasher,
@@ -1377,10 +1386,13 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
       'tranvanb,tranvanb@gmail.com,Bình,"Trần Văn","Trùng lặp",0911111111,Abcd@454647#,1,staff,BRANCH_HCM',
     ].join('\n');
 
-    const importResult = await h.importService.bulkImport({
-      csvContent: csvInput,
-      skipDuplicates: true,
-    });
+    const superAdmin = { id: 1, roles: ['super_admin'], permissions: ['*'] };
+    const importResult = await h.importService.bulkImport(
+      { csvContent: csvInput, skipDuplicates: true },
+      superAdmin.id,
+      undefined,
+      superAdmin,
+    );
 
     expect(importResult.totalRows).toBe(3);
     expect(importResult.importedCount).toBe(2);
@@ -1449,10 +1461,12 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
       permissions: ['users.read'],
     });
 
-    const importFromTemplate = await h.importService.bulkImport({
-      xlsxBase64: templateRes.xlsxBase64,
-      skipDuplicates: true,
-    });
+    const importFromTemplate = await h.importService.bulkImport(
+      { xlsxBase64: templateRes.xlsxBase64, skipDuplicates: true },
+      superAdmin.id,
+      undefined,
+      superAdmin,
+    );
     expect(importFromTemplate.importedCount).toBe(3);
     expect(importFromTemplate.failedCount).toBe(0);
 
@@ -1508,8 +1522,14 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
     expect(totpEnabled.totpEnabled).toBe(true);
     expect(totpEnabled.recoveryCodes).toHaveLength(8);
 
-    // 4. Bật thêm phương thức Email OTP
-    await h.mfaService.enableEmailOtp(user.id, {});
+    // 4. Bật thêm phương thức Email OTP: email chưa xác minh thì phải nhập đúng mã đã gửi
+    await expect(h.mfaService.enableEmailOtp(user.id, {})).rejects.toMatchObject({
+      message: 'mfa.emailCodeRequired',
+      statusCode: 400,
+    });
+    expect((await h.mfaService.getStatus(user.id)).emailOtpEnabled).toBe(false);
+    const { devOtpCode: emailCode } = await h.mfaService.sendEmailOtp(user.id);
+    await h.mfaService.enableEmailOtp(user.id, { code: emailCode! });
     const mfaStatus = await h.mfaService.getStatus(user.id);
     expect(mfaStatus.totpEnabled).toBe(true);
     expect(mfaStatus.emailOtpEnabled).toBe(true);
@@ -1526,7 +1546,7 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
     );
 
     // 5a. Xác thực MFA bằng Email OTP (6 số)
-    const sentOtp = await h.authService.sendMfaEmailOtp({
+    const sentOtp = await h.mfaService.sendMfaEmailOtp({
       mfaChallengeToken: loginChallenge.mfaChallengeToken!,
     });
     expect(sentOtp.sent).toBe(true);
@@ -2033,6 +2053,209 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
     expect(countAfterDisable).toBe(countBeforeDisable);
   });
 
+  it('MFA lúc đăng nhập: SMS chỉ gửi tới số của tài khoản và chỉ nhận cách xác thực có trong phiên', async () => {
+    const user = await h.usersService.create({
+      username: 'smsvictim',
+      email: 'smsvictim@core.local',
+      firstName: 'An',
+      lastName: 'Trần',
+      phone: '0909888777',
+      password: 'Victim#Secure123',
+      status: USER_STATUS.ACTIVE,
+      roleIds: [],
+      organizationUnits: [],
+    });
+    const totpSetup = await h.mfaService.setupTotp(user.id);
+    await h.mfaService.enableTotp(user.id, { code: h.totpService.generateCode(totpSetup.secret) });
+    const challenge = await h.authService.login({
+      identifier: 'smsvictim',
+      password: 'Victim#Secure123',
+    });
+    const mfaChallengeToken = challenge.mfaChallengeToken!;
+    expect(challenge.availableMfaMethods).not.toContain('SMS_OTP');
+
+    // Biết mật khẩu nhưng đưa số điện thoại khác -> bị từ chối, không có tin nào được gửi
+    await expect(
+      h.mfaService.sendMfaSmsOtp({ mfaChallengeToken, phone: '0911000111' }),
+    ).rejects.toThrow('mfa.mfaPhoneMustMatchAccount');
+    expect(h.smsProvider.getDispatchedHistory()).toHaveLength(0);
+
+    // Đúng số của tài khoản (viết kiểu khác) -> gửi tới số đã lưu
+    const sms = await h.mfaService.sendMfaSmsOtp({ mfaChallengeToken, phone: '+84 909 888 777' });
+    expect(h.smsProvider.getDispatchedHistory()[0]?.phone).toBe('0909888777');
+
+    // Không gửi `method` cũng không dùng được mã SMS khi phiên chỉ cho TOTP và mã khôi phục
+    await expect(
+      h.authService.verifyMfaChallenge({ mfaChallengeToken, code: sms.devOtpCode! }),
+    ).rejects.toThrow('auth.invalidMfaCode');
+
+    // Người đã đăng nhập vẫn được gửi thử tới số khác
+    await h.mfaService.sendMfaSmsOtp({ phone: '0911000111' }, user.id);
+    expect(h.smsProvider.getDispatchedHistory()[0]?.phone).toBe('0911000111');
+  });
+
+  it('Mã SMS gửi tới số khác chỉ để xác nhận bật SMS cho số đó, không dùng được cho step-up và tắt MFA', async () => {
+    const user = await h.usersService.create({
+      username: 'smsowner',
+      email: 'smsowner@core.local',
+      firstName: 'An',
+      lastName: 'Trần',
+      phone: '0909888777',
+      password: 'Owner#Secure123',
+      status: USER_STATUS.ACTIVE,
+      roleIds: [],
+      organizationUnits: [],
+    });
+    const sendCodeTo = async (phone?: string) =>
+      (await h.mfaService.sendMfaSmsOtp(phone ? { phone } : {}, user.id)).devOtpCode!;
+    const stepUp = (code: string) =>
+      h.authService.verifyStepUp(user.id, { code, action: 'mfa.disable' });
+    await h.usersService.markEmailVerified(user.id);
+    await h.mfaService.enableEmailOtp(user.id, {});
+
+    // Mã gửi tới số lạ: mọi thao tác đều từ chối, kể cả bật SMS khi số lạ chưa phải số của tài khoản
+    const strangerCode = await sendCodeTo('0911000111');
+    await expect(stepUp(strangerCode)).rejects.toThrow('mfa.smsCodeSentToOtherPhone');
+    await expect(
+      h.mfaService.disableMfa(user.id, { method: 'ALL', code: strangerCode }),
+    ).rejects.toThrow('mfa.smsCodeSentToOtherPhone');
+    await expect(h.mfaService.enableSmsOtp(user.id, { code: strangerCode })).rejects.toThrow(
+      'mfa.smsCodeSentToOtherPhone',
+    );
+
+    // Số đã lưu nhưng chưa xác minh thì chưa dùng để step-up được, xác minh rồi thì được
+    const savedPhoneCode = await sendCodeTo();
+    await expect(stepUp(savedPhoneCode)).rejects.toThrow('mfa.smsPhoneNotVerified');
+    await h.usersService.markPhoneVerified(user.id);
+    expect((await stepUp(savedPhoneCode)).verified).toBe(true);
+
+    // Lưu số mới vào tài khoản thì mã đã gửi tới số đó xác nhận bật SMS được
+    const newPhoneCode = await sendCodeTo('0911000111');
+    await h.usersService.update(user.id, { phone: '0911000111' });
+    const enabled = await h.mfaService.enableSmsOtp(user.id, { code: newPhoneCode });
+    expect(enabled.smsOtpEnabled).toBe(true);
+  });
+
+  it('Bật SMS: số chưa xác minh phải nhập đúng mã; đổi số sau đó thì chưa dùng để step-up được', async () => {
+    const user = await h.usersService.create({
+      username: 'smsnocode',
+      email: 'smsnocode@core.local',
+      firstName: 'Bình',
+      lastName: 'Lê',
+      phone: '0909888666',
+      password: 'Owner#Secure123',
+      status: USER_STATUS.ACTIVE,
+      roleIds: [],
+      organizationUnits: [],
+    });
+    const stepUp = (code: string) =>
+      h.authService.verifyStepUp(user.id, { code, action: 'mfa.disable' });
+
+    // Không có mã -> 400, SMS vẫn tắt
+    await expect(h.mfaService.enableSmsOtp(user.id, {})).rejects.toMatchObject({
+      message: 'mfa.smsCodeRequired',
+      statusCode: 400,
+    });
+    expect((await h.mfaService.getStatus(user.id)).smsOtpEnabled).toBe(false);
+
+    // Nhập đúng mã -> bật được, và số đó thành số đã xác minh nên lần sau không cần mã
+    const { devOtpCode } = await h.mfaService.sendSmsOtp(user.id);
+    await h.mfaService.enableSmsOtp(user.id, { code: devOtpCode! });
+    expect((await h.usersService.findAuthUserById(user.id))?.phoneVerifiedAt).toBeTruthy();
+    await h.mfaService.enableSmsOtp(user.id, {
+      enabled: false,
+      currentPassword: 'Owner#Secure123',
+    });
+    expect((await h.mfaService.enableSmsOtp(user.id, {})).smsOtpEnabled).toBe(true);
+
+    // Đổi sang số khác -> số mới chưa xác minh, mã gửi tới đó chưa xác nhận được thao tác nhạy cảm
+    await h.usersService.update(user.id, { phone: '0911000222' });
+    const { devOtpCode: newPhoneCode } = await h.mfaService.sendSmsOtp(user.id);
+    await expect(stepUp(newPhoneCode!)).rejects.toThrow('mfa.smsPhoneNotVerified');
+
+    // Đăng nhập thì vẫn được: tài khoản đã bật SMS không bị khóa ngoài vì số chưa xác minh
+    const challenge = await h.authService.login({
+      identifier: 'smsnocode',
+      password: 'Owner#Secure123',
+    });
+    expect(challenge.availableMfaMethods).toContain('SMS_OTP');
+    const { mfaChallengeToken = '', devOtpCode: signInCode = '' } = challenge;
+    const signedIn = await h.authService.verifyMfaChallenge({
+      mfaChallengeToken,
+      code: signInCode,
+    });
+    expect(signedIn.accessToken).toBeDefined();
+  });
+
+  it('MFA: hoàn tất đăng nhập ở /mfa/verify hay /auth/mfa/verify đều báo tài khoản khẩn cấp vừa đăng nhập', async () => {
+    const user = await h.usersService.create({
+      username: 'breakglass',
+      email: 'breakglass@core.local',
+      firstName: 'Khẩn',
+      lastName: 'Cấp',
+      password: 'Break#Secure123',
+      status: USER_STATUS.ACTIVE,
+      roleIds: [],
+      organizationUnits: [],
+    });
+    await h.usersService.markEmailVerified(user.id);
+    await h.mfaService.enableEmailOtp(user.id, {});
+    const reportedUserIds: number[] = [];
+    defaultPrivilegedAccessHookRegistry.registerLoginPolicy({
+      assertCanLogin: async () => ({ isBreakGlass: true, requireMfa: true, breakGlassId: 5 }),
+      onLoginSucceeded: async (userId) => {
+        reportedUserIds.push(userId);
+      },
+    });
+
+    try {
+      for (const service of [h.mfaService, h.authService]) {
+        const challenge = await h.authService.login({
+          identifier: 'breakglass',
+          password: 'Break#Secure123',
+        });
+        const result = await service.verifyMfaChallenge({
+          mfaChallengeToken: challenge.mfaChallengeToken!,
+          code: challenge.devOtpCode!,
+        });
+        expect(result.accessToken).toBeDefined();
+        expect(result.user).toMatchObject({ id: user.id, username: 'breakglass' });
+      }
+    } finally {
+      defaultPrivilegedAccessHookRegistry.registerLoginPolicy(null);
+    }
+    expect(reportedUserIds).toEqual([user.id, user.id]);
+  });
+
+  it.each(['staging', 'production', 'demo'])(
+    'Môi trường %s không trả mã OTP và mã đặt lại mật khẩu trong kết quả API',
+    async (appEnv) => {
+      const server = createIamInMemoryHarness(appEnv);
+      const user = await server.usersService.create({
+        username: 'nosecrets',
+        email: 'nosecrets@core.local',
+        firstName: 'An',
+        lastName: 'Lê',
+        phone: '0909888777',
+        password: 'Secret#Secure123',
+        status: USER_STATUS.ACTIVE,
+        roleIds: [],
+        organizationUnits: [],
+      });
+
+      const responses = [
+        await server.passwordService.requestPasswordReset({ email: 'nosecrets@core.local' }),
+        await server.mfaService.sendEmailOtp(user.id),
+        await server.mfaService.sendSmsOtp(user.id),
+        await server.verificationService.sendEmailVerification({ email: 'nosecrets@core.local' }),
+        await server.verificationService.sendPhoneOtp({ phone: '0909888777' }),
+      ];
+      for (const response of responses) {
+        expect(Object.keys(response).filter((key) => key.startsWith('dev'))).toEqual([]);
+      }
+    },
+  );
+
   it('Mục 3.5: Xác thực OTP và MFA — Email Adapter, SMS Provider & MFA SMS_OTP, TOTP, Recovery Codes, Trusted Devices, Bắt buộc MFA theo vai trò, Step-up Authentication & Reset MFA có kiểm soát', async () => {
     const adminRole = await h.rolesService.create({
       code: 'SUPER_ADMIN',
@@ -2100,7 +2323,7 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
     expect(h.emailAdapter.getDispatchedHistory()[0]?.purpose).toBe('MFA_EMAIL_OTP');
 
     // 2. Gửi OTP qua SMS dùng SMS Provider riêng & kích hoạt MFA SMS_OTP (3.5.2)
-    const smsSent = await h.authService.sendMfaSmsOtp({
+    const smsSent = await h.mfaService.sendMfaSmsOtp({
       mfaChallengeToken: adminLogin1.mfaChallengeToken!,
     });
     expect(smsSent.sent).toBe(true);
@@ -2116,7 +2339,7 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
     expect(smsEnableRes.recoveryCodes).toHaveLength(8);
 
     // 3. Cho phép tin cậy thiết bị (Trusted Devices có thời hạn và có thể thu hồi — 3.5.5)
-    const smsChallengeOtp = await h.authService.sendMfaSmsOtp({
+    const smsChallengeOtp = await h.mfaService.sendMfaSmsOtp({
       mfaChallengeToken: adminLogin1.mfaChallengeToken!,
     });
     const verifiedWithTrust = await h.authService.verifyMfaChallenge(
@@ -2182,7 +2405,7 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
     ).rejects.toThrow();
 
     // Tắt MFA mà không truyền stepUpToken / currentPassword / code -> bắt buộc bị từ chối
-    await expect(h.authService.disableMfa(adminUser.id, { method: 'ALL' })).rejects.toThrow();
+    await expect(h.mfaService.disableMfa(adminUser.id, { method: 'ALL' })).rejects.toThrow();
     await expect(h.mfaService.enableEmailOtp(adminUser.id, { enabled: false })).rejects.toThrow();
 
     // Thực hiện xác thực lại bằng mật khẩu hiện tại để nhận stepUpToken
@@ -2221,7 +2444,7 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
 
     // 5. Reset MFA có kiểm soát từ trang quản trị (3.5.8 — Bắt buộc Step-Up Token + lý do xác minh & thu hồi phiên)
     await expect(
-      h.authService.adminResetUserMfa(
+      h.mfaService.adminResetUserMfa(
         adminUser.id,
         {
           reason: 'Người dùng mất điện thoại, đã xác minh danh tính qua video call với IT Helpdesk',
@@ -2240,7 +2463,7 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
       },
       verifiedWithTrust.sessionId,
     );
-    const resetMfaResult = await h.authService.adminResetUserMfa(
+    const resetMfaResult = await h.mfaService.adminResetUserMfa(
       adminUser.id,
       {
         reason: 'Người dùng mất điện thoại, đã xác minh danh tính qua video call với IT Helpdesk',
@@ -3362,8 +3585,9 @@ describe('Unit: Quản lý Người dùng (3.1) & Xác thực / Phiên / MFA (3)
     expect(loginRes.sessionId).toBeDefined();
 
     // 6c. Bật rồi tắt MFA -> ghi sự kiện MFA_DISABLED vào auth_login_history, audit_logs và phát cảnh báo SIEM MFA_PROTECTION_DISABLED
+    await h.usersService.markEmailVerified(user.id);
     await h.mfaService.enableEmailOtp(user.id, { enabled: true });
-    await h.authService.disableMfa(user.id, {
+    await h.mfaService.disableMfa(user.id, {
       method: 'EMAIL_OTP',
       currentPassword: 'Valid#Password123',
     });

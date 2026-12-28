@@ -66,6 +66,22 @@ import { ComplianceEvidenceService } from './compliance-evidence.service.js';
 import { ComplianceReportService } from './compliance-report.service.js';
 import { ComplianceVendorService } from './compliance-vendor.service.js';
 
+/** Kết quả khi bỏ qua lượt quét vì cờ compliance.enabled đang tắt */
+function emptyReviewSweepResult(now: Date, dryRun: boolean): ComplianceReviewSweepResult {
+  return {
+    executedAt: now.toISOString(),
+    dryRun,
+    skipped: true,
+    controlsDueOrOverdue: 0,
+    vendorReviewsDueOrOverdue: 0,
+    contractsExpiringOrExpired: 0,
+    evidencesExpiring: 0,
+    evidencesMarkedExpired: 0,
+    notificationsDispatched: 0,
+    items: [],
+  };
+}
+
 @Injectable()
 export class ComplianceService implements ICompliancePublicService {
   private readonly settingRegistry: SettingRegistryService;
@@ -216,10 +232,9 @@ export class ComplianceService implements ICompliancePublicService {
     readonly now?: Date | undefined;
   }): Promise<ComplianceReviewSweepResult> {
     const cfg = resolveComplianceRuntimeConfig(this.settingRegistry, this.featureFlagRegistry);
-    assertComplianceEnabled(cfg);
-
     const now = options?.now ?? new Date();
     const dryRun = Boolean(options?.dryRun);
+    if (!cfg.moduleEnabled) return emptyReviewSweepResult(now, dryRun);
 
     const [controls, vendors, evidenceEntities] = await Promise.all([
       this.controlService.listAllControlsForAggregation(now),

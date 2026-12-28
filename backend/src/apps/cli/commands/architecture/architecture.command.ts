@@ -75,6 +75,7 @@ export class ArchitectureCommand implements ICliCommandProvider {
             totalFilesScanned: report.totalFilesScanned,
             violationCount: report.violations.length,
             violations: report.violations,
+            warnings: report.warnings,
           },
           null,
           2,
@@ -84,6 +85,7 @@ export class ArchitectureCommand implements ICliCommandProvider {
     }
 
     console.log(`\nScanned ${report.totalFilesScanned} source files in backend/src/\n`);
+    for (const warning of report.warnings) console.log(`[WARNING] ${warning}`);
 
     if (report.passed) {
       console.log('------------------------------------------------------');
@@ -97,6 +99,7 @@ export class ArchitectureCommand implements ICliCommandProvider {
       console.log('  [Rule 7] I18n Locale Parity & Exception Keys: OK');
       console.log('  [Rule 8] Shared Kernel Utils & ESM Hygiene: OK');
       console.log('  [Rule 9] Dynamic Settings & No Hardcode Hygiene: OK');
+      console.log('  [Rule 10] Manifest Dependencies Match Imports: OK');
       console.log('------------------------------------------------------\n');
       return;
     }

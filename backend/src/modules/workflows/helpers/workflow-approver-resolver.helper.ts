@@ -1,3 +1,4 @@
+import { BadRequestAppException } from '@packages/kernel/index.js';
 import type {
   CreateWorkflowApprovalStepInput,
   IApprovalStepsPersistenceContract,
@@ -185,8 +186,11 @@ export async function generateApprovalStepsForState(params: {
     }
   }
 
+  // Trạng thái cần duyệt mà không có ai duyệt thì dừng, nếu không người gửi tự duyệt được hồ sơ của mình
   if (inputs.length === 0) {
-    return [];
+    throw new BadRequestAppException('workflows.noApproverFound', undefined, {
+      stateName: targetState.name,
+    });
   }
 
   return approvalStepRepository.createSteps(inputs);

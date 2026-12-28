@@ -14,5 +14,21 @@
   "database": {
     "hasMigrations": false,
     "tables": []
-  }
+  },
+  "menus": [
+    {
+      "code": "SC_MESSAGING",
+      "name": "Messaging",
+      "status": 1,
+      "link": "/monitoring/messaging",
+      "linkApi": "/api/v1/ops/messaging/overview",
+      "type": 2,
+      "parentCode": "SC_INFRASTRUCTURE",
+      "level": 2,
+      "key": "settings.read",
+      "numOrder": 4,
+      "icon": "Radio",
+      "position": "SYSTEM_CONSOLE"
+    }
+  ]
 }

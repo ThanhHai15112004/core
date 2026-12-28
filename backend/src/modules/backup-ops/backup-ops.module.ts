@@ -15,6 +15,7 @@ import { BackupRestoreHistoryRepository } from './repositories/backup-restore-hi
 import { BackupAlertService } from './services/backup-alert.service.js';
 import { BackupOrchestratorService } from './services/backup-orchestrator.service.js';
 import { BackupRestoreDrillService } from './services/backup-restore-drill.service.js';
+import { BackupRunService } from './services/backup-run.service.js';
 import { DatabaseBackupEngineService } from './services/database-backup-engine.service.js';
 import { StorageBackupService } from './services/storage-backup.service.js';
 
@@ -37,6 +38,7 @@ new CoreI18nService().registerNamespace('backupOps', {
     DatabaseBackupEngineService,
     StorageBackupService,
     BackupRestoreDrillService,
+    BackupRunService,
     BackupOrchestratorService,
     {
       provide: BACKUP_OPS_PUBLIC_SERVICE,

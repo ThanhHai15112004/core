@@ -5,7 +5,9 @@
 - **Số module kích hoạt:** 40
 - **Module nghiệp vụ mẫu:** `internal-requests` (Quản lý yêu cầu nội bộ)
 
-## 1. Khởi chạy API & Worker với bộ module chọn lọc
+## 1. Khởi chạy API, Worker & Scheduler với bộ module chọn lọc
+
+Các cờ hạ tầng và `COMPOSE_PROFILES` của bộ này nằm trong `.env.example`.
 
 ```bash
 # 1. Build backend
@@ -13,11 +15,12 @@ npm --prefix backend run build
 
 # 2. Chạy migration & đồng bộ quyền/danh mục/sequence từ manifest
 npm --prefix backend run cli -- migration:check --run
-npm --prefix backend run cli -- seed:run
+CORE_PROJECT_MANIFEST_PATH=examples/admin-pilot/project.manifest.json npm --prefix backend run cli -- seed:run
 
-# 3. Khởi chạy API & Worker chỉ nạp các module của dự án này
+# 3. Khởi chạy, chỉ nạp các module của dự án này
 CORE_PROJECT_MANIFEST_PATH=examples/admin-pilot/project.manifest.json npm --prefix backend run start:api
 CORE_PROJECT_MANIFEST_PATH=examples/admin-pilot/project.manifest.json npm --prefix backend run start:worker
+CORE_PROJECT_MANIFEST_PATH=examples/admin-pilot/project.manifest.json npm --prefix backend run start:scheduler
 ```
 
 ## 2. Danh sách Module đã cài đặt (40)

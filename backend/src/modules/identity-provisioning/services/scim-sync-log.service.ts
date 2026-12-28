@@ -3,6 +3,7 @@ import { type PaginatedResult, safeJsonParseObject } from '@packages/kernel/inde
 import { createPaginatedResult } from '@packages/http/index.js';
 import type { ScimSyncOutcome } from '../enum/identity-provisioning.enum.js';
 import type { ScimSyncLogEntity } from '../entities/scim-sync-log.entity.js';
+import type { ScimUserLinkEntity } from '../entities/scim-user-link.entity.js';
 import { redactScimPayload } from '../helpers/scim-security.helper.js';
 import {
   type ListScimSyncLogsFilter,
@@ -112,6 +113,22 @@ export class ScimSyncLogService {
         `Failed to persist SCIM sync log: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
+  }
+
+  /** Lấy nhật ký đồng bộ còn giữ thông tin cá nhân của một người */
+  public async listAboutUser(
+    userId: number,
+    links: readonly ScimUserLinkEntity[],
+  ): Promise<ScimSyncLogEntity[]> {
+    return this.syncLogRepository.findAboutUser(userId, links);
+  }
+
+  /** Xóa trắng thông tin cá nhân trong nhật ký về một người, trả về số dòng đã xóa trắng */
+  public async clearAboutUser(
+    userId: number,
+    links: readonly ScimUserLinkEntity[],
+  ): Promise<number> {
+    return this.syncLogRepository.clearAboutUser(userId, links);
   }
 
   /** Lấy nhật ký đồng bộ SCIM có phân trang, đã đổi sang dữ liệu trả về API */

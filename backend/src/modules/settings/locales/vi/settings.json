@@ -19,6 +19,8 @@
   "featureFlagModuleRequired": "Feature flag bắt buộc phải thuộc về một module hợp lệ (<module>.<feature>)",
   "invalidSequenceStatus": "Trạng thái quy tắc sinh mã (sequence status) không hợp lệ",
   "moduleNotFound": "Không tìm thấy module '{{module}}'",
+  "moduleNotInstalled": "Module '{{module}}' chưa được cài. Hãy thêm vào project.manifest.json rồi khởi động lại",
+  "moduleStateNotSaved": "Chưa kết nối được database nên không lưu được trạng thái bật/tắt. Vui lòng thử lại sau",
   "moduleLocked": "Module lõi '{{module}}' là thành phần bắt buộc và không thể tắt",
   "moduleHasActiveDependents": "Không thể tắt '{{module}}' vì các module sau đang bật và phụ thuộc vào nó: {{dependents}}",
   "moduleMissingDependencies": "Không thể bật '{{module}}' khi các module phụ thuộc sau đang tắt: {{dependencies}}",

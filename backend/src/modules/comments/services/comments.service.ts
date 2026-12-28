@@ -8,11 +8,15 @@ import {
 } from '@packages/kernel/index.js';
 import { TransactionManager } from '@packages/database/index.js';
 import { AuditLogService, type UserIdentity } from '@packages/security/index.js';
-import { FILES_PUBLIC_SERVICE, type IFilesPublicService } from '@modules/files/index.js';
+import {
+  FILES_PUBLIC_SERVICE,
+  type IFilesPublicService,
+  ensureAttachedFilesExist,
+} from '@modules/files/contracts/index.js';
 import {
   type INotificationsPublicService,
   NOTIFICATIONS_PUBLIC_SERVICE,
-} from '@modules/notifications/index.js';
+} from '@modules/notifications/contracts/index.js';
 import { type IUsersPublicService, USERS_PUBLIC_SERVICE } from '@modules/users/index.js';
 import type {
   CreateRecordCommentInput,
@@ -108,6 +112,14 @@ export class CommentsService implements ICommentsPublicService {
       perms.includes('workflows.internal_notes') ||
       perms.includes('workflows.manage')
     );
+  }
+
+  /** Chỉ người được đọc nhật ký kiểm toán mới thấy dữ liệu trước và sau khi đổi */
+  private canReadAuditData(actor?: UserIdentity): boolean {
+    if (!actor) return true;
+    if (actor.roles?.includes('super_admin')) return true;
+    const perms = actor.permissions ?? [];
+    return perms.includes('audit.read') || perms.includes('roles.read');
   }
 
   /** Đọc danh sách ID dạng JSON đã lưu, bỏ các giá trị không phải số dương */
@@ -366,9 +378,7 @@ export class CommentsService implements ICommentsPublicService {
     );
     const attachmentFileIds = this.normalizeFileIds(input.attachmentFileIds ?? []);
 
-    if (attachmentFileIds.length > 0 && this.filesPublicService) {
-      await this.filesPublicService.ensureActiveFilesExist(attachmentFileIds);
-    }
+    await ensureAttachedFilesExist(this.filesPublicService, attachmentFileIds);
 
     // Lưu bình luận và tệp đính kèm cùng lúc: hoặc lưu được cả hai, hoặc không lưu gì
     const createdEntity = await this.transactionManager.runInTransaction(async () => {
@@ -539,9 +549,7 @@ export class CommentsService implements ICommentsPublicService {
       input.mentionedUserIds ?? this.parseNumberList(comment.mentionedUserIdsJson),
     );
     const newFileIds = input.attachmentFileIds && this.normalizeFileIds(input.attachmentFileIds);
-    if (newFileIds?.length) {
-      await this.filesPublicService?.ensureActiveFilesExist(newFileIds);
-    }
+    await ensureAttachedFilesExist(this.filesPublicService, newFileIds ?? []);
 
     // Lưu nội dung cũ, tệp đính kèm và nội dung mới cùng lúc: hoặc lưu được hết, hoặc không lưu gì
     const saved = await this.transactionManager.runInTransaction(async () => {
@@ -693,6 +701,7 @@ export class CommentsService implements ICommentsPublicService {
       });
     }
 
+    const showAuditData = this.canReadAuditData(actor);
     for (const a of auditItems) {
       const actorInfo = a.actorUserId ? userMap.get(Number(a.actorUserId)) : undefined;
       entries.push({
@@ -710,8 +719,8 @@ export class CommentsService implements ICommentsPublicService {
           auditId: a.id,
           module: a.module,
           feature: a.feature,
-          beforeData: a.beforeData ?? null,
-          afterData: a.afterData ?? null,
+          beforeData: showAuditData ? (a.beforeData ?? null) : null,
+          afterData: showAuditData ? (a.afterData ?? null) : null,
         },
       });
     }

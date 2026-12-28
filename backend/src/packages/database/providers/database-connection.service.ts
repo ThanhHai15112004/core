@@ -24,6 +24,12 @@ const RETRY_MAX_MS = 30_000;
 /** Số lần ping lỗi liên tiếp trước khi chuyển từ `reconnecting` sang `unavailable`. */
 const FAILURES_BEFORE_UNAVAILABLE = 3;
 
+/** Một việc nạp lại dữ liệu cần làm mỗi khi database nối được. */
+interface ReloadTask {
+  readonly name: string;
+  readonly reload: () => Promise<unknown>;
+}
+
 /** Backoff lũy thừa có trần: 1s, 2s, 4s … 30s. */
 export function retryDelayMs(attempt: number): number {
   return Math.min(RETRY_MAX_MS, RETRY_MIN_MS * 2 ** Math.max(0, attempt - 1));
@@ -57,6 +63,7 @@ export class DatabaseConnectionService implements OnApplicationBootstrap, OnAppl
   private timer: NodeJS.Timeout | null = null;
   private stopped = false;
   private initializing: Promise<void> | null = null;
+  private readonly reloadTasks: ReloadTask[] = [];
 
   constructor(
     private readonly moduleRef: ModuleRef,
@@ -97,6 +104,16 @@ export class DatabaseConnectionService implements OnApplicationBootstrap, OnAppl
     this.stopped = true;
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
+  }
+
+  /**
+   * Đăng ký việc nạp lại dữ liệu từ database, chạy mỗi khi database nối được (lần đầu và mỗi lần nối lại).
+   * Cần cái này vì `onModuleInit` của các module chạy trước lúc database nối xong nên khi đó chưa đọc được gì.
+   */
+  public onConnected(name: string, reload: () => Promise<unknown>): void {
+    const task: ReloadTask = { name, reload };
+    this.reloadTasks.push(task);
+    if (this.isConnected()) void this.runReloadTask(task);
   }
 
   /** Lấy báo cáo tình trạng hoạt động và các chỉ số của package */
@@ -255,8 +272,10 @@ export class DatabaseConnectionService implements OnApplicationBootstrap, OnAppl
       this.failures = 0;
       this.status.lastPingMs = result.latencyMs;
       this.status.lastSuccessAt = new Date().toISOString();
-      if (this.status.state !== 'connected') this.transition('connected', null);
-      else void this.publish();
+      if (this.status.state !== 'connected') {
+        await this.runAllReloadTasks();
+        this.transition('connected', null);
+      } else void this.publish();
     } else {
       this.failures++;
       const next = this.failures >= FAILURES_BEFORE_UNAVAILABLE ? 'unavailable' : 'reconnecting';
@@ -282,6 +301,7 @@ export class DatabaseConnectionService implements OnApplicationBootstrap, OnAppl
         await ds.initialize();
         instrumentDataSourceTracing(ds, this.driver, this.config.database.database);
         this.applyMysqlQueryTimeout(ds);
+        await this.runAllReloadTasks();
         this.failures = 0;
         this.status.lastSuccessAt = new Date().toISOString();
         this.transition('connected', null);
@@ -311,6 +331,20 @@ export class DatabaseConnectionService implements OnApplicationBootstrap, OnAppl
       }
     })();
     return this.initializing;
+  }
+
+  /** Nạp lại dữ liệu cho mọi module đã đăng ký, xong hết mới báo là đã nối database */
+  private async runAllReloadTasks(): Promise<void> {
+    for (const task of this.reloadTasks) await this.runReloadTask(task);
+  }
+
+  /** Chạy một việc nạp lại; lỗi thì ghi cảnh báo và đi tiếp để không làm mất kết nối database */
+  private async runReloadTask(task: ReloadTask): Promise<void> {
+    try {
+      await task.reload();
+    } catch (err) {
+      this.logger.warn(`Could not load "${task.name}" from database: ${sanitizeDbMessage(err)}`);
+    }
   }
 
   /**

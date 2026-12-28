@@ -1,12 +1,10 @@
-import { Module, Optional } from '@nestjs/common';
+import { Global, Module, Optional } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DatabaseModule } from '@packages/database/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
 import { SecurityModule } from '@packages/security/index.js';
-import { NotificationDeliveryModule } from '@modules/notification-delivery/index.js';
 import { OrganizationsModule } from '@modules/organizations/index.js';
 import { RolesModule } from '@modules/roles/index.js';
-import { TemplatesModule } from '@modules/templates/index.js';
 import { UsersModule } from '@modules/users/index.js';
 import { NOTIFICATIONS_PUBLIC_SERVICE } from './contracts/index.js';
 import { NotificationsController } from './controllers/notifications.controller.js';
@@ -26,6 +24,8 @@ new CoreI18nService().registerNamespace('notifications', {
   en: enNotifications,
 });
 
+/** Dùng chung toàn hệ thống: module khác tự nhận được nếu dự án có cài, không cần import */
+@Global()
 @Module({
   imports: [
     DatabaseModule,
@@ -33,8 +33,6 @@ new CoreI18nService().registerNamespace('notifications', {
     OrganizationsModule,
     RolesModule,
     UsersModule,
-    TemplatesModule,
-    NotificationDeliveryModule,
     TypeOrmModule.forFeature([
       NotificationEntity,
       NotificationRecipientEntity,

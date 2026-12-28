@@ -1,6 +1,7 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { LocaleContext, LocaleFormatter } from '@packages/i18n/index.js';
 import {
+  defaultModuleStateRegistry,
   EXPORT_FORMAT,
   ExportRegistryService,
   NotFoundAppException,
@@ -199,7 +200,7 @@ export class UserExportService {
             status: 'QUEUED',
           });
 
-    const envelope = await this.messagePublisher.publish(
+    const publishing = this.messagePublisher.publish(
       'users.export',
       {
         operation: 'export' as const,
@@ -227,6 +228,16 @@ export class UserExportService {
         },
       },
     );
+
+    // Gửi vào hàng đợi không được thì lịch sử phải ghi là thất bại, không để treo "đang chờ"
+    const envelope = await publishing.catch((err: unknown) => {
+      this.exportRegistry.updateExportHistory(historyRecord.id, {
+        status: 'FAILED',
+        errorMessage: err instanceof Error ? err.message : String(err),
+        completedAt: new Date().toISOString(),
+      });
+      throw err;
+    });
 
     if (envelope?.id) {
       this.exportRegistry.updateExportHistory(historyRecord.id, {
@@ -290,7 +301,12 @@ export class UserExportService {
     const fileName = `${fileBaseName}.${format}`;
 
     // 8.3.4 — Chạy Export lớn bằng Queue khi truyền `async: true` để không làm API chờ lâu
-    if (query.async === true && !options?.skipQueuePublish && this.messagePublisher) {
+    if (
+      query.async === true &&
+      !options?.skipQueuePublish &&
+      this.messagePublisher &&
+      defaultModuleStateRegistry.isInfraEnabled('queue')
+    ) {
       const history = this.exportRegistry.startExportHistory({
         profileCode: USERS_EXPORT_PROFILE_CODE,
         module: 'users',

@@ -8,7 +8,15 @@
   "category": "core",
   "author": "Core Platform Team",
   "entryModule": "TemplatesModule",
-  "dependencies": ["database", "security", "i18n", "codes", "settings"],
+  "dependencies": [
+    "database",
+    "security",
+    "i18n",
+    "settings"
+  ],
+  "optionalDependencies": [
+    "codes"
+  ],
   "permissions": [
     "templates.read",
     "templates.manage",
@@ -32,7 +40,7 @@
       "code": "TEMPLATES_MANAGER",
       "name": "Mẫu nội dung (Templates)",
       "status": 1,
-      "link": "/templates",
+      "link": "/admin/calendar-templates",
       "linkApi": "/api/v1/templates",
       "type": 2,
       "parent": null,

@@ -484,6 +484,9 @@ export interface INotificationsPublicService {
     organizationUnitId?: number | null,
   ): Promise<NotificationPreferenceItemView[]>;
   getRuntimeConfig(organizationUnitId?: number | null): ResolvedNotificationRuntimeConfig;
+  /** Hai hàm phục vụ yêu cầu xem và xóa dữ liệu cá nhân */
+  listInboxDataOfUser(userId: number): Promise<Record<string, unknown>[]>;
+  eraseInboxDataOfUser(userId: number): Promise<number>;
 }
 
 export const NOTIFICATIONS_PUBLIC_SERVICE = Symbol('NOTIFICATIONS_PUBLIC_SERVICE');

@@ -188,6 +188,9 @@ test('smoke-test: verifies live/ready, version+commit traceability, FE runtime c
       return sendJson(healthy ? 200 : 503, { success: healthy, data: { status: healthy ? 'ok' : 'down', ready: healthy } });
     }
     if (url === '/api/v1/ops/system-info') {
+      if (req.headers.authorization !== 'Bearer tok_smoke_123') {
+        return sendJson(401, { success: false });
+      }
       return sendJson(200, {
         success: true,
         data: {
@@ -223,7 +226,10 @@ test('smoke-test: verifies live/ready, version+commit traceability, FE runtime c
       }
       return sendJson(401, { success: false });
     }
-    if (url === '/api/v1/ops/modules' || url === '/api/v1/codes/types') {
+    if (url === '/api/v1/settings/modules/active') {
+      return sendJson(200, { success: true, data: { enabledModules: ['auth', 'codes'] } });
+    }
+    if (url === '/api/v1/codes') {
       if (req.headers.authorization === 'Bearer tok_smoke_123') {
         return sendJson(200, { success: true, data: { items: [] } });
       }
@@ -255,6 +261,11 @@ test('smoke-test: verifies live/ready, version+commit traceability, FE runtime c
     assert.equal(okReport.passed, true);
     assert.equal(okReport.summary.failed, 0);
     assert.equal(loggedOut, true);
+    // Chỉ gọi API của module đang bật (system-ops không có trong danh sách)
+    assert.deepEqual(
+      okReport.checks.filter((c) => c.name.startsWith('feature:')).map((c) => c.name),
+      ['feature:/api/v1/codes'],
+    );
 
     // 2. Commit SHA mismatch fails traceability check
     const mismatchReport = await runPostDeploySmokeTest({
@@ -263,9 +274,22 @@ test('smoke-test: verifies live/ready, version+commit traceability, FE runtime c
       pollIntervalMs: 100,
       expectedCommit: '9999999',
       skipFrontend: true,
+      authIdentifier: 'smoke@core.local',
+      authPassword: 'SmokePass123!',
     });
     assert.equal(mismatchReport.passed, false);
     assert.equal(mismatchReport.checks.find((c) => c.name === 'release.traceability')?.passed, false);
+
+    // Không có tài khoản smoke: chỉ kiểm tra health, báo rõ là đã bỏ qua so phiên bản
+    const anonymousReport = await runPostDeploySmokeTest({
+      baseUrl,
+      waitTimeoutMs: 1000,
+      pollIntervalMs: 100,
+      expectedCommit: '9999999',
+      skipFrontend: true,
+    });
+    assert.equal(anonymousReport.passed, true);
+    assert.equal(anonymousReport.skipped[0]?.name, 'release.traceability');
 
     // 3. Unhealthy readiness fails smoke test (triggering auto-rollback in deploy.sh)
     healthy = false;
@@ -321,6 +345,58 @@ test('deploy.sh: validates manifest and plans blue-green production deploy in dr
     assert.match(out, /DRY-RUN hoàn tất/);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('compose-services.sh: chạy đủ khi không khai báo, ưu tiên shell rồi tới file env', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'core-profiles-'));
+  const envFile = path.join(tmpDir, 'env').replaceAll('\\', '/');
+  const listServices = (envText, shellValue) => {
+    fs.writeFileSync(envFile, envText);
+    const env = { ...process.env };
+    delete env.COMPOSE_PROFILES;
+    if (shellValue !== undefined) env.COMPOSE_PROFILES = shellValue;
+    const script = `. scripts/compose-services.sh; choose_profiles '${envFile}'; echo $(enabled_services worker frontend monitoring)`;
+    return execFileSync('bash', ['-c', script], { cwd: REPO_ROOT, env, encoding: 'utf8' }).trim();
+  };
+
+  try {
+    assert.equal(listServices('APP_NAME=core\n'), 'worker scheduler frontend prometheus');
+    assert.equal(listServices('COMPOSE_PROFILES=frontend # web\n'), 'frontend');
+    assert.equal(listServices('COMPOSE_PROFILES=\n'), '');
+    assert.equal(listServices('COMPOSE_PROFILES=frontend\n', 'worker'), 'worker scheduler');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('compose-services.sh: đọc trang web được mở từ file env để truyền cho frontend', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'core-sites-'));
+  const envFile = path.join(tmpDir, 'env').replaceAll('\\', '/');
+  fs.writeFileSync(envFile, 'RUNTIME_ENABLE_MONITORING=false   # chỉ dùng trang quản trị\n');
+  const env = { ...process.env };
+  delete env.RUNTIME_ENABLE_ADMIN;
+  delete env.RUNTIME_ENABLE_MONITORING;
+  const script = `. scripts/compose-services.sh; choose_profiles '${envFile}'; echo "[$RUNTIME_ENABLE_ADMIN][$RUNTIME_ENABLE_MONITORING]"`;
+
+  try {
+    const out = execFileSync('bash', ['-euc', script], { cwd: REPO_ROOT, env, encoding: 'utf8' });
+    assert.equal(out.trim(), '[][false]');
+    for (const file of ['docker-compose.prod.yml', 'docker-compose.deploy.yml']) {
+      const compose = fs.readFileSync(path.join(REPO_ROOT, file), 'utf8');
+      assert.match(compose, /RUNTIME_ENABLE_MONITORING=\$\{RUNTIME_ENABLE_MONITORING:-true\}/);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('backend images: final stage contains the module manifests', () => {
+  // Thiếu manifest thì app chạy trên image không thấy module, menu, quyền nào
+  for (const dockerfile of ['Dockerfile', 'docker/backend/Dockerfile.prod']) {
+    const text = fs.readFileSync(path.join(REPO_ROOT, dockerfile), 'utf8');
+    const finalStage = text.slice(text.lastIndexOf('\nFROM '));
+    assert.match(finalStage, /COPY --from=builder \/manifests \.\/(backend\/)?src/, dockerfile);
   }
 });
 

@@ -122,38 +122,41 @@ export async function executeCalendarReminderScan(params: {
       continue;
     }
 
+    // Không có module thông báo thì không gửi được cho ai, đừng ghi là đã gửi
+    if (!notificationsPublicService) {
+      reminder.status = CALENDAR_REMINDER_STATUS.SKIPPED;
+      reminder.errorMessage = 'Notifications module is not installed';
+      await reminderRepository.saveEntity(reminder);
+      skippedCount++;
+      continue;
+    }
+
     try {
-      let notificationId: number | null = null;
-      let recipientCount = targetUserIds.length;
       const channels = safeJsonParseStringArray(reminder.channelsJson);
 
-      if (notificationsPublicService) {
-        const occIso = new Date(reminder.occurrenceStartAt).toISOString();
-        const dispatchRes = await notificationsPublicService.dispatch({
-          title: `[NHẮC LỊCH] ${event.title} (${event.code})`,
-          content: `Sự kiện "${event.title}" sẽ diễn ra vào lúc ${occIso}${event.location ? ` tại ${event.location}` : ''} (nhắc trước ${reminder.minutesBefore} phút).`,
-          category: NOTIFICATION_CATEGORY.WORK,
-          priority: NOTIFICATION_PRIORITY.HIGH,
-          targetType:
-            targetUserIds.length === 1
-              ? NOTIFICATION_TARGET_TYPE.SINGLE_USER
-              : NOTIFICATION_TARGET_TYPE.USER_GROUP,
-          ...(targetUserIds.length === 1
-            ? { userId: targetUserIds[0] }
-            : { userIds: targetUserIds }),
-          referenceModule: 'calendar',
-          referenceType: 'calendar_event',
-          referenceId: String(event.id),
-          actionUrl: '/calendar',
-          organizationUnitId: event.organizationUnitId ?? null,
-        });
-        notificationId = dispatchRes.id ?? null;
-        recipientCount =
-          dispatchRes.totalTargeted ??
-          (Array.isArray(dispatchRes.recipients)
-            ? dispatchRes.recipients.length
-            : targetUserIds.length);
-      }
+      const occIso = new Date(reminder.occurrenceStartAt).toISOString();
+      const dispatchRes = await notificationsPublicService.dispatch({
+        title: `[NHẮC LỊCH] ${event.title} (${event.code})`,
+        content: `Sự kiện "${event.title}" sẽ diễn ra vào lúc ${occIso}${event.location ? ` tại ${event.location}` : ''} (nhắc trước ${reminder.minutesBefore} phút).`,
+        category: NOTIFICATION_CATEGORY.WORK,
+        priority: NOTIFICATION_PRIORITY.HIGH,
+        targetType:
+          targetUserIds.length === 1
+            ? NOTIFICATION_TARGET_TYPE.SINGLE_USER
+            : NOTIFICATION_TARGET_TYPE.USER_GROUP,
+        ...(targetUserIds.length === 1 ? { userId: targetUserIds[0] } : { userIds: targetUserIds }),
+        referenceModule: 'calendar',
+        referenceType: 'calendar_event',
+        referenceId: String(event.id),
+        actionUrl: '/calendar',
+        organizationUnitId: event.organizationUnitId ?? null,
+      });
+      const notificationId = dispatchRes.id ?? null;
+      const recipientCount =
+        dispatchRes.totalTargeted ??
+        (Array.isArray(dispatchRes.recipients)
+          ? dispatchRes.recipients.length
+          : targetUserIds.length);
 
       reminder.status = CALENDAR_REMINDER_STATUS.SENT;
       reminder.notificationId = notificationId;

@@ -13,12 +13,13 @@
     "storage",
     "security",
     "i18n",
-    "organizations",
     "users",
-    "codes",
     "settings",
-    "sequences",
-    "navigation"
+    "sequences"
+  ],
+  "optionalDependencies": [
+    "organizations",
+    "codes"
   ],
   "permissions": [
     "files.read",
@@ -1208,11 +1209,11 @@
       "module": "files",
       "namespace": "files.cleanup",
       "name": "Thời gian an toàn trước khi dọn file không sử dụng (Ngày)",
-      "description": "Số ngày tối thiểu một tệp không có liên kết sử dụng (usageCount = 0) được giữ an toàn trước khi dọn dẹp",
+      "description": "Số ngày giữ một tệp không có liên kết sử dụng (usageCount = 0) trước khi tự dọn; 0 là tắt tự dọn",
       "valueType": "NUMBER",
-      "defaultValue": 30,
+      "defaultValue": 0,
       "validationRules": {
-        "min": 1,
+        "min": 0,
         "max": 3650,
         "integerOnly": true
       },
@@ -1225,8 +1226,8 @@
         "en": "Orphaned File Grace Period (days)"
       },
       "descriptions": {
-        "vi": "Số ngày tối thiểu một tệp không có liên kết sử dụng (usageCount = 0) được giữ an toàn trước khi dọn dẹp",
-        "en": "Minimum days an unreferenced file (usageCount = 0) is retained safely before cleanup."
+        "vi": "Số ngày giữ một tệp không có liên kết sử dụng (usageCount = 0) trước khi tự dọn; 0 là tắt tự dọn",
+        "en": "Days an unreferenced file (usageCount = 0) is kept before automatic cleanup; 0 turns automatic cleanup off."
       }
     },
     {
@@ -1293,7 +1294,7 @@
       "code": "FILES_MANAGER",
       "name": "Quản lý Tệp tin & Media",
       "status": 1,
-      "link": "/files",
+      "link": "/admin/files",
       "linkApi": "/api/v1/files",
       "type": 2,
       "parent": null,

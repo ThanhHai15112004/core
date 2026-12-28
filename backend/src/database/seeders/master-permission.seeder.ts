@@ -1,3 +1,4 @@
+import { appConfig } from '@packages/config/index.js';
 import type { SeederContext, SeederContract } from '@packages/database/index.js';
 import {
   type I18nLocaleManifestItem,
@@ -11,6 +12,7 @@ import {
   type FeatureFlagManifestItem,
   INFRA_CAPABILITY_KEYS,
   LOCKED_CORE_MODULES,
+  LOCKED_WHEN_INSTALLED_MODULES,
   MENU_POSITION,
   MENU_STATUS,
   MENU_TYPE,
@@ -1553,56 +1555,56 @@ export class MasterPermissionSeeder implements SeederContract {
       }
     }
 
-    // Bước 9: Đồng bộ Idempotent trạng thái mặc định cho các module & hạ tầng vào system_module_states
-    // (KHÔNG ghi đè trạng thái người dùng đã bật/tắt trong DB)
-    const installedSet = new Set(discoverInstalledModules().map((m) => m.trim().toLowerCase()));
-    const lockedSet = new Set<string>(LOCKED_CORE_MODULES);
-    const discoveredModulesList = scanModuleManifests();
+    // Bước 9: Ghi trạng thái mặc định (đang bật) cho module đã cài & hạ tầng vào system_module_states
+    // (KHÔNG ghi đè trạng thái người dùng đã bật/tắt; module chưa cài thì không có dòng nào)
+    const { enabledModulesOverride, projectManifestPath } = appConfig();
+    const installedSet = new Set(
+      discoverInstalledModules({
+        enabledModules: enabledModulesOverride,
+        manifestPath: projectManifestPath,
+      }),
+    );
+    const installedModules = scanModuleManifests()
+      .map((entry) => entry.moduleName)
+      .filter((name) => installedSet.has(name));
+    await this.turnOnModulesLeftOffBySeeder(ctx, installedModules);
+
+    const lockedSet = new Set<string>([...LOCKED_CORE_MODULES, ...LOCKED_WHEN_INSTALLED_MODULES]);
     let moduleStatesSeeded = 0;
 
     const moduleStateEntries: Array<{
       targetType: 'module' | 'infra';
       targetKey: string;
-      isEnabled: boolean;
       isLocked: boolean;
-    }> = [];
-
-    for (const entry of discoveredModulesList) {
-      const modName = entry.moduleName.trim().toLowerCase();
-      const isLocked = lockedSet.has(modName);
-      moduleStateEntries.push({
-        targetType: 'module',
-        targetKey: modName,
-        isEnabled: isLocked || installedSet.has(modName),
-        isLocked,
-      });
-    }
-
-    for (const infraKey of INFRA_CAPABILITY_KEYS) {
-      moduleStateEntries.push({
-        targetType: 'infra',
-        targetKey: infraKey,
-        isEnabled: true,
+    }> = [
+      ...installedModules.map((name) => ({
+        targetType: 'module' as const,
+        targetKey: name,
+        isLocked: lockedSet.has(name),
+      })),
+      ...INFRA_CAPABILITY_KEYS.map((key) => ({
+        targetType: 'infra' as const,
+        targetKey: key,
         isLocked: false,
-      });
-    }
+      })),
+    ];
 
     for (const item of moduleStateEntries) {
       if (isPostgres) {
         await ctx.manager.query(
           `INSERT INTO system_module_states (target_type, target_key, is_enabled, is_locked)
-           VALUES ($1, $2, $3, $4)
+           VALUES ($1, $2, true, $3)
            ON CONFLICT (target_type, target_key) DO UPDATE SET
              is_locked = EXCLUDED.is_locked`,
-          [item.targetType, item.targetKey, item.isEnabled, item.isLocked],
+          [item.targetType, item.targetKey, item.isLocked],
         );
       } else {
         await ctx.manager.query(
           `INSERT INTO system_module_states (target_type, target_key, is_enabled, is_locked)
-           VALUES (?, ?, ?, ?)
+           VALUES (?, ?, true, ?)
            ON DUPLICATE KEY UPDATE
              is_locked = VALUES(is_locked)`,
-          [item.targetType, item.targetKey, item.isEnabled, item.isLocked],
+          [item.targetType, item.targetKey, item.isLocked],
         );
       }
       moduleStatesSeeded++;
@@ -1613,5 +1615,24 @@ export class MasterPermissionSeeder implements SeederContract {
       affected,
       details: `${this.permissions.length} permissions, ${this.masterSettings.length} master settings, ${mergedCodeTypes.size} code_types (${codeValuesSeeded} code_values), ${mergedSettingGroups.size} setting_groups (${settingsSeeded} system_settings), ${featureFlagsSeeded} feature_flags, ${localesSeeded} i18n_locales, ${timezonesSeeded} i18n_timezones, ${translationsSeeded} i18n_translations, ${sequencesSeeded} sequence_rules, ${menusSeeded} menus, ${moduleStatesSeeded} module_states synced`,
     };
+  }
+
+  /** Bật lại module nay đã cài mà lần chạy trước seeder ghi là tắt, chỉ vì lúc đó chưa được cài */
+  private async turnOnModulesLeftOffBySeeder(
+    ctx: SeederContext,
+    installedModules: readonly string[],
+  ): Promise<void> {
+    if (installedModules.length === 0) return;
+    const placeholders = installedModules
+      .map((_, index) => (ctx.driver === 'postgres' ? `$${index + 1}` : '?'))
+      .join(', ');
+    // Người dùng tắt thì luôn có người sửa hoặc lý do, những dòng đó giữ nguyên
+    await ctx.manager.query(
+      `UPDATE system_module_states SET is_enabled = true
+       WHERE target_type = 'module' AND is_enabled = false
+         AND updated_by IS NULL AND disabled_reason IS NULL
+         AND target_key IN (${placeholders})`,
+      [...installedModules],
+    );
   }
 }

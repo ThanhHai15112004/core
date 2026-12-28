@@ -283,7 +283,8 @@ export const FilesTrashTab: React.FC = () => {
       {cleanupOpen && (
         <CleanupUnusedDialog
           open={cleanupOpen}
-          defaultDays={stats?.settings.unusedRetentionDays ?? 30}
+          // Cài đặt là 0 (tắt tự dọn) thì vẫn gợi ý 30 ngày, để không dọn nhầm cả file vừa tải lên
+          defaultDays={stats?.settings.unusedRetentionDays || 30}
           onOpenChange={setCleanupOpen}
           onCleaned={refreshAll}
         />

@@ -182,6 +182,8 @@ function createHarness() {
     getUnreadSummary: async () => ({ unreadCount: 0 }) as never,
     getUserPreferences: async () => [],
     getRuntimeConfig: () => ({}) as never,
+    listInboxDataOfUser: async () => [],
+    eraseInboxDataOfUser: async () => 0,
   };
 
   const publicLookup: WebhookDnsLookupFn = async () => [{ address: '93.184.216.34', family: 4 }];
@@ -495,6 +497,34 @@ describe('Phase 10.2 — Webhooks Delivery, Retry, Auto-Disable & Replay', () =>
       { attemptNumber: 1, maxAttempts: 1 },
     );
     expect(processed.status).toBe('DELIVERED');
+  });
+
+  it('resends a delivery stuck in PENDING and cancels the old row so it is not sent twice', async () => {
+    const h = createHarness();
+    await h.endpointsService.createEndpoint(
+      {
+        name: 'Stuck Partner',
+        url: 'https://stuck.example.com/hook',
+        events: ['order.paid'],
+        status: WEBHOOK_ENDPOINT_STATUS.ACTIVE,
+      },
+      { id: 1, email: 'owner@core.local', roles: ['admin'] } as never,
+    );
+    const res = await h.deliveryService.dispatchEvent({ eventName: 'order.paid', payload: {} });
+    const stuckId = res.deliveryIds[0]!;
+
+    const replayed = await h.deliveryService.replayDelivery(stuckId, {}, {
+      id: 5,
+      email: 'ops@core.local',
+      roles: ['admin'],
+    } as never);
+    expect(replayed.replayedFromDeliveryId).toBe(stuckId);
+
+    const oldJob = await h.deliveryService.processQueuedDelivery(
+      { deliveryId: stuckId },
+      { attemptNumber: 1, maxAttempts: 1 },
+    );
+    expect(oldJob.status).toBe('SKIPPED');
   });
 
   it('6. Test event delivery runs once with TEST trigger source and does not increment failure counter', async () => {

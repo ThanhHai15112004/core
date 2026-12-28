@@ -20,11 +20,16 @@ vi.mock('../../services/admin-settings.api', () => ({
   },
 }));
 
+vi.mock('./ModuleSwitchesTab', () => ({
+  ModuleSwitchesTab: () => <div data-testid="module-switches" />,
+}));
+
+const auth = { isSuperAdmin: true, permissions: ['settings.read'] };
 vi.mock('../../context/admin-auth-context', () => ({
   useAdminAuth: () => ({
     user: { id: 1, fullName: 'Super Admin', username: 'superadmin' },
-    isSuperAdmin: true,
-    hasPermission: () => true,
+    isSuperAdmin: auth.isSuperAdmin,
+    hasPermission: (permission: string) => auth.isSuperAdmin || auth.permissions.includes(permission),
   }),
 }));
 
@@ -152,5 +157,18 @@ describe('AdminSettingsHubPage', () => {
     renderSettingsHub('/admin/settings/history');
     expect(await screen.findByText('app.site_name')).toBeTruthy();
     expect(screen.getByText('superadmin')).toBeTruthy();
+  });
+
+  it('opens the module switches only for people who can manage settings', async () => {
+    renderSettingsHub('/admin/settings/modules');
+    expect(screen.getByTestId('module-switches')).toBeTruthy();
+    cleanup();
+
+    auth.isSuperAdmin = false;
+    renderSettingsHub('/admin/settings/modules');
+    expect(await screen.findByText('Ten he thong')).toBeTruthy();
+    expect(screen.queryByTestId('module-switches')).toBeNull();
+    expect(screen.queryByText('admin.settings.tabs.modules')).toBeNull();
+    auth.isSuperAdmin = true;
   });
 });

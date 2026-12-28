@@ -41,7 +41,8 @@ export type DrDiscrepancyKind =
   | 'EXTRA_ON_TARGET'
   | 'DUPLICATE_KEY'
   | 'ROW_COUNT_MISMATCH'
-  | 'SIZE_MISMATCH';
+  | 'SIZE_MISMATCH'
+  | 'CHECK_FAILED';
 
 export type DrDrillType =
   | 'SCHEDULED_SIMULATION'

@@ -42,6 +42,17 @@ export class ScimGroupMemberRepository extends BaseTypeOrmRepository<ScimGroupMe
     });
   }
 
+  /** Lấy nhóm đang tham gia của nhiều người dùng trong một lần truy vấn */
+  public async findByClientAndUserIds(
+    clientId: number,
+    userIds: readonly number[],
+  ): Promise<ScimGroupMemberEntity[]> {
+    if (!this.dataSource?.isInitialized || userIds.length === 0) return [];
+    return this.repository.find({
+      where: { clientId, userId: In([...userIds]) },
+    });
+  }
+
   /** Lấy toàn bộ thành viên nhóm của một client SCIM */
   public async findByClient(clientId: number): Promise<ScimGroupMemberEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
@@ -84,6 +95,11 @@ export class ScimGroupMemberRepository extends BaseTypeOrmRepository<ScimGroupMe
     const affectedGroupIds = existing.map((m) => m.scimGroupId);
     await this.repository.delete({ clientId, userId });
     return affectedGroupIds;
+  }
+
+  /** Gỡ người dùng khỏi mọi nhóm của mọi client SCIM */
+  public async deleteByUserId(userId: number): Promise<void> {
+    await this.repository.delete({ userId });
   }
 
   /** Xóa hẳn mọi thành viên của một nhóm SCIM */

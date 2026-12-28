@@ -4,7 +4,7 @@ import { applyTestEnv } from '../../fixtures/env.fixture.js';
 import { mockRedisFactory } from '../../concerns/test-app.concern.js';
 import { CoreConfigService } from '@packages/config/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
-import { ForbiddenAppException } from '@packages/kernel/index.js';
+import { ForbiddenAppException, defaultModuleStateRegistry } from '@packages/kernel/index.js';
 import { MetricsRegistryService } from '@packages/metrics/index.js';
 import { RedisService } from '@packages/redis/index.js';
 import { AuditLogService } from '@packages/security/index.js';
@@ -210,6 +210,33 @@ describe('Phase 7.4 — Công việc định kỳ (Scheduler: Cron/Interval, Tim
       taskRegistry,
       config,
     );
+  });
+
+  it('gỡ lịch của module vừa bị tắt và đặt lại lịch khi module bật lại', async () => {
+    const wait = () => new Promise((resolve) => setTimeout(resolve, 800));
+    taskRegistry.register({
+      id: 'calendar.reminder',
+      name: 'system.maintenance.tick',
+      queue: QUEUES.SYSTEM_EVENTS,
+      pattern: '*/5 * * * *',
+      data: { module: 'calendar' },
+    });
+    try {
+      scheduleSync.onApplicationBootstrap();
+      await wait();
+      expect(upsertedSchedulers.has('calendar.reminder')).toBe(true);
+
+      defaultModuleStateRegistry.setModuleRuntimeEnabled('calendar', false);
+      await wait();
+      expect(upsertedSchedulers.has('calendar.reminder')).toBe(false);
+
+      defaultModuleStateRegistry.setModuleRuntimeEnabled('calendar', true);
+      await wait();
+      expect(upsertedSchedulers.has('calendar.reminder')).toBe(true);
+    } finally {
+      scheduleSync.onModuleDestroy();
+      defaultModuleStateRegistry.resetForTest();
+    }
   });
 
   it('7.4.1 & 7.4.2: đăng ký công việc định kỳ theo Cron hoặc khoảng thời gian (Interval) và tính đúng múi giờ cấu hình độc lập với server', async () => {

@@ -28,6 +28,7 @@ export function parseExtendedMfaEnvelope(jsonStr?: string | null): MfaExtendedEn
       ...(obj.smsOtpFailedAttempts !== undefined
         ? { smsOtpFailedAttempts: Number(obj.smsOtpFailedAttempts) }
         : {}),
+      ...(obj.smsOtpPhoneHash !== undefined ? { smsOtpPhoneHash: obj.smsOtpPhoneHash } : {}),
       ...(Array.isArray(obj.trustedDevices) ? { trustedDevices: obj.trustedDevices } : {}),
     };
   }
@@ -53,6 +54,7 @@ export function serializeExtendedMfaEnvelope(envelope: MfaExtendedEnvelope): str
           smsOtpCodeHash: envelope.smsOtpCodeHash,
           smsOtpExpiresAt: envelope.smsOtpExpiresAt ?? null,
           smsOtpFailedAttempts: envelope.smsOtpFailedAttempts ?? 0,
+          smsOtpPhoneHash: envelope.smsOtpPhoneHash ?? null,
         }
       : {}),
     ...(envelope.trustedDevices && envelope.trustedDevices.length > 0

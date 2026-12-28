@@ -166,6 +166,7 @@ export const ProposeRepairDialog: React.FC<{
 }> = ({ open, onOpenChange, handlers, onProposed }) => {
   const { t } = useLocale();
   const [handlerCode, setHandlerCode] = useState('');
+  const [actionMode, setActionMode] = useState('');
   const [targetEntityType, setTargetEntityType] = useState('');
   const [targetEntityId, setTargetEntityId] = useState('');
   const [reason, setReason] = useState('');
@@ -173,9 +174,23 @@ export const ProposeRepairDialog: React.FC<{
   const [preview, setPreview] = useState<DataRepairPreviewOutcome | null>(null);
   const [jsonError, setJsonError] = useState<string | null>(null);
 
+  const supportedModes = handlers.find((h) => h.code === handlerCode)?.supportedModes ?? [];
+
+  /** Chọn handler và chọn sẵn chế độ sửa đầu tiên mà handler đó hỗ trợ. */
+  const selectHandler = (code: string) => {
+    setHandlerCode(code);
+    setActionMode(handlers.find((h) => h.code === code)?.supportedModes[0] ?? '');
+  };
+
+  // Kết quả chạy thử chỉ đúng với lựa chọn lúc chạy, nên đổi lựa chọn thì bỏ kết quả cũ
+  useEffect(() => {
+    setPreview(null);
+  }, [handlerCode, actionMode, targetEntityType, targetEntityId, payloadJson]);
+
   useEffect(() => {
     if (!open) return;
     setHandlerCode(handlers[0]?.code ?? '');
+    setActionMode(handlers[0]?.supportedModes[0] ?? '');
     setTargetEntityType('');
     setTargetEntityId('');
     setReason('');
@@ -194,6 +209,7 @@ export const ProposeRepairDialog: React.FC<{
       setJsonError(null);
       return adminReliabilityApi.previewRepair({
         handlerCode,
+        actionMode,
         ...(targetEntityType.trim() ? { targetEntityType: targetEntityType.trim() } : {}),
         ...(targetEntityId.trim() ? { targetEntityId: targetEntityId.trim() } : {}),
         reason: reason.trim(),
@@ -216,6 +232,7 @@ export const ProposeRepairDialog: React.FC<{
       setJsonError(null);
       return adminReliabilityApi.proposeRepair({
         handlerCode,
+        actionMode,
         ...(targetEntityType.trim() ? { targetEntityType: targetEntityType.trim() } : {}),
         ...(targetEntityId.trim() ? { targetEntityId: targetEntityId.trim() } : {}),
         reason: reason.trim(),
@@ -244,7 +261,7 @@ export const ProposeRepairDialog: React.FC<{
             <label className="mb-1 block text-xs font-medium text-fg">
               {t('admin.reliability.repairs.repairsPanel.proposeDialog.handlerCode')}
             </label>
-            <Select value={handlerCode} onValueChange={setHandlerCode}>
+            <Select value={handlerCode} onValueChange={selectHandler}>
               <SelectTrigger className="h-9 text-xs">
                 <SelectValue />
               </SelectTrigger>
@@ -252,6 +269,24 @@ export const ProposeRepairDialog: React.FC<{
                 {handlers.map((h) => (
                   <SelectItem key={h.code} value={h.code}>
                     {h.name} ({h.code})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-fg">
+              {t('admin.reliability.repairs.repairsPanel.proposeDialog.actionMode')}
+            </label>
+            <Select value={actionMode} onValueChange={setActionMode}>
+              <SelectTrigger className="h-9 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {supportedModes.map((mode) => (
+                  <SelectItem key={mode} value={mode}>
+                    {getRepairModeLabel(t, mode)}
                   </SelectItem>
                 ))}
               </SelectContent>

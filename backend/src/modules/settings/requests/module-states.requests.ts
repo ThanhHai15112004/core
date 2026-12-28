@@ -1,8 +1,12 @@
 import { z } from 'zod';
-import { INFRA_CAPABILITY_KEYS } from '@packages/kernel/index.js';
+import { INFRA_CAPABILITY_KEYS, MODULE_GROUP_KEYS } from '@packages/kernel/index.js';
 
 export const moduleNameParamSchema = z.object({
   moduleName: z.string().trim().min(1).max(64),
+});
+
+export const moduleGroupParamSchema = z.object({
+  groupKey: z.enum(MODULE_GROUP_KEYS),
 });
 
 export const infraKeyParamSchema = z.object({

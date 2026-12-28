@@ -169,6 +169,86 @@ describe('i18n & Timezone / Locale Formatting (Section 5.3)', () => {
       expect(LocaleFormatter.formatPercent(85.5, 'en', 1)).toBe('85.5%');
     });
 
+    it('database từ chối lưu ngôn ngữ thì người dùng nhận lỗi và RAM giữ nguyên', async () => {
+      const localeRepository = {
+        saveEntity: async () => {
+          throw new Error('database rejected');
+        },
+        findAllOrdered: async () => [],
+      };
+      const i18nMgmt = new I18nManagementService(localeRepository as never, null, null, i18n, null);
+
+      await expect(
+        i18nMgmt.createLocale({
+          code: 'ko',
+          name: 'Korean',
+          nativeName: 'Korean',
+          dateFormat: 'yyyy.MM.dd',
+          datetimeFormat: 'yyyy.MM.dd HH:mm',
+          currencyCode: 'KRW',
+          numberDecimalSeparator: '.',
+          numberGroupSeparator: ',',
+          direction: 'ltr',
+          isDefault: false,
+          sortOrder: 1,
+          status: 1,
+        }),
+      ).rejects.toThrow('database rejected');
+
+      expect(isSupportedLocale('ko')).toBe(false);
+    });
+
+    it('database từ chối lưu múi giờ hoặc bản dịch thì người dùng nhận lỗi và RAM giữ nguyên', async () => {
+      const rejectingRepository = {
+        saveEntity: async () => {
+          throw new Error('database rejected');
+        },
+        findAllOrdered: async () => [],
+        findByCode: async () => ({ id: 1, code: 'Asia/Ho_Chi_Minh' }),
+        findByLocaleAndKey: async () => null,
+      };
+      const i18nMgmt = new I18nManagementService(
+        null,
+        rejectingRepository as never,
+        rejectingRepository as never,
+        i18n,
+        null,
+      );
+      const findTimezone = async (code: string) =>
+        (await i18nMgmt.listTimezones()).find((timezone) => timezone.code === code);
+      const nameBefore = (await findTimezone('Asia/Ho_Chi_Minh'))?.name;
+
+      await expect(
+        i18nMgmt.createTimezone({
+          code: 'Pacific/Fiji',
+          name: 'Fiji',
+          labels: {},
+          utcOffset: '+12:00',
+          utcOffsetMinutes: 720,
+          region: 'Pacific',
+          isDefault: false,
+          sortOrder: 20,
+          status: I18N_ITEM_STATUS.ACTIVE,
+        }),
+      ).rejects.toThrow('database rejected');
+      await expect(
+        i18nMgmt.updateTimezone('Asia/Ho_Chi_Minh', { name: 'Đổi tên' }),
+      ).rejects.toThrow('database rejected');
+      await expect(
+        i18nMgmt.upsertTranslation({
+          locale: 'vi',
+          namespace: 'common',
+          key: 'common.brandNewKey',
+          value: 'Chữ mới',
+          status: I18N_ITEM_STATUS.ACTIVE,
+        }),
+      ).rejects.toThrow('database rejected');
+
+      expect(await findTimezone('Pacific/Fiji')).toBeUndefined();
+      expect((await findTimezone('Asia/Ho_Chi_Minh'))?.name).toBe(nameBefore);
+      expect(i18n.t('common.brandNewKey', undefined, 'vi')).toBe('common.brandNewKey');
+    });
+
     it('dynamically manages locales (i18n_locales), timezones (i18n_timezones) and translations (i18n_translations)', async () => {
       const i18nMgmt = new I18nManagementService(null, null, null, i18n, null);
       try {

@@ -591,7 +591,7 @@ export class InboundWebhooksReceiveService {
     });
   }
 
-  /** Webhook gửi trùng: cùng nội dung thì chỉ đếm, trả về sự kiện cũ, không xử lý lại; khác nội dung thì báo lỗi 409 */
+  /** Webhook gửi trùng: cùng nội dung thì đếm và trả về sự kiện cũ, chỉ xếp hàng lại nếu lần trước chưa vào được hàng đợi; khác nội dung thì báo lỗi 409 */
   private async handleExistingIdempotentEvent(params: {
     readonly existing: InboundWebhookEventEntity;
     readonly provider: InboundWebhookProviderEntity;
@@ -624,6 +624,10 @@ export class InboundWebhooksReceiveService {
         statusCode: 200,
         now: params.now,
       });
+
+      if (this.neverReachedQueue(existing)) {
+        await this.queueAgain(existing, params.externalEventId, params.runtimeConfig);
+      }
 
       return {
         accepted: true,
@@ -669,6 +673,28 @@ export class InboundWebhooksReceiveService {
     throw new ConflictAppException('inbound-webhooks.idempotencyPayloadMismatch', [
       { providerCode: params.provider.providerCode, externalEventId: params.externalEventId },
     ]);
+  }
+
+  /** Sự kiện đã lưu nhưng lỗi vì chưa đưa được vào hàng đợi, nên chưa hề được xử lý */
+  private neverReachedQueue(event: InboundWebhookEventEntity): boolean {
+    return (
+      event.status === INBOUND_WEBHOOK_EVENT_STATUS.FAILED &&
+      (event.lastErrorCode === 'QUEUE_PUBLISH_FAILED' ||
+        event.lastErrorCode === 'QUEUE_PUBLISHER_UNAVAILABLE')
+    );
+  }
+
+  /** Bên gửi gửi lại sự kiện đó: xóa lỗi cũ rồi đưa vào hàng đợi lần nữa */
+  private async queueAgain(
+    event: InboundWebhookEventEntity,
+    externalEventId: string,
+    runtimeConfig: InboundWebhookRuntimeConfig,
+  ): Promise<void> {
+    event.status = INBOUND_WEBHOOK_EVENT_STATUS.QUEUED;
+    event.lastErrorCode = null;
+    event.lastErrorMessage = null;
+    await this.eventRepo.saveEntity(event);
+    await this.enqueueEventProcessing(event, externalEventId, runtimeConfig);
   }
 
   /** Lưu webhook bị từ chối (đã che dữ liệu nhạy cảm); cấu hình tắt thì chỉ ghi giờ từ chối gần nhất */

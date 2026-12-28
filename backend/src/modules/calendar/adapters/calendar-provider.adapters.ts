@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { CoreConfigService } from '@packages/config/index.js';
 import {
   BaseHttpClientProvider,
@@ -284,7 +284,7 @@ export class GoogleCalendarProviderAdapter implements ICalendarExternalProviderA
     };
   }
 
-  /** Đẩy sự kiện lên Google Calendar; không có token thì chỉ trả kết quả giả lập, không gọi Google */
+  /** Đẩy sự kiện lên Google Calendar; chưa có token thì trả trạng thái FAILED */
   public async syncEventUpsert(
     payload: CalendarExternalSyncEventPayload,
     organizationUnitId?: number | null,
@@ -304,28 +304,24 @@ export class GoogleCalendarProviderAdapter implements ICalendarExternalProviderA
       return this.executeGoogleApiUpsert(payload, calendarId, accessToken);
     }
 
-    const externalEventId =
-      payload.existingBinding?.externalEventId ||
-      `gcal_${payload.eventCode.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-    const etagHash = createHash('sha256')
-      .update(
-        `${externalEventId}:${payload.title}:${payload.startAt.toISOString()}:${payload.endAt.toISOString()}`,
-      )
-      .digest('hex')
-      .slice(0, 16);
+    return this.buildNotConfiguredResult(payload, calendarId);
+  }
 
+  /** Chưa có token Google: báo đồng bộ thất bại, không tạo link họp giả */
+  private buildNotConfiguredResult(
+    payload: CalendarExternalSyncEventPayload,
+    calendarId: string,
+  ): CalendarExternalBindingRecord {
     return {
       provider: this.provider,
       calendarId,
-      externalEventId,
-      etag: `"gcal-etag-${etagHash}"`,
-      externalUrl: `https://calendar.google.com/calendar/event?eid=${encodeURIComponent(externalEventId)}`,
-      conferenceUrl:
-        payload.meetingUrl ||
-        `https://meet.google.com/${etagHash.slice(0, 3)}-${etagHash.slice(3, 7)}-${etagHash.slice(7, 10)}`,
+      externalEventId: payload.existingBinding?.externalEventId || `gcal_failed_${payload.eventId}`,
+      etag: payload.existingBinding?.etag ?? null,
+      externalUrl: payload.existingBinding?.externalUrl ?? null,
+      conferenceUrl: payload.meetingUrl ?? payload.existingBinding?.conferenceUrl ?? null,
       lastSyncedAt: new Date().toISOString(),
-      syncStatus: 'SYNCED',
-      lastError: null,
+      syncStatus: 'FAILED',
+      lastError: 'Google Calendar is not configured: missing access token',
     };
   }
 
@@ -499,12 +495,9 @@ export class GoogleCalendarProviderAdapter implements ICalendarExternalProviderA
       }
     }
 
-    const base = await this.syncEventUpsert(payload, organizationUnitId);
-    return {
-      ...base,
-      syncStatus: 'CANCELLED',
-      lastSyncedAt: new Date().toISOString(),
-    };
+    // Có token mà tới đây là sự kiện chưa từng được tạo trên Google, nên không có gì để xóa
+    const binding = this.buildNotConfiguredResult(payload, calendarId);
+    return accessToken ? { ...binding, syncStatus: 'CANCELLED', lastError: null } : binding;
   }
 
   /** Lấy sự kiện Google Calendar theo khoảng thời gian; thiếu token hoặc Google báo lỗi thì trả rỗng, mất mạng thì ném lỗi */
@@ -645,7 +638,7 @@ export class MicrosoftCalendarProviderAdapter implements ICalendarExternalProvid
     };
   }
 
-  /** Đẩy sự kiện lên lịch Microsoft; không có token thì chỉ trả kết quả giả lập, không gọi Microsoft */
+  /** Đẩy sự kiện lên lịch Microsoft; chưa có token thì trả trạng thái FAILED */
   public async syncEventUpsert(
     payload: CalendarExternalSyncEventPayload,
     organizationUnitId?: number | null,
@@ -665,26 +658,25 @@ export class MicrosoftCalendarProviderAdapter implements ICalendarExternalProvid
       return this.executeMicrosoftGraphUpsert(payload, calendarId, accessToken);
     }
 
-    const externalEventId =
-      payload.existingBinding?.externalEventId ||
-      `msgraph_${payload.eventCode.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-    const changeKey = createHash('sha256')
-      .update(
-        `${externalEventId}:${payload.title}:${payload.startAt.toISOString()}:${payload.endAt.toISOString()}`,
-      )
-      .digest('hex')
-      .slice(0, 16);
+    return this.buildNotConfiguredResult(payload, calendarId);
+  }
 
+  /** Chưa có token Microsoft: báo đồng bộ thất bại, không tạo link họp giả */
+  private buildNotConfiguredResult(
+    payload: CalendarExternalSyncEventPayload,
+    calendarId: string,
+  ): CalendarExternalBindingRecord {
     return {
       provider: this.provider,
       calendarId,
-      externalEventId,
-      etag: `W/"ms-change-${changeKey}"`,
-      externalUrl: `https://outlook.office.com/calendar/item/${encodeURIComponent(externalEventId)}`,
-      conferenceUrl: payload.meetingUrl || `https://teams.microsoft.com/l/meetup-join/${changeKey}`,
+      externalEventId:
+        payload.existingBinding?.externalEventId || `msgraph_failed_${payload.eventId}`,
+      etag: payload.existingBinding?.etag ?? null,
+      externalUrl: payload.existingBinding?.externalUrl ?? null,
+      conferenceUrl: payload.meetingUrl ?? payload.existingBinding?.conferenceUrl ?? null,
       lastSyncedAt: new Date().toISOString(),
-      syncStatus: 'SYNCED',
-      lastError: null,
+      syncStatus: 'FAILED',
+      lastError: 'Microsoft Calendar is not configured: missing access token',
     };
   }
 
@@ -862,12 +854,9 @@ export class MicrosoftCalendarProviderAdapter implements ICalendarExternalProvid
       }
     }
 
-    const base = await this.syncEventUpsert(payload, organizationUnitId);
-    return {
-      ...base,
-      syncStatus: 'CANCELLED',
-      lastSyncedAt: new Date().toISOString(),
-    };
+    // Có token mà tới đây là sự kiện chưa từng được tạo trên Microsoft, nên không có gì để xóa
+    const binding = this.buildNotConfiguredResult(payload, calendarId);
+    return accessToken ? { ...binding, syncStatus: 'CANCELLED', lastError: null } : binding;
   }
 
   /** Lấy sự kiện lịch Microsoft theo khoảng thời gian; thiếu token hoặc Microsoft báo lỗi thì trả rỗng, mất mạng thì ném lỗi */

@@ -405,7 +405,7 @@ export async function executeListTemplateVersions(params: {
   const { templateId, channelsRepo, mapper } = params;
   const template = await channelsRepo.findTemplateById(templateId);
   if (!template) {
-    throw new NotFoundAppException('notifications.templateNotFound', { id: templateId });
+    throw new NotFoundAppException('templates.templateNotFound', { id: templateId });
   }
   await ensureBaselineVersionSnapshot(template, channelsRepo);
   const versions = channelsRepo.findTemplateVersions
@@ -426,7 +426,7 @@ export async function executeCreateTemplateVersion(params: {
   const { templateId, input, actor, channelsRepo, mapper, recordAudit } = params;
   const template = await channelsRepo.findTemplateById(templateId);
   if (!template) {
-    throw new NotFoundAppException('notifications.templateNotFound', { id: templateId });
+    throw new NotFoundAppException('templates.templateNotFound', { id: templateId });
   }
 
   await ensureBaselineVersionSnapshot(template, channelsRepo);
@@ -528,13 +528,13 @@ export async function executePublishTemplateVersion(params: {
   const { templateId, input, actor, channelsRepo, mapper, recordAudit } = params;
   const template = await channelsRepo.findTemplateById(templateId);
   if (!template) {
-    throw new NotFoundAppException('notifications.templateNotFound', { id: templateId });
+    throw new NotFoundAppException('templates.templateNotFound', { id: templateId });
   }
 
   await ensureBaselineVersionSnapshot(template, channelsRepo);
   const targetVer = await channelsRepo.findTemplateVersionByNumber(templateId, input.version);
   if (!targetVer) {
-    throw new NotFoundAppException('notifications.templateVersionNotFound', {
+    throw new NotFoundAppException('templates.templateVersionNotFound', {
       templateId,
       version: input.version,
     });
@@ -647,13 +647,13 @@ export async function executeRollbackTemplateVersion(params: {
   const { templateId, input, actor, channelsRepo, mapper, recordAudit } = params;
   const template = await channelsRepo.findTemplateById(templateId);
   if (!template) {
-    throw new NotFoundAppException('notifications.templateNotFound', { id: templateId });
+    throw new NotFoundAppException('templates.templateNotFound', { id: templateId });
   }
 
   await ensureBaselineVersionSnapshot(template, channelsRepo);
   const targetVer = await channelsRepo.findTemplateVersionByNumber(templateId, input.targetVersion);
   if (!targetVer) {
-    throw new NotFoundAppException('notifications.templateVersionNotFound', {
+    throw new NotFoundAppException('templates.templateVersionNotFound', {
       templateId,
       version: input.targetVersion,
     });
@@ -790,7 +790,7 @@ export async function executePreviewTemplate(params: {
   if (input.templateId) {
     const tpl = await channelsRepo.findTemplateById(input.templateId);
     if (!tpl) {
-      throw new NotFoundAppException('notifications.templateNotFound', { id: input.templateId });
+      throw new NotFoundAppException('templates.templateNotFound', { id: input.templateId });
     }
     code = tpl.code;
     channel = parseNotificationChannel(tpl.channel);
@@ -802,7 +802,7 @@ export async function executePreviewTemplate(params: {
       await ensureBaselineVersionSnapshot(tpl, channelsRepo);
       const ver = await channelsRepo.findTemplateVersionByNumber(input.templateId, input.version);
       if (!ver) {
-        throw new NotFoundAppException('notifications.templateVersionNotFound', {
+        throw new NotFoundAppException('templates.templateVersionNotFound', {
           templateId: input.templateId,
           version: input.version,
         });
@@ -832,7 +832,7 @@ export async function executePreviewTemplate(params: {
       await ensureBaselineVersionSnapshot(dbExact, channelsRepo);
       const ver = await channelsRepo.findTemplateVersionByNumber(Number(dbExact.id), input.version);
       if (!ver) {
-        throw new NotFoundAppException('notifications.templateVersionNotFound', {
+        throw new NotFoundAppException('templates.templateVersionNotFound', {
           templateId: dbExact.id,
           version: input.version,
         });
@@ -849,7 +849,7 @@ export async function executePreviewTemplate(params: {
     } else {
       const resolved = await resolveTemplateByCode(code, channel, locale);
       if (!resolved) {
-        throw new NotFoundAppException('notifications.templateNotFound', { code });
+        throw new NotFoundAppException('templates.templateNotFound', { code });
       }
       subjectTemplate = resolved.subjectTemplate;
       bodyTemplate = resolved.bodyTemplate;
@@ -862,7 +862,7 @@ export async function executePreviewTemplate(params: {
   }
 
   if (!bodyTemplate) {
-    throw new BadRequestAppException('notifications.templateBodyRequired');
+    throw new BadRequestAppException('templates.templateBodyRequired');
   }
 
   const { templateType, documentFormat } = resolveTemplateTypeAndFormat({
@@ -920,14 +920,14 @@ export async function executeRenderDocumentFromTemplate(params: {
   if (templateId) {
     const tpl = await channelsRepo.findTemplateById(templateId);
     if (!tpl) {
-      throw new NotFoundAppException('notifications.templateNotFound', { id: templateId });
+      throw new NotFoundAppException('templates.templateNotFound', { id: templateId });
     }
     templateCode = tpl.code;
     if (input.version && channelsRepo.findTemplateVersionByNumber) {
       await ensureBaselineVersionSnapshot(tpl, channelsRepo);
       const ver = await channelsRepo.findTemplateVersionByNumber(templateId, input.version);
       if (!ver) {
-        throw new NotFoundAppException('notifications.templateVersionNotFound', {
+        throw new NotFoundAppException('templates.templateVersionNotFound', {
           templateId,
           version: input.version,
         });
@@ -964,7 +964,7 @@ export async function executeRenderDocumentFromTemplate(params: {
         await ensureBaselineVersionSnapshot(dbTpl, channelsRepo);
         const ver = await channelsRepo.findTemplateVersionByNumber(templateId, input.version);
         if (!ver) {
-          throw new NotFoundAppException('notifications.templateVersionNotFound', {
+          throw new NotFoundAppException('templates.templateVersionNotFound', {
             templateId,
             version: input.version,
           });
@@ -997,7 +997,7 @@ export async function executeRenderDocumentFromTemplate(params: {
         ) ?? DEFAULT_SYSTEM_NOTIFICATION_TEMPLATES.find((t) => t.code === templateCode);
 
       if (!seed) {
-        throw new NotFoundAppException('notifications.templateNotFound', { code: templateCode });
+        throw new NotFoundAppException('templates.templateNotFound', { code: templateCode });
       }
       subjectTemplate = seed.subjectTemplate;
       bodyTemplate = seed.bodyTemplate;
@@ -1008,7 +1008,7 @@ export async function executeRenderDocumentFromTemplate(params: {
       }
     }
   } else {
-    throw new BadRequestAppException('notifications.documentTemplateCodeRequired');
+    throw new BadRequestAppException('templates.documentTemplateCodeRequired');
   }
 
   if (input.referenceModule?.trim() && channelsRepo.upsertTemplateUsage) {
@@ -1068,7 +1068,7 @@ export async function executeListTemplateUsages(params: {
   const { templateId, channelsRepo, mapper } = params;
   const template = await channelsRepo.findTemplateById(templateId);
   if (!template) {
-    throw new NotFoundAppException('notifications.templateNotFound', { id: templateId });
+    throw new NotFoundAppException('templates.templateNotFound', { id: templateId });
   }
 
   const dbUsages = channelsRepo.findTemplateUsagesByCode
@@ -1123,7 +1123,7 @@ export async function executeRegisterTemplateUsage(params: {
   const { templateId, input, actor, channelsRepo, mapper, recordAudit } = params;
   const template = await channelsRepo.findTemplateById(templateId);
   if (!template) {
-    throw new NotFoundAppException('notifications.templateNotFound', { id: templateId });
+    throw new NotFoundAppException('templates.templateNotFound', { id: templateId });
   }
 
   const saved = await channelsRepo.upsertTemplateUsage({
@@ -1164,7 +1164,7 @@ export async function executeUnregisterTemplateUsage(params: {
   const { usageId, actor, channelsRepo, recordAudit } = params;
   const removed = await channelsRepo.removeTemplateUsageById(usageId);
   if (!removed) {
-    throw new NotFoundAppException('notifications.templateUsageNotFound', { id: usageId });
+    throw new NotFoundAppException('templates.templateUsageNotFound', { id: usageId });
   }
 
   await recordAudit(
@@ -1193,10 +1193,10 @@ export async function executeSafeDeleteTemplate(params: {
   const { id, actor, channelsRepo, recordAudit } = params;
   const existing = await channelsRepo.findTemplateById(id);
   if (!existing) {
-    throw new NotFoundAppException('notifications.templateNotFound', { id });
+    throw new NotFoundAppException('templates.templateNotFound', { id });
   }
   if (existing.isSystem) {
-    throw new ForbiddenAppException('notifications.cannotDeleteSystemTemplate');
+    throw new ForbiddenAppException('templates.cannotDeleteSystemTemplate');
   }
 
   // Kiểm tra các module đang sử dụng mẫu để chặn xóa nhầm (Mục 9.6.8)

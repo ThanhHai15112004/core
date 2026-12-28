@@ -4,6 +4,7 @@ import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
 import { Link, useLocation } from '@core/router';
 import { ADMIN_BASE_PATH } from '../../constants/admin.constants';
+import { useOpenTabs } from '../../shell/useOpenTabs';
 import { OrgMembersDirectoryTab } from './OrgMembersDirectoryTab';
 import { OrganizationsSplitTab } from './OrganizationsSplitTab';
 
@@ -42,6 +43,8 @@ export const AdminOrganizationsHubPage: React.FC = () => {
     },
   ];
 
+  const openTabs = useOpenTabs(tabs);
+
   return (
     <div className="mx-auto max-w-[1440px] space-y-5">
       {/* Tier-2 Sub-Navigation Tabs */}
@@ -49,7 +52,7 @@ export const AdminOrganizationsHubPage: React.FC = () => {
         aria-label={t('admin.nav.page.organizations')}
         className="flex items-center gap-5 overflow-x-auto border-b border-border pb-0 text-xs font-medium whitespace-nowrap"
       >
-        {tabs.map((tab) => {
+        {openTabs.map((tab) => {
           const active = activeTab === tab.id;
           const Icon = tab.icon;
           return (

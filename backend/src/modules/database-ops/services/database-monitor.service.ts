@@ -6,6 +6,7 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
+import { defaultModuleStateRegistry } from '@packages/kernel/index.js';
 import { RedisService } from '@packages/redis/index.js';
 import {
   DatabaseConnectionService,
@@ -90,6 +91,7 @@ export class DatabaseMonitorService implements OnApplicationBootstrap, OnModuleD
 
   /** Một chu kỳ (public để test). */
   public async tick(now = Date.now()): Promise<void> {
+    if (!defaultModuleStateRegistry.isModuleEnabled('database-ops')) return;
     if (this.running) return;
     this.running = true;
     try {

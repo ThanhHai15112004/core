@@ -7,7 +7,11 @@ import {
 } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
 import { TransactionManager } from '@packages/database/index.js';
-import { safeJsonParse, safeJsonParseStringArray } from '@packages/kernel/index.js';
+import {
+  safeJsonParse,
+  safeJsonParseStringArray,
+  defaultModuleStateRegistry,
+} from '@packages/kernel/index.js';
 import { RedisService } from '@packages/redis/index.js';
 import type { AlertEventEntity } from '../entities/alert-event.entity.js';
 import type { AlertRuleEntity } from '../entities/alert-rule.entity.js';
@@ -74,6 +78,7 @@ export class AlertEvaluatorService implements OnApplicationBootstrap, OnModuleDe
 
   /** Chạy một lượt kiểm tra cảnh báo; dùng khóa Redis để nhiều máy không chạy trùng, lỗi chỉ ghi log */
   public async tick(now = Date.now()): Promise<AlertEvaluationSummaryView | null> {
+    if (!defaultModuleStateRegistry.isModuleEnabled('metrics-ops')) return null;
     if (this.running || !this.ruleRepo.isDatabaseReady()) return null;
     this.running = true;
     try {

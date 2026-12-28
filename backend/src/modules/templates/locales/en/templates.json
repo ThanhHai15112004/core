@@ -1,4 +1,9 @@
 {
   "templateNotFound": "Content template #{id} was not found.",
-  "templateInUseCannotDelete": "Content template is currently in use by one or more modules and cannot be deleted."
+  "templateInUseCannotDelete": "Content template is currently in use by one or more modules and cannot be deleted.",
+  "templateVersionNotFound": "Version v{{version}} of content template (#{{templateId}}) was not found.",
+  "templateBodyRequired": "Notification template body (bodyTemplate) is required.",
+  "documentTemplateCodeRequired": "Please provide templateId or templateCode to render a document from template.",
+  "templateUsageNotFound": "Template usage record (#{{id}}) was not found.",
+  "cannotDeleteSystemTemplate": "Cannot delete a system default notification template."
 }

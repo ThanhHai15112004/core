@@ -38,6 +38,10 @@ export interface IIdentityProvisioningPublicService {
     readonly limit?: number | undefined;
   }): Promise<PaginatedResult<ScimSyncLogView>>;
   getReconciliationRunById(runId: number): Promise<ScimReconciliationRunView>;
+  listPersonalDataOfUser(userId: number): Promise<Record<string, unknown>[]>;
+  erasePersonalDataOfUser(
+    userId: number,
+  ): Promise<{ readonly erasedCount: number; readonly anonymizedCount: number }>;
 }
 
 export const IDENTITY_PROVISIONING_PUBLIC_SERVICE = Symbol('IDENTITY_PROVISIONING_PUBLIC_SERVICE');

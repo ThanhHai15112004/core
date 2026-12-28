@@ -39,6 +39,16 @@ export class WorkflowInstanceRepository extends BaseTypeOrmRepository<WorkflowIn
     return this.executeReadOnly((repo) => repo.findOne({ where: { id: Number(id) } }));
   }
 
+  /** Đọc hồ sơ và khóa dòng tới hết giao dịch, để hai người không xử lý cùng lúc */
+  public async findByIdForUpdate(id: number): Promise<WorkflowInstanceEntity | null> {
+    return this.repository.findOne({
+      where: { id: Number(id) },
+      ...(this.transactionManager?.isInTransaction()
+        ? { lock: { mode: 'pessimistic_write' as const } }
+        : {}),
+    });
+  }
+
   /** Lấy mọi hồ sơ quy trình của một bản ghi nghiệp vụ, mới nhất trước */
   public async findByEntity(
     entityType: string,

@@ -8,6 +8,12 @@ import type { AdminDashboardSummary } from '../../services/admin-dashboard.api';
 import { AdminOverviewPage } from './AdminOverviewPage';
 
 const getSummaryMock = vi.fn();
+const { getActiveMock } = vi.hoisted(() => ({ getActiveMock: vi.fn() }));
+
+vi.mock('@core/services/module-switch.api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@core/services/module-switch.api')>()),
+  moduleSwitchApi: { getActive: getActiveMock },
+}));
 
 vi.mock('../../services/admin-dashboard.api', () => ({
   adminDashboardApi: {
@@ -50,8 +56,6 @@ function makeSummary(days: 7 | 30): AdminDashboardSummary {
     days,
     usersTotal: 1284,
     usersActive: 1192,
-    usersPending: 48,
-    usersLocked: 44,
     mfaEnabledRatio: 84,
     rolesTotal: 14,
     orgsTotal: 18,
@@ -116,6 +120,8 @@ function renderOverview() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Mặc định: không đọc được trạng thái module thì coi như bật hết
+  getActiveMock.mockRejectedValue(new Error('offline'));
 });
 
 afterEach(cleanup);
@@ -130,6 +136,34 @@ describe('AdminOverviewPage', () => {
     expect(screen.getByText('UPDATE_ROLE')).toBeTruthy();
     expect(screen.getAllByTestId('echart-stub')).toHaveLength(2);
     expect(getSummaryMock).toHaveBeenCalledWith(7);
+  });
+
+  it('shows a dash instead of zero and hides quick links of switched-off modules', async () => {
+    getActiveMock.mockResolvedValue({ enabledModules: ['users', 'settings', 'audit', 'organizations'] });
+    getSummaryMock.mockResolvedValue({
+      ...makeSummary(7),
+      filesTotal: 0,
+      filesBytes: 0,
+      workflowsTotal: 0,
+      pendingWorkflows: [],
+    });
+    renderOverview();
+
+    expect(await screen.findByText('ui.moduleOff.title')).toBeTruthy();
+    expect(screen.getByText('admin.overview.filesCount:{"count":"—"}')).toBeTruthy();
+    expect(screen.getByText('18')).toBeTruthy();
+    expect(screen.queryByText('admin.nav.page.files')).toBeNull();
+    expect(screen.queryByText('admin.nav.page.workflows')).toBeNull();
+    expect(screen.getByText('admin.nav.page.governance')).toBeTruthy();
+  });
+
+  it('chưa đặt hạn mức dung lượng thì hiện gạch ngang, không tự nghĩ ra phần trăm', async () => {
+    getSummaryMock.mockResolvedValue({ ...makeSummary(7), storageQuotaBytes: null });
+    renderOverview();
+
+    await screen.findByText('Nguyen Minh Anh');
+    expect(screen.queryByText('20%')).toBeNull();
+    expect(screen.getByText('—')).toBeTruthy();
   });
 
   it('switches period between 7D and 30D cleanly', async () => {

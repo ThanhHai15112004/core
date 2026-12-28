@@ -4,6 +4,7 @@ import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
 import { Link, useLocation } from '@core/router';
 import { ADMIN_BASE_PATH } from '../../constants/admin.constants';
+import { useOpenTabs } from '../../shell/useOpenTabs';
 import { AuditSecurityTab } from './AuditSecurityTab';
 import { ComplianceTab } from './ComplianceTab';
 import { DataPrivacyTab } from './DataPrivacyTab';
@@ -58,13 +59,15 @@ export const AdminGovernanceHubPage: React.FC = () => {
     },
   ];
 
+  const openTabs = useOpenTabs(tabs);
+
   return (
     <div data-testid="admin-governance-hub-page" className="mx-auto max-w-[1440px] space-y-5">
       <nav
         aria-label={t('admin.nav.page.governance')}
         className="flex items-center gap-5 overflow-x-auto border-b border-border pb-0 text-xs font-medium whitespace-nowrap"
       >
-        {tabs.map((tab) => {
+        {openTabs.map((tab) => {
           const active = activeTab === tab.id;
           const Icon = tab.icon;
           return (

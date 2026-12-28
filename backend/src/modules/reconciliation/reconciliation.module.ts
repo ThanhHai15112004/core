@@ -7,8 +7,6 @@ import {
   defaultReconciliationRegistry,
 } from '@packages/kernel/index.js';
 import { SecurityModule } from '@packages/security/index.js';
-import { NotificationsModule } from '@modules/notifications/index.js';
-import { PaymentsModule } from '@modules/payments/index.js';
 import {
   GenericDatasetReconciliationAdapter,
   GenericDatasetRepairHandler,
@@ -46,8 +44,6 @@ new CoreI18nService().registerNamespace('reconciliation', {
   imports: [
     DatabaseModule,
     SecurityModule,
-    NotificationsModule,
-    PaymentsModule,
     TypeOrmModule.forFeature([
       ReconciliationJobEntity,
       ReconciliationRunEntity,

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import {
   ForbiddenAppException,
   NotFoundAppException,
@@ -22,8 +22,11 @@ import {
   sanitizeAuditSnapshot,
 } from '../contracts/audit-log.contract.js';
 
+const MAX_IN_MEMORY_RECORDS = 1000;
+
 @Injectable()
 export class AuditLogService {
+  private readonly logger = new Logger(AuditLogService.name);
   private persistencePort?: IAuditLogPersistencePort;
   private inMemorySeq = 0;
   private readonly inMemoryStore: AuditLogRecord[] = [];
@@ -134,8 +137,8 @@ export class AuditLogService {
     if (this.persistencePort) {
       try {
         return await this.persistencePort.saveRecord(normalizedPayload);
-      } catch {
-        // Fallback to in-memory store when TypeORM repository metadata is not initialized in test harnesses
+      } catch (error) {
+        this.logSaveFailure(normalizedPayload, error);
       }
     }
 
@@ -144,8 +147,24 @@ export class AuditLogService {
       ...normalizedPayload,
       createdAt: new Date().toISOString(),
     };
-    this.inMemoryStore.unshift(record);
+    this.keepInMemory(record);
     return record;
+  }
+
+  /** Báo lỗi khi bản ghi audit không lưu được xuống database */
+  private logSaveFailure(payload: Omit<AuditLogRecord, 'id' | 'createdAt'>, error: unknown): void {
+    const cause = error instanceof Error ? error.message : String(error);
+    this.logger.error(
+      `Không lưu được audit log (module=${payload.module}, action=${payload.action}): ${cause}`,
+    );
+  }
+
+  /** Giữ tạm bản ghi trong bộ nhớ, đầy thì bỏ bản cũ nhất */
+  private keepInMemory(record: AuditLogRecord): void {
+    this.inMemoryStore.unshift(record);
+    if (this.inMemoryStore.length > MAX_IN_MEMORY_RECORDS) {
+      this.inMemoryStore.pop();
+    }
   }
 
   /**

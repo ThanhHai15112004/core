@@ -2,15 +2,12 @@ import { Module, type OnModuleInit, Optional } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DatabaseModule } from '@packages/database/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
+import { defaultModuleStateRegistry } from '@packages/kernel/index.js';
 import {
   PrivilegedAccessHookRegistry,
   SecurityModule,
   defaultPrivilegedAccessHookRegistry,
 } from '@packages/security/index.js';
-import { CodesModule } from '@modules/codes/index.js';
-import { FeatureFlagsModule } from '@modules/feature-flags/index.js';
-import { IncidentsOpsModule } from '@modules/incidents-ops/index.js';
-import { NotificationsModule } from '@modules/notifications/index.js';
 import { PermissionsModule } from '@modules/permissions/index.js';
 import { RolesModule } from '@modules/roles/index.js';
 import { SessionsModule } from '@modules/sessions/index.js';
@@ -53,11 +50,7 @@ new CoreI18nService().registerNamespace('privileged-access', {
     RolesModule,
     PermissionsModule,
     SessionsModule,
-    NotificationsModule,
-    IncidentsOpsModule,
     SettingsModule,
-    FeatureFlagsModule,
-    CodesModule,
     TypeOrmModule.forFeature([
       PrivilegedAccessTargetEntity,
       PrivilegedAccessGrantEntity,
@@ -117,6 +110,8 @@ export class PrivilegedAccessModule implements OnModuleInit {
 
   /** Khi khởi động, đăng ký với phần bảo mật các chốt kiểm tra quyền đặc biệt, đăng nhập khẩn cấp và quyền tạm */
   public onModuleInit(): void {
+    // data-governance cũng nạp module này để xóa dữ liệu cá nhân, dự án không chọn module thì không bật chốt nào
+    if (!defaultModuleStateRegistry.isModuleBootEnabled('privileged-access')) return;
     this.hooks.registerGuardEvaluator(this.policyEvaluator);
     this.hooks.registerLoginPolicy(this.breakGlassService);
     this.hooks.registerGrantResolver({

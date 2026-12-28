@@ -36,6 +36,9 @@ export const NOTIFICATION_DELIVERY_STATUS = {
   SUPPRESSED: 5,
 } as const;
 
+/** Ghi vào cột địa chỉ của lượt gửi khi dữ liệu cá nhân của người nhận đã bị xóa */
+export const ERASED_RECIPIENT = '[erased]';
+
 export type NotificationDeliveryStatusCode =
   (typeof NOTIFICATION_DELIVERY_STATUS)[keyof typeof NOTIFICATION_DELIVERY_STATUS];
 export type NotificationDeliveryStatusName = keyof typeof NOTIFICATION_DELIVERY_STATUS;

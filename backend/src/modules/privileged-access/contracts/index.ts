@@ -110,6 +110,9 @@ export interface IPrivilegedAccessPublicService {
   getOverview(): Promise<PrivilegedAccessOverviewView>;
   sweepExpiredAccess(now?: Date): Promise<PrivilegedExpirationSweepResult>;
   runScheduledReviewCheck(now?: Date): Promise<PrivilegedReviewScheduleResult>;
+  listReviewItemsNamingUser(userId: number): Promise<Record<string, unknown>[]>;
+  anonymizeReviewItemsOfUser(userId: number): Promise<number>;
+  countUsageAlertsOfUser(userId: number): Promise<number>;
 }
 
 export const PRIVILEGED_ACCESS_PUBLIC_SERVICE = Symbol('PRIVILEGED_ACCESS_PUBLIC_SERVICE');

@@ -1,8 +1,7 @@
-import { Module, Optional } from '@nestjs/common';
+import { Global, Module, Optional } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DatabaseModule } from '@packages/database/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
-import { NotificationsModule } from '@modules/notifications/index.js';
 import { INCIDENTS_OPS_PUBLIC_SERVICE } from './contracts/index.js';
 import { IncidentsOpsController } from './controllers/incidents-ops.controller.js';
 import { AlertOwnerMappingEntity } from './entities/alert-owner-mapping.entity.js';
@@ -28,10 +27,11 @@ new CoreI18nService().registerNamespace('incidentsOps', {
   en: enIncidentsOps,
 });
 
+/** Dùng chung toàn hệ thống: module khác tự nhận được nếu dự án có cài, không cần import */
+@Global()
 @Module({
   imports: [
     DatabaseModule,
-    NotificationsModule,
     TypeOrmModule.forFeature([
       IncidentSeverityPolicyEntity,
       IncidentRunbookEntity,

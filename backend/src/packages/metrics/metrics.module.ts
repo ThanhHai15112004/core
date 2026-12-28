@@ -36,6 +36,7 @@ export class MetricsModule {
         PrometheusQueryClient,
         HttpMetricsReader,
         MetricsManageableAdapter,
+        ...(options.port ? [MetricsServer] : []),
       ],
     };
   }

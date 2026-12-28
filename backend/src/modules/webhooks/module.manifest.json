@@ -11,8 +11,9 @@
   "dependencies": [
     "database",
     "security",
-    "settings",
-    "codes",
+    "settings"
+  ],
+  "optionalDependencies": [
     "notifications",
     "audit"
   ],
@@ -379,7 +380,7 @@
       "name": "Webhooks gửi ra ngoài",
       "module": "webhooks",
       "status": 1,
-      "link": "/webhooks",
+      "link": "/admin/webhooks",
       "linkApi": "/api/v1/webhooks/endpoints",
       "type": 2,
       "parent": null,

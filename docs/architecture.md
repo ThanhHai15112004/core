@@ -115,8 +115,8 @@ Mọi package đều domain-agnostic, export qua `index.ts` (alias `@packages/<n
 
 | Khu vực | Vai trò | Quy tắc tái sử dụng |
 | :--- | :--- | :--- |
-| **`frontend/src/core/`** | Hạ tầng dùng chung toàn FE: `ui/` (`primitives`, `blocks`), `components/`, `layouts/`, `hooks/`, `services/`, `theme/`, `i18n/`, `router/`, `data/`, `lib/`. | Không chứa logic nghiệp vụ cụ thể; mọi module đều phải tái sử dụng UI block & hook từ đây. |
-| **`frontend/src/modules/`** | Giao diện của các module nền tảng (`home`, `system-console`, `iam`, `files`...). | Tách nhỏ trang phức tạp thành sub-components (`components/`) và custom hooks (`hooks/`). |
+| **`frontend/src/core/`** | Hạ tầng dùng chung toàn FE: `ui/` (`primitives`, `blocks`, `charts`, `layout`), `hooks/`, `services/`, `theme/`, `i18n/`, `router/`, `data/`, `lib/`. | Không chứa logic nghiệp vụ cụ thể; mọi module đều phải tái sử dụng UI block & hook từ đây. |
+| **`frontend/src/modules/`** | `admin/` là trang quản trị (`/admin`), `monitoring/` là trang giám sát (`/monitoring`); các thư mục còn lại là phần gọi API của từng module (`users`, `files`...). | Tách nhỏ trang phức tạp thành sub-components (`components/`) và custom hooks (`hooks/`). |
 | **`frontend/src/project-modules/`** | Giao diện nghiệp vụ đặc thù theo từng sản phẩm/dự án (LMS, CRM, ERP...). | Độc lập với `core/`, dễ bật/tắt theo dự án. |
 
 ---
@@ -126,6 +126,6 @@ Mọi package đều domain-agnostic, export qua `index.ts` (alias `@packages/<n
 Mọi PR đều phải vượt qua hai bộ kiểm tra tự động trong CI:
 
 1. **Architecture Linter (`npm --prefix backend run cli -- arch:check`):**
-   - Kiểm tra 9 quy tắc bất biến: cô lập module (không import nội bộ module khác), tính thuần khiết của `packages/`, cấm test trong `src/`, chống circular dependency, không lộ ORM Entity/Repository xuyên module, an toàn Foreign Key/Cascade, đồng bộ i18n, ESM hygiene và cấm hardcode setting.
+   - Kiểm tra 10 quy tắc bất biến: cô lập module (không import nội bộ module khác), tính thuần khiết của `packages/`, cấm test trong `src/`, chống circular dependency, không lộ ORM Entity/Repository xuyên module, an toàn Foreign Key/Cascade, đồng bộ i18n, ESM hygiene, cấm hardcode setting và khai báo phụ thuộc trong `module.manifest.json` phải khớp với import thật.
 2. **Governance & Ownership Audit (`npm --prefix backend run cli -- governance:check`):**
    - Xác minh 100% apps/packages/modules có owner, không còn entry mồ côi trong `backend/module-ownership.json`, đủ tài liệu cốt lõi trong `docs/` và `.github/CODEOWNERS` đồng bộ.

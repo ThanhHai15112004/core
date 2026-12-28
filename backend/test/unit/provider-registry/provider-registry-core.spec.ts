@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from '@jest/globals';
 import {
+  defaultDomainEventBus,
   BadRequestAppException,
   ConflictAppException,
   NotFoundAppException,
@@ -465,6 +466,35 @@ describe('Provider Registry (10.6) — Core Behavior', () => {
   afterEach(() => {
     while (cleanups.length > 0) {
       cleanups.pop()?.();
+    }
+  });
+
+  it('phát sự kiện nhà cung cấp qua domain event bus dùng chung, đúng một lần', async () => {
+    const h = createRegistryHarness();
+    cleanups.push(h.cleanup);
+    defaultDomainEventBus.startRecording();
+    try {
+      await h.service.createProvider(
+        {
+          providerType: PROVIDER_TYPE.EMAIL,
+          providerCode: 'events-main',
+          driverCode: 'sendgrid',
+          displayName: 'Events',
+          isPrimary: true,
+          fallbackAllowed: false,
+          priority: 10,
+          status: PROVIDER_STATUS.ACTIVE,
+          config: {},
+        },
+        h.actor,
+      );
+
+      const published = defaultDomainEventBus
+        .getRecordedEvents()
+        .filter((e) => e.metadata.dotName === 'provider-registry.provider.created');
+      expect(published).toHaveLength(1);
+    } finally {
+      defaultDomainEventBus.stopRecording();
     }
   });
 

@@ -116,7 +116,7 @@ export class JobsOpsService {
     return this.config.jobs;
   }
 
-  /** Lấy các thiết lập cấu hình phân tích lưu lượng truy cập */
+  /** Lấy các thao tác quản trị được phép làm trên job */
   public settings(): JobsSettingsDto {
     const c = this.cfg;
     return {

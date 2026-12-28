@@ -174,12 +174,12 @@ export interface IApprovalsPublicService extends IApprovalStepsPersistenceContra
   decideInstanceStep(
     instanceId: number,
     input: DecideApprovalStepInput,
-    actor?: UserIdentity,
+    actor: UserIdentity,
   ): Promise<unknown>;
   delegateInstanceStep(
     instanceId: number,
     input: DelegateApprovalStepInput,
-    actor?: UserIdentity,
+    actor: UserIdentity,
   ): Promise<unknown>;
 }
 

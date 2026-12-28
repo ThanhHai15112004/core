@@ -1,5 +1,6 @@
 import { performance } from 'node:perf_hooks';
 import {
+  Logger,
   Inject,
   Injectable,
   Optional,
@@ -29,7 +30,6 @@ import {
   type ProviderTypeName,
   type RecordProviderInvocationInput,
 } from '@packages/kernel/index.js';
-import { BaseMessagePublisherProvider, QUEUES } from '@packages/messaging/index.js';
 import { MetricsRegistryService } from '@packages/metrics/index.js';
 import { SecretService, type UserIdentity } from '@packages/security/index.js';
 import type { Counter, Gauge, Histogram } from 'prom-client';
@@ -53,6 +53,7 @@ import {
   computeP95FromSamples,
   round2,
 } from '../helpers/provider-telemetry.helper.js';
+import { publishProviderRegistryEvent } from '../helpers/provider-events.helper.js';
 import { ProviderHealthCheckRepository } from '../repositories/provider-health-check.repository.js';
 import { ProviderMetricBucketRepository } from '../repositories/provider-metric-bucket.repository.js';
 import { ProviderRegistryEntryRepository } from '../repositories/provider-registry-entry.repository.js';
@@ -75,6 +76,7 @@ import { ProviderEntriesService } from './provider-entries.service.js';
 
 @Injectable()
 export class ProviderHealthTelemetryService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(ProviderHealthTelemetryService.name);
   private readonly kernelRegistry: KernelProviderRegistryService;
   private readonly settingRegistry: SettingRegistryService;
   private readonly healthGauge: Gauge<'provider_type' | 'provider_code'> | null;
@@ -96,7 +98,6 @@ export class ProviderHealthTelemetryService implements OnModuleInit, OnModuleDes
     @Optional() private readonly httpClientMetrics?: HttpClientMetricsService,
     @Optional() private readonly secretService?: SecretService,
     @Optional() metrics?: MetricsRegistryService,
-    @Optional() private readonly messagePublisher?: BaseMessagePublisherProvider,
   ) {
     this.kernelRegistry = kernelRegistry ?? defaultProviderRegistry;
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
@@ -211,21 +212,15 @@ export class ProviderHealthTelemetryService implements OnModuleInit, OnModuleDes
     );
 
     if (prevHealthStatus !== nextHealthStatus) {
-      await this.messagePublisher
-        ?.publish(
-          PROVIDER_REGISTRY_EVENTS.HEALTH_CHANGED,
-          {
-            providerId: Number(entry.id),
-            providerType: entry.providerType,
-            providerCode: entry.providerCode,
-            previousHealthStatus: prevHealthStatus,
-            healthStatus: nextHealthStatus,
-            latencyMs: entry.lastHealthLatencyMs,
-            errorCode: nextErrorCode,
-          },
-          QUEUES.SYSTEM_EVENTS,
-        )
-        .catch(() => undefined);
+      await publishProviderRegistryEvent(this.logger, PROVIDER_REGISTRY_EVENTS.HEALTH_CHANGED, {
+        providerId: Number(entry.id),
+        providerType: entry.providerType,
+        providerCode: entry.providerCode,
+        previousHealthStatus: prevHealthStatus,
+        healthStatus: nextHealthStatus,
+        latencyMs: entry.lastHealthLatencyMs,
+        errorCode: nextErrorCode,
+      });
     }
 
     return ProviderRegistryResponseMapper.toHealthCheckView(savedCheck);

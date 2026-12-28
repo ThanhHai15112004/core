@@ -4,6 +4,7 @@ import { HTTP_CLIENT_TOKEN, type HttpClientContract } from '@packages/http-clien
 import {
   NotFoundAppException,
   SearchRegistryService,
+  defaultModuleStateRegistry,
   defaultSearchRegistry,
   normalizeSearchText,
   safeJsonParseObject,
@@ -117,6 +118,11 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
         }
         return this.documentRepository.countByFilter(filter);
       },
+      removeDocuments: async (
+        entityCode: string,
+        documentIds?: readonly (string | number)[],
+      ): Promise<number> =>
+        (await this.documentRepository?.deleteByEntityAndIds(entityCode, documentIds)) ?? 0,
     };
 
     this.searchRegistry.registerDatabaseSearchDelegates(delegates);
@@ -161,8 +167,7 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
       executionMode: 'SYNC',
     });
     await this.persistSearchDocumentsToDb(documents);
-    await this.persistSyncHistoryToDb(synced.history);
-    return synced;
+    return { ...synced, history: await this.saveSyncHistory(synced.history) };
   }
 
   /** Xóa tài liệu khỏi Search Index & bảng `search_documents` theo `entityCode` và `documentIds` (Xóa) */
@@ -176,11 +181,7 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
     readonly removedCount: number;
   }> {
     const cleanCode = entityCode.trim();
-    const memRemoved = await this.searchRegistry.removeDocuments(cleanCode, documentIds);
-    const dbRemoved = this.documentRepository
-      ? await this.documentRepository.deleteByEntityAndIds(cleanCode, documentIds).catch(() => 0)
-      : 0;
-    const removedCount = Math.max(memRemoved.removedCount, dbRemoved);
+    const { removedCount } = await this.searchRegistry.removeDocuments(cleanCode, documentIds);
 
     const history = this.searchRegistry.createSyncHistory({
       operation: 'REMOVE',
@@ -286,22 +287,21 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
         actor,
         jobId: `sync_${Date.now()}`,
       });
-      await this.persistSyncHistoryToDb(history);
+      const savedHistory = await this.saveSyncHistory(history);
 
-      if (body?.async !== true && typeof executor.loadDocuments === 'function') {
+      if (!this.runsInBackground(body?.async) && typeof executor.loadDocuments === 'function') {
         const docs = await executor.loadDocuments(body?.userIds);
         await this.persistSearchDocumentsToDb(docs);
       }
 
-      return history;
+      return savedHistory;
     }
 
     const synced = await this.searchRegistry.syncDocuments([], {
       actorId: actor?.id ?? null,
       executionMode: body?.async ? 'QUEUE' : 'SYNC',
     });
-    await this.persistSyncHistoryToDb(synced.history);
-    return synced.history;
+    return this.saveSyncHistory(synced.history);
   }
 
   /** 8.5.5 — Tạo lại toàn bộ Search Index theo module hoặc loại dữ liệu (`entityType`) qua `SearchRegistryService` */
@@ -332,9 +332,9 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
         actor,
         jobId: `rebuild_${Date.now()}`,
       });
-      await this.persistSyncHistoryToDb(history);
+      const savedHistory = await this.saveSyncHistory(history);
 
-      if (body?.async !== true) {
+      if (!this.runsInBackground(body?.async)) {
         await this.clearSearchDocumentsInDb({
           ...(body?.module ? { module: body.module } : {}),
           ...(body?.entityType ? { entityType: body.entityType } : {}),
@@ -345,7 +345,7 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
           await this.persistSearchDocumentsToDb(docs);
         }
       }
-      return history;
+      return savedHistory;
     }
 
     const rebuilt = await this.searchRegistry.rebuildIndex({
@@ -355,8 +355,12 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
       actorId: actor?.id ?? null,
       executionMode: body?.async ? 'QUEUE' : 'SYNC',
     });
-    await this.persistSyncHistoryToDb(rebuilt.history);
-    return rebuilt.history;
+    return this.saveSyncHistory(rebuilt.history);
+  }
+
+  /** Chỉ chạy nền khi người gọi yêu cầu và hàng đợi đang bật; còn lại phải tự lưu kết quả ngay */
+  private runsInBackground(async: boolean | undefined): boolean {
+    return async === true && defaultModuleStateRegistry.isInfraEnabled('queue');
   }
 
   /** 8.5.7 — Báo cáo độ trễ cập nhật Search Index (phát hiện kết quả tìm kiếm bị cũ) */
@@ -475,10 +479,11 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
     readonly deleted: true;
     readonly id: number;
   }> {
-    const deletedMem = this.searchRegistry.deleteSyncHistory(historyId);
+    // Xóa trong database trước: database từ chối thì báo lỗi, không báo là đã xóa
     const deletedDb = this.syncHistoryRepository
-      ? await this.syncHistoryRepository.deleteById(historyId).catch(() => false)
+      ? await this.syncHistoryRepository.deleteById(historyId)
       : false;
+    const deletedMem = this.searchRegistry.deleteSyncHistory(historyId);
 
     if (!deletedMem && !deletedDb) {
       throw new NotFoundAppException('search.syncHistoryNotFound', { id: historyId });
@@ -493,10 +498,11 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
     readonly target: string;
   }> {
     const target = String(keywordOrId).trim();
-    const deletedMem = this.searchRegistry.deleteZeroResultKeyword(target);
+    // Xóa trong database trước: database từ chối thì báo lỗi, không báo là đã xóa
     const deletedDb = this.zeroResultRepository
-      ? await this.zeroResultRepository.deleteByIdOrKeyword(keywordOrId).catch(() => false)
+      ? await this.zeroResultRepository.deleteByIdOrKeyword(keywordOrId)
       : false;
+    const deletedMem = this.searchRegistry.deleteZeroResultKeyword(target);
 
     if (!deletedMem && !deletedDb) {
       throw new NotFoundAppException('search.zeroResultNotFound', { target });
@@ -562,17 +568,23 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
     return this.documentRepository.deleteByFilter(filter).catch(() => 0);
   }
 
-  /** Lưu kết quả một lần đồng bộ tìm kiếm vào database, đã có thì cập nhật; lỗi thì bỏ qua, không báo */
-  public async persistSyncHistoryToDb(record: SearchSyncHistoryRecord): Promise<void> {
-    if (!this.syncHistoryRepository) return;
+  /** Lưu một lần đồng bộ và trả lại bản ghi mang ID của database */
+  private async saveSyncHistory(record: SearchSyncHistoryRecord): Promise<SearchSyncHistoryRecord> {
+    const savedId = await this.persistSyncHistoryToDb(record);
+    return savedId ? { ...record, id: savedId } : record;
+  }
+
+  /** Lưu lịch sử đồng bộ vào database (trùng mã job thì cập nhật), trả về ID database hoặc null */
+  public async persistSyncHistoryToDb(record: SearchSyncHistoryRecord): Promise<number | null> {
+    if (!this.syncHistoryRepository) return null;
     try {
       const existing =
-        (record.jobId && typeof this.syncHistoryRepository.findByJobId === 'function'
+        record.jobId && typeof this.syncHistoryRepository.findByJobId === 'function'
           ? await this.syncHistoryRepository.findByJobId(record.jobId)
-          : null) ?? (await this.syncHistoryRepository.findById(record.id));
+          : null;
       const startedMs = new Date(record.startedAt).getTime();
       const completedMs = record.completedAt ? new Date(record.completedAt).getTime() : null;
-      await this.syncHistoryRepository.saveEntity({
+      const saved = await this.syncHistoryRepository.saveEntity({
         ...(existing ? { id: existing.id } : {}),
         operation: record.operation,
         module: record.module ?? 'system',
@@ -590,8 +602,12 @@ export class SearchService implements ISearchPublicService, OnModuleInit {
         completedAt: record.completedAt ? new Date(record.completedAt) : null,
         durationMs: completedMs !== null ? Math.max(0, completedMs - startedMs) : null,
       });
+      // Đã có trong database thì bỏ bản RAM, để xem và xóa theo đúng ID database
+      this.searchRegistry.deleteSyncHistory(record.id);
+      return Number(saved.id);
     } catch {
       // Fallback an toàn cho môi trường test không bật DB
+      return null;
     }
   }
 

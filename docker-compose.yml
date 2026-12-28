@@ -1,17 +1,27 @@
 name: core-framework
 
+# Chạy gọn một container duy nhất: chỉ API (không web, worker, scheduler); DB và Redis là loại có sẵn bên ngoài,
+# cấu hình trong .env.docker.prod. Bộ đầy đủ xem docker-compose.dev.yml và docker-compose.prod.yml.
 services:
   app:
     container_name: core-framework-prod
     build:
       context: .
       dockerfile: Dockerfile
+    env_file:
+      - .env.docker.prod
     ports:
       - "3005:3005"
     environment:
       - NODE_ENV=production
       - PORT=3005
       - HOST=0.0.0.0
+    volumes:
+      # Chỉ dùng khi STORAGE_DRIVER=local; dùng S3 thì để trống
+      - uploads:/app/uploads
     mem_limit: 512m
     mem_reservation: 256m
     restart: unless-stopped
+
+volumes:
+  uploads:

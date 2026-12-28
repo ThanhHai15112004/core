@@ -3,14 +3,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { DatabaseModule } from '@packages/database/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
 import { SecurityModule } from '@packages/security/index.js';
-import { AuditModule } from '@modules/audit/index.js';
-import { CodesModule } from '@modules/codes/index.js';
-import { ExportsModule } from '@modules/exports/index.js';
-import { FeatureFlagsModule } from '@modules/feature-flags/index.js';
-import { FilesModule } from '@modules/files/index.js';
-import { NotificationsModule } from '@modules/notifications/index.js';
-import { ReportsModule } from '@modules/reports/index.js';
-import { SequencesModule } from '@modules/sequences/index.js';
 import { SettingsModule } from '@modules/settings/index.js';
 import { COMPLIANCE_PUBLIC_SERVICE } from './contracts/index.js';
 import { ComplianceController } from './controllers/compliance.controller.js';
@@ -41,15 +33,7 @@ new CoreI18nService().registerNamespace('compliance', {
   imports: [
     DatabaseModule,
     SecurityModule,
-    AuditModule,
-    FilesModule,
-    ReportsModule,
-    ExportsModule,
-    NotificationsModule,
     SettingsModule,
-    FeatureFlagsModule,
-    CodesModule,
-    SequencesModule,
     TypeOrmModule.forFeature([
       ComplianceControlEntity,
       ComplianceCheckHistoryEntity,

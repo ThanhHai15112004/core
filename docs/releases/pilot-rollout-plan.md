@@ -9,7 +9,7 @@ Tài liệu hướng dẫn khởi tạo dự án quản trị mẫu bằng **Cor
 Dự án quản trị mẫu chuẩn được sinh trực tiếp bởi lệnh `project:init` tại [examples/admin-pilot/](../../examples/admin-pilot/):
 
 ```bash
-# Xem danh sách preset chuẩn (minimal | admin-sample | pilot | full)
+# Xem danh sách preset chuẩn (minimal | web | web-worker | admin-sample | pilot | full)
 npm --prefix backend run cli -- project:presets
 
 # Khởi tạo dự án quản trị Pilot mới bằng Core CLI
@@ -19,10 +19,21 @@ npm --prefix backend run cli -- project:init admin-pilot --preset=pilot --force
 npm --prefix backend run cli -- module:add workflows --with-deps
 ```
 
+Dự án nhỏ như web bán hàng thì chọn một trong hai preset:
+
+| Preset | Chạy gì | Có thêm |
+| :--- | :--- | :--- |
+| `web` | API + database + giao diện, không Redis, không worker | File, thông báo, mẫu tin, tìm kiếm, thanh toán. API tự dọn file rác, file xuất hết hạn và gửi lại thông báo lỗi mỗi 5 phút. |
+| `web-worker` | Thêm Redis, worker, scheduler | Webhook, nhập/xuất dữ liệu lớn, các lịch định kỳ. |
+
+- Bớt module gần như không giảm RAM của API; phần nhẹ đến từ việc không chạy worker, scheduler, Prometheus và Redis.
+- Danh sách module ghi sai tên, hoặc trỏ tới file manifest không có thật, thì API, worker và scheduler dừng ngay lúc khởi động và báo chỗ sai. Module lõi và module được module khác cần sẽ tự được thêm vào.
+- Hàng đợi tắt (`QUEUE_ENABLED=false` hoặc `REDIS_ENABLED=false`) thì worker in một dòng thông báo rồi thoát với mã 0. Docker vẫn dựng lại container này liên tục (mọi file compose đều đặt `restart`), nên hãy bỏ `worker` khỏi `COMPOSE_PROFILES`.
+
 Cấu hình sinh ra gồm:
 - `project.manifest.json`: 40 module gồm bộ nền (**User, Auth, RBAC, Organizations, Audit**), Shared Services (**File, Notification, Queue, Import, Export, Sequences**), **Operations Console** và module nghiệp vụ mẫu **`internal-requests`**.
 - `.env.example`: trỏ `CORE_PROJECT_MANIFEST_PATH=examples/admin-pilot/project.manifest.json`.
-- `docker-compose.pilot.yml`: overlay triển khai nhanh API + Worker với bộ module chọn lọc.
+- `docker-compose.pilot.yml`: overlay triển khai nhanh API + Worker + Scheduler với bộ module chọn lọc.
 - `pilot.config.json`: metadata phạm vi Pilot, checklist cổng kiểm định và endpoint thu thập phản hồi.
 
 ---

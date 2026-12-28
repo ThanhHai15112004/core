@@ -1,5 +1,6 @@
 import { describe, beforeAll, afterAll, it, expect } from '@jest/globals';
 import { defaultModuleStateRegistry } from '@packages/kernel/index.js';
+import { SystemModuleStateRepository } from '@modules/settings/repositories/system-module-state.repository.js';
 import { actingAs } from '../../../concerns/permission.concern.js';
 import { createTestApp, type TestAppContext } from '../../../concerns/test-app.concern.js';
 
@@ -10,6 +11,12 @@ describe('Feature: Settings Module & Infra Toggles (/settings/modules)', () => {
   beforeAll(async () => {
     defaultModuleStateRegistry.resetForTest();
     context = await createTestApp();
+    // Test không có database thật: coi như đã nối và lưu thành công
+    Object.assign(context.moduleFixture.get(SystemModuleStateRepository, { strict: false }), {
+      isReady: () => true,
+      findAllStates: async () => [],
+      saveStates: async () => undefined,
+    });
     adminHeaders = actingAs(context.app, {
       roles: ['super_admin'],
       permissions: ['settings.read', 'settings.manage'],
@@ -54,24 +61,24 @@ describe('Feature: Settings Module & Infra Toggles (/settings/modules)', () => {
   });
 
   it('toggles a non-core module off (blocking its endpoints with 503 MODULE_DISABLED) and back on', async () => {
-    // 1. Disable payments (cascade reconciliation which depends on payments)
+    // 1. Tắt phê duyệt: quy trình cần phê duyệt nên bị tắt theo
     const disableRes = await context.injectJson<{
       module: { name: string; effectiveEnabled: boolean };
       affectedModules: string[];
     }>({
       method: 'PATCH',
-      url: '/settings/modules/payments/toggle',
+      url: '/settings/modules/approvals/toggle',
       headers: adminHeaders,
-      payload: { enabled: false, cascade: true, reason: 'Billing disabled in test' },
+      payload: { enabled: false, cascade: true, reason: 'Approvals disabled in test' },
     });
     expect(disableRes.status).toBe(200);
     expect(disableRes.body.data.module.effectiveEnabled).toBe(false);
-    expect(disableRes.body.data.affectedModules).toContain('reconciliation');
+    expect(disableRes.body.data.affectedModules).toContain('workflows');
 
-    // 2. Calling any payments endpoint now returns 503 MODULE_DISABLED
+    // 2. Calling any workflows endpoint now returns 503 MODULE_DISABLED
     const blockedRes = await context.injectJson({
       method: 'GET',
-      url: '/payments/providers',
+      url: '/workflows/definitions',
       headers: adminHeaders,
     });
     expect(blockedRes.status).toBe(503);
@@ -86,12 +93,12 @@ describe('Feature: Settings Module & Infra Toggles (/settings/modules)', () => {
     });
     expect(lockedRes.status).toBe(409);
 
-    // 4. Re-enable payments & reconciliation
+    // 4. Bật lại quy trình thì phê duyệt được bật theo
     const enableRes = await context.injectJson<{
       module: { name: string; effectiveEnabled: boolean };
     }>({
       method: 'PATCH',
-      url: '/settings/modules/reconciliation/toggle',
+      url: '/settings/modules/workflows/toggle',
       headers: adminHeaders,
       payload: { enabled: true, withDependencies: true },
     });

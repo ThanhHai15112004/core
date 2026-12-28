@@ -14,9 +14,10 @@
     "users",
     "roles",
     "sessions",
-    "settings",
+    "settings"
+  ],
+  "optionalDependencies": [
     "feature-flags",
-    "codes",
     "audit",
     "reconciliation"
   ],

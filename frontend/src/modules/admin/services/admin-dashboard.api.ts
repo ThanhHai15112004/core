@@ -1,4 +1,10 @@
-import { fetchApi, fetchApiWithMeta } from '@core/services/api';
+import {
+  fetchApi,
+  fetchApiWithMeta,
+  isModuleDisabled,
+  type PaginationMeta,
+} from '@core/services/api';
+import { moduleSwitchApi } from '@core/services/module-switch.api';
 import { API_ROUTES } from '../../../routes/index';
 
 export interface AdminRecentUser {
@@ -36,27 +42,28 @@ export interface AdminDailyActivityPoint {
   auditCount: number;
 }
 
+/** `null` = không có số liệu (module đang tắt hoặc tải lỗi), khác với 0. */
 export interface AdminDashboardSummary {
   days: 7 | 30;
-  usersTotal: number;
-  usersActive: number;
-  usersPending: number;
-  usersLocked: number;
+  usersTotal: number | null;
+  usersActive: number | null;
   mfaEnabledRatio: number | null;
-  rolesTotal: number;
-  orgsTotal: number;
-  orgsActive: number;
-  workflowsTotal: number;
-  workflowsPending: number;
-  filesTotal: number;
-  filesBytes: number;
+  rolesTotal: number | null;
+  orgsTotal: number | null;
+  orgsActive: number | null;
+  workflowsTotal: number | null;
+  workflowsPending: number | null;
+  filesTotal: number | null;
+  filesBytes: number | null;
   storageQuotaBytes: number | null;
   loginSuccessRate: number | null;
-  auditTotal: number;
+  auditTotal: number | null;
   dailyActivity: AdminDailyActivityPoint[];
-  recentUsers: AdminRecentUser[];
-  pendingWorkflows: AdminWorkflowItem[];
-  recentAudits: AdminAuditItem[];
+  recentUsers: AdminRecentUser[] | null;
+  pendingWorkflows: AdminWorkflowItem[] | null;
+  recentAudits: AdminAuditItem[] | null;
+  /** Lỗi của những phần tải không được. */
+  errors?: unknown[];
 }
 
 export interface AdminNotificationItem {
@@ -133,37 +140,72 @@ function toDateKey(raw: unknown): string | null {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+/** Tổng số dòng của một danh sách; `null` nếu chưa tải được. Module kiểm toán trả tổng ở `totalItems`. */
+function totalOf(response: { data: unknown; meta?: PaginationMeta } | null): number | null {
+  if (!response) return null;
+  const meta: { total?: number; totalItems?: number } = response.meta ?? {};
+  return asNumber(meta.total ?? meta.totalItems, extractList(response.data).length);
+}
+
+/** Tính phần trăm làm tròn; `null` nếu thiếu số liệu hoặc tổng bằng 0. */
+function percentOf(part: number | null, total: number | null): number | null {
+  return part !== null && total ? Math.round((part / total) * 100) : null;
+}
+
+/** Lấy kết quả đã tải được; `null` nếu lỗi hoặc không gọi. */
+function loaded<T>(result: PromiseSettledResult<T | null>): T | null {
+  return result.status === 'fulfilled' ? result.value : null;
+}
+
 export const adminDashboardApi = {
   async getSummary(days: 7 | 30 = 7): Promise<AdminDashboardSummary> {
-    const [usersRes, rolesRes, orgStatsRes, fileStatsRes, wfRes, auditRes, loginRes] =
-      await Promise.allSettled([
-        fetchApiWithMeta<unknown>(API_ROUTES.USERS.LIST('page=1&limit=10')),
-        fetchApiWithMeta<unknown>(API_ROUTES.ROLES.LIST('page=1&limit=50')),
-        fetchApi<unknown>(API_ROUTES.ORGANIZATIONS.STATS),
-        fetchApi<unknown>(API_ROUTES.FILES.STATS),
-        fetchApiWithMeta<unknown>(API_ROUTES.WORKFLOWS.INSTANCES('page=1&limit=8')),
-        fetchApiWithMeta<unknown>(API_ROUTES.AUDIT.LOGS('page=1&limit=40')),
-        fetchApi<unknown>(API_ROUTES.AUTH.LOGIN_HISTORY(50)),
-      ]);
+    // Không đọc được trạng thái module thì coi như bật hết
+    const enabled = await moduleSwitchApi.getActive().then(
+      (state) => state.enabledModules,
+      () => undefined,
+    );
+    const callIfOn = <T>(moduleName: string, request: () => Promise<T>): Promise<T | null> =>
+      !enabled || enabled.includes(moduleName) ? request() : Promise.resolve(null);
 
-    const userRows = usersRes.status === 'fulfilled' ? extractList(usersRes.value.data) : [];
-    const usersTotal =
-      usersRes.status === 'fulfilled'
-        ? asNumber(usersRes.value.meta?.total, userRows.length)
-        : 0;
+    const results = await Promise.allSettled([
+      callIfOn('users', () => fetchApiWithMeta<unknown>(API_ROUTES.USERS.LIST('page=1&limit=6'))),
+      callIfOn('users', () =>
+        fetchApiWithMeta<unknown>(API_ROUTES.USERS.LIST('page=1&limit=1&status=ACTIVE')),
+      ),
+      callIfOn('users', () =>
+        fetchApiWithMeta<unknown>(API_ROUTES.USERS.LIST('page=1&limit=1&mfaEnabled=true')),
+      ),
+      callIfOn('roles', () => fetchApiWithMeta<unknown>(API_ROUTES.ROLES.LIST('page=1&limit=50'))),
+      callIfOn('organizations', () => fetchApi<unknown>(API_ROUTES.ORGANIZATIONS.STATS)),
+      callIfOn('files', () => fetchApi<unknown>(API_ROUTES.FILES.STATS)),
+      callIfOn('workflows', () =>
+        fetchApiWithMeta<unknown>(API_ROUTES.WORKFLOWS.INSTANCES('page=1&limit=1')),
+      ),
+      callIfOn('workflows', () =>
+        fetchApiWithMeta<unknown>(API_ROUTES.WORKFLOWS.INSTANCES('page=1&limit=5&status=RUNNING')),
+      ),
+      callIfOn('audit', () => fetchApiWithMeta<unknown>(API_ROUTES.AUDIT.LOGS('page=1&limit=40'))),
+      callIfOn('auth', () => fetchApi<unknown>(API_ROUTES.AUTH.LOGIN_HISTORY(50))),
+    ]);
+    const [
+      usersRes,
+      activeUsersRes,
+      mfaUsersRes,
+      rolesRes,
+      orgStatsRes,
+      fileStatsRes,
+      workflowsRes,
+      runningWorkflowsRes,
+      auditRes,
+      loginRes,
+    ] = results;
+    const errors = results.flatMap((r) =>
+      r.status === 'rejected' && !isModuleDisabled(r.reason) ? [r.reason as unknown] : [],
+    );
 
-    let usersActive = 0;
-    let usersPending = 0;
-    let usersLocked = 0;
-    let mfaEnabledCount = 0;
-
-    const recentUsers: AdminRecentUser[] = userRows.slice(0, 6).map((u) => {
-      const st = mapUserStatus(u);
-      if (st === 'active') usersActive += 1;
-      else if (st === 'pending') usersPending += 1;
-      else usersLocked += 1;
-      const mfaEnabled = Boolean(u.mfaEnabled);
-      if (mfaEnabled) mfaEnabledCount += 1;
+    const users = loaded(usersRes);
+    const usersTotal = totalOf(users);
+    const recentUsers: AdminRecentUser[] = extractList(users?.data).map((u) => {
       const roles = Array.isArray(u.roles) ? u.roles : [];
       const firstRole = roles[0];
       const primaryRole = isRecord(firstRole)
@@ -179,83 +221,64 @@ export const adminDashboardApi = {
           asString(u.username, 'User'),
         email: asString(u.email),
         primaryRole,
-        status: st,
-        mfaEnabled,
+        status: mapUserStatus(u),
+        mfaEnabled: Boolean(u.mfaEnabled),
         createdAt: typeof u.createdAt === 'string' ? u.createdAt : null,
       };
     });
 
-    if (userRows.length > 6) {
-      for (const u of userRows.slice(6)) {
-        const st = mapUserStatus(u);
-        if (st === 'active') usersActive += 1;
-        else if (st === 'pending') usersPending += 1;
-        else usersLocked += 1;
-        if (u.mfaEnabled) mfaEnabledCount += 1;
-      }
-    }
+    const orgStatsValue = loaded(orgStatsRes);
+    const orgStats = isRecord(orgStatsValue) ? orgStatsValue : null;
+    const orgsTotal = orgStats ? asNumber(orgStats.total ?? orgStats.totalUnits, 0) : null;
+    const orgsActive = orgStats
+      ? asNumber(orgStats.active ?? orgStats.activeUnits, orgsTotal ?? 0)
+      : null;
 
-    const mfaEnabledRatio =
-      userRows.length > 0 ? Math.round((mfaEnabledCount / userRows.length) * 100) : null;
-
-    const roleRows = rolesRes.status === 'fulfilled' ? extractList(rolesRes.value.data) : [];
-    const rolesTotal =
-      rolesRes.status === 'fulfilled'
-        ? asNumber(rolesRes.value.meta?.total, roleRows.length)
-        : 0;
-
-    const orgStats =
-      orgStatsRes.status === 'fulfilled' && isRecord(orgStatsRes.value) ? orgStatsRes.value : {};
-    const orgsTotal = asNumber(orgStats.total ?? orgStats.totalUnits, 0);
-    const orgsActive = asNumber(orgStats.active ?? orgStats.activeUnits, orgsTotal);
-
-    const fileStats =
-      fileStatsRes.status === 'fulfilled' && isRecord(fileStatsRes.value) ? fileStatsRes.value : {};
-    const filesTotal = asNumber(fileStats.totalFiles ?? fileStats.totalCount ?? fileStats.count, 0);
-    const filesBytes = asNumber(fileStats.totalSize ?? fileStats.totalBytes ?? fileStats.usedBytes, 0);
-    const quotaRaw = asNumber(fileStats.quotaBytes ?? fileStats.maxBytes, 0);
+    const fileStatsValue = loaded(fileStatsRes);
+    const fileStats = isRecord(fileStatsValue) ? fileStatsValue : null;
+    const filesTotal = fileStats
+      ? asNumber(fileStats.totalActiveFiles ?? fileStats.totalFiles, 0)
+      : null;
+    const filesBytes = fileStats
+      ? asNumber(fileStats.totalActiveBytes ?? fileStats.totalBytes, 0)
+      : null;
+    const quotaRaw = asNumber(fileStats?.quotaBytes ?? fileStats?.maxBytes, 0);
     const storageQuotaBytes = quotaRaw > 0 ? quotaRaw : null;
 
-    const wfRows = wfRes.status === 'fulfilled' ? extractList(wfRes.value.data) : [];
-    const workflowsTotal =
-      wfRes.status === 'fulfilled' ? asNumber(wfRes.value.meta?.total, wfRows.length) : 0;
-    const pendingWorkflows: AdminWorkflowItem[] = wfRows.slice(0, 5).map((wf) => ({
+    const runningWorkflows = loaded(runningWorkflowsRes);
+    const pendingWorkflows: AdminWorkflowItem[] = extractList(runningWorkflows?.data).map((wf) => ({
       id: typeof wf.id === 'number' || typeof wf.id === 'string' ? wf.id : '-',
-      code: asString(wf.referenceCode ?? wf.code ?? wf.id, '#'),
-      title: asString(wf.title ?? wf.subject ?? wf.definitionName, 'Workflow'),
-      stateName: asString(wf.currentStateName ?? wf.stateName ?? wf.status, 'PENDING'),
-      status: asString(wf.status, 'IN_PROGRESS'),
+      code: asString(wf.workflowCode, '#'),
+      title: asString(wf.title, 'Workflow'),
+      stateName: asString(wf.currentStateName ?? wf.currentStateCode, 'PENDING'),
+      status: asString(wf.statusName, 'RUNNING'),
       updatedAt: typeof wf.updatedAt === 'string' ? wf.updatedAt : null,
     }));
-    const workflowsPending = wfRows.filter((w) => {
-      const s = asString(w.status).toUpperCase();
-      return s !== 'COMPLETED' && s !== 'APPROVED' && s !== 'CANCELLED' && s !== 'REJECTED';
-    }).length;
 
-    const auditRows = auditRes.status === 'fulfilled' ? extractList(auditRes.value.data) : [];
-    const auditTotal =
-      auditRes.status === 'fulfilled'
-        ? asNumber(auditRes.value.meta?.total, auditRows.length)
-        : 0;
+    const audits = loaded(auditRes);
+    const auditRows = extractList(audits?.data);
     const recentAudits: AdminAuditItem[] = auditRows.slice(0, 5).map((a) => ({
       id: typeof a.id === 'number' || typeof a.id === 'string' ? a.id : '-',
-      actor: asString(a.actorEmail ?? a.actorName ?? a.username, 'system'),
+      actor: asString(a.actorIdentifier, 'system'),
       action: asString(a.action ?? a.eventType, 'UPDATE'),
       module: asString(a.module ?? a.resourceType, 'core'),
       createdAt: asString(a.createdAt, new Date().toISOString()),
     }));
 
-    const loginRows = loginRes.status === 'fulfilled' ? extractList(loginRes.value) : [];
+    // Lịch sử còn có đăng xuất, đổi mật khẩu…; ở đây chỉ đếm các lần đăng nhập
+    const loginRows = extractList(loaded(loginRes)).filter(
+      (row) => row.eventTypeName === 'LOGIN_SUCCESS' || row.eventTypeName === 'LOGIN_FAILED',
+    );
+    // Một nguồn của biểu đồ bị lỗi thì không vẽ, để không hiện cột 0 giả
+    const isChartBroken = loginRes.status === 'rejected' || auditRes.status === 'rejected';
     const buckets = buildDateBuckets(days);
     const bucketMap = new Map(buckets.map((b) => [b.dateKey, b]));
 
     let okCount = 0;
-    let totalLogin = 0;
     for (const row of loginRows) {
-      const success = row.success !== false && asString(row.status).toUpperCase() !== 'FAILED';
-      totalLogin += 1;
+      const success = row.eventTypeName === 'LOGIN_SUCCESS';
       if (success) okCount += 1;
-      const key = toDateKey(row.createdAt ?? row.attemptedAt ?? row.loggedInAt);
+      const key = toDateKey(row.createdAt);
       const target = key ? bucketMap.get(key) : undefined;
       if (target) {
         if (success) target.loginsOk += 1;
@@ -269,44 +292,37 @@ export const adminDashboardApi = {
       if (target) target.auditCount += 1;
     }
 
-    const loginSuccessRate =
-      totalLogin > 0 ? Math.round((okCount / totalLogin) * 100) : null;
-
     return {
       days,
       usersTotal,
-      usersActive,
-      usersPending,
-      usersLocked,
-      mfaEnabledRatio,
-      rolesTotal,
+      usersActive: totalOf(loaded(activeUsersRes)),
+      mfaEnabledRatio: percentOf(totalOf(loaded(mfaUsersRes)), usersTotal),
+      rolesTotal: totalOf(loaded(rolesRes)),
       orgsTotal,
       orgsActive,
-      workflowsTotal,
-      workflowsPending,
+      workflowsTotal: totalOf(loaded(workflowsRes)),
+      workflowsPending: totalOf(runningWorkflows),
       filesTotal,
       filesBytes,
       storageQuotaBytes,
-      loginSuccessRate,
-      auditTotal,
-      dailyActivity: buckets,
-      recentUsers,
-      pendingWorkflows,
-      recentAudits,
+      loginSuccessRate: percentOf(okCount, loginRows.length),
+      auditTotal: totalOf(audits),
+      dailyActivity: isChartBroken ? [] : buckets,
+      recentUsers: users ? recentUsers : null,
+      pendingWorkflows: runningWorkflows ? pendingWorkflows : null,
+      recentAudits: audits ? recentAudits : null,
+      errors,
     };
   },
 
   async getNotifications(): Promise<AdminNotificationsSnapshot> {
-    const [countRes, inboxRes] = await Promise.allSettled([
+    const [count, inbox] = await Promise.all([
       fetchApi<unknown>(API_ROUTES.NOTIFICATIONS.UNREAD_COUNT),
       fetchApi<unknown>(API_ROUTES.NOTIFICATIONS.INBOX('page=1&limit=6')),
     ]);
 
-    const unreadCount =
-      countRes.status === 'fulfilled' && isRecord(countRes.value)
-        ? asNumber(countRes.value.unreadCount ?? countRes.value.count, 0)
-        : 0;
-    const rows = inboxRes.status === 'fulfilled' ? extractList(inboxRes.value) : [];
+    const unreadCount = isRecord(count) ? asNumber(count.unreadCount ?? count.count, 0) : 0;
+    const rows = extractList(inbox);
     const items: AdminNotificationItem[] = rows.map((n) => ({
       id: typeof n.id === 'number' || typeof n.id === 'string' ? n.id : '-',
       title: asString(n.title ?? n.subject, 'Notification'),

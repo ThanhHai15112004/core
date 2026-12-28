@@ -230,7 +230,7 @@
       "code": "CODES_DICTIONARY",
       "name": "Từ điển Danh mục Động",
       "status": 1,
-      "link": "/codes",
+      "link": "/admin/codes",
       "linkApi": "/api/v1/codes/types",
       "type": 2,
       "parent": null,

@@ -13,6 +13,8 @@ import { RedisModule } from '@packages/redis/index.js';
 import { RuntimeAgentModule } from '@packages/runtime/index.js';
 import { MetricsModule } from '@packages/metrics/index.js';
 import { TracingModule } from '@packages/tracing/index.js';
+import { SecurityModule } from '@packages/security/index.js';
+import { SettingsModule } from '@modules/settings/index.js';
 import { ScheduledTaskRegistry } from './registry/scheduled-task.registry.js';
 import { SystemTask } from './tasks/system/system.task.js';
 import { ScheduleSyncService } from './bootstrap/sync-schedules.js';
@@ -29,11 +31,14 @@ import { SchedulerRuntimeContributor } from './runtime/scheduler-runtime.contrib
     TracingModule.forRuntime({ runtime: 'scheduler' }),
     LoggingModule.forRoot({ runtime: 'scheduler' }),
     DatabaseModule,
+    SecurityModule,
     CacheModule,
     StorageModule,
     HttpClientModule,
     QueueModule,
     MessagingModule,
+    // Để scheduler biết module nào đang bị tắt trong database.
+    SettingsModule,
   ],
   providers: [ScheduledTaskRegistry, SystemTask, ScheduleSyncService, SchedulerRuntimeContributor],
   exports: [ScheduledTaskRegistry, SystemTask],

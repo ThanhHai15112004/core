@@ -70,6 +70,12 @@
       "items": { "type": "string" },
       "default": []
     },
+    "optionalDependencies": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Module có thì dùng, không có vẫn chạy được",
+      "default": []
+    },
     "permissions": {
       "type": "array",
       "items": { "type": "string" },

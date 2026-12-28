@@ -14,8 +14,10 @@ import {
   RECONCILIATION_SEVERITY,
   ReconciliationRegistryService,
   SettingRegistryService,
+  defaultModuleStateRegistry,
 } from '@packages/kernel/index.js';
 import { REQUIRED_PERMISSIONS_KEY, createPaginatedResult } from '@packages/http/index.js';
+import type { BaseMessagePublisherProvider } from '@packages/messaging/index.js';
 import type { AuditLogService, UserIdentity } from '@packages/security/index.js';
 import type { IPaymentsPublicService } from '@modules/payments/contracts/index.js';
 import {
@@ -239,6 +241,7 @@ function createInMemoryRepos() {
 describe('Phase 11.5 — Reconciliation & Data Repair Core', () => {
   afterEach(() => {
     jest.restoreAllMocks();
+    defaultModuleStateRegistry.setInfraBootFlags({ queue: true });
   });
 
   it('classifies missing, duplicate, status mismatch, amount mismatch, and data mismatch with severity', () => {
@@ -342,7 +345,6 @@ describe('Phase 11.5 — Reconciliation & Data Repair Core', () => {
     const discrepanciesService = new ReconciliationDiscrepanciesService(
       discrepancyRepo,
       auditLogService,
-      undefined,
       notificationsService,
     );
 
@@ -450,6 +452,57 @@ describe('Phase 11.5 — Reconciliation & Data Repair Core', () => {
     expect(new Date(brokenNextRun!).getTime()).toBeGreaterThan(dueAt.getTime());
   });
 
+  async function createAsyncRunHarness(publish: () => Promise<unknown>) {
+    const { jobRepo, runRepo, discrepancyRepo } = createInMemoryRepos();
+    const registry = new ReconciliationRegistryService();
+    registry.registerAdapter(new GenericDatasetReconciliationAdapter());
+    const jobsService = new ReconciliationJobsService(jobRepo, registry);
+    const publisher = { publish: jest.fn(publish) };
+    const runner = new ReconciliationRunnerService(
+      jobsService,
+      jobRepo,
+      runRepo,
+      discrepancyRepo,
+      registry,
+      new SettingRegistryService(),
+      undefined,
+      undefined,
+      undefined,
+      publisher as unknown as BaseMessagePublisherProvider,
+    );
+    const job = await jobsService.createJob({
+      name: 'Chạy nền',
+      adapterCode: RECONCILIATION_ADAPTER_CODES.GENERIC_DATASET,
+    });
+    return { runner, runRepo, job, publisher };
+  }
+
+  it('chạy thẳng khi hàng đợi đang tắt, dù yêu cầu chạy nền', async () => {
+    defaultModuleStateRegistry.setInfraBootFlags({ queue: false });
+    const { runner, job, publisher } = await createAsyncRunHarness(async () => undefined);
+
+    const run = await runner.triggerManualRun(job.id, { async: true });
+
+    expect(run.status).toBe(RECONCILIATION_RUN_STATUS.COMPLETED);
+    expect(publisher.publish).not.toHaveBeenCalled();
+  });
+
+  it('ghi phiên là thất bại khi không gửi được vào hàng đợi', async () => {
+    const { runner, runRepo, job } = await createAsyncRunHarness(async () => {
+      throw new Error('redis down');
+    });
+    const save = jest.spyOn(runRepo, 'saveEntity');
+
+    await expect(runner.triggerManualRun(job.id, { async: true })).rejects.toThrow('redis down');
+
+    expect(save).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        status: RECONCILIATION_RUN_STATUS.FAILED,
+        errorMessage: 'redis down',
+      }),
+    );
+  });
+
   it('không cho đặt lịch đối soát thanh toán vì cần tải lên file sao kê', async () => {
     const { jobRepo } = createInMemoryRepos();
     const registry = new ReconciliationRegistryService();
@@ -498,6 +551,38 @@ describe('Phase 11.5 — Reconciliation & Data Repair Core', () => {
       undefined,
       auditLogService,
     );
+
+    // Handler có sẵn không ghi được dữ liệu nguồn nên sửa trực tiếp bị từ chối
+    const repairWithoutWriter = {
+      targetEntityType: 'order_ledger',
+      targetEntityId: 'ORD-9001',
+      handlerCode: RECONCILIATION_REPAIR_HANDLER_CODES.GENERIC_DATASET,
+      reason: 'Direct repair without a real writer',
+    };
+    await expect(
+      repairService.proposeRepair({
+        ...repairWithoutWriter,
+        actionMode: DATA_REPAIR_ACTION_MODE.DIRECT_REPAIR,
+      }),
+    ).rejects.toThrow('reconciliation.repairNoWriter');
+    expect(stores.repairs.length).toBe(0);
+
+    // Không chọn cách sửa thì lấy đúng cách mà API nói là handler làm được
+    expect(registry.listRepairHandlers()[0]?.supportedModes).toEqual([
+      DATA_REPAIR_ACTION_MODE.COMPENSATING_ACTION,
+    ]);
+    const defaultPreview = await repairService.previewRepair(repairWithoutWriter);
+    expect(defaultPreview.summary).toContain('compensating action');
+
+    // Phần còn lại dùng một handler giả lập có ghi dữ liệu thật
+    const writingHandler = new GenericDatasetRepairHandler();
+    Object.assign(writingHandler, {
+      supportedModes: [
+        DATA_REPAIR_ACTION_MODE.DIRECT_REPAIR,
+        DATA_REPAIR_ACTION_MODE.COMPENSATING_ACTION,
+      ],
+    });
+    registry.registerRepairHandler(writingHandler);
 
     const savedDisc = await discrepancyRepo.saveEntity({
       discrepancyCode: 'RDS-202611-000001',

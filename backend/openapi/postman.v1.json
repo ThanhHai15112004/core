@@ -29464,6 +29464,51 @@
           }
         },
         {
+          "name": "Bật/tắt cả nhóm module (monitoring, workflow, data-exchange, integrations, compliance)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/settings/modules/groups/:groupKey/toggle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "settings",
+                "modules",
+                "groups",
+                ":groupKey",
+                "toggle"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true,\n  \"reason\": \"reason_sample\",\n  \"cascade\": true,\n  \"withDependencies\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `settings.manage`"
+          }
+        },
+        {
           "name": "Bật/tắt thành phần hạ tầng (redis, queue, metrics, tracing, cache) và lưu DB",
           "request": {
             "method": "PATCH",

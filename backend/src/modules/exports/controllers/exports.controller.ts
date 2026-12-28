@@ -56,8 +56,9 @@ export class ExportsController {
   })
   public async listExportHistories(
     @ValidatedQuery(listExportHistoriesQuerySchema) query: ListExportHistoriesQuery,
+    @CurrentUser() actor?: UserIdentity,
   ) {
-    return this.exportsService.listHistories(query);
+    return this.exportsService.listHistories(query, actor);
   }
 
   /** Xem chi tiết một bản ghi lịch sử Export theo ID (Mục 8.3.7) */
@@ -76,8 +77,9 @@ export class ExportsController {
   })
   public async getExportHistoryById(
     @ValidatedParams(positiveIntParamSchema, 'historyId') historyId: number,
+    @CurrentUser() actor?: UserIdentity,
   ) {
-    return this.exportsService.getHistoryById(historyId);
+    return this.exportsService.getHistoryById(historyId, actor);
   }
 
   /** Cập nhật bản ghi lịch sử Export theo ID */
@@ -90,8 +92,9 @@ export class ExportsController {
   public async updateExportHistory(
     @ValidatedParams(positiveIntParamSchema, 'historyId') historyId: number,
     @ValidatedBody(updateExportHistoryRequestSchema) body: UpdateExportHistoryRequest,
+    @CurrentUser() actor?: UserIdentity,
   ) {
-    return this.exportsService.updateHistory(historyId, body);
+    return this.exportsService.updateHistory(historyId, body, actor);
   }
 
   /** Xóa bản ghi lịch sử Export và thu hồi tệp tạm liên quan theo ID */
@@ -102,8 +105,9 @@ export class ExportsController {
   })
   public async deleteExportHistory(
     @ValidatedParams(positiveIntParamSchema, 'historyId') historyId: number,
+    @CurrentUser() actor?: UserIdentity,
   ) {
-    return this.exportsService.deleteHistory(historyId);
+    return this.exportsService.deleteHistory(historyId, actor);
   }
 
   /** Theo dõi tiến độ công việc Export chạy nền qua Queue (Mục 8.3.4) */
@@ -120,8 +124,11 @@ export class ExportsController {
     summary: 'Xem tiến độ công việc Export chạy nền qua Queue',
     response: exportJobProgressResponseSchema,
   })
-  public getExportJobProgress(@ValidatedParams(jobIdParamSchema, 'jobId') jobId: string) {
-    return this.exportsService.getJobProgress(jobId);
+  public getExportJobProgress(
+    @ValidatedParams(jobIdParamSchema, 'jobId') jobId: string,
+    @CurrentUser() actor?: UserIdentity,
+  ) {
+    return this.exportsService.getJobProgress(jobId, actor);
   }
 
   /** Tải xuống file Export qua đường dẫn tạm thời (tự động chặn khi file đã hết hạn — Mục 8.3.5 & 8.3.8) */
@@ -138,8 +145,11 @@ export class ExportsController {
     summary: 'Tải file Export tạm thời theo token (tự động hết hạn theo TTL cấu hình)',
     response: exportTemporaryDownloadResponseSchema,
   })
-  public async downloadTemporaryExport(@ValidatedParams(tokenParamSchema, 'token') token: string) {
-    return this.exportsService.downloadTemporaryExport(token);
+  public async downloadTemporaryExport(
+    @ValidatedParams(tokenParamSchema, 'token') token: string,
+    @CurrentUser() actor?: UserIdentity,
+  ) {
+    return this.exportsService.downloadTemporaryExport(token, new Date(), actor);
   }
 
   /** Dọn dẹp các file Export tạm thời đã hết hạn (Mục 8.3.8) */

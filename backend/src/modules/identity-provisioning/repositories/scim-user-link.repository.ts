@@ -49,6 +49,17 @@ export class ScimUserLinkRepository extends BaseTypeOrmRepository<ScimUserLinkEn
     });
   }
 
+  /** Lấy liên kết của một người dùng với mọi client SCIM */
+  public async findByUserId(userId: number): Promise<ScimUserLinkEntity[]> {
+    return this.repository.find({ where: { userId }, order: { id: 'ASC' } });
+  }
+
+  /** Xóa hẳn liên kết của một người dùng với mọi client SCIM, trả về số liên kết đã xóa */
+  public async deleteByUserId(userId: number): Promise<number> {
+    const result = await this.repository.delete({ userId });
+    return Number(result.affected ?? 0);
+  }
+
   /** Lấy mọi liên kết người dùng của một client SCIM, theo thứ tự id */
   public async findByClient(clientId: number): Promise<ScimUserLinkEntity[]> {
     if (!this.dataSource?.isInitialized) return [];
@@ -56,6 +67,40 @@ export class ScimUserLinkRepository extends BaseTypeOrmRepository<ScimUserLinkEn
       where: { clientId },
       order: { id: 'ASC' },
     });
+  }
+
+  /** Lấy một trang liên kết người dùng của một client, kèm tổng số liên kết */
+  public async findPageByClient(
+    clientId: number,
+    offset: number,
+    limit: number,
+  ): Promise<{ readonly links: ScimUserLinkEntity[]; readonly total: number }> {
+    if (!this.dataSource?.isInitialized) return { links: [], total: 0 };
+    // limit = 0 nghĩa là chỉ hỏi tổng số (TypeORM coi take 0 là lấy hết)
+    if (limit === 0) {
+      return { links: [], total: await this.repository.count({ where: { clientId } }) };
+    }
+    const [links, total] = await this.repository.findAndCount({
+      where: { clientId },
+      order: { id: 'ASC' },
+      skip: offset,
+      take: limit,
+    });
+    return { links, total };
+  }
+
+  /** Tìm liên kết theo mã hệ thống ngoài, không phân biệt hoa thường như bộ lọc SCIM */
+  public async findByClientAndExternalIdIgnoreCase(
+    clientId: number,
+    externalId: string,
+  ): Promise<ScimUserLinkEntity[]> {
+    if (!this.dataSource?.isInitialized) return [];
+    return this.repository
+      .createQueryBuilder('link')
+      .where('link.clientId = :clientId', { clientId })
+      .andWhere('LOWER(link.externalId) = :externalId', { externalId: externalId.toLowerCase() })
+      .orderBy('link.id', 'ASC')
+      .getMany();
   }
 
   /** Lấy danh sách liên kết người dùng SCIM có phân trang, lọc theo client, trạng thái và từ khóa */

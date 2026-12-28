@@ -10,6 +10,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
+. scripts/compose-services.sh
 
 ENV_NAME="${DEPLOY_ENV:-staging}"
 MANIFEST_PATH="${RELEASE_MANIFEST:-reports/release-manifest.json}"
@@ -89,10 +90,15 @@ if [ "$STRATEGY" = "blue-green" ]; then
 fi
 export APP_DEPLOY_SLOT="$DEPLOY_SLOT"
 
+# Phần tuỳ chọn được chạy (worker, frontend); monitoring không do script deploy khởi động
+choose_profiles "${DEPLOY_ENV_FILE:-.env.docker.prod}"
+APP_SERVICES="$(enabled_services worker frontend)"
+
 echo "🚀 [deploy] Kế hoạch triển khai:"
 echo "  • Environment : ${ENV_NAME}"
 echo "  • Version     : ${APP_VERSION} (commit ${APP_GIT_COMMIT:0:7})"
 echo "  • Strategy    : ${STRATEGY} (slot=${DEPLOY_SLOT}, target=${TARGET})"
+echo "  • Profiles    : ${COMPOSE_PROFILES}"
 echo "  • Backend     : ${BACKEND_IMAGE}"
 echo "  • Frontend    : ${FRONTEND_IMAGE}"
 echo "  • Nginx       : ${NGINX_IMAGE}"
@@ -126,6 +132,9 @@ run_smoke() {
   local extra_flags=()
   if [ -n "${SMOKE_AUTH_IDENTIFIER:-}" ] && [ -n "${SMOKE_AUTH_PASSWORD:-}" ]; then
     extra_flags+=(--require-auth)
+  fi
+  if ! has_profile frontend; then
+    extra_flags+=(--skip-frontend)
   fi
   node scripts/deploy/smoke-test.mjs \
     --base-url "$BASE_URL" \
@@ -165,8 +174,10 @@ if [ "$TARGET" = "k8s" ]; then
   case "$STRATEGY" in
     rolling)
       kubectl -n "$K8S_NAMESPACE" set image deployment/core-api api="$BACKEND_IMAGE"
-      kubectl -n "$K8S_NAMESPACE" set image deployment/core-worker worker="$BACKEND_IMAGE"
-      kubectl -n "$K8S_NAMESPACE" set image deployment/core-scheduler scheduler="$BACKEND_IMAGE"
+      if has_profile worker; then
+        kubectl -n "$K8S_NAMESPACE" set image deployment/core-worker worker="$BACKEND_IMAGE"
+        kubectl -n "$K8S_NAMESPACE" set image deployment/core-scheduler scheduler="$BACKEND_IMAGE"
+      fi
       if ! kubectl -n "$K8S_NAMESPACE" rollout status deployment/core-api --timeout=180s; then
         trigger_auto_rollback "Kubernetes rolling rollout failed for core-api"
         exit 1
@@ -193,7 +204,8 @@ if [ "$TARGET" = "k8s" ]; then
         kubectl -n "$K8S_NAMESPACE" annotate ingress core-api-canary \
           nginx.ingress.kubernetes.io/canary-weight="${weight}" --overwrite
         sleep "$CANARY_SOAK_SEC"
-        if ! node scripts/deploy/smoke-test.mjs --base-url "$BASE_URL" --wait-timeout-ms 30000 --skip-frontend; then
+        # Đang chia traffic giữa bản cũ và mới nên chỉ kiểm tra sức khoẻ, không so phiên bản
+        if ! APP_GIT_COMMIT= APP_VERSION= node scripts/deploy/smoke-test.mjs --base-url "$BASE_URL" --wait-timeout-ms 30000 --skip-frontend; then
           trigger_auto_rollback "Canary health check failed at ${weight}%"
           exit 1
         fi
@@ -207,7 +219,7 @@ if [ "$TARGET" = "k8s" ]; then
   esac
 else
   # Docker Compose Target
-  docker compose -f docker-compose.deploy.yml pull backend frontend nginx
+  docker compose -f docker-compose.deploy.yml pull backend $(enabled_services frontend) nginx
 
   case "$STRATEGY" in
     rolling)
@@ -218,7 +230,7 @@ upstream backend_upstream {
 }
 EOF
       docker compose -f docker-compose.deploy.yml up -d --no-build --wait backend
-      docker compose -f docker-compose.deploy.yml up -d --no-build worker scheduler frontend nginx
+      docker compose -f docker-compose.deploy.yml up -d --no-build $APP_SERVICES nginx
       ;;
     blue-green)
       export BACKEND_BLUE_IMAGE="$BACKEND_IMAGE"
@@ -234,7 +246,7 @@ upstream backend_upstream {
     keepalive 32;
 }
 EOF
-      docker compose -f docker-compose.deploy.yml up -d --no-build worker scheduler frontend nginx
+      docker compose -f docker-compose.deploy.yml up -d --no-build $APP_SERVICES nginx
       docker exec "${NGINX_CONTAINER_NAME:-core-nginx-prod}" sh -c "nginx -t && nginx -s reload"
       ;;
     canary)
@@ -265,7 +277,8 @@ EOF
         fi
         docker exec "${NGINX_CONTAINER_NAME:-core-nginx-prod}" sh -c "nginx -t && nginx -s reload"
         sleep "$CANARY_SOAK_SEC"
-        if ! node scripts/deploy/smoke-test.mjs --base-url "$BASE_URL" --wait-timeout-ms 30000 --skip-frontend; then
+        # Đang chia traffic giữa bản cũ và mới nên chỉ kiểm tra sức khoẻ, không so phiên bản
+        if ! APP_GIT_COMMIT= APP_VERSION= node scripts/deploy/smoke-test.mjs --base-url "$BASE_URL" --wait-timeout-ms 30000 --skip-frontend; then
           trigger_auto_rollback "Canary smoke check failed at ${weight}%"
           exit 1
         fi
@@ -278,7 +291,7 @@ upstream backend_upstream {
     keepalive 32;
 }
 EOF
-      docker compose -f docker-compose.deploy.yml up -d --no-build worker scheduler frontend nginx
+      docker compose -f docker-compose.deploy.yml up -d --no-build $APP_SERVICES nginx
       docker exec "${NGINX_CONTAINER_NAME:-core-nginx-prod}" sh -c "nginx -t && nginx -s reload"
       docker compose -f docker-compose.deploy.yml -f docker-compose.bluegreen.yml --profile canary stop backend-canary || true
       ;;

@@ -30,6 +30,12 @@ case "${UPLOAD_TIMEOUT_VAL}" in
   ''|*[!0-9]*) UPLOAD_TIMEOUT_VAL="300000" ;;
 esac
 
+# Trang nào được mở: đặt "false" để bỏ hẳn trang đó khỏi bản triển khai này
+ENABLE_ADMIN_VAL="true"
+ENABLE_MONITORING_VAL="true"
+if [ "${RUNTIME_ENABLE_ADMIN:-true}" = "false" ]; then ENABLE_ADMIN_VAL="false"; fi
+if [ "${RUNTIME_ENABLE_MONITORING:-true}" = "false" ]; then ENABLE_MONITORING_VAL="false"; fi
+
 # Tạo runtime config (Build-once, deploy-anywhere: không cần rebuild giữa Staging & Production)
 cat > "${TARGET_DIR}/env-config.js" <<EOF
 window.__CORE_RUNTIME_CONFIG__ = Object.freeze({
@@ -40,7 +46,9 @@ window.__CORE_RUNTIME_CONFIG__ = Object.freeze({
   buildTime: "${APP_BUILD_TIME_VAL}",
   apiBaseUrl: "${API_BASE_URL}",
   apiTimeoutMs: ${API_TIMEOUT_VAL},
-  uploadTimeoutMs: ${UPLOAD_TIMEOUT_VAL}
+  uploadTimeoutMs: ${UPLOAD_TIMEOUT_VAL},
+  enableAdmin: ${ENABLE_ADMIN_VAL},
+  enableMonitoring: ${ENABLE_MONITORING_VAL}
 });
 EOF
 

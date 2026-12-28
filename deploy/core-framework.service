@@ -17,8 +17,8 @@ Wants=network-online.target
 Type=oneshot
 RemainAfterExit=yes
 WorkingDirectory=/var/www/core
-ExecStart=/usr/bin/docker compose -f docker-compose.prod.yml up -d
-ExecStop=/usr/bin/docker compose -f docker-compose.prod.yml down
+ExecStart=/bin/bash -c '. scripts/compose-services.sh && choose_profiles .env.docker.prod && exec /usr/bin/docker compose -f docker-compose.prod.yml up -d'
+ExecStop=/usr/bin/docker compose -f docker-compose.prod.yml --profile "*" down
 TimeoutStartSec=0
 
 [Install]

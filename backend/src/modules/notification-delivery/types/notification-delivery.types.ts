@@ -69,6 +69,13 @@ export interface ResolvedNotificationRuntimeConfig {
   readonly pushCostPerMessage: number;
 }
 
+/** Người cần xem hoặc xóa dữ liệu, kèm địa chỉ thật để tìm trong danh sách chặn gửi */
+export interface NotificationRecipientContact {
+  readonly userId: number;
+  readonly email: string | null;
+  readonly phone: string | null;
+}
+
 export interface NotificationDeliveryItemView {
   readonly id: number;
   readonly notificationId: number;

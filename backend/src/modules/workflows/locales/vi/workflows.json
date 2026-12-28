@@ -7,12 +7,17 @@
   "instanceNotRunning": "Phiên chạy quy trình không ở trạng thái đang thực thi.",
   "invalidTransitionFromCurrentState": "Chuyển đổi trạng thái không hợp lệ từ trạng thái hiện tại.",
   "transitionConditionNotMet": "Điều kiện chuyển đổi trạng thái của quy trình chưa được đáp ứng.",
+  "approvalStillPending": "Hồ sơ còn bước đang chờ duyệt nên chưa thể chuyển trạng thái. Người duyệt cần ra quyết định trước.",
+  "noApproverFound": "Không tìm thấy người duyệt cho bước \"{{stateName}}\". Hãy gán quản lý cho người tạo hồ sơ hoặc chọn người duyệt trong mẫu quy trình.",
+  "decisionActorRequired": "Phải biết ai là người ra quyết định duyệt.",
   "notAssignedApproverForStep": "Bạn không phải là người phê duyệt được phân công cho bước này.",
   "noPendingApprovalStepToDelegate": "Không có bước phê duyệt đang chờ nào để ủy quyền.",
   "instanceAlreadyFinished": "Phiên chạy quy trình đã kết thúc, không thể thao tác thêm.",
   "cancelPermissionDenied": "Bạn không có quyền hủy phiên chạy quy trình này.",
   "statesCannotBeEmpty": "Danh sách trạng thái của quy trình không được để trống.",
   "transitionReferencesUnknownState": "Bước chuyển đổi tham chiếu tới mã trạng thái không tồn tại.",
+  "noPendingApprovalStepToDecide": "Bước này không còn lượt duyệt nào đang chờ nên không thể quyết định.",
+  "invalidReturnState": "Không thể trả hồ sơ về bước đã chọn.",
   "approvalReasonRequired": "Bắt buộc phải nhập lý do / ghi chú khi từ chối hoặc trả lại hồ sơ.",
   "invalidDelegationTimeRange": "Thời gian hiệu lực ủy quyền không hợp lệ (thời gian bắt đầu phải trước thời gian kết thúc).",
   "delegationScopeMismatch": "Hồ sơ hiện tại không nằm trong phạm vi ủy quyền phê duyệt.",
@@ -25,4 +30,3 @@
   "commentEditWindowExpired": "Đã hết thời hạn cho phép chỉnh sửa hoặc xóa bình luận.",
   "commentAlreadyDeleted": "Bình luận này đã bị xóa trước đó."
 }
-

@@ -22,20 +22,7 @@ import {
   type UserAuthIdentityView,
 } from '@modules/users/contracts/index.js';
 import { AUTH_EVENT_STATUS, AUTH_EVENT_TYPE, SessionService } from '@modules/sessions/index.js';
-import {
-  type AdminResetMfaInput,
-  type AdminResetMfaRequest,
-  type AdminResetMfaResponse,
-  type AdminResetMfaResult,
-  type DisableMfaRequest,
-  MfaService,
-  type MfaStatusResponse,
-  type SendEmailOtpRequest,
-  type SendEmailOtpResponse,
-  type SendSmsOtpRequest,
-  type SendSmsOtpResponse,
-  type VerifyMfaChallengeRequest,
-} from '@modules/mfa/index.js';
+import { MfaService, type VerifyMfaChallengeRequest } from '@modules/mfa/index.js';
 import {
   CREDENTIALS_PUBLIC_SERVICE,
   type ICredentialsPublicService,
@@ -385,15 +372,23 @@ export class AuthService implements IAuthPublicService {
       throw new UnauthorizedAppException('auth.userNotFound');
     }
 
+    // Tài khoản khẩn cấp theo cùng luật như đăng nhập bằng mật khẩu
+    const pamLoginPolicy = defaultPrivilegedAccessHookRegistry.getLoginPolicy();
+    const breakGlassCheck = pamLoginPolicy
+      ? await pamLoginPolicy.assertCanLogin(credentials.id, meta)
+      : { isBreakGlass: false, requireMfa: false, breakGlassId: null };
+
     const activeSettings = await this.securitySettingsService?.getSettings();
     const mfaPolicy = activeSettings?.mfaPolicy ?? 'OPTIONAL';
     const isAdminUser = this.isAdministrativeUser(identity);
     const isPolicyEnforced =
-      mfaPolicy === 'REQUIRED_FOR_ALL' || (mfaPolicy === 'REQUIRED_FOR_ADMINS' && isAdminUser);
+      mfaPolicy === 'REQUIRED_FOR_ALL' ||
+      (mfaPolicy === 'REQUIRED_FOR_ADMINS' && isAdminUser) ||
+      Boolean(breakGlassCheck.requireMfa);
     const mfaRequired = Boolean(credentials.mfaEnabled || isPolicyEnforced);
 
     if (mfaRequired) {
-      if (input.trustedDeviceToken) {
+      if (input.trustedDeviceToken && !breakGlassCheck.isBreakGlass) {
         const isTrustedDevice = await this.mfaService.verifyTrustedDevice(
           credentials.id,
           input.trustedDeviceToken,
@@ -445,7 +440,7 @@ export class AuthService implements IAuthPublicService {
         identity,
         dto: dtoLike,
         meta,
-        mfaPolicy,
+        mfaPolicy: breakGlassCheck.isBreakGlass ? 'BREAK_GLASS_REQUIRED' : mfaPolicy,
         isPolicyEnforced,
         allowedByPolicy,
         mfaService: this.mfaService,
@@ -477,6 +472,11 @@ export class AuthService implements IAuthPublicService {
         identityId: input.identityId ?? null,
       },
     });
+    if (breakGlassCheck.isBreakGlass && pamLoginPolicy?.onLoginSucceeded) {
+      await pamLoginPolicy
+        .onLoginSucceeded(credentials.id, { ...breakGlassCheck, ...meta })
+        .catch(() => undefined);
+    }
 
     return {
       mfaRequired: false,
@@ -488,136 +488,13 @@ export class AuthService implements IAuthPublicService {
     };
   }
 
-  /** Xác thực mã MFA/2FA bước 2 (TOTP, Email OTP, SMS OTP hoặc Recovery Code) để hoàn tất đăng nhập */
+  /** Xác thực mã bước 2 để hoàn tất đăng nhập; phần kiểm tra mã và tạo phiên nằm ở module mfa */
   public async verifyMfaChallenge(
     dto: VerifyMfaChallengeRequest,
     meta: { ipAddress?: string | null; userAgent?: string | null } = {},
   ): Promise<LoginResponse> {
-    const challengePayload = await this.tokenService.verifyMfaChallengeToken(dto.mfaChallengeToken);
-    if (!challengePayload || !challengePayload.sub) {
-      throw new UnauthorizedAppException('auth.invalidOrExpiredMfaChallenge');
-    }
-
-    const challengeHash = this.passwordHasher.sha256(dto.mfaChallengeToken);
-    const currentAttempts = await this.mfaService.getChallengeAttempts(challengeHash);
-    const settings = await this.securitySettingsService?.getSettings();
-    const maxMfaAttempts =
-      settings?.otpMaxAttempts ??
-      Math.max(1, this.settingRegistry.getNumber('security.otp.max_attempts', undefined, 5));
-    if (currentAttempts >= maxMfaAttempts) {
-      throw new UnauthorizedAppException('auth.invalidOrExpiredMfaChallenge');
-    }
-
-    if (
-      dto.method &&
-      Array.isArray(challengePayload.methods) &&
-      challengePayload.methods.length > 0 &&
-      !challengePayload.methods.includes(dto.method)
-    ) {
-      throw new ForbiddenAppException('auth.mfaMethodNotAllowedByPolicy', [
-        { method: dto.method, allowedMethods: challengePayload.methods },
-      ]);
-    }
-
-    const userId = Number(challengePayload.sub);
-    const isCodeValid = await this.mfaService.verifyMfaCode(userId, dto.code, dto.method);
-    if (!isCodeValid) {
-      await this.mfaService.incrementChallengeAttempts(challengeHash, currentAttempts);
-      await this.sessionService.recordAuthEvent({
-        userId,
-        identifier: challengePayload.email ?? null,
-        eventType: AUTH_EVENT_TYPE.MFA_FAILED,
-        status: AUTH_EVENT_STATUS.FAILED,
-        ipAddress: meta.ipAddress ?? null,
-        userAgent: meta.userAgent ?? null,
-        deviceName: dto.deviceName ?? null,
-        reason: 'Invalid MFA verification code',
-      });
-      throw new UnauthorizedAppException('auth.invalidMfaCode');
-    }
-
-    await this.mfaService.clearChallengeAttempts(challengeHash);
-
-    await this.usersPublicService.recordLoginSuccess(userId);
-    const identity = await this.usersPublicService.findAuthUserById(userId);
-    if (!identity || identity.status !== USER_STATUS.ACTIVE) {
-      throw new ForbiddenAppException('auth.accountNotActive');
-    }
-
-    let trustedDeviceInfo:
-      { trustedDeviceToken: string; trustedDeviceExpiresAt: string } | undefined;
-    if (dto.trustDevice) {
-      const defaultTrustDays = Math.max(
-        1,
-        this.settingRegistry.getNumber('security.mfa.trusted_device_days', undefined, 30),
-      );
-      const trusted = await this.mfaService.registerTrustedDevice(userId, {
-        deviceName: dto.deviceName ?? null,
-        ipAddress: meta.ipAddress ?? null,
-        userAgent: meta.userAgent ?? null,
-        trustDurationDays: dto.trustDurationDays ?? defaultTrustDays,
-      });
-      trustedDeviceInfo = {
-        trustedDeviceToken: trusted.trustedDeviceToken,
-        trustedDeviceExpiresAt: trusted.trustedUntil,
-      };
-    }
-
-    const issued = await this.sessionService.createSession(identity, {
-      ipAddress: meta.ipAddress ?? null,
-      userAgent: meta.userAgent ?? null,
-      deviceName: dto.deviceName ?? null,
-    });
-
-    const pamLoginPolicy = defaultPrivilegedAccessHookRegistry.getLoginPolicy();
-    if (pamLoginPolicy) {
-      const bgCheck = await pamLoginPolicy
-        .assertCanLogin(userId, meta)
-        .catch(() => ({ isBreakGlass: false, requireMfa: false, breakGlassId: null }));
-      if (bgCheck.isBreakGlass && pamLoginPolicy.onLoginSucceeded) {
-        await pamLoginPolicy
-          .onLoginSucceeded(userId, {
-            ...bgCheck,
-            ipAddress: meta.ipAddress ?? null,
-            userAgent: meta.userAgent ?? null,
-          })
-          .catch(() => undefined);
-      }
-    }
-
-    return {
-      mfaRequired: false,
-      accessToken: issued.accessToken,
-      refreshToken: issued.refreshToken,
-      sessionId: issued.sessionId,
-      expiresInSeconds: issued.expiresInSeconds,
-      ...(trustedDeviceInfo ?? {}),
-      user: this.toProfileResponse(identity),
-    };
-  }
-
-  /** Gửi mã OTP 6 số qua Email (dùng trong bước MFA Challenge hoặc cho người dùng đã đăng nhập — Mục 3.5.1) */
-  public async sendMfaEmailOtp(
-    dto: SendEmailOtpRequest,
-    authenticatedUserId?: number,
-  ): Promise<SendEmailOtpResponse> {
-    const targetUserId = await this.resolveMfaTargetUserId(
-      authenticatedUserId,
-      dto?.mfaChallengeToken,
-    );
-    return this.mfaService.sendEmailOtp(targetUserId);
-  }
-
-  /** Gửi mã OTP 6 số qua SMS (dùng trong bước MFA Challenge hoặc cho người dùng đã đăng nhập — Mục 3.5.2) */
-  public async sendMfaSmsOtp(
-    dto: SendSmsOtpRequest,
-    authenticatedUserId?: number,
-  ): Promise<SendSmsOtpResponse> {
-    const targetUserId = await this.resolveMfaTargetUserId(
-      authenticatedUserId,
-      dto?.mfaChallengeToken,
-    );
-    return this.mfaService.sendSmsOtp(targetUserId, dto?.phone);
+    const login = await this.mfaService.verifyMfaChallenge(dto, meta);
+    return { ...login, user: await this.getMe(login.user.id) };
   }
 
   /**
@@ -687,64 +564,6 @@ export class AuthService implements IAuthPublicService {
     options?: StepUpVerifyOptions,
   ): Promise<boolean> {
     return this.tokenService.verifyStepUpActionToken(userId, stepUpToken, expectedAction, options);
-  }
-
-  /** Tắt MFA có kiểm tra xác thực lại (Step-Up Token, mật khẩu hiện tại hoặc mã MFA — Mục 3.5.7) */
-  public async disableMfa(userId: number, dto: DisableMfaRequest): Promise<MfaStatusResponse> {
-    if (dto.stepUpToken) {
-      const tokenOk = await this.verifyStepUpToken(userId, dto.stepUpToken, 'mfa.disable');
-      if (!tokenOk) {
-        throw new ForbiddenAppException('auth.invalidOrExpiredStepUpToken');
-      }
-    } else if (dto.currentPassword) {
-      const credentials = await resolveUserCredentialsById(this.usersPublicService, userId);
-      if (!credentials) {
-        throw new UnauthorizedAppException('auth.userNotFound');
-      }
-      const pwdOk = await this.passwordHasher.verify(dto.currentPassword, credentials.passwordHash);
-      if (!pwdOk) {
-        throw new UnauthorizedAppException('auth.invalidCurrentPassword');
-      }
-    }
-
-    return this.mfaService.disableMfa(userId, dto);
-  }
-
-  /**
-   * Reset MFA có kiểm soát từ trang quản trị (Mục 3.5.8 — Có xác minh hoặc phê duyệt)
-   * Xóa cấu hình MFA, thu hồi toàn bộ thiết bị tin cậy và phiên đăng nhập của người dùng.
-   */
-  public async adminResetUserMfa(
-    userId: number,
-    input: AdminResetMfaInput | AdminResetMfaRequest,
-    actorId?: number,
-  ): Promise<AdminResetMfaResult & AdminResetMfaResponse> {
-    if (actorId) {
-      const stepUpToken = input.stepUpToken?.trim() ?? '';
-      if (!stepUpToken) {
-        throw new ForbiddenAppException('auth.stepUpAuthenticationRequired', [
-          { action: 'users.resetMfa' },
-        ]);
-      }
-      const ok = await this.verifyStepUpToken(actorId, stepUpToken, 'users.resetMfa');
-      if (!ok) {
-        throw new ForbiddenAppException('auth.invalidOrExpiredStepUpToken');
-      }
-    }
-
-    const result = await this.mfaService.adminResetUserMfa(
-      userId,
-      {
-        reason: input.reason,
-        verificationReference: input.verificationReference,
-        revokeSessions: input.revokeSessions,
-        ...(input.stepUpToken ? { stepUpToken: input.stepUpToken } : {}),
-      },
-      actorId,
-      (uid, reason) => this.sessionService.revokeAllUserSessions(uid, reason),
-    );
-
-    return result;
   }
 
   /** Làm mới Access Token bằng Refresh Token (Refresh Token Rotation) */
@@ -874,27 +693,6 @@ export class AuthService implements IAuthPublicService {
       return true;
     }
     return false;
-  }
-
-  /** Tìm ID người đang xác thực MFA từ phiên đăng nhập hoặc token MFA; không có cả hai thì báo lỗi 401 */
-  private async resolveMfaTargetUserId(
-    authenticatedUserId?: number,
-    mfaChallengeToken?: string,
-  ): Promise<number> {
-    let targetUserId = authenticatedUserId;
-    if (!targetUserId && mfaChallengeToken) {
-      const payload = await this.tokenService.verifyMfaChallengeToken(mfaChallengeToken);
-      if (!payload || !payload.sub) {
-        throw new UnauthorizedAppException('auth.invalidOrExpiredMfaChallenge');
-      }
-      targetUserId = Number(payload.sub);
-    }
-
-    if (!targetUserId) {
-      throw new UnauthorizedAppException('auth.mfaChallengeOrAuthRequired');
-    }
-
-    return targetUserId;
   }
 
   /** Kiểm tra mật khẩu mới đủ dài, có chữ hoa, số, ký tự đặc biệt theo cấu hình; thiếu thì báo lỗi */

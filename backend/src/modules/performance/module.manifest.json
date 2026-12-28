@@ -8,11 +8,36 @@
   "category": "operations",
   "author": "Core Platform Team",
   "entryModule": "PerformanceModule",
-  "dependencies": ["database", "redis", "config", "runtimes", "traffic"],
+  "dependencies": [
+    "database",
+    "redis",
+    "config",
+    "runtimes",
+    "traffic"
+  ],
+  "optionalDependencies": [
+    "worker-ops"
+  ],
   "permissions": [],
   "events": {},
   "database": {
     "hasMigrations": false,
     "tables": []
-  }
+  },
+  "menus": [
+    {
+      "code": "SC_PERFORMANCE",
+      "name": "Hiệu năng",
+      "status": 1,
+      "link": "/monitoring/performance",
+      "linkApi": "/api/v1/ops/performance/overview",
+      "type": 2,
+      "parentCode": "SC_RUNTIME_TRAFFIC",
+      "level": 2,
+      "key": "settings.read",
+      "numOrder": 3,
+      "icon": "Gauge",
+      "position": "SYSTEM_CONSOLE"
+    }
+  ]
 }

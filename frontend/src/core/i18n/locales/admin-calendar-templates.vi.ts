@@ -130,6 +130,7 @@ export const adminCalendarTemplatesVi = {
       cancelled: 'Đã hủy sự kiện lịch.',
       rsvpUpdated: 'Đã cập nhật phản hồi RSVP.',
       synced: 'Đã đồng bộ sự kiện sang {{provider}}.',
+      syncFailed: 'Đồng bộ sự kiện sang {{provider}} thất bại.',
       remindersScanned: 'Đã quét {{due}} nhắc lịch đến hạn, gửi {{dispatched}} thông báo.',
     },
   },

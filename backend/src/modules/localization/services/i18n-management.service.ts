@@ -21,6 +21,7 @@ import {
   upsertRegisteredLocale,
   upsertRegisteredTimezone,
 } from '@packages/i18n/index.js';
+import { DatabaseConnectionService } from '@packages/database/index.js';
 import { AuditLogService, type UserIdentity } from '@packages/security/index.js';
 import type {
   I18nLocaleSummary,
@@ -78,6 +79,9 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
     @Optional()
     @Inject(AuditLogService)
     private readonly auditLogService?: AuditLogService | null,
+    @Optional()
+    @Inject(DatabaseConnectionService)
+    private readonly database?: DatabaseConnectionService | null,
   ) {
     seedInMemoryTranslationsFromStaticDictionaries(
       this.translationMap,
@@ -87,6 +91,7 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
 
   /** Khi khởi động, đồng bộ ngôn ngữ, múi giờ, bản dịch với database; lỗi thì dùng tạm dữ liệu trong RAM */
   public async onModuleInit(): Promise<void> {
+    this.database?.onConnected('languages', () => this.hydrateFromDatabaseSafe());
     try {
       await this.syncDatabaseCatalog();
     } catch {
@@ -126,6 +131,26 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
     return locales.map((l, idx) => mapLocaleMetadataToSummary(l, idx + 1));
   }
 
+  /** Bỏ cờ mặc định của mọi ngôn ngữ khác trong database */
+  private async clearOtherDefaultLocales(defaultCode: string): Promise<void> {
+    const allLocales = (await this.localeRepository?.findAllOrdered()) ?? [];
+    for (const item of allLocales) {
+      if (item.code !== defaultCode && item.isDefault) {
+        await this.localeRepository?.saveEntity({ ...item, isDefault: false });
+      }
+    }
+  }
+
+  /** Bỏ cờ mặc định của mọi múi giờ khác trong database */
+  private async clearOtherDefaultTimezones(defaultCode: string): Promise<void> {
+    const allTimezones = (await this.timezoneRepository?.findAllOrdered()) ?? [];
+    for (const item of allTimezones) {
+      if (item.code.toLowerCase() !== defaultCode.toLowerCase() && item.isDefault) {
+        await this.timezoneRepository?.saveEntity({ ...item, isDefault: false });
+      }
+    }
+  }
+
   /** Thêm ngôn ngữ mới, có thể đặt làm mặc định, và ghi nhật ký kiểm toán; trùng mã thì báo lỗi */
   public async createLocale(
     dto: CreateI18nLocaleRequest,
@@ -143,42 +168,27 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
       (code === 'vi' ? 'vi-VN' : code === 'en' ? 'en-US' : `${code}-${code.toUpperCase()}`);
     const actorUserId = actor?.id ?? null;
 
-    if (dto.isDefault && this.localeRepository) {
-      try {
-        const allDb = await this.localeRepository.findAllOrdered();
-        for (const item of allDb) {
-          if (item.isDefault) {
-            await this.localeRepository.saveEntity({ ...item, isDefault: false });
-          }
-        }
-      } catch {
-        // Ignore in memory mode
-      }
-    }
-
+    // Lưu lỗi thì báo cho người dùng và giữ nguyên RAM
     let savedEntity: I18nLocaleEntity | null = null;
     if (this.localeRepository) {
-      try {
-        savedEntity = await this.localeRepository.saveEntity({
-          code,
-          bcp47Tag,
-          name: dto.name.trim(),
-          nativeName: dto.nativeName.trim(),
-          direction: dto.direction ?? 'ltr',
-          dateFormat: dto.dateFormat.trim(),
-          datetimeFormat: dto.datetimeFormat.trim(),
-          currencyCode: dto.currencyCode.trim().toUpperCase(),
-          numberDecimalSeparator: dto.numberDecimalSeparator,
-          numberGroupSeparator: dto.numberGroupSeparator,
-          isDefault: dto.isDefault ?? false,
-          isSystem: false,
-          sortOrder: dto.sortOrder ?? 10,
-          status: (dto.status ?? I18N_ITEM_STATUS.ACTIVE) as I18nItemStatusCode,
-          updatedBy: actorUserId,
-        });
-      } catch {
-        // Fallback to L1 memory
-      }
+      savedEntity = await this.localeRepository.saveEntity({
+        code,
+        bcp47Tag,
+        name: dto.name.trim(),
+        nativeName: dto.nativeName.trim(),
+        direction: dto.direction ?? 'ltr',
+        dateFormat: dto.dateFormat.trim(),
+        datetimeFormat: dto.datetimeFormat.trim(),
+        currencyCode: dto.currencyCode.trim().toUpperCase(),
+        numberDecimalSeparator: dto.numberDecimalSeparator,
+        numberGroupSeparator: dto.numberGroupSeparator,
+        isDefault: dto.isDefault ?? false,
+        isSystem: false,
+        sortOrder: dto.sortOrder ?? 10,
+        status: (dto.status ?? I18N_ITEM_STATUS.ACTIVE) as I18nItemStatusCode,
+        updatedBy: actorUserId,
+      });
+      if (dto.isDefault) await this.clearOtherDefaultLocales(code);
     }
 
     const registered = upsertRegisteredLocale({
@@ -248,19 +258,6 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
 
     const actorUserId = actor?.id ?? null;
 
-    if (dto.isDefault === true && this.localeRepository) {
-      try {
-        const allDb = await this.localeRepository.findAllOrdered();
-        for (const item of allDb) {
-          if (item.code !== code && item.isDefault) {
-            await this.localeRepository.saveEntity({ ...item, isDefault: false });
-          }
-        }
-      } catch {
-        // Ignore in memory mode
-      }
-    }
-
     const updatedMeta: RegisteredLocaleMetadata = {
       ...existing,
       bcp47Tag: dto.bcp47Tag?.trim() || existing.bcp47Tag,
@@ -279,30 +276,28 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
       updatedAt: new Date().toISOString(),
     };
 
+    // Lưu lỗi thì báo cho người dùng và giữ nguyên RAM
     if (this.localeRepository) {
-      try {
-        const dbEntity = await this.localeRepository.findByCode(code);
-        if (dbEntity) {
-          await this.localeRepository.saveEntity({
-            ...dbEntity,
-            bcp47Tag: updatedMeta.bcp47Tag,
-            name: updatedMeta.name,
-            nativeName: updatedMeta.nativeName,
-            direction: updatedMeta.direction,
-            dateFormat: updatedMeta.dateFormat,
-            datetimeFormat: updatedMeta.datetimeFormat,
-            currencyCode: updatedMeta.currencyCode,
-            numberDecimalSeparator: updatedMeta.numberDecimalSeparator,
-            numberGroupSeparator: updatedMeta.numberGroupSeparator,
-            isDefault: updatedMeta.isDefault,
-            sortOrder: updatedMeta.sortOrder,
-            status: updatedMeta.status,
-            updatedBy: actorUserId,
-          });
-        }
-      } catch {
-        // Fallback to L1 memory
+      const dbEntity = await this.localeRepository.findByCode(code);
+      if (dbEntity) {
+        await this.localeRepository.saveEntity({
+          ...dbEntity,
+          bcp47Tag: updatedMeta.bcp47Tag,
+          name: updatedMeta.name,
+          nativeName: updatedMeta.nativeName,
+          direction: updatedMeta.direction,
+          dateFormat: updatedMeta.dateFormat,
+          datetimeFormat: updatedMeta.datetimeFormat,
+          currencyCode: updatedMeta.currencyCode,
+          numberDecimalSeparator: updatedMeta.numberDecimalSeparator,
+          numberGroupSeparator: updatedMeta.numberGroupSeparator,
+          isDefault: updatedMeta.isDefault,
+          sortOrder: updatedMeta.sortOrder,
+          status: updatedMeta.status,
+          updatedBy: actorUserId,
+        });
       }
+      if (dto.isDefault === true) await this.clearOtherDefaultLocales(code);
     }
 
     const saved = upsertRegisteredLocale(updatedMeta);
@@ -372,38 +367,23 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
 
     const actorUserId = actor?.id ?? null;
 
-    if (dto.isDefault && this.timezoneRepository) {
-      try {
-        const allDb = await this.timezoneRepository.findAllOrdered();
-        for (const item of allDb) {
-          if (item.isDefault) {
-            await this.timezoneRepository.saveEntity({ ...item, isDefault: false });
-          }
-        }
-      } catch {
-        // Ignore in memory mode
-      }
-    }
-
+    // Lưu lỗi thì báo cho người dùng và giữ nguyên RAM
     let savedEntity: I18nTimezoneEntity | null = null;
     if (this.timezoneRepository) {
-      try {
-        savedEntity = await this.timezoneRepository.saveEntity({
-          code,
-          name: dto.name.trim(),
-          labelsJson: JSON.stringify(dto.labels ?? {}),
-          utcOffset: dto.utcOffset.trim(),
-          utcOffsetMinutes: dto.utcOffsetMinutes,
-          region: dto.region.trim(),
-          isDefault: dto.isDefault ?? false,
-          isSystem: false,
-          sortOrder: dto.sortOrder ?? 10,
-          status: (dto.status ?? I18N_ITEM_STATUS.ACTIVE) as I18nItemStatusCode,
-          updatedBy: actorUserId,
-        });
-      } catch {
-        // Fallback to L1 memory
-      }
+      savedEntity = await this.timezoneRepository.saveEntity({
+        code,
+        name: dto.name.trim(),
+        labelsJson: JSON.stringify(dto.labels ?? {}),
+        utcOffset: dto.utcOffset.trim(),
+        utcOffsetMinutes: dto.utcOffsetMinutes,
+        region: dto.region.trim(),
+        isDefault: dto.isDefault ?? false,
+        isSystem: false,
+        sortOrder: dto.sortOrder ?? 10,
+        status: (dto.status ?? I18N_ITEM_STATUS.ACTIVE) as I18nItemStatusCode,
+        updatedBy: actorUserId,
+      });
+      if (dto.isDefault) await this.clearOtherDefaultTimezones(code);
     }
 
     const registered = upsertRegisteredTimezone({
@@ -469,19 +449,6 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
 
     const actorUserId = actor?.id ?? null;
 
-    if (dto.isDefault === true && this.timezoneRepository) {
-      try {
-        const allDb = await this.timezoneRepository.findAllOrdered();
-        for (const item of allDb) {
-          if (item.code.toLowerCase() !== existing.code.toLowerCase() && item.isDefault) {
-            await this.timezoneRepository.saveEntity({ ...item, isDefault: false });
-          }
-        }
-      } catch {
-        // Ignore in memory mode
-      }
-    }
-
     const updatedMeta: RegisteredTimezoneMetadata = {
       ...existing,
       name: dto.name?.trim() || existing.name,
@@ -496,26 +463,24 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
       updatedAt: new Date().toISOString(),
     };
 
+    // Lưu lỗi thì báo cho người dùng và giữ nguyên RAM
     if (this.timezoneRepository) {
-      try {
-        const dbEntity = await this.timezoneRepository.findByCode(existing.code);
-        if (dbEntity) {
-          await this.timezoneRepository.saveEntity({
-            ...dbEntity,
-            name: updatedMeta.name,
-            labelsJson: JSON.stringify(updatedMeta.labels),
-            utcOffset: updatedMeta.utcOffset,
-            utcOffsetMinutes: updatedMeta.utcOffsetMinutes,
-            region: updatedMeta.region,
-            isDefault: updatedMeta.isDefault,
-            sortOrder: updatedMeta.sortOrder,
-            status: updatedMeta.status,
-            updatedBy: actorUserId,
-          });
-        }
-      } catch {
-        // Fallback to L1 memory
+      const dbEntity = await this.timezoneRepository.findByCode(existing.code);
+      if (dbEntity) {
+        await this.timezoneRepository.saveEntity({
+          ...dbEntity,
+          name: updatedMeta.name,
+          labelsJson: JSON.stringify(updatedMeta.labels),
+          utcOffset: updatedMeta.utcOffset,
+          utcOffsetMinutes: updatedMeta.utcOffsetMinutes,
+          region: updatedMeta.region,
+          isDefault: updatedMeta.isDefault,
+          sortOrder: updatedMeta.sortOrder,
+          status: updatedMeta.status,
+          updatedBy: actorUserId,
+        });
       }
+      if (dto.isDefault === true) await this.clearOtherDefaultTimezones(existing.code);
     }
 
     const saved = upsertRegisteredTimezone(updatedMeta);
@@ -590,25 +555,22 @@ export class I18nManagementService implements II18nManagementPublicService, OnMo
     const mapKey = `${locale}::${key}`;
     const existing = this.translationMap.get(mapKey);
 
+    // Lưu lỗi thì báo cho người dùng và giữ nguyên RAM
     let savedEntity: I18nTranslationEntity | null = null;
     if (this.translationRepository) {
-      try {
-        const dbExisting = await this.translationRepository.findByLocaleAndKey(locale, key);
-        savedEntity = await this.translationRepository.saveEntity({
-          ...(dbExisting ? { id: dbExisting.id } : {}),
-          locale,
-          namespace,
-          translationKey: key,
-          translationValue: value,
-          description:
-            dto.description !== undefined ? dto.description : (existing?.description ?? null),
-          isSystem: existing?.isSystem ?? false,
-          status,
-          updatedBy: actorUserId,
-        });
-      } catch {
-        // Fallback to L1 memory
-      }
+      const dbExisting = await this.translationRepository.findByLocaleAndKey(locale, key);
+      savedEntity = await this.translationRepository.saveEntity({
+        ...(dbExisting ? { id: dbExisting.id } : {}),
+        locale,
+        namespace,
+        translationKey: key,
+        translationValue: value,
+        description:
+          dto.description !== undefined ? dto.description : (existing?.description ?? null),
+        isSystem: existing?.isSystem ?? false,
+        status,
+        updatedBy: actorUserId,
+      });
     }
 
     const item: RegisteredTranslationItem = {

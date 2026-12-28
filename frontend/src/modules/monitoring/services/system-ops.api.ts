@@ -7,7 +7,6 @@ import type {
   DeprecationItemDto,
   DynamicSettingGroupDto,
   DynamicSettingItemDto,
-  InfraCapabilityKeyDto,
   InstalledModulesResponseDto,
   ModuleStatesListResponseDto,
   OwnershipAuditReportDto,
@@ -21,8 +20,6 @@ import type {
   RollbackGuideDto,
   SecretItemMetaDto,
   SystemInfoDto,
-  ToggleInfraResponseDto,
-  ToggleModuleResponseDto,
   UpdatePilotFeedbackInput,
   UpdatesReportDto,
   UpgradeHistoryItemDto,
@@ -63,22 +60,6 @@ export const systemOpsApi = {
   getModules: () => monitoringFetchApi<InstalledModulesResponseDto>(MONITORING_API_PATHS.OPS.MODULES),
   getModuleStates: () =>
     monitoringFetchApi<ModuleStatesListResponseDto>(MONITORING_API_PATHS.SETTINGS.MODULES),
-  toggleModuleState: (
-    moduleName: string,
-    payload: { enabled: boolean; reason?: string; cascade?: boolean; withDependencies?: boolean },
-  ) =>
-    monitoringFetchApi<ToggleModuleResponseDto>(MONITORING_API_PATHS.SETTINGS.MODULE_TOGGLE(moduleName), {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
-  toggleInfraCapability: (
-    key: InfraCapabilityKeyDto,
-    payload: { enabled: boolean; reason?: string },
-  ) =>
-    monitoringFetchApi<ToggleInfraResponseDto>(MONITORING_API_PATHS.SETTINGS.INFRA_TOGGLE(key), {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
   getOwnership: () => monitoringFetchApi<OwnershipAuditReportDto>(MONITORING_API_PATHS.OPS.OWNERSHIP),
   getSecrets: () => monitoringFetchApi<SecretItemMetaDto[]>(MONITORING_API_PATHS.OPS.SECRETS),
   getConfiguration: () => monitoringFetchApi<ConfigItemDto[]>(MONITORING_API_PATHS.OPS.CONFIGURATION),

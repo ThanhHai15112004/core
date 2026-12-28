@@ -64,7 +64,7 @@
       "code": "SETTINGS_SEQUENCES",
       "name": "Quy tắc sinh mã (Sequences)",
       "status": 1,
-      "link": "/settings/sequences",
+      "link": "/admin/localization-sequences",
       "linkApi": "/api/v1/sequences",
       "type": 2,
       "parentCode": "SETTINGS",

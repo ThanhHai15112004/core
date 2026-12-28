@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable, Optional, Logger } from '@nestjs/common';
 import { createPaginatedResult } from '@packages/http/index.js';
 import {
   BadRequestAppException,
@@ -8,7 +8,6 @@ import {
   parseNumericUserId,
   type PaginatedResult,
 } from '@packages/kernel/index.js';
-import { BaseMessagePublisherProvider, QUEUES } from '@packages/messaging/index.js';
 import type { UserIdentity } from '@packages/security/index.js';
 import {
   type IOrganizationsPublicService,
@@ -21,6 +20,7 @@ import {
 } from '../enum/provider-registry.enum.js';
 import type { ProviderRegistryEntryEntity } from '../entities/provider-registry-entry.entity.js';
 import { resolveProviderRegistryConfig } from '../helpers/provider-config.helper.js';
+import { publishProviderRegistryEvent } from '../helpers/provider-events.helper.js';
 import { ProviderRegistryEntryRepository } from '../repositories/provider-registry-entry.repository.js';
 import { ProviderUnitAssignmentRepository } from '../repositories/provider-unit-assignment.repository.js';
 import type {
@@ -34,6 +34,7 @@ import { ProviderHistoryService } from './provider-history.service.js';
 
 @Injectable()
 export class ProviderUnitAssignmentsService {
+  private readonly logger = new Logger(ProviderUnitAssignmentsService.name);
   private readonly settingRegistry: SettingRegistryService;
 
   constructor(
@@ -45,7 +46,6 @@ export class ProviderUnitAssignmentsService {
     @Inject(ORGANIZATIONS_PUBLIC_SERVICE)
     private readonly organizationsService?: IOrganizationsPublicService,
     @Optional() settingRegistry?: SettingRegistryService,
-    @Optional() private readonly messagePublisher?: BaseMessagePublisherProvider,
   ) {
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
   }
@@ -167,19 +167,17 @@ export class ProviderUnitAssignmentsService {
       actor,
     });
 
-    await this.messagePublisher
-      ?.publish(
-        PROVIDER_REGISTRY_EVENTS.UNIT_ASSIGNMENT_UPDATED,
-        {
-          assignmentId: afterView.id,
-          providerType: afterView.providerType,
-          organizationUnitId: afterView.organizationUnitId,
-          primaryProviderCode: primary.providerCode,
-          fallbackProviderCode: fallback?.providerCode ?? null,
-        },
-        QUEUES.SYSTEM_EVENTS,
-      )
-      .catch(() => undefined);
+    await publishProviderRegistryEvent(
+      this.logger,
+      PROVIDER_REGISTRY_EVENTS.UNIT_ASSIGNMENT_UPDATED,
+      {
+        assignmentId: afterView.id,
+        providerType: afterView.providerType,
+        organizationUnitId: afterView.organizationUnitId,
+        primaryProviderCode: primary.providerCode,
+        fallbackProviderCode: fallback?.providerCode ?? null,
+      },
+    );
 
     return afterView;
   }

@@ -103986,6 +103986,11 @@
                             "minimum": 1,
                             "maximum": 9007199254740991
                           }
+                        },
+                        "skippedLegalHoldCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
@@ -104011,7 +104016,8 @@
                     "cleanedCount": 0,
                     "cleanedIds": [
                       1
-                    ]
+                    ],
+                    "skippedLegalHoldCount": 0
                   },
                   "timestamp": "2026-10-14T10:00:00.000Z"
                 }
@@ -106881,7 +106887,7 @@
                             },
                             "unusedRetentionDays": {
                               "type": "integer",
-                              "minimum": 1,
+                              "minimum": 0,
                               "maximum": 9007199254740991
                             },
                             "cdnBaseUrl": {
@@ -106968,7 +106974,7 @@
                       "imageMaxWidth": 1,
                       "imageMaxHeight": 1,
                       "imageQuality": 1,
-                      "unusedRetentionDays": 1,
+                      "unusedRetentionDays": 0,
                       "cdnBaseUrl": "https://example.com/resource"
                     }
                   },
@@ -388494,6 +388500,9 @@
                               "requiresRestart": {
                                 "type": "boolean"
                               },
+                              "notInstalled": {
+                                "type": "boolean"
+                              },
                               "disabledReason": {
                                 "type": [
                                   "string",
@@ -388501,6 +388510,12 @@
                                 ]
                               },
                               "dependencies": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "optionalDependencies": {
                                 "type": "array",
                                 "items": {
                                   "type": "string"
@@ -388547,11 +388562,49 @@
                               "effectiveEnabled",
                               "isLocked",
                               "requiresRestart",
+                              "notInstalled",
                               "disabledReason",
                               "dependencies",
+                              "optionalDependencies",
                               "dependents",
                               "missingInfra",
                               "updatedAt"
+                            ]
+                          }
+                        },
+                        "groups": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": [
+                                  "monitoring",
+                                  "workflow",
+                                  "data-exchange",
+                                  "integrations",
+                                  "compliance"
+                                ]
+                              },
+                              "modules": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "enabledCount": {
+                                "type": "number"
+                              },
+                              "isEnabled": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "modules",
+                              "enabledCount",
+                              "isEnabled"
                             ]
                           }
                         }
@@ -388559,7 +388612,8 @@
                       "required": [
                         "summary",
                         "capabilities",
-                        "modules"
+                        "modules",
+                        "groups"
                       ]
                     },
                     "timestamp": {
@@ -388606,9 +388660,13 @@
                         "effectiveEnabled": true,
                         "isLocked": true,
                         "requiresRestart": true,
+                        "notInstalled": true,
                         "disabledReason": "disabledReason_sample",
                         "dependencies": [
                           "dependencies_sample"
+                        ],
+                        "optionalDependencies": [
+                          "optionalDependencies_sample"
                         ],
                         "dependents": [
                           "dependents_sample"
@@ -388617,6 +388675,16 @@
                           "redis"
                         ],
                         "updatedAt": "2026-10-14T10:00:00.000Z"
+                      }
+                    ],
+                    "groups": [
+                      {
+                        "key": "monitoring",
+                        "modules": [
+                          "modules_sample"
+                        ],
+                        "enabledCount": 1,
+                        "isEnabled": true
                       }
                     ]
                   },
@@ -389390,6 +389458,9 @@
                               "requiresRestart": {
                                 "type": "boolean"
                               },
+                              "notInstalled": {
+                                "type": "boolean"
+                              },
                               "disabledReason": {
                                 "type": [
                                   "string",
@@ -389397,6 +389468,12 @@
                                 ]
                               },
                               "dependencies": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "optionalDependencies": {
                                 "type": "array",
                                 "items": {
                                   "type": "string"
@@ -389443,11 +389520,49 @@
                               "effectiveEnabled",
                               "isLocked",
                               "requiresRestart",
+                              "notInstalled",
                               "disabledReason",
                               "dependencies",
+                              "optionalDependencies",
                               "dependents",
                               "missingInfra",
                               "updatedAt"
+                            ]
+                          }
+                        },
+                        "groups": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": [
+                                  "monitoring",
+                                  "workflow",
+                                  "data-exchange",
+                                  "integrations",
+                                  "compliance"
+                                ]
+                              },
+                              "modules": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "enabledCount": {
+                                "type": "number"
+                              },
+                              "isEnabled": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "modules",
+                              "enabledCount",
+                              "isEnabled"
                             ]
                           }
                         }
@@ -389455,7 +389570,8 @@
                       "required": [
                         "summary",
                         "capabilities",
-                        "modules"
+                        "modules",
+                        "groups"
                       ]
                     },
                     "timestamp": {
@@ -389502,9 +389618,13 @@
                         "effectiveEnabled": true,
                         "isLocked": true,
                         "requiresRestart": true,
+                        "notInstalled": true,
                         "disabledReason": "disabledReason_sample",
                         "dependencies": [
                           "dependencies_sample"
+                        ],
+                        "optionalDependencies": [
+                          "optionalDependencies_sample"
                         ],
                         "dependents": [
                           "dependents_sample"
@@ -389513,6 +389633,16 @@
                           "redis"
                         ],
                         "updatedAt": "2026-10-14T10:00:00.000Z"
+                      }
+                    ],
+                    "groups": [
+                      {
+                        "key": "monitoring",
+                        "modules": [
+                          "modules_sample"
+                        ],
+                        "enabledCount": 1,
+                        "isEnabled": true
                       }
                     ]
                   },
@@ -389778,6 +389908,632 @@
                   "error": {
                     "code": "FORBIDDEN",
                     "message": "Không đủ quyền hạn (Roles/Permissions) để thực hiện thao tác"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống nội bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "INTERNAL_SERVER_ERROR"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Lỗi hệ thống nội bộ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 500,
+                  "error": {
+                    "code": "INTERNAL_SERVER_ERROR",
+                    "message": "Lỗi hệ thống nội bộ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "x-public": false,
+        "x-required-permissions": [
+          "settings.manage"
+        ]
+      }
+    },
+    "/api/v1/settings/modules/groups/{groupKey}/toggle": {
+      "patch": {
+        "operationId": "ModuleStatesController_toggleModuleGroup",
+        "summary": "Bật/tắt cả nhóm module (monitoring, workflow, data-exchange, integrations, compliance)",
+        "description": "### 🔐 Xác thực & Phân quyền (Access Control)\n- **Xác thực**: `Bearer JWT Token` (`Authorization: Bearer <token>`)\n- **Quyền hạn yêu cầu (Permissions)**: `settings.manage`",
+        "tags": [
+          "Module States"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "groupKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "monitoring",
+                "workflow",
+                "data-exchange",
+                "integrations",
+                "compliance"
+              ]
+            },
+            "example": "monitoring"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "cascade": {
+                    "type": "boolean"
+                  },
+                  "withDependencies": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              },
+              "example": {
+                "enabled": true,
+                "reason": "reason_sample",
+                "cascade": true,
+                "withDependencies": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success Response Envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "data",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "group": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "enum": [
+                                "monitoring",
+                                "workflow",
+                                "data-exchange",
+                                "integrations",
+                                "compliance"
+                              ]
+                            },
+                            "modules": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "enabledCount": {
+                              "type": "number"
+                            },
+                            "isEnabled": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "modules",
+                            "enabledCount",
+                            "isEnabled"
+                          ]
+                        },
+                        "affectedModules": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "lockedDependents": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "skippedModules": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "group",
+                        "affectedModules",
+                        "lockedDependents",
+                        "skippedModules"
+                      ]
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "statusCode": 200,
+                  "data": {
+                    "group": {
+                      "key": "monitoring",
+                      "modules": [
+                        "modules_sample"
+                      ],
+                      "enabledCount": 1,
+                      "isEnabled": true
+                    },
+                    "affectedModules": [
+                      "affectedModules_sample"
+                    ],
+                    "lockedDependents": [
+                      "lockedDependents_sample"
+                    ],
+                    "skippedModules": [
+                      "skippedModules_sample"
+                    ]
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu đầu vào không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 400
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "VALIDATION_FAILED"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Dữ liệu đầu vào không hợp lệ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 400,
+                  "error": {
+                    "code": "VALIDATION_FAILED",
+                    "message": "Dữ liệu đầu vào không hợp lệ",
+                    "details": [
+                      {
+                        "field": "fieldName",
+                        "message": "Invalid input value",
+                        "code": "invalid_type",
+                        "source": "body"
+                      }
+                    ]
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực hoặc JWT token không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 401
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "UNAUTHORIZED"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Chưa xác thực hoặc JWT token không hợp lệ"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 401,
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Chưa xác thực hoặc JWT token không hợp lệ"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không đủ quyền hạn (Roles/Permissions) để thực hiện thao tác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 403
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "FORBIDDEN"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Không đủ quyền hạn (Roles/Permissions) để thực hiện thao tác"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 403,
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Không đủ quyền hạn (Roles/Permissions) để thực hiện thao tác"
+                  },
+                  "timestamp": "2026-10-14T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy tài nguyên yêu cầu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "statusCode",
+                    "error",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 404
+                    },
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "NOT_FOUND"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Không tìm thấy tài nguyên yêu cầu"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "body",
+                                  "query",
+                                  "params"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-10-14T10:00:00.000Z"
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "statusCode": 404,
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Không tìm thấy tài nguyên yêu cầu"
                   },
                   "timestamp": "2026-10-14T10:00:00.000Z"
                 }
@@ -390632,6 +391388,9 @@
                             "requiresRestart": {
                               "type": "boolean"
                             },
+                            "notInstalled": {
+                              "type": "boolean"
+                            },
                             "disabledReason": {
                               "type": [
                                 "string",
@@ -390639,6 +391398,12 @@
                               ]
                             },
                             "dependencies": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "optionalDependencies": {
                               "type": "array",
                               "items": {
                                 "type": "string"
@@ -390685,14 +391450,22 @@
                             "effectiveEnabled",
                             "isLocked",
                             "requiresRestart",
+                            "notInstalled",
                             "disabledReason",
                             "dependencies",
+                            "optionalDependencies",
                             "dependents",
                             "missingInfra",
                             "updatedAt"
                           ]
                         },
                         "affectedModules": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "lockedDependents": {
                           "type": "array",
                           "items": {
                             "type": "string"
@@ -390705,6 +391478,7 @@
                       "required": [
                         "module",
                         "affectedModules",
+                        "lockedDependents",
                         "requiresRestart"
                       ]
                     },
@@ -390731,9 +391505,13 @@
                       "effectiveEnabled": true,
                       "isLocked": true,
                       "requiresRestart": true,
+                      "notInstalled": true,
                       "disabledReason": "disabledReason_sample",
                       "dependencies": [
                         "dependencies_sample"
+                      ],
+                      "optionalDependencies": [
+                        "optionalDependencies_sample"
                       ],
                       "dependents": [
                         "dependents_sample"
@@ -390745,6 +391523,9 @@
                     },
                     "affectedModules": [
                       "affectedModules_sample"
+                    ],
+                    "lockedDependents": [
+                      "lockedDependents_sample"
                     ],
                     "requiresRestart": true
                   },

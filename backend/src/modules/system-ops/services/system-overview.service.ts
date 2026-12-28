@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
 import { CoreI18nService, LocaleContext } from '@packages/i18n/index.js';
 import { DatabaseOpsService } from '@modules/database-ops/index.js';
@@ -11,7 +11,11 @@ import { PerformanceService, type BottleneckDto } from '@modules/performance/ind
 import { HealthService, type HealthCheckResult } from '@modules/health/index.js';
 import { DatabaseConnectionService } from '@packages/database/index.js';
 import { HttpMetricsReader, type HttpMetricsSnapshot } from '@packages/metrics/index.js';
-import { CorePackageId, PackageStatus } from '@packages/kernel/index.js';
+import {
+  CorePackageId,
+  PackageStatus,
+  defaultModuleStateRegistry,
+} from '@packages/kernel/index.js';
 import { PackageRegistryService, type PackageSummaryDto } from './package-registry.service.js';
 import { OpsEventService } from './ops-event.service.js';
 import { SystemInfoService } from './system-info.service.js';
@@ -90,6 +94,16 @@ interface OverviewContext {
 
 const OVERVIEW_CACHE_TTL_MS = 4_000;
 
+/** Lấy số liệu của một module; module đang tắt hoặc gọi lỗi thì dùng giá trị trống */
+async function whenModuleOn<T>(
+  moduleName: string,
+  emptyValue: T,
+  load: () => Promise<T>,
+): Promise<T> {
+  if (!defaultModuleStateRegistry.isModuleEnabled(moduleName)) return emptyValue;
+  return load().catch(() => emptyValue);
+}
+
 @Injectable()
 export class SystemOverviewService {
   private readonly cachedByLocale = new Map<
@@ -104,9 +118,12 @@ export class SystemOverviewService {
     private readonly httpMetrics: HttpMetricsReader,
     private readonly i18n: CoreI18nService,
     private readonly events: OpsEventService,
-    private readonly runtimes: RuntimesService,
-    private readonly traffic: TrafficService,
-    private readonly performance: PerformanceService,
+    // Dự án có thể không cài ba module giám sát này
+    @Optional() @Inject(RuntimesService) private readonly runtimes: RuntimesService | undefined,
+    @Optional() @Inject(TrafficService) private readonly traffic: TrafficService | undefined,
+    @Optional()
+    @Inject(PerformanceService)
+    private readonly performance: PerformanceService | undefined,
     private readonly dbConnection: DatabaseConnectionService,
     private readonly healthService: HealthService,
     @Optional() private readonly systemInfoService?: SystemInfoService,
@@ -165,16 +182,21 @@ export class SystemOverviewService {
     ] = await Promise.all([
       this.registryService.getAllSummaries(),
       this.pingDatabase(),
-      this.runtimes.getSummaries().catch(() => [] as RuntimeSummaryDto[]),
-      this.traffic
-        .getInsights(trafficQuery)
-        .then((i) => i.problems)
-        .catch(() => [] as TrafficProblemDto[]),
-      this.traffic.getSummary(trafficQuery).catch(() => null),
-      this.performance.getBottlenecks().catch(() => null),
+      whenModuleOn(
+        'runtimes',
+        [] as RuntimeSummaryDto[],
+        async () => this.runtimes?.getSummaries() ?? [],
+      ),
+      whenModuleOn(
+        'traffic',
+        [] as TrafficProblemDto[],
+        async () => (await this.traffic?.getInsights(trafficQuery))?.problems ?? [],
+      ),
+      whenModuleOn('traffic', null, async () => this.traffic?.getSummary(trafficQuery) ?? null),
+      whenModuleOn('performance', null, async () => this.performance?.getBottlenecks() ?? null),
       this.httpMetrics.snapshot(),
       this.healthService.check().catch(() => null),
-      this.databaseOps?.getBackupStatus().catch(() => null) ?? Promise.resolve(null),
+      whenModuleOn('database-ops', null, async () => this.databaseOps?.getBackupStatus() ?? null),
     ]);
     const runtimes = new Map(runtimeList.map((r) => [r.id, r]));
     const ctx: OverviewContext = {

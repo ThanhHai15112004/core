@@ -4,14 +4,20 @@
  *
  * Kiểm chứng toàn diện sau triển khai trên mọi môi trường (Dev / Staging / Prod):
  *  1. Liveness (`/api/v1/health/live`) & Readiness (`/api/v1/health/ready`) có retry chờ warmup
- *  2. Đối chiếu Version / Git Commit SHA thực tế đang chạy tại `/api/v1/ops/system-info`
- *  3. Frontend SPA (`/`) & Runtime Config (`/env-config.js`)
- *  4. Luồng Login (`/api/v1/auth/login` -> `/api/v1/auth/me` -> `/api/v1/auth/logout`)
- *  5. Các API chức năng chính ở chế độ đọc (read-only) với JWT vừa đăng nhập
+ *  2. Frontend SPA (`/`) & Runtime Config (`/env-config.js`)
+ *  3. Luồng Login (`/api/v1/auth/login` -> `/api/v1/auth/me` -> `/api/v1/auth/logout`)
+ *  4. Đối chiếu Version / Git Commit SHA tại `/api/v1/ops/system-info` (cần tài khoản smoke)
+ *  5. Các API đọc (read-only) của những module đang bật (`/api/v1/settings/modules/active`)
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+// Module đang bật -> một API chỉ đọc của module đó để gọi thử
+const FEATURE_PATH_BY_MODULE = {
+  'system-ops': '/ops/modules',
+  codes: '/codes',
+};
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -65,6 +71,27 @@ async function waitForProbe(url, predicate, { timeoutMs = 60000, intervalMs = 20
   return { passed: false, attempts, error: lastError || 'Timeout waiting for probe' };
 }
 
+// So commit/phiên bản đang chạy với bản vừa deploy, trả về danh sách lỗi lệch
+function findReleaseMismatches(systemInfo, expectedCommit, expectedVersion) {
+  const mismatches = [];
+  const actualCommit = systemInfo?.deployment?.commit ?? null;
+  if (expectedCommit) {
+    const actual = String(actualCommit ?? '').toLowerCase();
+    const expected = expectedCommit.toLowerCase();
+    if (!actual || !(actual.startsWith(expected) || expected.startsWith(actual))) {
+      mismatches.push(`expected commit ${expectedCommit}, got ${actualCommit ?? 'null'}`);
+    }
+  }
+  // projectVersion là số trong project.manifest.json, chỉ so khi không có commit để đối chiếu
+  if (expectedVersion && !expectedCommit) {
+    const actualVersion = systemInfo?.projectVersion ?? systemInfo?.coreVersion ?? null;
+    if (actualVersion !== expectedVersion) {
+      mismatches.push(`expected version ${expectedVersion}, got ${actualVersion ?? 'null'}`);
+    }
+  }
+  return mismatches;
+}
+
 /**
  * Thực thi toàn bộ bộ kiểm thử Smoke Test sau triển khai.
  */
@@ -84,14 +111,65 @@ export async function runPostDeploySmokeTest(options) {
   const requireAuth = Boolean(options.requireAuth);
   const authIdentifier = options.authIdentifier ? String(options.authIdentifier).trim() : '';
   const authPassword = options.authPassword ? String(options.authPassword) : '';
-  const featurePaths = Array.isArray(options.featurePaths) && options.featurePaths.length > 0
-    ? options.featurePaths
-    : [`${apiPrefix}/ops/modules`, `${apiPrefix}/codes/types`];
+  const fixedFeaturePaths =
+    Array.isArray(options.featurePaths) && options.featurePaths.length > 0 ? options.featurePaths : null;
 
   const checks = [];
+  const skipped = [];
   const record = (name, passed, detail = {}) => {
     checks.push({ name, passed: Boolean(passed), ...detail });
   };
+
+  // Đối chiếu bản đang chạy; dự án không có system-ops thì bỏ qua
+  async function checkRunningRelease(headers) {
+    const url = `${baseUrl}${apiPrefix}/ops/system-info`;
+    try {
+      const res = await fetchWithTimeout(url, { method: 'GET', headers }, requestTimeoutMs);
+      if (res.status === 404 || res.status === 503) {
+        skipped.push({
+          name: 'release.traceability',
+          reason: `Bỏ qua kiểm tra phiên bản vì module system-ops không chạy (HTTP ${res.status})`,
+        });
+        return;
+      }
+      const systemInfo = res.json?.data ?? res.json;
+      const mismatches = findReleaseMismatches(systemInfo, expectedCommit, expectedVersion);
+      const error = res.ok ? mismatches.join('; ') : `HTTP ${res.status}`;
+      record('release.traceability', !error, {
+        url,
+        status: res.status,
+        durationMs: res.durationMs,
+        actualCommit: systemInfo?.deployment?.commit ?? null,
+        actualVersion: systemInfo?.projectVersion ?? null,
+        ...(error ? { error } : {}),
+      });
+    } catch (err) {
+      record('release.traceability', false, { url, error: err instanceof Error ? err.message : String(err) });
+    }
+  }
+
+  // Hỏi server module nào đang bật rồi chọn API đọc tương ứng
+  async function findFeaturePaths(headers) {
+    const url = `${baseUrl}${apiPrefix}/settings/modules/active`;
+    try {
+      const res = await fetchWithTimeout(url, { method: 'GET', headers }, requestTimeoutMs);
+      const enabledModules = (res.json?.data ?? res.json)?.enabledModules;
+      const passed = res.ok && Array.isArray(enabledModules);
+      record('modules.active', passed, {
+        url,
+        status: res.status,
+        durationMs: res.durationMs,
+        ...(!passed ? { error: `HTTP ${res.status}, không đọc được danh sách module` } : {}),
+      });
+      if (!passed) return [];
+      return Object.entries(FEATURE_PATH_BY_MODULE)
+        .filter(([moduleName]) => enabledModules.includes(moduleName))
+        .map(([, route]) => `${apiPrefix}${route}`);
+    } catch (err) {
+      record('modules.active', false, { url, error: err instanceof Error ? err.message : String(err) });
+      return [];
+    }
+  }
 
   // 1. Liveness Probe
   const liveUrl = `${baseUrl}${apiPrefix}/health/live`;
@@ -123,50 +201,7 @@ export async function runPostDeploySmokeTest(options) {
     ...(ready.error ? { error: ready.error } : {}),
   });
 
-  // 3. Release Traceability Check (Version & Commit SHA via /ops/system-info)
-  const sysInfoUrl = `${baseUrl}${apiPrefix}/ops/system-info`;
-  try {
-    const res = await fetchWithTimeout(sysInfoUrl, { method: 'GET' }, requestTimeoutMs);
-    const payload = res.json?.data ?? res.json;
-    const actualCommit = payload?.deployment?.commit ?? null;
-    const actualVersion = payload?.projectVersion ?? payload?.coreVersion ?? null;
-
-    let commitMatches = true;
-    let versionMatches = true;
-    const mismatchReasons = [];
-
-    if (expectedCommit) {
-      commitMatches =
-        typeof actualCommit === 'string' &&
-        (actualCommit.toLowerCase().startsWith(expectedCommit.toLowerCase()) ||
-          expectedCommit.toLowerCase().startsWith(actualCommit.toLowerCase()));
-      if (!commitMatches) {
-        mismatchReasons.push(`expected commit ${expectedCommit}, got ${actualCommit ?? 'null'}`);
-      }
-    }
-    if (expectedVersion) {
-      versionMatches = actualVersion === expectedVersion || payload?.deployment?.version === expectedVersion;
-      if (!versionMatches) {
-        mismatchReasons.push(`expected version ${expectedVersion}, got ${actualVersion ?? 'null'}`);
-      }
-    }
-
-    record('release.traceability', res.ok && commitMatches && versionMatches, {
-      url: sysInfoUrl,
-      status: res.status,
-      durationMs: res.durationMs,
-      actualCommit,
-      actualVersion,
-      ...(mismatchReasons.length > 0 ? { error: mismatchReasons.join('; ') } : {}),
-    });
-  } catch (err) {
-    record('release.traceability', false, {
-      url: sysInfoUrl,
-      error: err instanceof Error ? err.message : String(err),
-    });
-  }
-
-  // 4. Frontend SPA & Runtime Config
+  // 3. Frontend SPA & Runtime Config
   if (!skipFrontend) {
     const spaUrl = `${baseUrl}/`;
     try {
@@ -203,7 +238,7 @@ export async function runPostDeploySmokeTest(options) {
     }
   }
 
-  // 5. Login Flow & Core Read-Only Features
+  // 4. Login Flow & Core Read-Only Features
   if (authIdentifier && authPassword) {
     const loginUrl = `${baseUrl}${apiPrefix}/auth/login`;
     let accessToken = null;
@@ -258,8 +293,13 @@ export async function runPostDeploySmokeTest(options) {
         });
       }
 
-      // 5c. Core read-only functional endpoints
-      for (const relPath of featurePaths) {
+      // 5c. So phiên bản đang chạy (chỉ tài khoản đăng nhập mới xem được)
+      if (expectedCommit || expectedVersion) {
+        await checkRunningRelease(authHeaders);
+      }
+
+      // 5d. API đọc của những module đang bật
+      for (const relPath of fixedFeaturePaths ?? (await findFeaturePaths(authHeaders))) {
         const normalized = relPath.startsWith('/') ? relPath : `/${relPath}`;
         const url = `${baseUrl}${normalized}`;
         const checkName = `feature:${normalized}`;
@@ -279,7 +319,7 @@ export async function runPostDeploySmokeTest(options) {
         }
       }
 
-      // 5d. Clean Logout (best-effort session cleanup)
+      // 5e. Clean Logout (best-effort session cleanup)
       const logoutUrl = `${baseUrl}${apiPrefix}/auth/logout`;
       try {
         const logoutRes = await fetchWithTimeout(
@@ -303,10 +343,18 @@ export async function runPostDeploySmokeTest(options) {
         });
       }
     }
-  } else if (requireAuth) {
-    record('auth.login', false, {
-      error: 'requireAuth=true nhưng thiếu SMOKE_AUTH_IDENTIFIER / SMOKE_AUTH_PASSWORD',
-    });
+  } else {
+    if (expectedCommit || expectedVersion) {
+      skipped.push({
+        name: 'release.traceability',
+        reason: 'Bỏ qua kiểm tra phiên bản vì thiếu SMOKE_AUTH_IDENTIFIER / SMOKE_AUTH_PASSWORD',
+      });
+    }
+    if (requireAuth) {
+      record('auth.login', false, {
+        error: 'requireAuth=true nhưng thiếu SMOKE_AUTH_IDENTIFIER / SMOKE_AUTH_PASSWORD',
+      });
+    }
   }
 
   const passedCount = checks.filter((c) => c.passed).length;
@@ -324,6 +372,7 @@ export async function runPostDeploySmokeTest(options) {
       failed: failedCount,
     },
     checks,
+    skipped,
   };
 }
 
@@ -379,6 +428,9 @@ async function main() {
       check.error || null,
     ].filter(Boolean).join(' · ');
     console.log(`  ${icon} ${check.name}${meta ? ` (${meta})` : ''}`);
+  }
+  for (const item of report.skipped) {
+    console.log(`  ⏭️ ${item.name} (${item.reason})`);
   }
   console.log(`Summary: ${report.summary.passed}/${report.summary.total} passed`);
 

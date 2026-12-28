@@ -1,4 +1,8 @@
-import type { InfraCapabilityKey, ModuleStateSnapshot } from '@packages/kernel/index.js';
+import type {
+  InfraCapabilityKey,
+  ModuleGroupKey,
+  ModuleStateSnapshot,
+} from '@packages/kernel/index.js';
 
 export const MODULE_STATES_PUBLIC_SERVICE = Symbol('MODULE_STATES_PUBLIC_SERVICE');
 
@@ -14,8 +18,11 @@ export interface ModuleStateView {
   readonly effectiveEnabled: boolean;
   readonly isLocked: boolean;
   readonly requiresRestart: boolean;
+  /** Module chưa được cài: phải thêm vào project.manifest.json rồi khởi động lại mới bật được. */
+  readonly notInstalled: boolean;
   readonly disabledReason: string | null;
   readonly dependencies: readonly string[];
+  readonly optionalDependencies: readonly string[];
   readonly dependents: readonly string[];
   readonly missingInfra: readonly InfraCapabilityKey[];
   readonly updatedAt: string | null;
@@ -32,6 +39,16 @@ export interface InfraCapabilityView {
   readonly updatedAt: string | null;
 }
 
+/** Một nhóm module bật/tắt chung bằng một công tắc. */
+export interface ModuleGroupView {
+  readonly key: ModuleGroupKey;
+  /** Các module trong nhóm mà dự án có cài. */
+  readonly modules: readonly string[];
+  readonly enabledCount: number;
+  /** Nhóm còn ít nhất một module đang bật. */
+  readonly isEnabled: boolean;
+}
+
 export interface ModuleStatesListResult {
   readonly summary: {
     readonly total: number;
@@ -41,12 +58,23 @@ export interface ModuleStatesListResult {
   };
   readonly capabilities: readonly InfraCapabilityView[];
   readonly modules: readonly ModuleStateView[];
+  readonly groups: readonly ModuleGroupView[];
 }
 
 export interface ToggleModuleStateResult {
   readonly module: ModuleStateView;
   readonly affectedModules: readonly string[];
+  /** Module lõi vẫn chạy nhưng có chức năng cần module vừa tắt. */
+  readonly lockedDependents: readonly string[];
   readonly requiresRestart: boolean;
+}
+
+export interface ToggleModuleGroupResult {
+  readonly group: ModuleGroupView;
+  readonly affectedModules: readonly string[];
+  readonly lockedDependents: readonly string[];
+  /** Module trong nhóm chưa bật được vì hạ tầng nó cần đang tắt. */
+  readonly skippedModules: readonly string[];
 }
 
 export interface ToggleInfraCapabilityResult {

@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { PackageStatus } from '@packages/kernel/index.js';
+import { PackageStatus, defaultModuleStateRegistry } from '@packages/kernel/index.js';
 import type { SecretRegistryService } from '@packages/security/index.js';
 import type { BackupOrchestratorService } from '@modules/backup-ops/index.js';
 import type { DrOrchestratorService } from '@modules/dr-ops/index.js';
@@ -352,5 +352,19 @@ describe('SystemSidebarSummaryService', () => {
 
     const refreshed = await service.getSummary();
     expect(refreshed.secrets).toEqual({ total: 1, missing: 0 });
+  });
+
+  it('nguồn của module đang tắt thì không được hỏi và trả null', async () => {
+    const mocks = buildFullMocks();
+    defaultModuleStateRegistry.setModuleRuntimeEnabled('traffic', false);
+    try {
+      const summary = await createService(mocks).getSummary();
+
+      expect(summary.traffic).toBeNull();
+      expect(mocks.trafficService.getSummary).not.toHaveBeenCalled();
+      expect(summary.alerts).not.toBeNull();
+    } finally {
+      defaultModuleStateRegistry.resetForTest();
+    }
   });
 });

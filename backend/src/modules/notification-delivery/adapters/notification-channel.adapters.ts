@@ -56,6 +56,8 @@ export interface ChannelProviderSendResult {
   readonly errorMessage: string | null;
   readonly shouldSuppressDestination: boolean;
   readonly suppressionReason?: NotificationSuppressionReasonCode | undefined;
+  /** true: tin chỉ được ghi log vì chưa cấu hình nhà cung cấp, người nhận không nhận được gì */
+  readonly loggedOnly?: boolean | undefined;
 }
 
 export interface INotificationChannelProviderAdapter {
@@ -119,8 +121,8 @@ function isConsoleMode(providerCode: string): boolean {
   return providerCode.trim().toUpperCase() === 'CONSOLE';
 }
 
-/** Giả lập lỗi gửi tin để kiểm thử khi được yêu cầu hoặc địa chỉ nhận có từ khóa đặc biệt; không thì null */
-function inspectSimulatedOrProviderFailure(
+/** Giả lập lỗi gửi tin, chỉ dùng ở môi trường test, khi được yêu cầu hoặc địa chỉ nhận có từ khóa đặc biệt */
+function simulateFailureForTest(
   request: ChannelProviderSendRequest,
 ): ChannelProviderSendResult | null {
   const destLower = request.destination.trim().toLowerCase();
@@ -223,7 +225,7 @@ export class EmailChannelProviderAdapter implements INotificationChannelProvider
 
   /** Gửi email qua API hoặc máy chủ SMTP; chế độ CONSOLE hoặc chưa cấu hình thì chỉ ghi log và coi như đã gửi */
   public async send(request: ChannelProviderSendRequest): Promise<ChannelProviderSendResult> {
-    const failure = inspectSimulatedOrProviderFailure(request);
+    const failure = this.config?.isTest ? simulateFailureForTest(request) : null;
     if (failure) {
       return failure;
     }
@@ -320,6 +322,7 @@ export class EmailChannelProviderAdapter implements INotificationChannelProvider
       errorCode: null,
       errorMessage: null,
       shouldSuppressDestination: false,
+      loggedOnly: true,
     };
   }
 
@@ -394,7 +397,7 @@ export class SmsChannelProviderAdapter implements INotificationChannelProviderAd
 
   /** Gửi SMS qua API nhà cung cấp; chế độ CONSOLE hoặc chưa cấu hình thì chỉ ghi log và coi như đã gửi */
   public async send(request: ChannelProviderSendRequest): Promise<ChannelProviderSendResult> {
-    const failure = inspectSimulatedOrProviderFailure(request);
+    const failure = this.config?.isTest ? simulateFailureForTest(request) : null;
     if (failure) {
       return failure;
     }
@@ -440,6 +443,7 @@ export class SmsChannelProviderAdapter implements INotificationChannelProviderAd
       errorCode: null,
       errorMessage: null,
       shouldSuppressDestination: false,
+      loggedOnly: true,
     };
   }
 
@@ -485,7 +489,7 @@ export class PushChannelProviderAdapter implements INotificationChannelProviderA
 
   /** Gửi thông báo đẩy tới thiết bị; chế độ CONSOLE hoặc chưa cấu hình thì chỉ ghi log và coi như đã gửi */
   public async send(request: ChannelProviderSendRequest): Promise<ChannelProviderSendResult> {
-    const failure = inspectSimulatedOrProviderFailure(request);
+    const failure = this.config?.isTest ? simulateFailureForTest(request) : null;
     if (failure) {
       return failure;
     }
@@ -560,6 +564,7 @@ export class PushChannelProviderAdapter implements INotificationChannelProviderA
       errorCode: null,
       errorMessage: null,
       shouldSuppressDestination: false,
+      loggedOnly: true,
     };
   }
 

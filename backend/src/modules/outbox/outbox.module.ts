@@ -3,7 +3,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { DatabaseModule } from '@packages/database/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
 import { SecurityModule } from '@packages/security/index.js';
-import { NotificationsModule } from '@modules/notifications/index.js';
 import { OUTBOX_PUBLIC_SERVICE, OUTBOX_TRANSPORT_PORT } from './contracts/index.js';
 import { OutboxController } from './controllers/outbox.controller.js';
 import { OutboxEventEntity } from './entities/outbox-event.entity.js';
@@ -20,12 +19,7 @@ new CoreI18nService().registerNamespace('outbox', {
 });
 
 @Module({
-  imports: [
-    DatabaseModule,
-    SecurityModule,
-    NotificationsModule,
-    TypeOrmModule.forFeature([OutboxEventEntity]),
-  ],
+  imports: [DatabaseModule, SecurityModule, TypeOrmModule.forFeature([OutboxEventEntity])],
   controllers: [OutboxController],
   providers: [
     OutboxEventRepository,

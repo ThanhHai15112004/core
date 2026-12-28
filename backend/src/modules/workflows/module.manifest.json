@@ -14,13 +14,14 @@
     "i18n",
     "users",
     "roles",
-    "organizations",
-    "codes",
     "settings",
-    "notifications",
-    "files",
     "approvals",
     "comments"
+  ],
+  "optionalDependencies": [
+    "codes",
+    "notifications",
+    "files"
   ],
   "permissions": [
     "workflows.read",
@@ -34,6 +35,7 @@
       "workflows.state_transitioned",
       "workflows.approval_decided",
       "workflows.instance_cancelled",
+      "workflows.instance_finished",
       "workflows.sla_warning",
       "workflows.sla_overdue"
     ],
@@ -303,7 +305,7 @@
       "code": "WORKFLOWS_MANAGER",
       "name": "Quy trình & Phê duyệt",
       "status": 1,
-      "link": "/workflows",
+      "link": "/admin/workflows",
       "linkApi": "/api/v1/workflows",
       "type": 2,
       "parent": null,

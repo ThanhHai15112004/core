@@ -7,12 +7,17 @@
   "instanceNotRunning": "Workflow instance is not currently running.",
   "invalidTransitionFromCurrentState": "Invalid state transition from the current state.",
   "transitionConditionNotMet": "Workflow transition condition is not met.",
+  "approvalStillPending": "The record still has a pending approval step, so its state cannot be changed yet. An approver must decide first.",
+  "noApproverFound": "No approver was found for step \"{{stateName}}\". Assign a manager to the requester or choose an approver in the workflow definition.",
+  "decisionActorRequired": "An approval decision must state who made it.",
   "notAssignedApproverForStep": "You are not an assigned approver for this approval step.",
   "noPendingApprovalStepToDelegate": "There is no pending approval step to delegate.",
   "instanceAlreadyFinished": "Workflow instance has already finished.",
   "cancelPermissionDenied": "You do not have permission to cancel this workflow instance.",
   "statesCannotBeEmpty": "Workflow states list cannot be empty.",
   "transitionReferencesUnknownState": "Workflow transition references an unknown state code.",
+  "noPendingApprovalStepToDecide": "This step has no pending approval, so no decision can be made.",
+  "invalidReturnState": "The record cannot be returned to the selected state.",
   "approvalReasonRequired": "A reason or comment is required when rejecting or returning an approval step.",
   "invalidDelegationTimeRange": "Invalid delegation effective time range (effectiveFrom must be before effectiveUntil).",
   "delegationScopeMismatch": "Current workflow instance does not match the delegation scope.",
@@ -25,4 +30,3 @@
   "commentEditWindowExpired": "The allowed time window to edit or delete this comment has expired.",
   "commentAlreadyDeleted": "This comment has already been deleted."
 }
-

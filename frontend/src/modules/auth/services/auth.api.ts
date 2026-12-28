@@ -142,19 +142,19 @@ export const authApi = {
     }),
 
   getMfaStatus: (accessToken: string) =>
-    fetchApi<MfaStatusData>(API_ROUTES.AUTH.MFA_STATUS, {
+    fetchApi<MfaStatusData>(API_ROUTES.MFA.STATUS, {
       headers: authHeaders(accessToken),
     }),
 
   setupTotp: (accessToken: string) =>
-    fetchApi<MfaTotpSetupData>(API_ROUTES.AUTH.MFA_TOTP_SETUP, {
+    fetchApi<MfaTotpSetupData>(API_ROUTES.MFA.TOTP_SETUP, {
       method: 'POST',
       headers: authHeaders(accessToken),
       body: JSON.stringify({}),
     }),
 
   enableTotp: (accessToken: string, code: string) =>
-    fetchApi<MfaEnableResultData>(API_ROUTES.AUTH.MFA_TOTP_ENABLE, {
+    fetchApi<MfaEnableResultData>(API_ROUTES.MFA.TOTP_ENABLE, {
       method: 'POST',
       headers: authHeaders(accessToken),
       body: JSON.stringify({ code }),
@@ -162,7 +162,7 @@ export const authApi = {
 
   sendEmailOtp: (payload: { mfaChallengeToken?: string }, accessToken?: string) =>
     fetchApi<{ sent: boolean; maskedEmail: string; expiresInSeconds: number; devOtpCode?: string }>(
-      API_ROUTES.AUTH.MFA_EMAIL_OTP_SEND,
+      API_ROUTES.MFA.EMAIL_OTP_SEND,
       {
         method: 'POST',
         headers: authHeaders(accessToken),
@@ -171,7 +171,7 @@ export const authApi = {
     ),
 
   enableEmailOtp: (accessToken: string, code?: string) =>
-    fetchApi<MfaEnableResultData>(API_ROUTES.AUTH.MFA_EMAIL_OTP_ENABLE, {
+    fetchApi<MfaEnableResultData>(API_ROUTES.MFA.EMAIL_OTP_ENABLE, {
       method: 'POST',
       headers: authHeaders(accessToken),
       body: JSON.stringify(code ? { code } : {}),
@@ -179,7 +179,7 @@ export const authApi = {
 
   sendSmsOtp: (payload: { mfaChallengeToken?: string; phone?: string }, accessToken?: string) =>
     fetchApi<{ sent: boolean; maskedPhone: string; expiresInSeconds: number; devOtpCode?: string }>(
-      API_ROUTES.AUTH.MFA_SMS_OTP_SEND,
+      API_ROUTES.MFA.SMS_OTP_SEND,
       {
         method: 'POST',
         headers: authHeaders(accessToken),
@@ -188,7 +188,7 @@ export const authApi = {
     ),
 
   enableSmsOtp: (accessToken: string, payload: { phone?: string; code?: string }) =>
-    fetchApi<MfaEnableResultData>(API_ROUTES.AUTH.MFA_SMS_OTP_ENABLE, {
+    fetchApi<MfaEnableResultData>(API_ROUTES.MFA.SMS_OTP_ENABLE, {
       method: 'POST',
       headers: authHeaders(accessToken),
       body: JSON.stringify(payload),
@@ -203,7 +203,7 @@ export const authApi = {
       stepUpToken?: string;
     },
   ) =>
-    fetchApi<MfaStatusData>(API_ROUTES.AUTH.MFA_DISABLE, {
+    fetchApi<MfaStatusData>(API_ROUTES.MFA.DISABLE, {
       method: 'POST',
       headers: {
         ...authHeaders(accessToken),
@@ -213,20 +213,20 @@ export const authApi = {
     }),
 
   regenerateRecoveryCodes: (accessToken: string) =>
-    fetchApi<{ recoveryCodes: string[] }>(API_ROUTES.AUTH.MFA_RECOVERY_CODES, {
+    fetchApi<{ recoveryCodes: string[] }>(API_ROUTES.MFA.RECOVERY_CODES, {
       method: 'POST',
       headers: authHeaders(accessToken),
       body: JSON.stringify({}),
     }),
 
   listTrustedDevices: (accessToken: string) =>
-    fetchApi<TrustedDeviceItem[]>(API_ROUTES.AUTH.MFA_TRUSTED_DEVICES, {
+    fetchApi<TrustedDeviceItem[]>(API_ROUTES.MFA.TRUSTED_DEVICES, {
       headers: authHeaders(accessToken),
     }),
 
   revokeTrustedDevice: (accessToken: string, deviceId: string) =>
     fetchApi<{ revoked: boolean; deviceId: string }>(
-      API_ROUTES.AUTH.MFA_TRUSTED_DEVICE_BY_ID(deviceId),
+      API_ROUTES.MFA.TRUSTED_DEVICE_BY_ID(deviceId),
       {
         method: 'DELETE',
         headers: authHeaders(accessToken),
@@ -234,7 +234,7 @@ export const authApi = {
     ),
 
   revokeAllTrustedDevices: (accessToken: string) =>
-    fetchApi<{ revokedCount: number }>(API_ROUTES.AUTH.MFA_TRUSTED_DEVICES, {
+    fetchApi<{ revokedCount: number }>(API_ROUTES.MFA.TRUSTED_DEVICES, {
       method: 'DELETE',
       headers: authHeaders(accessToken),
     }),
@@ -255,7 +255,7 @@ export const authApi = {
       revokedSessionsCount: number;
       revokedTrustedDevicesCount: number;
       resetAt: string;
-    }>(API_ROUTES.AUTH.MFA_ADMIN_RESET, {
+    }>(API_ROUTES.MFA.ADMIN_RESET, {
       method: 'POST',
       headers: {
         ...authHeaders(accessToken),

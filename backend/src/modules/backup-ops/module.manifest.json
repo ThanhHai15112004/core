@@ -12,8 +12,11 @@
     "database",
     "storage",
     "redis",
-    "security",
+    "security"
+  ],
+  "optionalDependencies": [
     "notifications",
+    "incidents-ops",
     "audit"
   ],
   "permissions": [
@@ -41,5 +44,21 @@
       "backup_records",
       "backup_restore_histories"
     ]
-  }
+  },
+  "menus": [
+    {
+      "code": "SC_BACKUPS",
+      "name": "Sao lưu & Khôi phục",
+      "status": 1,
+      "link": "/monitoring/backups",
+      "linkApi": "/api/v1/ops/backups/overview",
+      "type": 2,
+      "parentCode": "SC_INFRASTRUCTURE",
+      "level": 2,
+      "key": "settings.read",
+      "numOrder": 4,
+      "icon": "ArchiveRestore",
+      "position": "SYSTEM_CONSOLE"
+    }
+  ]
 }

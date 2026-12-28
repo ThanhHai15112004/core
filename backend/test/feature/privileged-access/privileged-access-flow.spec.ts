@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import {
   DomainEventBusService,
   FeatureFlagRegistryService,
@@ -779,6 +779,36 @@ describe('Privileged Access Management (Section 14.4) End-to-End Flows', () => {
     expect(h.revokedSessionsForUsers.some((s) => s.userId === 99)).toBe(true);
   });
 
+  it('seals an expired break-glass account at the expiry check, without the scheduled sweep', async () => {
+    const linked = await h.pamService.createBreakGlassAccount(
+      {
+        mode: 'LINK_EXISTING',
+        existingUserId: 99,
+        code: 'bg-expired-99',
+        label: 'Emergency Admin #99',
+        roleCode: 'super_admin',
+        requireMfa: false,
+        maxActivationMinutes: 60,
+        alertRecipients: [],
+        sealImmediately: true,
+      },
+      superAdminActor,
+    );
+    const activated = await h.pamService.activateBreakGlass(
+      linked.id,
+      { reason: 'DR failover primary IdP unreachable', durationMinutes: 30 },
+      securityAdminActor,
+    );
+    const afterExpiry = new Date(activated.expiresAt!).getTime() + 60_000;
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(afterExpiry);
+
+    await expect(h.breakGlassService.isActiveBreakGlassUser(99)).resolves.toBe(false);
+
+    clock.mockRestore();
+    expect(h.usersStore.get(99)?.status).toBe(USER_STATUS.LOCKED);
+    expect(h.revokedSessionsForUsers.some((s) => s.userId === 99)).toBe(true);
+  });
+
   it('runs periodic access review capturing standing admins and enforces KEEP / REVOKE decisions', async () => {
     const campaign = await h.pamService.createReviewCampaign(
       { title: 'Q4 Privileged Access Review', dueDays: 14 },
@@ -818,5 +848,22 @@ describe('Privileged Access Management (Section 14.4) End-to-End Flows', () => {
     expect(latest.status).toBe(ACCESS_REVIEW_STATUS.COMPLETED);
     expect(latest.keptItems).toBe(2);
     expect(latest.revokedItems).toBe(1);
+  });
+
+  it('chưa cài module thông báo thì cảnh báo không ghi là đã báo cho ai', async () => {
+    const alert = {
+      eventType: 'BREAK_GLASS_ACTIVATED',
+      severity: 'HIGH',
+      action: 'activate',
+      title: 'Mở quyền khẩn cấp',
+      content: 'Có người mở quyền khẩn cấp',
+      bypassCooldown: true,
+    } as const;
+    const sent = await h.alertsService.recordAndDispatchAlert(alert as never);
+    expect(sent?.notifiedRecipients.length).toBeGreaterThan(0);
+
+    Object.assign(h.alertsService, { notificationsService: undefined });
+    const notSent = await h.alertsService.recordAndDispatchAlert(alert as never);
+    expect(notSent?.notifiedRecipients).toEqual([]);
   });
 });

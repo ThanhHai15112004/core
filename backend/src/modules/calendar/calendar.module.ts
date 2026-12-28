@@ -4,7 +4,6 @@ import { CoreI18nService } from '@packages/i18n/index.js';
 import { SecurityModule } from '@packages/security/index.js';
 import { OrganizationsModule } from '@modules/organizations/index.js';
 import { UsersModule } from '@modules/users/index.js';
-import { NotificationsModule } from '@modules/notifications/index.js';
 import { CALENDAR_PUBLIC_SERVICE } from './contracts/index.js';
 import { CalendarEventEntity } from './entities/calendar-event.entity.js';
 import { CalendarEventParticipantEntity } from './entities/calendar-event-participant.entity.js';
@@ -33,7 +32,6 @@ new CoreI18nService().registerNamespace('calendar', { vi: viCalendar, en: enCale
     SecurityModule,
     OrganizationsModule,
     UsersModule,
-    NotificationsModule,
   ],
   controllers: [CalendarController],
   providers: [

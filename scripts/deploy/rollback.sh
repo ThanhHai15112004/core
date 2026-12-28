@@ -10,6 +10,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
+. scripts/compose-services.sh
 
 ENV_NAME="${DEPLOY_ENV:-production}"
 TARGET="${DEPLOY_TARGET:-compose}"
@@ -67,6 +68,7 @@ PREV_SLOT="$(printf '%s' "$PREV_JSON" | node -e "const d = JSON.parse(require('f
 echo "⏪ [rollback] Đang khôi phục phiên bản ổn định: version=${PREV_VERSION} (${PREV_COMMIT:0:7}), slot=${PREV_SLOT}"
 
 ROLLBACK_OK=true
+choose_profiles "${DEPLOY_ENV_FILE:-.env.docker.prod}"
 
 if [ "$TARGET" = "k8s" ]; then
   if [ "$STRATEGY" = "blue-green" ]; then
@@ -78,8 +80,10 @@ if [ "$TARGET" = "k8s" ]; then
       nginx.ingress.kubernetes.io/canary-weight="0" --overwrite || true
   else
     kubectl -n "$K8S_NAMESPACE" rollout undo deployment/core-api || ROLLBACK_OK=false
-    kubectl -n "$K8S_NAMESPACE" rollout undo deployment/core-worker || true
-    kubectl -n "$K8S_NAMESPACE" rollout undo deployment/core-scheduler || true
+    if has_profile worker; then
+      kubectl -n "$K8S_NAMESPACE" rollout undo deployment/core-worker || true
+      kubectl -n "$K8S_NAMESPACE" rollout undo deployment/core-scheduler || true
+    fi
     kubectl -n "$K8S_NAMESPACE" rollout status deployment/core-api --timeout=180s || ROLLBACK_OK=false
   fi
 else
@@ -110,13 +114,14 @@ EOF
     docker exec "${NGINX_CONTAINER_NAME:-core-nginx-prod}" sh -c "nginx -t && nginx -s reload" || ROLLBACK_OK=false
     docker compose -f docker-compose.deploy.yml -f docker-compose.bluegreen.yml --profile canary stop backend-canary || true
   else
-    docker compose -f docker-compose.deploy.yml up -d --no-build backend worker scheduler frontend nginx || ROLLBACK_OK=false
+    docker compose -f docker-compose.deploy.yml up -d --no-build backend $(enabled_services worker frontend) nginx || ROLLBACK_OK=false
   fi
 fi
 
 # Kiểm chứng health sau rollback (KHÔNG gọi lại rollback nếu lỗi -> chống lặp tuyệt đối)
 if [ "$ROLLBACK_OK" = true ]; then
-  if ! node scripts/deploy/smoke-test.mjs \
+  # Sau rollback chỉ cần hệ thống khoẻ, không so phiên bản
+  if ! APP_GIT_COMMIT= APP_VERSION= node scripts/deploy/smoke-test.mjs \
     --base-url "$BASE_URL" \
     --wait-timeout-ms 45000 \
     --skip-frontend; then

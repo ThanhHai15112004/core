@@ -9,6 +9,7 @@ import type { Queue } from 'bullmq';
 import { CronExpressionParser } from 'cron-parser';
 import { DistributedLockService } from '@packages/cache/index.js';
 import { CoreConfigService } from '@packages/config/index.js';
+import { DatabaseConnectionService } from '@packages/database/index.js';
 import { defaultModuleStateRegistry } from '@packages/kernel/index.js';
 import { CATCHUP_RUN_PREFIX, MessagingConnectionService } from '@packages/messaging/index.js';
 import { QueueRegistry, SCHEDULER_MISSED_LOG_SIZE, schedulerKeys } from '@packages/queue/index.js';
@@ -37,6 +38,9 @@ const MAX_MISSED_PER_TASK = 50;
 /** Broker / Redis chưa sẵn sàng lúc khởi động → thử lại sau khoảng này cho tới khi đồng bộ được. */
 const RETRY_MS = 15_000;
 
+/** Chờ một nhịp sau khi module bị bật/tắt, để nhiều thay đổi liền nhau chỉ đồng bộ lịch một lần. */
+const MODULE_CHANGE_DELAY_MS = 500;
+
 /**
  * Đồng bộ lịch khai báo trong code sang BullMQ Job Scheduler khi scheduler khởi động: upsert lịch đang bật, gỡ lịch bị
  * tắt (`scheduler:disabled`) hoặc không còn trong code, và ghi định nghĩa cho System Console đọc. Không chặn bootstrap:
@@ -46,6 +50,7 @@ const RETRY_MS = 15_000;
 export class ScheduleSyncService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(ScheduleSyncService.name);
   private retry: NodeJS.Timeout | null = null;
+  private stopListeningToModules: (() => void) | null = null;
 
   constructor(
     private readonly queueRegistry: QueueRegistry,
@@ -54,15 +59,21 @@ export class ScheduleSyncService implements OnApplicationBootstrap, OnModuleDest
     private readonly taskRegistry: ScheduledTaskRegistry,
     private readonly config: CoreConfigService,
     @Optional() private readonly distributedLock?: DistributedLockService,
+    @Optional() private readonly database?: DatabaseConnectionService,
   ) {}
 
-  /** Kích hoạt đồng bộ lịch tác vụ khi ứng dụng hoàn tất bootstrap */
+  /** Đồng bộ lịch khi khởi động xong, và đồng bộ lại mỗi khi có module bị bật/tắt */
   public onApplicationBootstrap(): void {
+    this.stopListeningToModules = defaultModuleStateRegistry.onChange(() =>
+      this.syncAfter(MODULE_CHANGE_DELAY_MS),
+    );
     void this.syncUntilDone();
   }
 
-  /** Hủy bỏ bộ hẹn giờ thử lại đồng bộ khi module bị hủy */
+  /** Khi tắt ứng dụng: ngừng nghe trạng thái module và hủy hẹn giờ đồng bộ */
   public onModuleDestroy(): void {
+    this.stopListeningToModules?.();
+    this.stopListeningToModules = null;
     if (this.retry) clearTimeout(this.retry);
     this.retry = null;
   }
@@ -75,8 +86,13 @@ export class ScheduleSyncService implements OnApplicationBootstrap, OnModuleDest
       );
       return false;
     });
-    if (done) return;
-    this.retry = setTimeout(() => void this.syncUntilDone(), RETRY_MS);
+    if (!done) this.syncAfter(RETRY_MS);
+  }
+
+  /** Hẹn giờ đồng bộ lịch; hẹn mới thay cho hẹn cũ */
+  private syncAfter(delayMs: number): void {
+    if (this.retry) clearTimeout(this.retry);
+    this.retry = setTimeout(() => void this.syncUntilDone(), delayMs);
     this.retry.unref();
   }
 
@@ -90,6 +106,8 @@ export class ScheduleSyncService implements OnApplicationBootstrap, OnModuleDest
       return true;
     }
     if (!this.redis.isReady() || this.connection.getStatus().state !== 'connected') return false;
+    // Chưa đọc xong database thì chưa biết module nào đang tắt.
+    if (this.database?.getStatus().state === 'connecting') return false;
 
     const lockHandle = this.distributedLock
       ? await this.distributedLock
@@ -136,6 +154,7 @@ export class ScheduleSyncService implements OnApplicationBootstrap, OnModuleDest
     const byQueue = new Map<string, ScheduledTaskDefinition[]>();
     for (const task of tasks) byQueue.set(task.queue, [...(byQueue.get(task.queue) ?? []), task]);
     const opts = this.queueRegistry.retentionOptions();
+    let offCount = 0;
 
     for (const [queueName, queueTasks] of byQueue) {
       const queue: Queue = this.queueRegistry.getQueue(queueName);
@@ -150,6 +169,7 @@ export class ScheduleSyncService implements OnApplicationBootstrap, OnModuleDest
           ownerModule && !defaultModuleStateRegistry.isModuleEnabled(ownerModule),
         );
         if (disabled.has(task.id) || moduleDisabled) {
+          offCount += 1;
           if (existingIds.has(task.id)) await t(queue.removeJobScheduler(task.id));
           continue;
         }
@@ -173,7 +193,9 @@ export class ScheduleSyncService implements OnApplicationBootstrap, OnModuleDest
         if (id && !queueIds.has(id)) await t(queue.removeJobScheduler(id));
       }
     }
-    this.logger.log(`Synced ${tasks.length} scheduled task(s) to BullMQ`);
+    this.logger.log(
+      `Synced ${tasks.length - offCount} scheduled task(s) to BullMQ, ${offCount} switched off`,
+    );
     return true;
   }
 

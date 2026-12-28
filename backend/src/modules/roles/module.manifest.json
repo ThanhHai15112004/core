@@ -10,7 +10,9 @@
   "entryModule": "RolesModule",
   "dependencies": [
     "database",
-    "permissions",
+    "permissions"
+  ],
+  "optionalDependencies": [
     "audit"
   ],
   "permissions": [
@@ -228,7 +230,7 @@
       "code": "IAM_ROLES",
       "name": "Vai trò & Phân quyền",
       "status": 1,
-      "link": "/iam/roles",
+      "link": "/admin/roles",
       "linkApi": "/api/v1/roles",
       "type": 2,
       "parentCode": "IAM",

@@ -17,16 +17,16 @@ import { OverviewDiagnosticsRow } from './OverviewDiagnosticsRow';
  */
 export const OverviewPage: React.FC = () => {
   const { t } = useLocale();
-  const { isOffline, overviewError, refetchOverview, includeInternal } = useMonitoring();
+  const { overview, isOffline, overviewError, refetchOverview, includeInternal } = useMonitoring();
   const { range, trafficSummary, runtimeMetrics, perfOverview, slowEndpoints } =
     useOverviewTelemetry(includeInternal);
 
   return (
     <div className="mx-auto w-full max-w-[1600px]">
-      {isOffline && (
+      {Boolean(overviewError) && !overview && (
         <StatusBanner
           tone="crit"
-          title={t('mon.overview.offline.title')}
+          title={t(isOffline ? 'mon.overview.offline.title' : 'ui.state.error')}
           description={errorMessage(overviewError)}
           actions={
             <Button size="xs" onClick={refetchOverview}>

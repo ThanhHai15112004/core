@@ -4,9 +4,6 @@ import { CoreI18nService } from '@packages/i18n/index.js';
 import { MessagingModule } from '@packages/messaging/index.js';
 import { ApprovalsModule } from '@modules/approvals/index.js';
 import { CommentsModule } from '@modules/comments/index.js';
-import { FilesModule } from '@modules/files/index.js';
-import { NotificationsModule } from '@modules/notifications/index.js';
-import { OrganizationsModule } from '@modules/organizations/index.js';
 import { RolesModule } from '@modules/roles/index.js';
 import { UsersModule } from '@modules/users/index.js';
 import { WORKFLOWS_PUBLIC_SERVICE } from './contracts/index.js';
@@ -41,10 +38,7 @@ new CoreI18nService().registerNamespace('workflows', {
     ]),
     MessagingModule,
     RolesModule,
-    OrganizationsModule,
     UsersModule,
-    FilesModule,
-    NotificationsModule,
     ApprovalsModule,
     CommentsModule,
   ],

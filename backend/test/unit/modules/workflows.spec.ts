@@ -1,5 +1,5 @@
 import { BadRequestAppException, ForbiddenAppException } from '@packages/kernel/index.js';
-import { AuditLogService } from '@packages/security/index.js';
+import { DATA_SCOPE } from '@packages/security/index.js';
 import {
   WORKFLOW_APPROVAL_DECISION,
   WORKFLOW_APPROVAL_MODE,
@@ -7,18 +7,14 @@ import {
   WORKFLOW_HISTORY_ACTION_TYPE,
   WORKFLOW_INSTANCE_STATUS,
   WORKFLOW_STATE_TYPE,
-  WorkflowsService,
+  type WorkflowsService,
 } from '../../../src/modules/workflows/index.js';
+import { ApprovalsService } from '../../../src/modules/approvals/services/approvals.service.js';
 import { evaluateTransitionConditions } from '../../../src/modules/workflows/helpers/workflow-condition-evaluator.helper.js';
 import { executeWorkflowTransitionActions } from '../../../src/modules/workflows/helpers/workflow-action-dispatcher.helper.js';
-import type { WorkflowDefinitionEntity } from '../../../src/modules/workflows/entities/workflow-definition.entity.js';
-import type { WorkflowStateEntity } from '../../../src/modules/workflows/entities/workflow-state.entity.js';
 import type { WorkflowTransitionEntity } from '../../../src/modules/workflows/entities/workflow-transition.entity.js';
 import type { WorkflowInstanceEntity } from '../../../src/modules/workflows/entities/workflow-instance.entity.js';
-import type { WorkflowApprovalStepEntity } from '../../../src/modules/approvals/entities/workflow-approval-step.entity.js';
-import type { WorkflowHistoryEntity } from '../../../src/modules/workflows/entities/workflow-history.entity.js';
-import { CommentsService } from '@modules/comments/services/comments.service.js';
-import { createInMemoryCommentStorage } from '../../fixtures/in-memory-comments.fixture.js';
+import { createInMemoryWorkflowsService } from './build-workflows-service.js';
 
 describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
   describe('9.3.3 — evaluateTransitionConditions', () => {
@@ -174,379 +170,6 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
   });
 
   describe('9.3.1, 9.3.2, 9.3.5, 9.3.6, 9.3.7, 9.3.8 & 9.4 — WorkflowsService Full Lifecycle', () => {
-    const createInMemoryWorkflowsService = () => {
-      const definitions = new Map<number, WorkflowDefinitionEntity>();
-      const states = new Map<number, WorkflowStateEntity>();
-      const transitions = new Map<number, WorkflowTransitionEntity>();
-      const instances = new Map<number, WorkflowInstanceEntity>();
-      const approvalSteps = new Map<number, WorkflowApprovalStepEntity>();
-      const histories = new Map<number, WorkflowHistoryEntity>();
-
-      let defSeq = 1;
-      let stateSeq = 1;
-      let transSeq = 1;
-      let instSeq = 1;
-      let stepSeq = 1;
-      let histSeq = 1;
-
-      const definitionRepo = {
-        searchPaginated: async () => ({
-          items: Array.from(definitions.values()),
-          total: definitions.size,
-        }),
-        findById: async (id: number) => definitions.get(Number(id)) ?? null,
-        findByIds: async (ids: readonly number[]) =>
-          Array.from(definitions.values()).filter((d) => ids.includes(Number(d.id))),
-        findByCodeAndVersion: async (code: string, version: number) =>
-          Array.from(definitions.values()).find(
-            (d) => d.code.toUpperCase() === code.toUpperCase() && d.version === version,
-          ) ?? null,
-        findLatestActiveByCode: async (code: string) =>
-          Array.from(definitions.values())
-            .filter(
-              (d) =>
-                d.code.toUpperCase() === code.toUpperCase() &&
-                d.status === WORKFLOW_DEFINITION_STATUS.ACTIVE,
-            )
-            .sort((a, b) => b.version - a.version)[0] ?? null,
-        findMaxVersionByCode: async (code: string) => {
-          const matching = Array.from(definitions.values()).filter(
-            (d) => d.code.toUpperCase() === code.toUpperCase(),
-          );
-          return matching.length > 0 ? Math.max(...matching.map((m) => m.version)) : 0;
-        },
-        saveEntity: async (data: Partial<WorkflowDefinitionEntity>) => {
-          const id = data.id ? Number(data.id) : defSeq++;
-          const entity = {
-            id,
-            code: data.code ?? 'WF',
-            version: data.version ?? 1,
-            name: data.name ?? 'Workflow',
-            description: data.description ?? null,
-            targetEntityType: data.targetEntityType ?? 'leave_request',
-            defaultSlaHours: data.defaultSlaHours ?? 24,
-            warningBeforeMinutes: data.warningBeforeMinutes ?? 60,
-            isSystem: data.isSystem ?? false,
-            status: data.status ?? WORKFLOW_DEFINITION_STATUS.ACTIVE,
-            createdByUserId: data.createdByUserId ?? 1,
-            createdAt: data.createdAt ?? new Date(),
-            updatedAt: new Date(),
-            deletedAt: null,
-          } as WorkflowDefinitionEntity;
-          definitions.set(id, entity);
-          return entity;
-        },
-      };
-
-      const stateRepo = {
-        findByDefinitionIds: async (definitionIds: readonly number[]) =>
-          Array.from(states.values())
-            .filter((s) => definitionIds.includes(Number(s.workflowDefinitionId)))
-            .sort((a, b) => a.sortOrder - b.sortOrder),
-        replaceStatesForDefinition: async (
-          definitionId: number,
-          items: ReadonlyArray<{
-            code: string;
-            name: string;
-            stateType: string;
-            badgeTone?: string;
-            slaHours?: number | null;
-            approvalConfig?: unknown;
-            sortOrder?: number;
-          }>,
-        ) => {
-          for (const [k, v] of states.entries()) {
-            if (Number(v.workflowDefinitionId) === Number(definitionId)) {
-              states.delete(k);
-            }
-          }
-          const created: WorkflowStateEntity[] = [];
-          items.forEach((item, idx) => {
-            const id = stateSeq++;
-            const entity = {
-              id,
-              workflowDefinitionId: definitionId,
-              code: item.code.toUpperCase(),
-              name: item.name,
-              stateType: item.stateType,
-              badgeTone: item.badgeTone ?? 'neutral',
-              slaHours: item.slaHours ?? null,
-              approvalConfigJson: item.approvalConfig ? JSON.stringify(item.approvalConfig) : null,
-              sortOrder: item.sortOrder ?? idx + 1,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            } as WorkflowStateEntity;
-            states.set(id, entity);
-            created.push(entity);
-          });
-          return created;
-        },
-      };
-
-      const transitionRepo = {
-        findByDefinitionIds: async (definitionIds: readonly number[]) =>
-          Array.from(transitions.values())
-            .filter((t) => definitionIds.includes(Number(t.workflowDefinitionId)))
-            .sort((a, b) => a.sortOrder - b.sortOrder),
-        replaceTransitionsForDefinition: async (
-          definitionId: number,
-          items: ReadonlyArray<{
-            code: string;
-            name: string;
-            fromStateCode: string;
-            toStateCode: string;
-            conditions?: unknown;
-            actions?: unknown;
-            sortOrder?: number;
-          }>,
-        ) => {
-          for (const [k, v] of transitions.entries()) {
-            if (Number(v.workflowDefinitionId) === Number(definitionId)) {
-              transitions.delete(k);
-            }
-          }
-          const created: WorkflowTransitionEntity[] = [];
-          items.forEach((item, idx) => {
-            const id = transSeq++;
-            const entity = {
-              id,
-              workflowDefinitionId: definitionId,
-              code: item.code.toUpperCase(),
-              name: item.name,
-              fromStateCode: item.fromStateCode.toUpperCase(),
-              toStateCode: item.toStateCode.toUpperCase(),
-              conditionsJson: JSON.stringify(item.conditions ?? {}),
-              actionsJson: JSON.stringify(item.actions ?? []),
-              sortOrder: item.sortOrder ?? idx + 1,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            } as WorkflowTransitionEntity;
-            transitions.set(id, entity);
-            created.push(entity);
-          });
-          return created;
-        },
-      };
-
-      const instanceRepo = {
-        searchPaginated: async () => ({
-          items: Array.from(instances.values()),
-          total: instances.size,
-        }),
-        findById: async (id: number) => instances.get(Number(id)) ?? null,
-        findByEntity: async (entityType: string, entityId: string) =>
-          Array.from(instances.values()).filter(
-            (i) => i.entityType === entityType.toLowerCase() && i.entityId === entityId,
-          ),
-        findRunningInstancesWithDueDate: async () =>
-          Array.from(instances.values()).filter(
-            (i) => i.status === WORKFLOW_INSTANCE_STATUS.RUNNING && i.dueAt !== null,
-          ),
-        saveEntity: async (data: Partial<WorkflowInstanceEntity>) => {
-          const id = data.id ? Number(data.id) : instSeq++;
-          const entity = {
-            id,
-            workflowDefinitionId: data.workflowDefinitionId ?? 1,
-            workflowCode: data.workflowCode ?? 'LEAVE_APPROVAL',
-            workflowVersion: data.workflowVersion ?? 1,
-            entityType: data.entityType ?? 'leave_request',
-            entityId: data.entityId ?? '100',
-            title: data.title ?? 'Đơn xin nghỉ phép',
-            currentStateCode: data.currentStateCode ?? 'DRAFT',
-            status: data.status ?? WORKFLOW_INSTANCE_STATUS.RUNNING,
-            initiatorUserId: data.initiatorUserId ?? 10,
-            organizationUnitId: data.organizationUnitId ?? 1,
-            currentStepOrder: data.currentStepOrder ?? 1,
-            dueAt: data.dueAt ?? null,
-            warningSentAt: data.warningSentAt ?? null,
-            overdueNotifiedAt: data.overdueNotifiedAt ?? null,
-            isOverdue: data.isOverdue ?? false,
-            contextDataJson: data.contextDataJson ?? '{}',
-            cancelReason: data.cancelReason ?? null,
-            cancelledByUserId: data.cancelledByUserId ?? null,
-            completedAt: data.completedAt ?? null,
-            createdAt: data.createdAt ?? new Date(),
-            updatedAt: new Date(),
-          } as WorkflowInstanceEntity;
-          instances.set(id, entity);
-          return entity;
-        },
-      };
-
-      const approvalStepRepo = {
-        findByInstanceId: async (instanceId: number) =>
-          Array.from(approvalSteps.values())
-            .filter((s) => Number(s.workflowInstanceId) === Number(instanceId))
-            .sort((a, b) => a.stepOrder - b.stepOrder),
-        findByInstanceIds: async (instanceIds: readonly number[]) =>
-          Array.from(approvalSteps.values()).filter((s) =>
-            instanceIds.includes(Number(s.workflowInstanceId)),
-          ),
-        createSteps: async (items: ReadonlyArray<Partial<WorkflowApprovalStepEntity>>) => {
-          const created: WorkflowApprovalStepEntity[] = [];
-          for (const item of items) {
-            const id = stepSeq++;
-            const entity = {
-              id,
-              workflowInstanceId: item.workflowInstanceId ?? 1,
-              stateCode: item.stateCode ?? 'PENDING_MANAGER',
-              stepOrder: item.stepOrder ?? 1,
-              approvalMode: item.approvalMode ?? WORKFLOW_APPROVAL_MODE.SINGLE,
-              approverUserId: item.approverUserId !== undefined ? item.approverUserId : 20,
-              approverRoleCode: item.approverRoleCode ?? null,
-              delegatedFromUserId: item.delegatedFromUserId ?? null,
-              decision: item.decision ?? WORKFLOW_APPROVAL_DECISION.PENDING,
-              comment: item.comment ?? null,
-              decidedAt: item.decidedAt ?? null,
-              decidedByUserId: item.decidedByUserId ?? null,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            } as unknown as WorkflowApprovalStepEntity;
-            approvalSteps.set(id, entity);
-            created.push(entity);
-          }
-          return created;
-        },
-        saveEntity: async (step: WorkflowApprovalStepEntity) => {
-          approvalSteps.set(Number(step.id), step);
-          return step;
-        },
-      };
-
-      const historyRepo = {
-        findByInstanceId: async (instanceId: number) =>
-          Array.from(histories.values())
-            .filter((h) => Number(h.workflowInstanceId) === Number(instanceId))
-            .sort((a, b) => Number(a.id) - Number(b.id)),
-        findByInstanceIds: async (instanceIds: readonly number[]) =>
-          Array.from(histories.values())
-            .filter((h) => instanceIds.includes(Number(h.workflowInstanceId)))
-            .sort((a, b) => Number(a.id) - Number(b.id)),
-        recordHistory: async (data: {
-          workflowInstanceId: number;
-          transitionCode?: string | null;
-          actionType: string;
-          fromStateCode?: string | null;
-          toStateCode: string;
-          actorUserId?: number | null;
-          reason?: string | null;
-          triggeredActions?: unknown;
-          metadata?: unknown;
-        }) => {
-          const id = histSeq++;
-          const entity = {
-            id,
-            workflowInstanceId: data.workflowInstanceId,
-            transitionCode: data.transitionCode ?? null,
-            actionType: data.actionType,
-            fromStateCode: data.fromStateCode ?? null,
-            toStateCode: data.toStateCode,
-            actorUserId: data.actorUserId ?? null,
-            reason: data.reason ?? null,
-            triggeredActionsJson: JSON.stringify(data.triggeredActions ?? []),
-            metadataJson: data.metadata ? JSON.stringify(data.metadata) : null,
-            createdAt: new Date(),
-          } as WorkflowHistoryEntity;
-          histories.set(id, entity);
-          return entity;
-        },
-      };
-
-      const usersPublicService = {
-        findUsersByIds: async (ids: number[]) =>
-          ids.map((id) => ({
-            id,
-            username: `user_${id}`,
-            fullName: `Nhân sự #${id}`,
-            email: `user${id}@enterprise.vn`,
-          })),
-        resolveApproverChain: async () => [
-          {
-            level: 1,
-            approverUserId: 20,
-            fullName: 'Quản lý trực tiếp #20',
-            username: 'manager_20',
-            email: 'manager20@enterprise.vn',
-            source: 'DIRECT_MANAGER' as const,
-          },
-        ],
-      };
-
-      const dispatchedNotifications: Array<Record<string, unknown>> = [];
-      const notificationsPublicService = {
-        dispatch: async (input: Record<string, unknown>) => {
-          dispatchedNotifications.push(input);
-          return { id: dispatchedNotifications.length, recipientCount: 1 };
-        },
-      };
-
-      const syncedFileUsages: Array<Record<string, unknown>> = [];
-      const filesPublicService = {
-        ensureActiveFilesExist: async (ids: readonly number[]) =>
-          ids.map((fileId) => ({
-            id: fileId,
-            code: `FILE_${fileId}`,
-            displayName: `Tài liệu đính kèm #${fileId}.pdf`,
-            originalName: `attachment-${fileId}.pdf`,
-            mimeType: 'application/pdf',
-            extension: 'pdf',
-            category: 4,
-            categoryName: 'DOCUMENT',
-            sizeBytes: 2048,
-            sizeFormatted: '2 KB',
-            status: 1,
-            statusName: 'ACTIVE',
-            visibility: 2,
-            visibilityName: 'INTERNAL',
-            usageCount: 1,
-          })),
-        syncEntityFileUsages: async (params: Record<string, unknown>) => {
-          syncedFileUsages.push(params);
-        },
-      };
-
-      const auditLogService = new AuditLogService();
-
-      const commentStorage = createInMemoryCommentStorage();
-      const commentsService = new CommentsService(
-        commentStorage.commentRepository,
-        commentStorage.historyRepository,
-        commentStorage.transactionManager,
-        usersPublicService as never,
-        notificationsPublicService as never,
-        filesPublicService as never,
-        auditLogService,
-      );
-
-      const service = new WorkflowsService(
-        definitionRepo as never,
-        stateRepo as never,
-        transitionRepo as never,
-        instanceRepo as never,
-        approvalStepRepo as never,
-        historyRepo as never,
-        usersPublicService as never,
-        notificationsPublicService as never,
-        null,
-        null,
-        null,
-        auditLogService,
-        filesPublicService as never,
-        null,
-        commentsService,
-      );
-
-      return {
-        service,
-        instances,
-        approvalSteps,
-        histories,
-        dispatchedNotifications,
-        syncedFileUsages,
-        auditLogService,
-      };
-    };
-
     it('creates workflow definition, clones new version, starts instance, transitions to approval, delegates & approves step, and records full history', async () => {
       const { service } = createInMemoryWorkflowsService();
 
@@ -953,7 +576,7 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
     });
 
     it('9.4.4 — supports parallel approval with quorum (minApprovals: 2 of 3 approvers)', async () => {
-      const { service } = createInMemoryWorkflowsService();
+      const { service, dispatchedNotifications } = createInMemoryWorkflowsService();
 
       await service.createDefinition(
         {
@@ -1020,6 +643,8 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
         { id: 31, username: 'u31', roles: ['council'], permissions: ['workflows.execute'] },
       );
       expect(afterFirst.currentStateCode).toBe('PENDING_COUNCIL');
+      // Cả ba đã được báo từ lúc mở hồ sơ nên không báo lại
+      expect(dispatchedNotifications).toHaveLength(1);
 
       // Người thứ 2 (#32) đồng ý -> đủ 2/3, người thứ 3 (#33) tự động SKIPPED và chuyển sang APPROVED
       const afterSecond = await service.decideApproval(
@@ -1204,7 +829,7 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
     });
 
     it('9.5 — supports record comments, internal notes permission filtering, threaded replies, @mentions notifications, File Core attachments, edit history preservation, time window enforcement, and unified activity timeline', async () => {
-      const { service, dispatchedNotifications, syncedFileUsages } =
+      const { service, commentsService, dispatchedNotifications, syncedFileUsages } =
         createInMemoryWorkflowsService();
 
       const regularEmployee = {
@@ -1279,7 +904,7 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
       );
 
       // 9.5.1, 9.5.4 & 9.5.5: Thêm bình luận công khai có nhắc tên (@user_25 + mentionedUserIds) và đính kèm File Core
-      const rootComment = await service.addRecordComment(
+      const rootComment = await commentsService.createComment(
         {
           entityType: 'contract',
           entityId: 'CT-500',
@@ -1304,7 +929,7 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
       expect(dispatchedNotifications.length).toBeGreaterThanOrEqual(1);
 
       // 9.5.3: Trả lời bình luận (Tạo chuỗi trao đổi)
-      const replyComment = await service.addRecordComment(
+      const replyComment = await commentsService.createComment(
         {
           entityType: 'contract',
           entityId: 'CT-500',
@@ -1319,7 +944,7 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
 
       // 9.5.2: Người dùng không có quyền workflows.internal_notes bị chặn khi tạo ghi chú nội bộ
       await expect(
-        service.addRecordComment(
+        commentsService.createComment(
           {
             entityType: 'contract',
             entityId: 'CT-500',
@@ -1331,7 +956,7 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
       ).rejects.toBeInstanceOf(ForbiddenAppException);
 
       // 9.5.2: Người có quyền workflows.internal_notes tạo ghi chú nội bộ thành công
-      const internalNote = await service.addRecordComment(
+      const internalNote = await commentsService.createComment(
         {
           entityType: 'contract',
           entityId: 'CT-500',
@@ -1344,8 +969,8 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
       expect(internalNote.isInternal).toBe(true);
 
       // 9.5.1, 9.5.2 & 9.5.3: Kiểm tra danh sách bình luận theo quyền
-      const visibleToEmployee = await service.listRecordComments(
-        { entityType: 'contract', entityId: 'CT-500', sortOrder: 'ASC' },
+      const visibleToEmployee = await commentsService.listComments(
+        { entityType: 'contract', entityId: 'CT-500' },
         regularEmployee,
       );
       // Nhân viên thường chỉ thấy 1 root comment công khai (kèm 1 reply bên trong), không thấy internalNote
@@ -1354,8 +979,8 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
       expect(visibleToEmployee[0]?.replies).toHaveLength(1);
       expect(visibleToEmployee[0]?.replies[0]?.id).toBe(replyComment.id);
 
-      const visibleToReviewer = await service.listRecordComments(
-        { entityType: 'contract', entityId: 'CT-500', sortOrder: 'ASC' },
+      const visibleToReviewer = await commentsService.listComments(
+        { entityType: 'contract', entityId: 'CT-500' },
         reviewerWithInternalPerm,
       );
       // Người có quyền xem nội bộ thấy cả rootComment và internalNote
@@ -1363,7 +988,7 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
       expect(visibleToReviewer.some((c) => c.isInternal)).toBe(true);
 
       // 9.5.6 & 9.5.7: Chỉnh sửa bình luận trong thời hạn -> Lưu lịch sử chỉnh sửa (không mất nội dung cũ)
-      const updatedComment = await service.updateRecordComment(
+      const updatedComment = await commentsService.updateComment(
         rootComment.id,
         {
           content: 'Đã cập nhật bản dự thảo hợp đồng v2 (bổ sung phụ lục 01).',
@@ -1382,7 +1007,7 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
 
       // 9.5.6: Người khác không phải tác giả (và không có quyền manage) không được sửa bình luận
       await expect(
-        service.updateRecordComment(
+        commentsService.updateComment(
           rootComment.id,
           { content: 'Sửa trái phép' },
           reviewerWithInternalPerm,
@@ -1392,7 +1017,7 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
       // 9.5.6: Quá thời hạn cho phép (mặc định 60 phút — comments.edit_window_minutes) tác giả không được sửa/xóa
       const futureAfterWindow = new Date(Date.now() + 90 * 60_000);
       await expect(
-        service.updateRecordComment(
+        commentsService.updateComment(
           rootComment.id,
           { content: 'Sửa khi đã quá hạn 60 phút' },
           regularEmployee,
@@ -1401,11 +1026,11 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
       ).rejects.toBeInstanceOf(BadRequestAppException);
 
       await expect(
-        service.deleteRecordComment(rootComment.id, regularEmployee, futureAfterWindow),
+        commentsService.deleteComment(rootComment.id, regularEmployee, futureAfterWindow),
       ).rejects.toBeInstanceOf(BadRequestAppException);
 
       // Người có quyền workflows.manage vẫn được phép sửa/xóa ngay cả khi đã qua thời hạn của tác giả
-      const adminEdited = await service.updateRecordComment(
+      const adminEdited = await commentsService.updateComment(
         rootComment.id,
         {
           content: 'Đã xác nhận bản dự thảo v2 và khóa nội dung.',
@@ -1417,7 +1042,7 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
       expect(adminEdited.editHistories).toHaveLength(2);
 
       // 9.5.8: Hiển thị dòng thời gian hoạt động hợp nhất (Comment + Workflow + Audit)
-      const timelineForReviewer = await service.getRecordActivityTimeline(
+      const timelineForReviewer = await commentsService.getRecordTimeline(
         {
           entityType: 'contract',
           entityId: 'CT-500',
@@ -1433,7 +1058,7 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
       expect(sources.has('AUDIT')).toBe(true);
 
       // Kiểm tra timeline đối với nhân viên thường: không bị lộ ghi chú nội bộ
-      const timelineForEmployee = await service.getRecordActivityTimeline(
+      const timelineForEmployee = await commentsService.getRecordTimeline(
         {
           entityType: 'contract',
           entityId: 'CT-500',
@@ -1445,11 +1070,185 @@ describe('Workflows & Approval Module Unit Tests (Sections 9.3 & 9.4)', () => {
       expect(timelineForEmployee.items.some((item) => item.isInternal)).toBe(false);
 
       // Xóa mềm bình luận trả lời trong thời hạn
-      const deletedReply = await service.deleteRecordComment(
+      const deletedReply = await commentsService.deleteComment(
         replyComment.id,
         reviewerWithInternalPerm,
       );
       expect(deletedReply.isDeleted).toBe(true);
+    });
+
+    const employee = (id: number) => ({
+      id,
+      username: `emp${id}`,
+      roles: ['employee'],
+      permissions: ['workflows.read', 'workflows.execute'],
+      dataScope: DATA_SCOPE.SELF,
+    });
+
+    /** Quy trình nháp -> chờ duyệt (người #20) -> đã duyệt */
+    const startLeaveRequest = async (service: WorkflowsService) => {
+      await service.createDefinition(
+        {
+          code: 'FIX_WF',
+          name: 'Quy trình kiểm thử',
+          targetEntityType: 'leave_request',
+          defaultSlaHours: 24,
+          warningBeforeMinutes: 60,
+          status: WORKFLOW_DEFINITION_STATUS.ACTIVE,
+          states: [
+            {
+              code: 'DRAFT',
+              name: 'Nháp',
+              stateType: WORKFLOW_STATE_TYPE.INITIAL,
+              badgeTone: 'neutral',
+              slaHours: null,
+              approvalConfig: null,
+              sortOrder: 1,
+            },
+            {
+              code: 'PENDING',
+              name: 'Chờ duyệt',
+              stateType: WORKFLOW_STATE_TYPE.INTERMEDIATE,
+              badgeTone: 'warning',
+              slaHours: 8,
+              approvalConfig: {
+                enabled: true,
+                mode: WORKFLOW_APPROVAL_MODE.SINGLE,
+                approverUserIds: [20],
+              },
+              sortOrder: 2,
+            },
+            {
+              code: 'APPROVED',
+              name: 'Đã duyệt',
+              stateType: WORKFLOW_STATE_TYPE.FINAL_APPROVED,
+              badgeTone: 'success',
+              slaHours: null,
+              approvalConfig: null,
+              sortOrder: 3,
+            },
+          ],
+          transitions: [
+            {
+              code: 'SUBMIT',
+              name: 'Gửi',
+              fromStateCode: 'DRAFT',
+              toStateCode: 'PENDING',
+              sortOrder: 1,
+            },
+            {
+              code: 'APPROVE',
+              name: 'Duyệt',
+              fromStateCode: 'PENDING',
+              toStateCode: 'APPROVED',
+              actions: [{ type: 'NOTIFY', notifyTargets: ['INITIATOR'] }],
+              sortOrder: 2,
+            },
+          ],
+        },
+        1,
+      );
+      const started = await service.startWorkflowForEntity(
+        { workflowCode: 'FIX_WF', entityType: 'leave_request', entityId: '1', title: 'Đơn' },
+        employee(10),
+      );
+      return service.executeTransition(started.id, { transitionCode: 'SUBMIT' }, employee(10));
+    };
+
+    it('chỉ gửi thông báo sau khi giao dịch đã lưu xong', async () => {
+      const events: string[] = [];
+      const { service, dispatchedNotifications } = createInMemoryWorkflowsService({
+        runInTransaction: async (work: () => Promise<unknown>) => {
+          const sentBefore = dispatchedNotifications.length;
+          const result = await work();
+          events.push(`sent-inside:${dispatchedNotifications.length - sentBefore}`);
+          return result;
+        },
+      });
+      const submitted = await startLeaveRequest(service);
+      events.length = 0;
+      const before = dispatchedNotifications.length;
+      await service.decideApproval(submitted.id, { decision: 'APPROVED' }, employee(20));
+      expect(events).toEqual(['sent-inside:0']);
+      expect(dispatchedNotifications.length).toBeGreaterThan(before);
+    });
+
+    it('không cho quyết định khi bước duyệt không còn ai chờ duyệt', async () => {
+      const { service, approvalSteps } = createInMemoryWorkflowsService();
+      const submitted = await startLeaveRequest(service);
+      approvalSteps.clear();
+      await expect(
+        service.decideApproval(submitted.id, { decision: 'APPROVED' }, employee(99)),
+      ).rejects.toBeInstanceOf(BadRequestAppException);
+    });
+
+    it('người ngoài phạm vi dữ liệu không xem được hồ sơ, người duyệt vẫn xem được', async () => {
+      const { service } = createInMemoryWorkflowsService();
+      const submitted = await startLeaveRequest(service);
+      await expect(service.getInstanceById(submitted.id, employee(99))).rejects.toBeInstanceOf(
+        ForbiddenAppException,
+      );
+      await expect(service.getInstanceHistories(submitted.id, employee(99))).rejects.toBeInstanceOf(
+        ForbiddenAppException,
+      );
+      await expect(service.getInstanceById(submitted.id, employee(20))).resolves.toMatchObject({
+        id: submitted.id,
+      });
+    });
+
+    it('trả lại đúng bước đã chọn, không cho nhảy tới bước chưa đi qua', async () => {
+      const { service, instances } = createInMemoryWorkflowsService();
+      const submitted = await startLeaveRequest(service);
+      const returnTo = (returnToStateCode: string) =>
+        service.decideApproval(
+          submitted.id,
+          {
+            decision: 'RETURNED',
+            comment: 'Sửa lại',
+            returnToStateCode,
+            contextDataPatch: { note: 'x' },
+          } as never,
+          employee(20),
+        );
+      await expect(returnTo('APPROVED')).rejects.toBeInstanceOf(BadRequestAppException);
+      const returned = await returnTo('DRAFT');
+      expect(returned.currentStateCode).toBe('DRAFT');
+      expect(instances.get(submitted.id)!.contextDataJson).toContain('note');
+    });
+  });
+
+  describe('Ủy quyền phê duyệt', () => {
+    const input = {
+      fromUserId: 20,
+      toUserId: 10,
+      effectiveFrom: '2026-01-01T00:00:00.000Z',
+      effectiveUntil: '2027-12-31T00:00:00.000Z',
+    };
+    const createService = () =>
+      new ApprovalsService({
+        createRule: async (data: Record<string, unknown>) => ({ id: 1, ...data }),
+      } as never);
+
+    it('không cho ủy quyền thay người khác nếu không có quyền quản lý', async () => {
+      await expect(
+        createService().createDelegation(input, {
+          id: 10,
+          username: 'emp10',
+          roles: ['employee'],
+          permissions: ['approvals.delegate'],
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenAppException);
+    });
+
+    it('người có approvals.manage được ủy quyền thay', async () => {
+      await expect(
+        createService().createDelegation(input, {
+          id: 1,
+          username: 'boss',
+          roles: ['manager'],
+          permissions: ['approvals.manage'],
+        }),
+      ).resolves.toMatchObject({ fromUserId: 20, toUserId: 10 });
     });
   });
 });

@@ -305,6 +305,7 @@ export const ModuleManifestSchema = z.object({
   ownership: ModuleOwnershipManifestSchema.optional(),
   entryModule: z.string().min(1),
   dependencies: z.array(z.string()).optional().default([]),
+  optionalDependencies: z.array(z.string()).optional().default([]),
   permissions: z.array(z.string()).optional().default([]),
   codeTypes: z.array(ModuleCodeTypeManifestSchema).optional().default([]),
   settingGroups: z.array(ModuleSettingGroupManifestSchema).optional().default([]),

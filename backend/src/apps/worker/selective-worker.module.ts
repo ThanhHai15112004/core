@@ -17,14 +17,8 @@ export class SelectiveWorkerModule {
     enabledModules?: readonly string[] | null,
   ): Promise<{ readonly dynamicModule: DynamicModule; readonly loadedNames: readonly string[] }> {
     const { modules, loadedNames } = await loadRuntimeFeatureModulesAsync('worker', enabledModules);
-    const bootNames = new Set(loadedNames);
-    if (enabledModules) {
-      for (const name of enabledModules) {
-        const norm = name.trim().toLowerCase();
-        if (norm) bootNames.add(norm);
-      }
-    }
-    defaultModuleStateRegistry.setBootEnabledModules([...bootNames]);
+    // Tính cả module chỉ chạy ở API (vd: approvals), để worker không bỏ qua job của chúng
+    defaultModuleStateRegistry.setBootEnabledModules(enabledModules ?? loadedNames);
     return {
       dynamicModule: {
         module: SelectiveWorkerModule,

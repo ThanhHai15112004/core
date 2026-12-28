@@ -43,4 +43,13 @@ export class AuthLoginHistoryRepository extends BaseTypeOrmRepository<AuthLoginH
       take: Math.max(1, Math.min(200, limit)),
     });
   }
+
+  /** Xóa tên đăng nhập, IP và thiết bị trong mọi dòng lịch sử của người dùng, trả về số dòng */
+  public async clearLoginDetails(userId: number): Promise<number> {
+    const result = await this.repository.update(
+      { userId: Number(userId) },
+      { identifier: null, ipAddress: null, userAgent: null, deviceName: null },
+    );
+    return result.affected ?? 0;
+  }
 }

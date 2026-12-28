@@ -65,9 +65,11 @@ export const FilesPoliciesTab: React.FC = () => {
           )}
           {policyRow(
             t('admin.files.policies.unusedRetention'),
-            t('admin.files.policies.daysUnit', {
-              value: formatNumber(settings?.unusedRetentionDays ?? 30, locale),
-            }),
+            settings?.unusedRetentionDays
+              ? t('admin.files.policies.daysUnit', {
+                  value: formatNumber(settings.unusedRetentionDays, locale),
+                })
+              : t('admin.files.policies.disabled'),
           )}
         </div>
       </section>

@@ -1,12 +1,14 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import { CoreConfigService } from '@packages/config/index.js';
-import type {
-  DatabaseConnectionService,
-  DatabaseOperationsService,
-  MigrationPreflightReport,
-  MigrationPreflightService,
-  PostMigrationVerifierService,
+import {
+  DatabaseOperationError,
+  type DatabaseConnectionService,
+  type DatabaseOperationsService,
+  type MigrationPreflightReport,
+  type MigrationPreflightService,
+  type PostMigrationVerifierService,
 } from '@packages/database/index.js';
+import type { AuditLogService } from '@packages/security/index.js';
 import type { IBackupOpsPublicService } from '@modules/backup-ops/contracts/index.js';
 import { MigrationDeployService } from '@modules/database-ops/index.js';
 import { applyTestEnv } from '../../fixtures/env.fixture.js';
@@ -150,6 +152,8 @@ describe('MigrationDeployService', () => {
       })),
     } as unknown as IBackupOpsPublicService;
 
+    const auditLog = { record: jest.fn(async () => undefined) } as unknown as AuditLogService;
+
     const service = new MigrationDeployService(
       config,
       connection,
@@ -158,9 +162,10 @@ describe('MigrationDeployService', () => {
       verifier,
       rolloutRepo,
       backupOps,
+      auditLog,
     );
 
-    return { service, operations, backupOps, savedRollouts };
+    return { service, operations, verifier, rolloutRepo, backupOps, savedRollouts, auditLog };
   }
 
   it('requires approvedBy on production before deploying pending migrations', async () => {
@@ -221,5 +226,114 @@ describe('MigrationDeployService', () => {
         approvedBy: 'release-manager',
       }),
     ).rejects.toThrow();
+  });
+
+  it('saves RUNNING before the migration starts, then FAILED when it breaks', async () => {
+    const approved = { releaseVersion: '2.0.0', approvedBy: 'release-manager' };
+
+    const busy = buildService({ report: createPreflightReport() });
+    jest
+      .mocked(busy.operations.runMigrations)
+      .mockRejectedValueOnce(new DatabaseOperationError('BUSY', 'another run holds the lock'));
+    await expect(busy.service.deployMigrations(approved)).rejects.toThrow('database.error.BUSY');
+    expect(busy.savedRollouts).toMatchObject([
+      { status: 'RUNNING', releaseVersion: '2.0.0' },
+      { status: 'FAILED', errorMessage: 'another run holds the lock' },
+    ]);
+
+    const failed = buildService({ report: createPreflightReport() });
+    jest.mocked(failed.operations.runMigrations).mockResolvedValueOnce({
+      at: new Date().toISOString(),
+      status: 'failed',
+      executed: [],
+      error: 'lock timeout',
+      durationMs: 5,
+    });
+    expect(await failed.service.deployMigrations(approved)).toMatchObject({
+      status: 'FAILED',
+      errorMessage: 'lock timeout',
+      postCheck: null,
+    });
+    expect(failed.savedRollouts.map((r) => r['status'])).toEqual(['RUNNING', 'FAILED']);
+    expect(failed.verifier.verify).not.toHaveBeenCalled();
+  });
+
+  it('ends as POST_CHECK_FAILED with an audit entry when the check after the migration breaks', async () => {
+    const { service, verifier, savedRollouts, auditLog } = buildService({
+      report: createPreflightReport(),
+    });
+    jest.mocked(verifier.verify).mockRejectedValueOnce(new Error('connection lost'));
+    const errorMessage = 'Post-migration verification could not run: connection lost';
+
+    expect(await service.deployMigrations({ approvedBy: 'release-manager' })).toMatchObject({
+      status: 'POST_CHECK_FAILED',
+      errorMessage,
+      postCheck: null,
+      executedMigrations: [{ name: 'AddCol1764400000000' }],
+    });
+    expect(savedRollouts).toMatchObject([
+      { status: 'RUNNING' },
+      { status: 'POST_CHECK_FAILED', errorMessage, postCheckReportJson: null },
+    ]);
+    expect(auditLog.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'MIGRATION_POST_CHECK_FAILED',
+        afterData: expect.objectContaining({ succeeded: false, error: errorMessage }),
+      }),
+    );
+  });
+
+  it('dry run checks everything but neither saves nor runs anything', async () => {
+    const dryRun = buildService({ report: createPreflightReport() });
+    const res = await dryRun.service.deployMigrations({ approvedBy: 'me', dryRun: true });
+    expect(res).toMatchObject({ status: 'DRY_RUN_READY', dryRun: true, phase: 'expand' });
+    expect(dryRun.savedRollouts).toEqual([]);
+    expect(dryRun.operations.runMigrations).not.toHaveBeenCalled();
+  });
+
+  it('reports preflight, backup readiness, post-migration check and history', async () => {
+    const latestDatabaseBackup = {
+      id: 7,
+      backupCode: 'BKP-DB-7',
+      status: 'SUCCESS',
+      verifyStatus: 'PASSED',
+      startedAt: new Date().toISOString(),
+    };
+    const { service, rolloutRepo } = buildService({
+      report: createPreflightReport({ requiresBackup: true }),
+      backupOverview: { latestDatabaseBackup } as never,
+    });
+
+    expect(await service.runPreflight()).toMatchObject({
+      report: { requiresBackup: true },
+      backupReadiness: { required: true, satisfied: true, latestBackupCode: 'BKP-DB-7' },
+      environment: 'production',
+      approvalRequiredInProd: true,
+    });
+    const noBackup = buildService({ report: createPreflightReport() }).service;
+    expect(await noBackup.evaluateBackupReadiness(true)).toMatchObject({ satisfied: false });
+    expect(await noBackup.evaluateBackupReadiness(false)).toMatchObject({ satisfied: true });
+
+    expect((await service.verifyPostMigration()).passed).toBe(true);
+
+    jest.spyOn(rolloutRepo, 'listRecent').mockResolvedValueOnce([
+      {
+        rolloutCode: 'mig-1',
+        executedMigrationsJson: '[{"name":"AddCol1764400000000"}]',
+        preflightReportJson: '{"passed":true}',
+        postCheckReportJson: null,
+        startedAt: new Date('2026-11-25T00:00:00Z'),
+        finishedAt: null,
+      },
+    ] as never);
+    expect(await service.listRolloutHistory()).toMatchObject([
+      {
+        rolloutCode: 'mig-1',
+        executedMigrations: [{ name: 'AddCol1764400000000' }],
+        preflightSummary: { passed: true },
+        postCheckSummary: null,
+        startedAt: '2026-11-25T00:00:00.000Z',
+      },
+    ]);
   });
 });

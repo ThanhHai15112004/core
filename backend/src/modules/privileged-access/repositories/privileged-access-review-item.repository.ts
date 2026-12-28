@@ -36,6 +36,11 @@ export class PrivilegedAccessReviewItemRepository extends BaseTypeOrmRepository<
     });
   }
 
+  /** Lấy mọi dòng rà soát quyền về một người, ở tất cả các đợt */
+  public async findByUserId(userId: number): Promise<PrivilegedAccessReviewItemEntity[]> {
+    return this.repository.find({ where: { userId: Number(userId) }, order: { id: 'ASC' } });
+  }
+
   /** Tìm một dòng rà soát theo id và đúng đợt rà soát chứa nó; không có thì trả null */
   public async findByIdAndReviewId(
     itemId: number,

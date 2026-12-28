@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import {
   BadRequestAppException,
   ConflictAppException,
@@ -7,6 +7,8 @@ import {
   ImportRegistryService,
   SequenceRegistryService,
   SettingRegistryService,
+  defaultDomainEventBus,
+  defaultModuleStateRegistry,
 } from '@packages/kernel/index.js';
 import { QUEUES, type BaseMessagePublisherProvider } from '@packages/messaging/index.js';
 import {
@@ -159,6 +161,10 @@ describe('InternalRequestsService (Sample Domain Module — CRUD, RBAC Scope, Fi
     service.onModuleInit();
   });
 
+  afterEach(() => {
+    defaultModuleStateRegistry.resetForTest();
+  });
+
   it('runs complete CRUD + Sequence + File Usage + Audit + Approval + Notification workflow', async () => {
     const created = await service.create(
       {
@@ -295,5 +301,133 @@ describe('InternalRequestsService (Sample Domain Module — CRUD, RBAC Scope, Fi
     });
     expect(workerExportOut.totalExported).toBe(2);
     expect(workerExportOut.csvContent).toContain('REQ-WRK-01');
+  });
+
+  it('sends only what the permission check needs when an export runs in the background', async () => {
+    await service.exportRequests(
+      { format: 'csv', async: true },
+      { ...staffActor, sessionId: 9, dataScopes: [DATA_SCOPE.SELF] },
+    );
+    const queued = jest.mocked(publisherMock.publish).mock.calls[0]?.[1] as {
+      readonly actor: UserIdentity;
+    };
+
+    expect(queued.actor).toEqual({
+      id: 22,
+      roles: ['staff'],
+      permissions: staffActor.permissions,
+      organizationUnitIds: [20],
+      dataScopes: [DATA_SCOPE.SELF],
+    });
+  });
+
+  it('imports and exports right away when the queue is switched off, even if background was asked', async () => {
+    defaultModuleStateRegistry.setInfraBootFlags({ queue: false });
+
+    const imported = await service.bulkImport(
+      { items: [{ code: 'REQ-OFF-01', title: 'Nhập khi hàng đợi tắt' }], async: true },
+      adminActor,
+    );
+    const exported = await service.exportRequests({ format: 'csv', async: true }, adminActor);
+
+    expect(imported).toMatchObject({ importedCount: 1 });
+    expect(imported.queued).toBeUndefined();
+    expect(exported.totalExported).toBe(1);
+    expect(exported.csvContent).toContain('REQ-OFF-01');
+    expect(publisherMock.publish).not.toHaveBeenCalled();
+  });
+
+  it('does not let an import overwrite an approved request and tells listeners about submissions', async () => {
+    const heard: string[] = [];
+    const stopListening = defaultDomainEventBus.registerHandler({
+      id: 'test.internal-requests-listener',
+      module: 'test',
+      eventPattern: 'internal-requests.submitted',
+      handler: (event) => {
+        heard.push(event.metadata.dotName);
+      },
+    });
+    const created = await service.create(
+      {
+        title: 'Mua thiết bị',
+        categoryCode: 'ACCESS_REQUEST',
+        priorityCode: 'HIGH',
+        estimatedAmount: 100,
+      },
+      adminActor,
+    );
+    await service.submit(created.id, adminActor);
+    await service.approve(created.id, {}, adminActor);
+    stopListening();
+    expect(heard).toEqual(['internal-requests.submitted']);
+
+    const result = await service.bulkImport(
+      {
+        items: [{ code: created.code, title: 'Sửa sau duyệt', estimatedAmount: 999 }],
+        duplicateStrategy: 'UPDATE',
+      },
+      adminActor,
+    );
+
+    expect(result.updatedCount).toBe(0);
+    expect(result.errors[0]?.code).toBe('UPDATE_NOT_ALLOWED');
+    expect((await service.findById(created.id, adminActor)).estimatedAmount).toBe(100);
+  });
+
+  it('keeps the data scope of the person who imports through the shared import API', async () => {
+    dataScopeService.registerRoleScopeResolver(async (roles) =>
+      roles.includes('staff') ? [DATA_SCOPE.SELF] : [DATA_SCOPE.ALL],
+    );
+    const draft = await service.create(
+      { title: 'Yêu cầu của người khác', categoryCode: 'ACCESS_REQUEST', priorityCode: 'HIGH' },
+      adminActor,
+    );
+    const profile = importRegistry.getProfile('internal-requests');
+
+    const result = await profile?.executeImport?.(
+      { items: [{ code: draft.code, title: 'Sửa trộm' }], duplicateStrategy: 'UPDATE' },
+      staffActor.id,
+      staffActor,
+    );
+
+    expect(result).toMatchObject({ updatedCount: 0, errors: [{ code: 'UPDATE_NOT_ALLOWED' }] });
+    expect((await service.findById(draft.id, adminActor)).title).toBe('Yêu cầu của người khác');
+  });
+
+  it('keeps the data scope of the requester when an import runs in the background', async () => {
+    const draft = await service.create(
+      { title: 'Yêu cầu của người khác', categoryCode: 'ACCESS_REQUEST', priorityCode: 'HIGH' },
+      adminActor,
+    );
+    const items = [{ code: draft.code, title: 'Sửa trộm' }];
+    await service.bulkImport(
+      { items, duplicateStrategy: 'UPDATE', async: true },
+      { ...staffActor, sessionId: 9, dataScopes: [DATA_SCOPE.SELF] },
+    );
+    const queued = jest.mocked(publisherMock.publish).mock.calls[0]?.[1] as {
+      readonly actor: UserIdentity;
+    };
+    // Chỉ gửi phần cần để kiểm tra phạm vi, không gửi email hay phiên đăng nhập
+    expect(queued.actor).toEqual({
+      id: 22,
+      roles: ['staff'],
+      permissions: staffActor.permissions,
+      organizationUnitIds: [20],
+      dataScopes: [DATA_SCOPE.SELF],
+    });
+
+    const executor = importRegistry.resolveWorkerExecutor({ profileCode: 'internal-requests' });
+    const runInWorker = (requester: { readonly actor?: UserIdentity; readonly actorId?: number }) =>
+      executor!.executeChunkImport({ items, duplicateStrategy: 'UPDATE', ...requester });
+
+    expect(await runInWorker({ actorId: 22, actor: queued.actor })).toMatchObject({
+      updatedCount: 0,
+      errors: [{ code: 'UPDATE_NOT_ALLOWED' }],
+    });
+    // Việc cũ còn trong Redis không có người yêu cầu: không được thành quản trị
+    expect(await runInWorker({ actorId: 22 })).toMatchObject({ updatedCount: 0 });
+    expect(await runInWorker({})).toMatchObject({ updatedCount: 0 });
+    // Người có đủ phạm vi vẫn cập nhật được
+    expect(await runInWorker({ actorId: 1, actor: adminActor })).toMatchObject({ updatedCount: 1 });
   });
 });

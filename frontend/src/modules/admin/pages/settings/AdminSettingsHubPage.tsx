@@ -1,26 +1,32 @@
 import React from 'react';
-import { History, SlidersHorizontal } from 'lucide-react';
+import { Blocks, History, SlidersHorizontal } from 'lucide-react';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
 import { Link, useLocation } from '@core/router';
-import { ADMIN_BASE_PATH } from '../../constants/admin.constants';
+import { ADMIN_BASE_PATH, ADMIN_MODULES_PATH } from '../../constants/admin.constants';
+import { useAdminAuth } from '../../context/admin-auth-context';
+import { ModuleSwitchesTab } from './ModuleSwitchesTab';
 import { SettingsEditorTab } from './SettingsEditorTab';
 import { SettingsHistoryTab } from './SettingsHistoryTab';
 
-export type SettingsHubTab = 'editor' | 'history';
+export type SettingsHubTab = 'editor' | 'history' | 'modules';
 
 function resolveSettingsSubTab(pathname: string): SettingsHubTab {
   const prefix = `${ADMIN_BASE_PATH}/settings`;
   const rest = pathname.startsWith(prefix) ? pathname.slice(prefix.length).replace(/^\/+/, '') : '';
   const seg = rest.split('/')[0]?.toLowerCase() ?? '';
   if (seg === 'history') return 'history';
+  if (seg === 'modules') return 'modules';
   return 'editor';
 }
 
 export const AdminSettingsHubPage: React.FC = () => {
   const { t } = useLocale();
   const { pathname } = useLocation();
-  const activeTab = resolveSettingsSubTab(pathname);
+  const { isSuperAdmin, hasPermission } = useAdminAuth();
+  const canSwitchModules = isSuperAdmin || hasPermission('settings.manage');
+  const requestedTab = resolveSettingsSubTab(pathname);
+  const activeTab = requestedTab === 'modules' && !canSwitchModules ? 'editor' : requestedTab;
 
   const tabs: ReadonlyArray<{
     id: SettingsHubTab;
@@ -40,6 +46,16 @@ export const AdminSettingsHubPage: React.FC = () => {
       label: t('admin.settings.tabs.history'),
       icon: History,
     },
+    ...(canSwitchModules
+      ? [
+          {
+            id: 'modules' as const,
+            to: ADMIN_MODULES_PATH,
+            label: t('admin.settings.tabs.modules'),
+            icon: Blocks,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -71,6 +87,7 @@ export const AdminSettingsHubPage: React.FC = () => {
 
       {activeTab === 'editor' && <SettingsEditorTab />}
       {activeTab === 'history' && <SettingsHistoryTab />}
+      {activeTab === 'modules' && <ModuleSwitchesTab />}
     </div>
   );
 };

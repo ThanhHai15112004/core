@@ -15,7 +15,11 @@ import {
 import { createPaginatedResult } from '@packages/http/index.js';
 import { AuditLogService, type UserIdentity } from '@packages/security/index.js';
 import { AUDIT_PUBLIC_SERVICE, type IAuditPublicService } from '@modules/audit/contracts/index.js';
-import { FILES_PUBLIC_SERVICE, type IFilesPublicService } from '@modules/files/contracts/index.js';
+import {
+  FILES_PUBLIC_SERVICE,
+  type IFilesPublicService,
+  ensureAttachedFilesExist,
+} from '@modules/files/contracts/index.js';
 import { EVIDENCE_STATUS, EVIDENCE_TYPE } from '../enum/compliance.enum.js';
 import {
   assertComplianceEnabled,
@@ -114,11 +118,19 @@ export class ComplianceEvidenceService {
 
     this.validateEvidencePayload(dto);
 
-    if (dto.evidenceType === EVIDENCE_TYPE.FILE && dto.fileId && this.filesService) {
-      await this.filesService.ensureActiveFilesExist([dto.fileId]);
+    if (dto.evidenceType === EVIDENCE_TYPE.FILE && dto.fileId) {
+      await ensureAttachedFilesExist(this.filesService, [dto.fileId]);
     }
 
-    if (dto.evidenceType === EVIDENCE_TYPE.LOG && dto.auditLogId && this.auditPublicService) {
+    if (dto.evidenceType === EVIDENCE_TYPE.LOG && dto.auditLogId) {
+      if (!this.auditPublicService) {
+        throw new BadRequestAppException(
+          'settings.moduleNotInstalled',
+          undefined,
+          { module: 'audit' },
+          'MODULE_NOT_INSTALLED',
+        );
+      }
       await this.auditPublicService.getAuditLogById(dto.auditLogId);
     }
 

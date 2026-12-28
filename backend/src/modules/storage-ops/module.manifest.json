@@ -14,5 +14,21 @@
   "database": {
     "hasMigrations": false,
     "tables": []
-  }
+  },
+  "menus": [
+    {
+      "code": "SC_STORAGE",
+      "name": "Lưu trữ",
+      "status": 1,
+      "link": "/monitoring/storage",
+      "linkApi": "/api/v1/ops/storage/overview",
+      "type": 2,
+      "parentCode": "SC_INFRASTRUCTURE",
+      "level": 2,
+      "key": "settings.read",
+      "numOrder": 3,
+      "icon": "HardDrive",
+      "position": "SYSTEM_CONSOLE"
+    }
+  ]
 }

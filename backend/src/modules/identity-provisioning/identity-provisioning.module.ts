@@ -4,14 +4,13 @@ import { DatabaseModule } from '@packages/database/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
 import {
   ReconciliationRegistryService,
+  defaultModuleStateRegistry,
   defaultReconciliationRegistry,
 } from '@packages/kernel/index.js';
 import { SecurityModule } from '@packages/security/index.js';
 import { RolesModule } from '@modules/roles/index.js';
 import { SessionsModule } from '@modules/sessions/index.js';
 import { SettingsModule } from '@modules/settings/index.js';
-import { FeatureFlagsModule } from '@modules/feature-flags/index.js';
-import { CodesModule } from '@modules/codes/index.js';
 import { UsersModule } from '@modules/users/index.js';
 import { ScimReconciliationSourceAdapter } from './adapters/scim-reconciliation.adapter.js';
 import { IDENTITY_PROVISIONING_PUBLIC_SERVICE } from './contracts/index.js';
@@ -53,8 +52,6 @@ new CoreI18nService().registerNamespace('identity-provisioning', {
     RolesModule,
     SessionsModule,
     SettingsModule,
-    FeatureFlagsModule,
-    CodesModule,
     TypeOrmModule.forFeature([
       ScimClientEntity,
       ScimUserLinkEntity,
@@ -113,6 +110,8 @@ export class IdentityProvisioningModule implements OnModuleInit {
 
   /** Khi khởi động, đăng ký nguồn dữ liệu SCIM cho chức năng đối soát */
   public onModuleInit(): void {
+    // data-governance cũng nạp module này để xóa dữ liệu cá nhân, dự án không chọn module thì không đối soát
+    if (!defaultModuleStateRegistry.isModuleBootEnabled('identity-provisioning')) return;
     this.registry.registerAdapter(this.scimReconciliationAdapter);
   }
 }

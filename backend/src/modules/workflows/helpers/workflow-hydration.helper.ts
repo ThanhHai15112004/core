@@ -395,6 +395,7 @@ export async function hydrateWorkflowInstanceDetail(params: {
 
   const availableTransitions = computeAvailableTransitions({
     transitions,
+    states,
     instance,
     contextData: baseItem!.contextData,
     approvalSteps,

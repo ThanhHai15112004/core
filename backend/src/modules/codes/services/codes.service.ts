@@ -27,6 +27,7 @@ import {
   isSupportedLocale,
   resolveSystemDefaultLocale,
 } from '@packages/i18n/index.js';
+import { DatabaseConnectionService } from '@packages/database/index.js';
 import { AuditLogService } from '@packages/security/index.js';
 import type { CodeTypeSummary, ICodesPublicService, SyncCodesResult } from '../contracts/index.js';
 import type { CodeTypeEntity } from '../entities/code-type.entity.js';
@@ -98,6 +99,8 @@ export class CodesService implements ICodesPublicService, OnModuleInit {
     importRegistry?: ImportRegistryService,
     @Optional()
     exportRegistry?: ExportRegistryService,
+    @Optional()
+    private readonly database?: DatabaseConnectionService,
   ) {
     this.registry = codeRegistryService ?? defaultCodeRegistry;
     this.settingRegistry = settingRegistryService ?? defaultSettingRegistry;
@@ -222,6 +225,7 @@ export class CodesService implements ICodesPublicService, OnModuleInit {
 
   /** Khi khởi động, lưu các danh mục khai báo sẵn trong code xuống DB; gặp lỗi gì cũng bỏ qua, không báo */
   public async onModuleInit(): Promise<void> {
+    this.database?.onConnected('codes', () => this.refreshRegistryFromDatabaseSafe());
     try {
       await this.syncManifests();
     } catch {

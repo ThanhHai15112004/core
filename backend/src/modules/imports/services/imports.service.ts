@@ -5,6 +5,7 @@ import {
   HTTP_ERROR_CODE,
   ImportRegistryService,
   NotFoundAppException,
+  assertDatasetModuleEnabled,
   SettingRegistryService,
   buildImportPreviewResult,
   buildImportTemplateFile,
@@ -230,6 +231,7 @@ export class ImportsService implements IImportsPublicService {
     }
 
     this.assertProfilePermission(profile.requiredPermission, actor);
+    assertDatasetModuleEnabled(profile.module);
 
     const rawResult = await profile.executeImport(
       dto as unknown as Readonly<Record<string, unknown>>,
@@ -241,10 +243,11 @@ export class ImportsService implements IImportsPublicService {
       const memRecord =
         this.importRegistry.getHistoryById(rawResult['historyId']) ??
         defaultImportRegistry.getHistoryById(rawResult['historyId']);
-      if (memRecord) {
-        await this.persistHistoryRecordToDb(memRecord);
-      }
-      return rawResult as unknown as ExecuteImportResultResponse;
+      const savedId = memRecord ? await this.persistHistoryRecordToDb(memRecord) : null;
+      return {
+        ...rawResult,
+        ...(savedId ? { historyId: savedId } : {}),
+      } as unknown as ExecuteImportResultResponse;
     }
 
     const duplicateStrategy = resolveImportDuplicateStrategy(
@@ -286,7 +289,7 @@ export class ImportsService implements IImportsPublicService {
         skippedCount,
         failedCount,
       }) ?? started;
-    await this.persistHistoryRecordToDb(updated);
+    const savedId = await this.persistHistoryRecordToDb(updated);
 
     return {
       totalRows,
@@ -297,7 +300,7 @@ export class ImportsService implements IImportsPublicService {
       failedCount,
       remainingCount: 0,
       duplicateStrategy,
-      historyId: updated.id,
+      historyId: savedId ?? updated.id,
       jobId: updated.jobId,
       status: updated.status,
       importedUserIds: [],
@@ -592,10 +595,11 @@ export class ImportsService implements IImportsPublicService {
     readonly deleted: true;
     readonly id: number;
   }> {
-    const deletedMem = this.importRegistry.deleteHistory(historyId);
+    // Xóa trong database trước: database từ chối thì báo lỗi, không báo là đã xóa
     const deletedDb = this.historyRepository
-      ? await this.historyRepository.deleteById(historyId).catch(() => false)
+      ? await this.historyRepository.deleteById(historyId)
       : false;
+    const deletedMem = this.importRegistry.deleteHistory(historyId);
 
     if (!deletedMem && !deletedDb) {
       throw new NotFoundAppException('imports.importHistoryNotFound', { id: historyId });
@@ -605,14 +609,12 @@ export class ImportsService implements IImportsPublicService {
   }
 
   /** Đồng bộ bản ghi lịch sử từ `ImportRegistryService` xuống bảng `import_histories` */
-  public async persistHistoryRecordToDb(record: ImportHistoryRecord): Promise<void> {
-    if (!this.historyRepository) return;
+  public async persistHistoryRecordToDb(record: ImportHistoryRecord): Promise<number | null> {
+    if (!this.historyRepository) return null;
     try {
-      const existing =
-        (record.jobId ? await this.historyRepository.findByJobId(record.jobId) : null) ??
-        (await this.historyRepository.findById(record.id));
+      const existing = record.jobId ? await this.historyRepository.findByJobId(record.jobId) : null;
 
-      await this.historyRepository.saveEntity({
+      const saved = await this.historyRepository.saveEntity({
         ...(existing ? { id: existing.id } : {}),
         profileCode: record.profileCode,
         module: record.module,
@@ -633,8 +635,12 @@ export class ImportsService implements IImportsPublicService {
         startedAt: new Date(record.createdAt),
         completedAt: record.completedAt ? new Date(record.completedAt) : null,
       });
+      const savedId = Number(saved.id);
+      this.importRegistry.rebindHistoryId(record, savedId);
+      return savedId;
     } catch {
       // Fallback an toàn khi chạy môi trường test in-memory không bật DB
+      return null;
     }
   }
 
@@ -659,11 +665,8 @@ export class ImportsService implements IImportsPublicService {
   }): Promise<void> {
     if (!this.historyRepository) return;
     try {
-      const existing =
-        (input.jobId ? await this.historyRepository.findByJobId(input.jobId) : null) ??
-        (input.historyId !== undefined
-          ? await this.historyRepository.findById(input.historyId)
-          : null);
+      // Chỉ tìm theo mã job: historyId từ RAM có thể trùng với một dòng cũ trong database
+      const existing = input.jobId ? await this.historyRepository.findByJobId(input.jobId) : null;
 
       const isTerminal =
         input.status === 'COMPLETED' ||

@@ -9,7 +9,12 @@ import {
   UnauthorizedAppException,
   defaultSettingRegistry,
 } from '@packages/kernel/index.js';
-import { PasswordHasherService, TokenService, TotpService } from '@packages/security/index.js';
+import {
+  PasswordHasherService,
+  TokenService,
+  TotpService,
+  defaultPrivilegedAccessHookRegistry,
+} from '@packages/security/index.js';
 import {
   type IUsersPublicService,
   USERS_PUBLIC_SERVICE,
@@ -191,6 +196,7 @@ export class MfaLifecycleService {
       userId: number,
       code: string,
       preferredMethod?: MfaMethodType,
+      allowedMethods?: readonly MfaMethodType[],
     ) => Promise<boolean>,
   ): Promise<{
     readonly mfaRequired: false;
@@ -229,19 +235,15 @@ export class MfaLifecycleService {
       throw new UnauthorizedAppException('auth.invalidOrExpiredMfaChallenge');
     }
 
-    if (
-      dto.method &&
-      Array.isArray(challengePayload.methods) &&
-      challengePayload.methods.length > 0 &&
-      !challengePayload.methods.includes(dto.method)
-    ) {
+    const allowedMethods = (challengePayload.methods ?? []) as readonly MfaMethodType[];
+    if (dto.method && allowedMethods.length > 0 && !allowedMethods.includes(dto.method)) {
       throw new ForbiddenAppException('auth.mfaMethodNotAllowedByPolicy', [
-        { method: dto.method, allowedMethods: challengePayload.methods },
+        { method: dto.method, allowedMethods },
       ]);
     }
 
     const userId = Number(challengePayload.sub);
-    const isCodeValid = await verifyMfaCodeFn(userId, dto.code, dto.method);
+    const isCodeValid = await verifyMfaCodeFn(userId, dto.code, dto.method, allowedMethods);
     if (!isCodeValid) {
       await mfaAttemptTracker.incrementAttempts(challengeHash, currentAttempts);
       await this.sessionService.recordAuthEvent({
@@ -290,6 +292,8 @@ export class MfaLifecycleService {
       deviceName: dto.deviceName ?? null,
     });
 
+    await this.reportEmergencyLogin(userId, meta);
+
     const preferredLocale = identity.preferredLocale ?? identity.profile?.preferredLocale ?? 'vi';
     const preferredTimezone =
       identity.preferredTimezone ?? identity.profile?.preferredTimezone ?? 'Asia/Ho_Chi_Minh';
@@ -310,6 +314,26 @@ export class MfaLifecycleService {
         preferredTimezone,
       },
     };
+  }
+
+  /** Báo cho module đặc quyền biết tài khoản khẩn cấp vừa đăng nhập; lỗi khi báo không chặn đăng nhập */
+  private async reportEmergencyLogin(
+    userId: number,
+    meta: { ipAddress?: string | null; userAgent?: string | null },
+  ): Promise<void> {
+    const loginPolicy = defaultPrivilegedAccessHookRegistry.getLoginPolicy();
+    if (!loginPolicy) return;
+
+    const check = await loginPolicy.assertCanLogin(userId, meta).catch(() => null);
+    if (!check?.isBreakGlass) return;
+
+    await loginPolicy
+      .onLoginSucceeded?.(userId, {
+        ...check,
+        ipAddress: meta.ipAddress ?? null,
+        userAgent: meta.userAgent ?? null,
+      })
+      .catch(() => undefined);
   }
 
   /** Ghi nhớ một thiết bị tin cậy và trả về token cho thiết bị; quá số tối đa thì bỏ thiết bị cũ nhất */

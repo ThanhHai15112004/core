@@ -161,6 +161,11 @@ export class FederatedIdentityService implements IFederatedIdentityPublicService
     return this.flowService.listUserIdentities(userId);
   }
 
+  /** Xóa mọi liên kết tài khoản ngoài của người dùng khi xóa dữ liệu cá nhân */
+  public async eraseUserIdentities(userId: number): Promise<number> {
+    return this.flowService.eraseUserIdentities(userId);
+  }
+
   /** Gỡ liên kết một tài khoản ngoài của người dùng */
   public async unlinkUserIdentity(
     targetUserId: number,

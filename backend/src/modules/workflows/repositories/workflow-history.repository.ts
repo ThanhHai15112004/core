@@ -64,4 +64,12 @@ export class WorkflowHistoryRepository extends BaseTypeOrmRepository<WorkflowHis
     });
     return this.repository.save(entity);
   }
+
+  /** Ghi kết quả các việc kèm theo (thông báo, job) vào dòng lịch sử đã lưu */
+  public async saveTriggeredActions(id: number, triggeredActions: unknown): Promise<void> {
+    await this.repository.update(
+      { id: Number(id) },
+      { triggeredActionsJson: JSON.stringify(triggeredActions) },
+    );
+  }
 }

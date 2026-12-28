@@ -1,4 +1,5 @@
 import type {
+  VendorCategory,
   AssessmentApprovalStatus,
   ComplianceDueStatus,
   ComplianceRiskLevel,
@@ -8,6 +9,22 @@ import type {
 } from '../../services/admin-governance.api';
 
 export const ALL_FILTER = '__all__';
+
+export const VENDOR_CATEGORIES: readonly VendorCategory[] = [
+  'EMAIL',
+  'SMS',
+  'CLOUD',
+  'PAYMENT',
+  'AI',
+  'OTHER',
+];
+
+/** Mục đang chờ xác nhận xóa ở tab tuân thủ */
+export interface ComplianceDeleteTarget {
+  kind: 'control' | 'evidence' | 'vendor' | 'assessment';
+  id: number;
+  label: string;
+}
 
 export type BadgeTone = 'ok' | 'warn' | 'crit' | 'info' | 'unknown';
 

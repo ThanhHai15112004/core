@@ -39,6 +39,7 @@ import type { ScimGroupRepository } from '../../../src/modules/identity-provisio
 import type { ScimReconciliationRunRepository } from '../../../src/modules/identity-provisioning/repositories/scim-reconciliation-run.repository.js';
 import type { ScimSyncLogRepository } from '../../../src/modules/identity-provisioning/repositories/scim-sync-log.repository.js';
 import type { ScimUserLinkRepository } from '../../../src/modules/identity-provisioning/repositories/scim-user-link.repository.js';
+import { IdentityProvisioningService } from '../../../src/modules/identity-provisioning/services/identity-provisioning.service.js';
 import { ScimClientsService } from '../../../src/modules/identity-provisioning/services/scim-clients.service.js';
 import { ScimGroupRoleSyncService } from '../../../src/modules/identity-provisioning/services/scim-group-role-sync.service.js';
 import { ScimGroupsService } from '../../../src/modules/identity-provisioning/services/scim-groups.service.js';
@@ -177,6 +178,21 @@ function createHarness() {
     findByClientAndUserId: async (clientId: number, userId: number) =>
       links.find((l) => l.clientId === clientId && l.userId === userId) ?? null,
     findByClient: async (clientId: number) => links.filter((l) => l.clientId === clientId),
+    findPageByClient: async (clientId: number, offset: number, limit: number) => {
+      const all = links.filter((l) => l.clientId === clientId);
+      return { links: all.slice(offset, offset + limit), total: all.length };
+    },
+    findByClientAndExternalIdIgnoreCase: async (clientId: number, externalId: string) =>
+      links.filter(
+        (l) => l.clientId === clientId && l.externalId.toLowerCase() === externalId.toLowerCase(),
+      ),
+    findByUserId: async (userId: number) => links.filter((l) => l.userId === userId),
+    deleteByUserId: async (userId: number) => {
+      const kept = links.filter((l) => l.userId !== userId);
+      const deletedCount = links.length - kept.length;
+      links.splice(0, links.length, ...kept);
+      return deletedCount;
+    },
   } as unknown as ScimUserLinkRepository;
 
   const groupRepository = {
@@ -214,6 +230,8 @@ function createHarness() {
     findByClientAndUserId: async (clientId: number, userId: number) =>
       members.filter((m) => m.clientId === clientId && m.userId === userId),
     findByClient: async (clientId: number) => members.filter((m) => m.clientId === clientId),
+    findByClientAndUserIds: async (clientId: number, userIds: readonly number[]) =>
+      members.filter((m) => m.clientId === clientId && userIds.includes(m.userId)),
     replaceGroupMembers: async (clientId: number, groupId: number, userIds: readonly number[]) => {
       for (let i = members.length - 1; i >= 0; i--) {
         if (members[i]?.scimGroupId === groupId) members.splice(i, 1);
@@ -245,6 +263,10 @@ function createHarness() {
         if (members[i]?.scimGroupId === groupId) members.splice(i, 1);
       }
     },
+    deleteByUserId: async (userId: number) => {
+      const kept = members.filter((m) => m.userId !== userId);
+      members.splice(0, members.length, ...kept);
+    },
   } as unknown as ScimGroupMemberRepository;
 
   const syncLogRepository = {
@@ -255,6 +277,7 @@ function createHarness() {
       syncLogs.push(entity);
       return entity;
     },
+    clearAboutUser: async () => 0,
   } as unknown as ScimSyncLogRepository;
 
   const reconRunRepository = {
@@ -295,6 +318,8 @@ function createHarness() {
       updatedAt: new Date().toISOString(),
     }),
     getProvisionedUserById: async (userId: number) => usersStore.get(userId) ?? null,
+    getProvisionedUsersByIds: async (userIds: readonly number[]) =>
+      userIds.flatMap((userId) => usersStore.get(userId) ?? []),
     findProvisionedUserByIdentifier: async (identifier: string) => {
       const needle = identifier.trim().toLowerCase();
       for (const user of usersStore.values()) {
@@ -479,6 +504,15 @@ function createHarness() {
     usersPublicService,
     auditLogService,
   );
+  const identityProvisioningService = new IdentityProvisioningService(
+    clientsService,
+    userLinkRepository,
+    groupRepository,
+    groupMemberRepository,
+    syncLogService,
+    reconciliationService,
+    usersPublicService,
+  );
   const authGuard = new ScimClientAuthGuard(
     clientRepository,
     syncLogService,
@@ -500,6 +534,7 @@ function createHarness() {
     scimUsersService,
     scimGroupsService,
     reconciliationService,
+    identityProvisioningService,
     revokeAllUserSessionsMock,
     auditRecordMock,
   };
@@ -697,6 +732,157 @@ describe('SCIM 2.0 Provisioning End-to-End Flows', () => {
     );
     expect(h.usersStore.get(userId)?.status).toBe(USER_STATUS.LOCKED);
     expect(h.links[0]?.active).toBe(false);
+  });
+
+  it('keeps an admin lock, re-activates only what SCIM deactivated, and looks up userName directly', async () => {
+    const { client } = await h.clientsService.createClient({
+      code: 'okta-lock',
+      name: 'Okta',
+      allowedIps: [],
+      scopes: ['users:read', 'users:write'],
+      deprovisionMode: SCIM_DEPROVISION_MODE.LOCK_AND_REVOKE,
+      allowedRoleCodes: [],
+      deniedRoleCodes: [],
+      defaultRoleCodes: [],
+      groupRoleMappings: {},
+      requireIfMatch: false,
+      status: SCIM_CLIENT_STATUS.ACTIVE,
+    });
+    const clientEntity = await h.clientsService.getClientEntityOrThrow(client.id);
+    const payload = {
+      schemas: [SCIM_SCHEMAS.USER],
+      externalId: 'okta-001',
+      userName: 'bob@acme.test',
+      active: true,
+      emails: [{ value: 'bob@acme.test', type: 'work', primary: true }],
+    };
+    const created = await h.scimUsersService.createUser(clientEntity, payload, createMeta());
+    const userId = created.resource.id;
+    const patch = (value: Record<string, unknown>, id = userId) =>
+      h.scimUsersService.patchUser(
+        clientEntity,
+        id,
+        { schemas: [], Operations: [{ op: 'replace', value }] },
+        null,
+        createMeta('PATCH'),
+      );
+    const storedUser = () => h.usersStore.get(Number(userId))!;
+
+    // Admin khóa tay: cập nhật tên và gửi active=true đều không được mở khóa
+    h.usersStore.set(Number(userId), { ...storedUser(), status: USER_STATUS.LOCKED });
+    await patch({ displayName: 'Bob Renamed' });
+    await patch({ active: true });
+    expect(storedUser().status).toBe(USER_STATUS.LOCKED);
+    await patch({ active: false });
+    await patch({ active: true });
+    expect(storedUser().status).toBe(USER_STATUS.LOCKED);
+
+    // SCIM tự ngưng thì SCIM mở lại được
+    h.usersStore.set(Number(userId), { ...storedUser(), status: USER_STATUS.ACTIVE });
+    await patch({ active: false });
+    expect(storedUser().status).toBe(USER_STATUS.LOCKED);
+    await patch({ active: true });
+    expect(storedUser().status).toBe(USER_STATUS.ACTIVE);
+
+    const list = await h.scimUsersService.listUsers(
+      clientEntity,
+      { filter: 'userName eq "BOB@acme.test"' },
+      createMeta('GET'),
+    );
+    expect(list.totalResults).toBe(1);
+    const emptyPage = await h.scimUsersService.listUsers(
+      clientEntity,
+      { startIndex: 2, count: 10 },
+      createMeta('GET'),
+    );
+    expect(emptyPage).toMatchObject({ totalResults: 1, itemsPerPage: 0 });
+
+    // Admin khóa trước khi SCIM liên kết: tạo ở trạng thái ngưng rồi bật lại cũng không được mở khóa
+    h.usersStore.set(50, {
+      ...storedUser(),
+      id: 50,
+      username: 'eve@acme.test',
+      email: 'eve@acme.test',
+      status: USER_STATUS.LOCKED,
+    });
+    const linked = await h.scimUsersService.createUser(
+      clientEntity,
+      {
+        ...payload,
+        externalId: 'okta-002',
+        userName: 'eve@acme.test',
+        active: false,
+        emails: [{ value: 'eve@acme.test', type: 'work', primary: true }],
+      },
+      createMeta(),
+    );
+    expect(linked.resource.id).toBe('50');
+    await patch({ active: true }, linked.resource.id);
+    expect(h.usersStore.get(50)?.status).toBe(USER_STATUS.LOCKED);
+  });
+
+  it('xóa dữ liệu cá nhân xong thì hệ thống ngoài không ghi lại tên lên tài khoản cũ, tạo lại ra tài khoản mới', async () => {
+    const { client } = await h.clientsService.createClient({
+      code: 'okta-erased',
+      name: 'Okta',
+      allowedIps: [],
+      scopes: ['users:read', 'users:write'],
+      deprovisionMode: SCIM_DEPROVISION_MODE.LOCK_AND_REVOKE,
+      allowedRoleCodes: [],
+      deniedRoleCodes: [],
+      defaultRoleCodes: [],
+      groupRoleMappings: {},
+      requireIfMatch: false,
+      status: SCIM_CLIENT_STATUS.ACTIVE,
+    });
+    const clientEntity = await h.clientsService.getClientEntityOrThrow(client.id);
+    const payload = {
+      schemas: [SCIM_SCHEMAS.USER],
+      externalId: 'okta-hoa',
+      userName: 'hoa@acme.test',
+      name: { givenName: 'Hoa', familyName: 'Le' },
+      active: true,
+      emails: [{ value: 'hoa@acme.test', type: 'work', primary: true }],
+    };
+    const create = () => h.scimUsersService.createUser(clientEntity, payload, createMeta());
+    const oldId = (await create()).resource.id;
+
+    // Xóa liên kết rồi ẩn danh hồ sơ, đúng thứ tự mà yêu cầu xóa dữ liệu chạy
+    await expect(
+      h.identityProvisioningService.erasePersonalDataOfUser(Number(oldId)),
+    ).resolves.toMatchObject({ erasedCount: 1 });
+    const erasedAccount = {
+      ...h.usersStore.get(Number(oldId))!,
+      username: 'erased.1',
+      email: 'erased.1@anonymized.local',
+      firstName: 'Anonymized',
+      lastName: 'User',
+      fullName: 'Anonymized User',
+      status: USER_STATUS.ARCHIVED,
+    };
+    h.usersStore.set(Number(oldId), erasedAccount);
+
+    const replace = h.scimUsersService.replaceUser(
+      clientEntity,
+      oldId,
+      payload,
+      null,
+      createMeta('PUT'),
+    );
+    await expect(replace).rejects.toMatchObject({ httpStatus: 404 });
+    const patch = h.scimUsersService.patchUser(
+      clientEntity,
+      oldId,
+      { schemas: [], Operations: [{ op: 'replace', value: { displayName: 'Hoa Le' } }] },
+      null,
+      createMeta('PATCH'),
+    );
+    await expect(patch).rejects.toMatchObject({ httpStatus: 404 });
+
+    const recreated = await create();
+    expect(recreated.created).toBe(true);
+    expect(recreated.resource.id).not.toBe(oldId);
+    expect(h.usersStore.get(Number(oldId))).toEqual(erasedAccount);
   });
 
   it('syncs SCIM Groups and members to allowlisted Roles while blocking SUPER_ADMIN and preserving unmanaged roles', async () => {

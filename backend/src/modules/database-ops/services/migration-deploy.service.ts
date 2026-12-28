@@ -10,11 +10,9 @@ import {
   type MigrationExecutionMetric,
   type MigrationPhase,
   type MigrationPreflightReport,
-  type MigrationRiskLevel,
   type MigrationRun,
   type PostMigrationVerificationReport,
 } from '@packages/database/index.js';
-import { safeJsonParse, safeJsonParseObject } from '@packages/kernel/index.js';
 import { AuditLogService } from '@packages/security/index.js';
 import {
   BACKUP_OPS_PUBLIC_SERVICE,
@@ -29,17 +27,36 @@ import {
   DatabaseActionRejectedException,
   DatabaseNotConnectedException,
 } from '../exceptions/database-ops.exceptions.js';
+import {
+  rateLatestBackup,
+  type MigrationBackupReadinessDto,
+} from '../helpers/migration-backup-readiness.helper.js';
+import {
+  buildDeployResult,
+  type DeployBackup,
+  type DeployPlan,
+  type SafeMigrationDeployResult,
+} from '../helpers/migration-deploy-result.helper.js';
+import {
+  toRolloutHistoryDto,
+  type MigrationRolloutHistoryDto,
+} from '../helpers/migration-rollout-history.helper.js';
 import { DbMigrationRolloutRepository } from '../repositories/db-migration-rollout.repository.js';
 
-export interface MigrationBackupReadinessDto {
-  readonly required: boolean;
-  readonly satisfied: boolean;
-  readonly reason: string;
-  readonly latestBackupId: number | null;
-  readonly latestBackupCode: string | null;
-  readonly latestBackupAt: string | null;
-  readonly latestBackupVerified: boolean;
+export type { MigrationBackupReadinessDto } from '../helpers/migration-backup-readiness.helper.js';
+export type { SafeMigrationDeployResult } from '../helpers/migration-deploy-result.helper.js';
+export type { MigrationRolloutHistoryDto } from '../helpers/migration-rollout-history.helper.js';
+
+type PreflightItems = MigrationPreflightReport['items'];
+
+/** Kết quả kiểm tra lại sau khi chạy migration; không kiểm tra được thì chỉ có lý do */
+interface PostCheckOutcome {
+  readonly report: PostMigrationVerificationReport | null;
+  readonly error: string | null;
 }
+
+/** Thông tin triển khai đọc từ yêu cầu, trước khi kiểm tra và sao lưu */
+type DeployRequest = Omit<DeployPlan, keyof DeployBackup | 'phase' | 'preflight'>;
 
 export interface MigrationPreflightSummaryDto {
   readonly report: MigrationPreflightReport;
@@ -64,66 +81,6 @@ export interface SafeMigrationDeployInput {
   /** CLI `migration:deploy` được phép chạy kể cả khi `OPS_DATABASE_MIGRATIONS_ENABLED=false`. */
   readonly bypassOpsToggle?: boolean | undefined;
   readonly strictPreflight?: boolean | undefined;
-}
-
-export interface SafeMigrationDeployResult {
-  readonly rolloutCode: string;
-  readonly dryRun: boolean;
-  readonly status: MigrationRolloutStatus | 'DRY_RUN_READY';
-  readonly releaseVersion: string;
-  readonly gitCommit: string | null;
-  readonly environment: string;
-  readonly phase: MigrationPhase;
-  readonly riskLevel: MigrationRiskLevel;
-  readonly approvedBy: string | null;
-  readonly approvalTicket: string | null;
-  readonly executedBy: string;
-  readonly backupRecordId: number | null;
-  readonly backupCode: string | null;
-  readonly backupVerified: boolean;
-  readonly lockTimeoutMs: number;
-  readonly maxMigrationDurationMs: number;
-  readonly durationMs: number;
-  readonly executedMigrations: readonly MigrationExecutionMetric[];
-  readonly preflight: MigrationPreflightReport;
-  readonly postCheck: PostMigrationVerificationReport | null;
-  readonly errorMessage: string | null;
-}
-
-export interface MigrationRolloutHistoryDto {
-  readonly id: number;
-  readonly rolloutCode: string;
-  readonly releaseVersion: string;
-  readonly gitCommit: string | null;
-  readonly environment: string;
-  readonly phase: MigrationPhase;
-  readonly riskLevel: MigrationRiskLevel;
-  readonly status: MigrationRolloutStatus;
-  readonly executedMigrations: readonly MigrationExecutionMetric[];
-  readonly approvedBy: string | null;
-  readonly approvalTicket: string | null;
-  readonly executedBy: string;
-  readonly backupRecordId: number | null;
-  readonly backupCode: string | null;
-  readonly backupVerified: boolean;
-  readonly lockTimeoutMs: number | null;
-  readonly maxMigrationDurationMs: number | null;
-  readonly durationMs: number;
-  readonly preflightSummary: {
-    readonly passed: boolean;
-    readonly errorCount: number;
-    readonly warningCount: number;
-    readonly pendingCount: number;
-  } | null;
-  readonly postCheckSummary: {
-    readonly passed: boolean;
-    readonly schemaPassed: boolean;
-    readonly dataPassed: boolean;
-    readonly healthPassed: boolean;
-  } | null;
-  readonly errorMessage: string | null;
-  readonly startedAt: string;
-  readonly finishedAt: string | null;
 }
 
 /**
@@ -184,19 +141,75 @@ export class MigrationDeployService {
   public async deployMigrations(
     input: SafeMigrationDeployInput = {},
   ): Promise<SafeMigrationDeployResult> {
-    const startedAt = new Date();
-    const startMs = Date.now();
-    const env = this.config.app.env;
-    const rolloutCode = `mig-${Date.now()}-${randomUUID().slice(0, 6)}`;
-    const releaseVersion = input.releaseVersion?.trim() || this.config.app.version || '1.0.0';
-    const gitCommit = input.gitCommit?.trim() || null;
-    const approvedBy = input.approvedBy?.trim() || null;
-    const approvalTicket = input.approvalTicket?.trim() || null;
-    const executedBy = input.executedBy?.trim() || 'system';
-    const lockTimeoutMs = input.lockTimeoutMs ?? this.config.database.migrationLockTimeoutMs;
-    const statementTimeoutMs =
-      input.statementTimeoutMs ?? this.config.database.migrationStatementTimeoutMs;
+    const request = this.readDeployInput(input);
+    this.stopIfDeployNotAllowed(input);
 
+    const recordedChecksums = await this.rolloutRepo.findLatestChecksumMap();
+    const preflight = await this.preflightService.analyze({ recordedChecksums });
+    const pendingItems = preflight.items.filter((i) => i.status === 'pending');
+
+    // Bước 1: dừng nếu migration sai cú pháp, thiếu phụ thuộc, bị sửa nội dung hoặc dễ khóa bảng
+    this.stopOnPreflightErrors(preflight, input);
+
+    // Bước 2: dừng nếu migration phá cấu trúc cũ mà chưa được cho phép rõ ràng
+    this.stopOnBreakingChanges(preflight, input);
+
+    // Bước 3: trên production phải có người phê duyệt
+    this.stopIfNotApproved(pendingItems, request.approvedBy);
+
+    // Bước 4: migration rủi ro cao phải có bản sao lưu đã kiểm chứng
+    const backup = await this.ensureBackupBeforeDeploy(pendingItems, preflight, request, input);
+
+    const plan: DeployPlan = {
+      ...request,
+      ...backup,
+      phase: this.overallPhase(pendingItems),
+      preflight,
+    };
+    if (input.dryRun) {
+      return buildDeployResult(plan, {
+        dryRun: true,
+        status: 'DRY_RUN_READY',
+        maxMigrationDurationMs: 0,
+        durationMs: Date.now() - plan.startMs,
+        executedMigrations: [],
+        postCheck: null,
+        errorMessage: null,
+      });
+    }
+    const savedRollout = await this.saveRunningRollout(plan);
+
+    // Bước 5: chạy migration, có khóa để không ai chạy cùng lúc
+    const runResult = await this.executeMigrations(plan, savedRollout, recordedChecksums, input);
+    if (runResult.status === 'failed') {
+      return this.finishFailedDeploy(plan, savedRollout, recordedChecksums, runResult);
+    }
+
+    // Bước 6: kiểm tra lại cấu trúc, dữ liệu, sức khỏe hệ thống rồi lưu kết quả
+    const postCheck = await this.runPostCheck(input.healthUrl ?? null);
+    return this.finishDeploy(plan, savedRollout, recordedChecksums, runResult, postCheck);
+  }
+
+  /** Đọc thông tin người gọi gửi lên, chỗ nào bỏ trống thì lấy mặc định, và đặt mã cho lần triển khai */
+  private readDeployInput(input: SafeMigrationDeployInput): DeployRequest {
+    return {
+      startedAt: new Date(),
+      startMs: Date.now(),
+      environment: this.config.app.env,
+      rolloutCode: `mig-${Date.now()}-${randomUUID().slice(0, 6)}`,
+      releaseVersion: input.releaseVersion?.trim() || this.config.app.version || '1.0.0',
+      gitCommit: input.gitCommit?.trim() || null,
+      approvedBy: input.approvedBy?.trim() || null,
+      approvalTicket: input.approvalTicket?.trim() || null,
+      executedBy: input.executedBy?.trim() || 'system',
+      lockTimeoutMs: input.lockTimeoutMs ?? this.config.database.migrationLockTimeoutMs,
+      statementTimeoutMs:
+        input.statementTimeoutMs ?? this.config.database.migrationStatementTimeoutMs,
+    };
+  }
+
+  /** Báo lỗi nếu chức năng chạy migration đang tắt hoặc chưa nối được DB */
+  private stopIfDeployNotAllowed(input: SafeMigrationDeployInput): void {
     if (!input.bypassOpsToggle && !this.config.database.migrationsEnabled) {
       throw new DatabaseActionRejectedException(
         'MIGRATIONS_DISABLED',
@@ -207,11 +220,13 @@ export class MigrationDeployService {
     if (!this.connection.connected()) {
       throw new DatabaseNotConnectedException(this.connection.getStatus().state);
     }
+  }
 
-    const recordedChecksums = await this.rolloutRepo.findLatestChecksumMap();
-    const preflight = await this.preflightService.analyze({ recordedChecksums });
-
-    // 1. Chặn lỗi Syntax / Dependency / Checksum hoặc Lock tuyệt đối
+  /** Báo lỗi nếu kiểm tra trước thấy lỗi nặng; ở chế độ nghiêm ngặt thì cảnh báo cũng bị chặn */
+  private stopOnPreflightErrors(
+    preflight: MigrationPreflightReport,
+    input: SafeMigrationDeployInput,
+  ): void {
     const hardErrors = preflight.findings.filter(
       (f) => f.severity === 'error' && f.code !== 'EXPAND_CONTRACT_VIOLATION',
     );
@@ -225,8 +240,13 @@ export class MigrationDeployService {
         422,
       );
     }
+  }
 
-    // 2. Chặn Expand-and-Contract violation trừ khi cho phép tường minh
+  /** Báo lỗi nếu có migration xóa hoặc đổi cấu trúc mà bản code cũ còn dùng, trừ khi được cho phép */
+  private stopOnBreakingChanges(
+    preflight: MigrationPreflightReport,
+    input: SafeMigrationDeployInput,
+  ): void {
     const breakingFindings = preflight.findings.filter(
       (f) => f.code === 'EXPAND_CONTRACT_VIOLATION',
     );
@@ -238,15 +258,10 @@ export class MigrationDeployService {
         422,
       );
     }
+  }
 
-    const pendingItems = preflight.items.filter((i) => i.status === 'pending');
-    const aggregatePhase: MigrationPhase = pendingItems.some((i) => i.phase === 'contract')
-      ? 'contract'
-      : pendingItems.some((i) => i.phase === 'expand')
-        ? 'expand'
-        : 'standard';
-
-    // 3. Production Approval Gate (khi có pending migrations)
+  /** Báo lỗi nếu production còn migration chờ chạy mà chưa có người phê duyệt */
+  private stopIfNotApproved(pendingItems: PreflightItems, approvedBy: string | null): void {
     if (
       pendingItems.length > 0 &&
       this.config.isProduction &&
@@ -260,82 +275,83 @@ export class MigrationDeployService {
         422,
       );
     }
+  }
 
-    // 4. Conditional Backup Gate (khi có pending migrations và risk đạt ngưỡng)
-    let backupRecordId: number | null = null;
-    let backupCode: string | null = null;
-    let backupVerified = false;
-
-    if (pendingItems.length > 0 && preflight.requiresBackup && !input.skipBackupCheck) {
-      const readiness = await this.evaluateBackupReadiness(true);
-      if (readiness.satisfied) {
-        backupRecordId = readiness.latestBackupId;
-        backupCode = readiness.latestBackupCode;
-        backupVerified = readiness.latestBackupVerified;
-      } else if (input.autoBackup && this.backupOps && !input.dryRun) {
-        this.logger.log(
-          `Risk=${preflight.overallRiskLevel}: creating and verifying pre-migration database backup...`,
-        );
-        const record = await this.backupOps.runBackup({
-          targetType: BACKUP_TARGET_TYPE.DATABASE,
-          triggerSource: input.bypassOpsToggle
-            ? BACKUP_TRIGGER_SOURCE.CLI
-            : BACKUP_TRIGGER_SOURCE.MANUAL,
-          actorName: executedBy,
-          note: `Pre-migration backup for release ${releaseVersion} (${rolloutCode})`,
-        });
-        const drill = await this.backupOps.verifyBackupRecord(record.id, {
-          actorName: executedBy,
-          reason: `Pre-migration verification for ${rolloutCode}`,
-        });
-        if (!drill.passed) {
-          throw new DatabaseActionRejectedException(
-            'BACKUP_REQUIRED',
-            'database.error.BACKUP_REQUIRED',
-            { reason: `Pre-migration backup verification drill failed: ${drill.summary}` },
-            422,
-          );
-        }
-        backupRecordId = record.id;
-        backupCode = record.backupCode;
-        backupVerified = true;
-      } else {
-        throw new DatabaseActionRejectedException(
-          'BACKUP_REQUIRED',
-          'database.error.BACKUP_REQUIRED',
-          { reason: readiness.reason },
-          422,
-        );
-      }
+  /** Tìm bản sao lưu đủ tin cậy khi migration rủi ro cao; chưa có thì tự tạo nếu được phép, không thì báo lỗi */
+  private async ensureBackupBeforeDeploy(
+    pendingItems: PreflightItems,
+    preflight: MigrationPreflightReport,
+    request: DeployRequest,
+    input: SafeMigrationDeployInput,
+  ): Promise<DeployBackup> {
+    if (pendingItems.length === 0 || !preflight.requiresBackup || input.skipBackupCheck) {
+      return { backupRecordId: null, backupCode: null, backupVerified: false };
     }
 
-    // Dry-run preview
-    if (input.dryRun) {
+    const readiness = await this.evaluateBackupReadiness(true);
+    if (readiness.satisfied) {
       return {
-        rolloutCode,
-        dryRun: true,
-        status: 'DRY_RUN_READY',
-        releaseVersion,
-        gitCommit,
-        environment: env,
-        phase: aggregatePhase,
-        riskLevel: preflight.overallRiskLevel,
-        approvedBy,
-        approvalTicket,
-        executedBy,
-        backupRecordId,
-        backupCode,
-        backupVerified,
-        lockTimeoutMs,
-        maxMigrationDurationMs: 0,
-        durationMs: Date.now() - startMs,
-        executedMigrations: [],
-        preflight,
-        postCheck: null,
-        errorMessage: null,
+        backupRecordId: readiness.latestBackupId,
+        backupCode: readiness.latestBackupCode,
+        backupVerified: readiness.latestBackupVerified,
       };
     }
+    if (input.autoBackup && this.backupOps && !input.dryRun) {
+      this.logger.log(
+        `Risk=${preflight.overallRiskLevel}: creating and verifying pre-migration database backup...`,
+      );
+      return this.createVerifiedBackup(this.backupOps, request, input);
+    }
+    throw new DatabaseActionRejectedException(
+      'BACKUP_REQUIRED',
+      'database.error.BACKUP_REQUIRED',
+      { reason: readiness.reason },
+      422,
+    );
+  }
 
+  /** Sao lưu DB ngay rồi khôi phục thử; khôi phục thử không đạt thì báo lỗi */
+  private async createVerifiedBackup(
+    backupOps: IBackupOpsPublicService,
+    request: DeployRequest,
+    input: SafeMigrationDeployInput,
+  ): Promise<DeployBackup> {
+    const { executedBy, releaseVersion, rolloutCode } = request;
+    const record = await backupOps.runBackup({
+      targetType: BACKUP_TARGET_TYPE.DATABASE,
+      triggerSource: input.bypassOpsToggle
+        ? BACKUP_TRIGGER_SOURCE.CLI
+        : BACKUP_TRIGGER_SOURCE.MANUAL,
+      actorName: executedBy,
+      note: `Pre-migration backup for release ${releaseVersion} (${rolloutCode})`,
+    });
+    const drill = await backupOps.verifyBackupRecord(record.id, {
+      actorName: executedBy,
+      reason: `Pre-migration verification for ${rolloutCode}`,
+    });
+    if (!drill.passed) {
+      throw new DatabaseActionRejectedException(
+        'BACKUP_REQUIRED',
+        'database.error.BACKUP_REQUIRED',
+        { reason: `Pre-migration backup verification drill failed: ${drill.summary}` },
+        422,
+      );
+    }
+    return { backupRecordId: record.id, backupCode: record.backupCode, backupVerified: true };
+  }
+
+  /** Giai đoạn chung của cả đợt: có migration dọn cấu trúc cũ là contract, có migration thêm mới là expand */
+  private overallPhase(pendingItems: PreflightItems): MigrationPhase {
+    return pendingItems.some((i) => i.phase === 'contract')
+      ? 'contract'
+      : pendingItems.some((i) => i.phase === 'expand')
+        ? 'expand'
+        : 'standard';
+  }
+
+  /** Lưu lần triển khai với trạng thái đang chạy, trước khi đụng vào DB */
+  private saveRunningRollout(plan: DeployPlan): Promise<DbMigrationRolloutEntity | null> {
+    const { preflight } = plan;
     const preflightSummaryJson = JSON.stringify({
       passed: preflight.passed,
       overallRiskLevel: preflight.overallRiskLevel,
@@ -344,39 +360,43 @@ export class MigrationDeployService {
       pendingCount: preflight.pendingCount,
     });
 
-    const savedRollout = await this.rolloutRepo.saveSafe({
-      rolloutCode,
-      releaseVersion,
-      gitCommit,
-      environment: env,
-      phase: aggregatePhase,
+    return this.rolloutRepo.saveSafe({
+      rolloutCode: plan.rolloutCode,
+      releaseVersion: plan.releaseVersion,
+      gitCommit: plan.gitCommit,
+      environment: plan.environment,
+      phase: plan.phase,
       riskLevel: preflight.overallRiskLevel,
       status: 'RUNNING',
-      approvedBy,
-      approvalTicket,
-      executedBy,
-      backupRecordId,
-      backupCode,
-      backupVerified,
-      lockTimeoutMs,
+      approvedBy: plan.approvedBy,
+      approvalTicket: plan.approvalTicket,
+      executedBy: plan.executedBy,
+      backupRecordId: plan.backupRecordId,
+      backupCode: plan.backupCode,
+      backupVerified: plan.backupVerified,
+      lockTimeoutMs: plan.lockTimeoutMs,
       preflightReportJson: preflightSummaryJson,
-      startedAt,
+      startedAt: plan.startedAt,
     });
+  }
 
-    // 5. Thực thi migration (có Dual Lock + lock_timeout)
-    let runResult: MigrationRun;
+  /** Chạy migration có khóa và giới hạn thời gian chờ; lỗi giữa chừng thì lưu FAILED rồi báo lỗi */
+  private async executeMigrations(
+    plan: DeployPlan,
+    savedRollout: DbMigrationRolloutEntity | null,
+    recordedChecksums: Record<string, string>,
+    input: SafeMigrationDeployInput,
+  ): Promise<MigrationRun> {
     try {
-      const ds = this.connection.connected();
       // Khi gọi qua CLI `migration:deploy`, bypass toggle UI console nếu migrationsEnabled=false
-      runResult = await this.runWithOpsBypassIfNeeded(Boolean(input.bypassOpsToggle), () =>
+      return await this.runWithOpsBypassIfNeeded(Boolean(input.bypassOpsToggle), () =>
         this.operations.runMigrations({
-          lockTimeoutMs,
-          statementTimeoutMs,
+          lockTimeoutMs: plan.lockTimeoutMs,
+          statementTimeoutMs: plan.statementTimeoutMs,
           extraRecordedChecksums: recordedChecksums,
-          lockOwner: `${executedBy}:${rolloutCode}`,
+          lockOwner: `${plan.executedBy}:${plan.rolloutCode}`,
         }),
       );
-      void ds;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       await this.finalizeRolloutRecord(savedRollout, {
@@ -384,7 +404,7 @@ export class MigrationDeployService {
         executedMigrations: [],
         checksumSnapshot: recordedChecksums,
         maxMigrationDurationMs: 0,
-        durationMs: Date.now() - startMs,
+        durationMs: Date.now() - plan.startMs,
         postCheck: null,
         errorMessage: msg,
       });
@@ -393,113 +413,111 @@ export class MigrationDeployService {
       }
       throw err;
     }
+  }
 
-    const executedMetrics = runResult.metrics ?? [];
-    const maxMigrationDurationMs =
+  /** Thời gian của migration chạy lâu nhất trong đợt */
+  private longestMigrationMs(runResult: MigrationRun): number {
+    const metrics = runResult.metrics ?? [];
+    return (
       runResult.maxMigrationDurationMs ??
-      (executedMetrics.length > 0 ? Math.max(...executedMetrics.map((m) => m.durationMs)) : 0);
+      (metrics.length > 0 ? Math.max(...metrics.map((m) => m.durationMs)) : 0)
+    );
+  }
 
-    if (runResult.status === 'failed') {
-      const totalDuration = Date.now() - startMs;
-      await this.finalizeRolloutRecord(savedRollout, {
-        status: 'FAILED',
-        executedMigrations: executedMetrics,
-        checksumSnapshot: runResult.checksums ?? recordedChecksums,
-        maxMigrationDurationMs,
-        durationMs: totalDuration,
-        postCheck: null,
-        errorMessage: runResult.error,
-      });
-      await this.recordAudit(rolloutCode, releaseVersion, 'MIGRATION_DEPLOY_FAILED', false, {
+  /** Migration chạy không thành công: lưu FAILED, ghi nhật ký kiểm toán và trả lỗi, không hậu kiểm */
+  private async finishFailedDeploy(
+    plan: DeployPlan,
+    savedRollout: DbMigrationRolloutEntity | null,
+    recordedChecksums: Record<string, string>,
+    runResult: MigrationRun,
+  ): Promise<SafeMigrationDeployResult> {
+    const outcome = {
+      status: 'FAILED' as const,
+      executedMigrations: runResult.metrics ?? [],
+      maxMigrationDurationMs: this.longestMigrationMs(runResult),
+      durationMs: Date.now() - plan.startMs,
+      postCheck: null,
+      errorMessage: runResult.error,
+    };
+    await this.finalizeRolloutRecord(savedRollout, {
+      ...outcome,
+      checksumSnapshot: runResult.checksums ?? recordedChecksums,
+    });
+    await this.recordAudit(
+      plan.rolloutCode,
+      plan.releaseVersion,
+      'MIGRATION_DEPLOY_FAILED',
+      false,
+      {
         error: runResult.error,
         executed: runResult.executed,
-        approvedBy,
-      });
-      return {
-        rolloutCode,
-        dryRun: false,
-        status: 'FAILED',
-        releaseVersion,
-        gitCommit,
-        environment: env,
-        phase: aggregatePhase,
-        riskLevel: preflight.overallRiskLevel,
-        approvedBy,
-        approvalTicket,
-        executedBy,
-        backupRecordId,
-        backupCode,
-        backupVerified,
-        lockTimeoutMs,
-        maxMigrationDurationMs,
-        durationMs: totalDuration,
-        executedMigrations: executedMetrics,
-        preflight,
-        postCheck: null,
-        errorMessage: runResult.error,
-      };
+        approvedBy: plan.approvedBy,
+      },
+    );
+    return buildDeployResult(plan, { ...outcome, dryRun: false });
+  }
+
+  /** Kiểm tra lại sau khi chạy migration; đang kiểm tra mà bị lỗi thì trả lý do để vẫn lưu được kết quả triển khai */
+  private async runPostCheck(healthUrl: string | null): Promise<PostCheckOutcome> {
+    try {
+      return { report: await this.verifierService.verify({ healthUrl }), error: null };
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      return { report: null, error: `Post-migration verification could not run: ${reason}` };
     }
+  }
 
-    // 6. Hậu kiểm sau Migration (Schema + Data + Health)
-    const postCheck = await this.verifierService.verify({
-      healthUrl: input.healthUrl ?? null,
-    });
-
-    const finalStatus: MigrationRolloutStatus = !postCheck.passed
+  /** Migration đã chạy xong: lưu kết quả kèm hậu kiểm, ghi nhật ký kiểm toán và trả kết quả */
+  private async finishDeploy(
+    plan: DeployPlan,
+    savedRollout: DbMigrationRolloutEntity | null,
+    recordedChecksums: Record<string, string>,
+    runResult: MigrationRun,
+    postCheck: PostCheckOutcome,
+  ): Promise<SafeMigrationDeployResult> {
+    const executedMigrations = runResult.metrics ?? [];
+    const passed = postCheck.report?.passed === true;
+    const status: MigrationRolloutStatus = !passed
       ? 'POST_CHECK_FAILED'
-      : executedMetrics.length === 0
+      : executedMigrations.length === 0
         ? 'NO_OP'
         : 'SUCCESS';
+    const outcome = {
+      status,
+      executedMigrations,
+      maxMigrationDurationMs: this.longestMigrationMs(runResult),
+      durationMs: Date.now() - plan.startMs,
+      postCheck: postCheck.report,
+    };
 
-    const totalDuration = Date.now() - startMs;
     await this.finalizeRolloutRecord(savedRollout, {
-      status: finalStatus,
-      executedMigrations: executedMetrics,
+      ...outcome,
       checksumSnapshot: runResult.checksums ?? recordedChecksums,
-      maxMigrationDurationMs,
-      durationMs: totalDuration,
-      postCheck,
-      errorMessage: postCheck.passed ? null : 'Post-migration verification failed',
+      errorMessage: passed ? null : (postCheck.error ?? 'Post-migration verification failed'),
     });
-
     await this.recordAudit(
-      rolloutCode,
-      releaseVersion,
-      finalStatus === 'POST_CHECK_FAILED' ? 'MIGRATION_POST_CHECK_FAILED' : 'MIGRATION_DEPLOYED',
-      postCheck.passed,
+      plan.rolloutCode,
+      plan.releaseVersion,
+      status === 'POST_CHECK_FAILED' ? 'MIGRATION_POST_CHECK_FAILED' : 'MIGRATION_DEPLOYED',
+      passed,
       {
-        status: finalStatus,
+        status,
+        ...(postCheck.error ? { error: postCheck.error } : {}),
         executed: runResult.executed,
-        approvedBy,
-        approvalTicket,
-        backupCode,
-        maxMigrationDurationMs,
+        approvedBy: plan.approvedBy,
+        approvalTicket: plan.approvalTicket,
+        backupCode: plan.backupCode,
+        maxMigrationDurationMs: outcome.maxMigrationDurationMs,
       },
     );
 
-    return {
-      rolloutCode,
+    return buildDeployResult(plan, {
+      ...outcome,
       dryRun: false,
-      status: finalStatus,
-      releaseVersion,
-      gitCommit,
-      environment: env,
-      phase: aggregatePhase,
-      riskLevel: preflight.overallRiskLevel,
-      approvedBy,
-      approvalTicket,
-      executedBy,
-      backupRecordId,
-      backupCode,
-      backupVerified,
-      lockTimeoutMs,
-      maxMigrationDurationMs,
-      durationMs: totalDuration,
-      executedMigrations: executedMetrics,
-      preflight,
-      postCheck,
-      errorMessage: postCheck.passed ? null : 'Post-migration verification checks failed',
-    };
+      errorMessage: passed
+        ? null
+        : (postCheck.error ?? 'Post-migration verification checks failed'),
+    });
   }
 
   /** Kiểm tra lại cấu trúc, dữ liệu và sức khỏe hệ thống sau khi chạy migration; chưa nối DB thì báo lỗi */
@@ -523,7 +541,7 @@ export class MigrationDeployService {
     } = {},
   ): Promise<MigrationRolloutHistoryDto[]> {
     const rows = await this.rolloutRepo.listRecent(query);
-    return rows.map((r) => this.toHistoryDto(r));
+    return rows.map((r) => toRolloutHistoryDto(r));
   }
 
   /** Kiểm tra có bản sao lưu DB đủ mới và đã được kiểm chứng để chạy migration chưa; không ném lỗi */
@@ -544,57 +562,11 @@ export class MigrationDeployService {
 
     try {
       const overview = await this.backupOps.getOverview();
-      const latest = overview.latestDatabaseBackup;
-      if (!latest || latest.status !== 'SUCCESS') {
-        return {
-          required,
-          satisfied: !required,
-          reason: 'No successful database backup found.',
-          latestBackupId: latest?.id ?? null,
-          latestBackupCode: latest?.backupCode ?? null,
-          latestBackupAt: latest?.startedAt ?? null,
-          latestBackupVerified: false,
-        };
-      }
-
-      const ageHours = (Date.now() - Date.parse(latest.startedAt)) / 3_600_000;
-      const maxAge = this.config.database.migrationBackupMaxAgeHours;
-      const verified = latest.verifyStatus === 'PASSED';
-      const fresh = Number.isFinite(ageHours) && ageHours <= maxAge;
-
-      if (!fresh) {
-        return {
-          required,
-          satisfied: !required,
-          reason: `Latest database backup (${latest.backupCode}) is ${ageHours.toFixed(1)}h old (max ${maxAge}h).`,
-          latestBackupId: latest.id,
-          latestBackupCode: latest.backupCode,
-          latestBackupAt: latest.startedAt,
-          latestBackupVerified: verified,
-        };
-      }
-
-      if (!verified) {
-        return {
-          required,
-          satisfied: !required,
-          reason: `Latest database backup (${latest.backupCode}) has not passed restore verification drill (verifyStatus=${latest.verifyStatus}).`,
-          latestBackupId: latest.id,
-          latestBackupCode: latest.backupCode,
-          latestBackupAt: latest.startedAt,
-          latestBackupVerified: false,
-        };
-      }
-
-      return {
+      return rateLatestBackup(
         required,
-        satisfied: true,
-        reason: `Verified database backup ${latest.backupCode} is ready (${ageHours.toFixed(1)}h old).`,
-        latestBackupId: latest.id,
-        latestBackupCode: latest.backupCode,
-        latestBackupAt: latest.startedAt,
-        latestBackupVerified: true,
-      };
+        overview.latestDatabaseBackup,
+        this.config.database.migrationBackupMaxAgeHours,
+      );
     } catch (err) {
       return {
         required,
@@ -680,55 +652,5 @@ export class MigrationDeployService {
         },
       })
       .catch(() => undefined);
-  }
-
-  /** Đổi dòng lịch sử triển khai migration trong DB sang dữ liệu trả về API */
-  private toHistoryDto(row: DbMigrationRolloutEntity): MigrationRolloutHistoryDto {
-    const executedMigrations =
-      safeJsonParse<MigrationExecutionMetric[]>(row.executedMigrationsJson, []) ?? [];
-    const preflightSummary = row.preflightReportJson
-      ? safeJsonParseObject<MigrationRolloutHistoryDto['preflightSummary']>(
-          row.preflightReportJson,
-          null,
-        )
-      : null;
-    const postCheckSummary = row.postCheckReportJson
-      ? safeJsonParseObject<MigrationRolloutHistoryDto['postCheckSummary']>(
-          row.postCheckReportJson,
-          null,
-        )
-      : null;
-
-    return {
-      id: row.id,
-      rolloutCode: row.rolloutCode,
-      releaseVersion: row.releaseVersion,
-      gitCommit: row.gitCommit,
-      environment: row.environment,
-      phase: row.phase,
-      riskLevel: row.riskLevel,
-      status: row.status,
-      executedMigrations,
-      approvedBy: row.approvedBy,
-      approvalTicket: row.approvalTicket,
-      executedBy: row.executedBy,
-      backupRecordId: row.backupRecordId,
-      backupCode: row.backupCode,
-      backupVerified: row.backupVerified,
-      lockTimeoutMs: row.lockTimeoutMs,
-      maxMigrationDurationMs: row.maxMigrationDurationMs,
-      durationMs: row.durationMs,
-      preflightSummary,
-      postCheckSummary,
-      errorMessage: row.errorMessage,
-      startedAt:
-        row.startedAt instanceof Date ? row.startedAt.toISOString() : String(row.startedAt),
-      finishedAt:
-        row.finishedAt instanceof Date
-          ? row.finishedAt.toISOString()
-          : row.finishedAt
-            ? String(row.finishedAt)
-            : null,
-    };
   }
 }

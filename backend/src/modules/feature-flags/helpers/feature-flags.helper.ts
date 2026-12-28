@@ -5,7 +5,7 @@ import {
   type FeatureFlagManifestItem,
   type FeatureFlagRegistryService,
   type RegisteredFeatureFlagDefinition,
-  discoverInstalledModules,
+  defaultModuleStateRegistry,
   discoverManifestFeatureFlags,
   parseNumericUserId,
   safeJsonParseObject,
@@ -236,7 +236,7 @@ export async function syncManifestFeatureFlagsToDatabaseAndRegistry(
   params: SyncManifestFeatureFlagsParams,
 ): Promise<SyncFeatureFlagsResult> {
   const { customFlags, registry, flagRepository, upsertDefinitionSilent, markHydrated } = params;
-  registry.setInstalledModules(discoverInstalledModules());
+  registry.setInstalledModules(defaultModuleStateRegistry.getEffectiveEnabledModules());
   const manifestFlags = customFlags ?? discoverManifestFeatureFlags();
   const syncedModules = new Set<string>();
 

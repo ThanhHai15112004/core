@@ -1,6 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   SearchRegistryService,
+  defaultModuleStateRegistry,
   defaultSearchRegistry,
   discoverManifestSearchableEntities,
   type ExternalSearchEngineClientContract,
@@ -323,10 +324,12 @@ export class UserSearchService {
   ): Promise<SearchSyncHistoryRecord> {
     this.ensureModuleSearchEntitiesRegistered();
 
+    // Hàng đợi đang tắt thì làm thẳng
     const shouldEnqueue =
       request?.async === true &&
       options?.skipQueuePublish !== true &&
-      Boolean(this.messagePublisher);
+      Boolean(this.messagePublisher) &&
+      defaultModuleStateRegistry.isInfraEnabled('queue');
 
     if (shouldEnqueue) {
       return this.enqueueSearchSync(request ?? {}, actor);
@@ -374,7 +377,7 @@ export class UserSearchService {
     });
 
     if (this.messagePublisher) {
-      const publishedEnvelope = await this.messagePublisher.publish(
+      const publishing = this.messagePublisher.publish(
         'users.search_sync',
         {
           operation: 'search_sync' as const,
@@ -396,6 +399,10 @@ export class UserSearchService {
           },
         },
       );
+      const publishedEnvelope = await publishing.catch((err: unknown) => {
+        this.markSyncFailed(history.id, err);
+        throw err;
+      });
       if (publishedEnvelope?.id && publishedEnvelope.id !== jobId) {
         return this.searchRegistry.updateSyncHistory(history.id, {
           jobId: publishedEnvelope.id,
@@ -404,6 +411,15 @@ export class UserSearchService {
     }
 
     return history;
+  }
+
+  /** Không gửi được vào hàng đợi thì ghi lịch sử là thất bại, không để treo "đang chờ" */
+  private markSyncFailed(historyId: number, err: unknown): void {
+    this.searchRegistry.updateSyncHistory(historyId, {
+      status: 'FAILED',
+      errorMessage: err instanceof Error ? err.message : String(err),
+      completedAt: new Date().toISOString(),
+    });
   }
 
   /**
@@ -421,10 +437,12 @@ export class UserSearchService {
     const targetEntityType = request?.entityType?.trim();
     const targetEntityCode = request?.entityCode?.trim();
 
+    // Hàng đợi đang tắt thì làm thẳng
     const shouldEnqueue =
       request?.async === true &&
       options?.skipQueuePublish !== true &&
-      Boolean(this.messagePublisher);
+      Boolean(this.messagePublisher) &&
+      defaultModuleStateRegistry.isInfraEnabled('queue');
 
     if (shouldEnqueue) {
       const jobId = `search_rebuild_${Date.now()}`;
@@ -442,7 +460,7 @@ export class UserSearchService {
         actorId: actor?.id ?? null,
       });
 
-      const publishedEnvelope = await this.messagePublisher!.publish(
+      const publishing = this.messagePublisher!.publish(
         'users.search_rebuild',
         {
           operation: 'search_rebuild' as const,
@@ -465,6 +483,10 @@ export class UserSearchService {
           },
         },
       );
+      const publishedEnvelope = await publishing.catch((err: unknown) => {
+        this.markSyncFailed(queuedHistory.id, err);
+        throw err;
+      });
       if (publishedEnvelope?.id && publishedEnvelope.id !== jobId) {
         return this.searchRegistry.updateSyncHistory(queuedHistory.id, {
           jobId: publishedEnvelope.id,

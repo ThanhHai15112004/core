@@ -7,6 +7,7 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common';
 import { CoreConfigService } from '@packages/config/index.js';
+import { defaultModuleStateRegistry } from '@packages/kernel/index.js';
 import { RedisService } from '@packages/redis/index.js';
 import {
   BaseCacheProvider,
@@ -103,6 +104,7 @@ export class CacheMonitorService implements OnApplicationBootstrap, OnModuleDest
 
   /** Một chu kỳ (public để test). */
   public async tick(now = Date.now()): Promise<void> {
+    if (!defaultModuleStateRegistry.isModuleEnabled('cache-ops')) return;
     if (this.running || !this.store.isAvailable()) return;
     this.running = true;
     try {

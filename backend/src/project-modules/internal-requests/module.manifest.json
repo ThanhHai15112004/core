@@ -32,13 +32,13 @@
     "database",
     "security",
     "i18n",
+    "settings",
     "users",
     "roles",
-    "organizations",
+    "sequences"
+  ],
+  "optionalDependencies": [
     "audit",
-    "codes",
-    "settings",
-    "sequences",
     "files",
     "notifications",
     "imports",

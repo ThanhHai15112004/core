@@ -16,7 +16,8 @@ import {
   NotificationChannelAdapterRegistry,
   type NotificationChannelCode,
   type INotificationChannelProviderAdapter,
-} from '@modules/notification-delivery/index.js';
+  sendCriticalMessage,
+} from '@modules/notification-delivery/contracts/index.js';
 import { BaseQueueProcessor } from '../base-queue.processor.js';
 
 export interface CriticalQueueRecipient {
@@ -112,7 +113,7 @@ export class CriticalProcessor extends BaseQueueProcessor {
       return { deliveredCount: 0, providerMessageId: null };
     }
 
-    return this.deliverCriticalMessages(envelope, payload, recipients, channelCode, adapter);
+    return this.deliverCriticalMessages(envelope, payload, recipients, adapter);
   }
 
   /** Gửi tức thời thông điệp khẩn cấp tới từng người nhận và phân loại lỗi Retryable / Permanent */
@@ -120,23 +121,19 @@ export class CriticalProcessor extends BaseQueueProcessor {
     envelope: MessageEnvelope,
     payload: CriticalQueueJobPayload,
     recipients: readonly CriticalQueueRecipient[],
-    channelCode: NotificationChannelCode,
     adapter: INotificationChannelProviderAdapter,
   ): Promise<CriticalDeliveryResult> {
     let deliveredCount = 0;
     let providerMessageId: string | null = null;
 
     for (const rec of recipients) {
-      const res = await adapter.send({
-        channel: channelCode,
-        providerCode: 'CONSOLE',
+      const res = await sendCriticalMessage(adapter, {
+        topic: envelope.topic,
         destination: rec.recipientAddress,
-        subject: `[CRITICAL] ${payload.templateCode ?? envelope.topic}`,
-        body: payload.code
-          ? `Verification code: ${payload.code}`
-          : `Critical security alert: ${envelope.topic}`,
+        code: payload.code,
+        templateCode: payload.templateCode,
         idempotencyKey: `${envelope.id}:${rec.recipientAddress}`,
-        metadata: payload.metadata ?? null,
+        metadata: payload.metadata,
       });
 
       if (!res.success) {
@@ -150,11 +147,23 @@ export class CriticalProcessor extends BaseQueueProcessor {
         );
       }
 
-      deliveredCount++;
+      if (res.loggedOnly) {
+        this.warnMessageNotSent(envelope.topic);
+      } else {
+        deliveredCount++;
+      }
       providerMessageId = res.providerMessageId;
     }
 
     return { deliveredCount, providerMessageId };
+  }
+
+  /** Cảnh báo trên production khi tin khẩn chỉ được ghi log vì chưa cấu hình nhà cung cấp gửi tin */
+  private warnMessageNotSent(topic: string): void {
+    if (!this.config.isProduction) return;
+    this.logger.warn(
+      `[CriticalQueue] "${topic}" was NOT sent: no email/SMS provider is configured, the message was only logged`,
+    );
   }
 
   /** Chuẩn hóa danh sách người nhận từ `recipients`, `destination` hoặc `recipientAddress` đơn lẻ */

@@ -1,5 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { DataSource, type DeepPartial } from 'typeorm';
+import { DataSource, In, type DeepPartial } from 'typeorm';
 import { BaseTypeOrmRepository, TransactionManager } from '@packages/database/index.js';
 import { createPaginatedResult } from '@packages/http/index.js';
 import type { PaginatedResult } from '@packages/kernel/index.js';
@@ -24,6 +24,16 @@ export class PrivacyDsarRequestRepository extends BaseTypeOrmRepository<PrivacyD
   public async findByExportToken(token: string): Promise<PrivacyDsarRequestEntity | null> {
     if (!this.dataSource?.isInitialized) return null;
     return this.repository.findOne({ where: { exportToken: token.trim() } });
+  }
+
+  /** Tìm các yêu cầu xem và xuất dữ liệu của một người, là nơi còn giữ bản chép dữ liệu cá nhân */
+  public async findDataCopyRequestsBySubject(
+    subjectUserId: number,
+  ): Promise<PrivacyDsarRequestEntity[]> {
+    if (!this.dataSource?.isInitialized) return [];
+    return this.repository.find({
+      where: { subjectUserId, requestType: In(['ACCESS', 'EXPORT']) },
+    });
   }
 
   /** Lấy toàn bộ yêu cầu dữ liệu cá nhân (DSAR), mới nhất đứng trước, không phân trang */

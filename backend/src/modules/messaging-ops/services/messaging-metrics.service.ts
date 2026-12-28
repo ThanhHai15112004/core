@@ -77,11 +77,11 @@ export class MessagingMetricsService {
     const offSec = Math.round((now - Math.min(toMs, now)) / 1000);
     const off = offSec > 0 ? ` offset ${offSec}s` : '';
     const step = `${Math.max(15, Math.round(seconds / 120))}s`;
-    /** Tăng giá trị bộ đếm lên một đơn vị */
+    /** Câu truy vấn mức tăng của một bộ đếm trong khoảng thời gian */
     const inc = (m: string) => `increase(${m}[${w}]${off})`;
-    /** Chuẩn hóa chuỗi truy vấn đầu vào */
+    /** Chạy một câu truy vấn Prometheus */
     const q = (expr: string) => this.prom.query(expr);
-    /** Làm tròn giá trị số theo độ chia nhỏ nhất (quantum) */
+    /** Câu truy vấn phân vị (vd. P95) của thời gian xử lý */
     const quant = (p: number, by: string) =>
       `histogram_quantile(${p}, sum by (${by ? `${by}, ` : ''}le) (${inc('job_duration_seconds_bucket')}))`;
     /** Tính tổng các giá trị trong mảng theo thuộc tính chỉ định */

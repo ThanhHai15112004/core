@@ -269,6 +269,11 @@ export function extractNormalizedImportRows(input: {
   return { mapping, extractedRows, validated };
 }
 
+/** Lấy đúng người yêu cầu; việc cũ chỉ có id thì coi như người không có vai trò nào, chỉ đụng được dữ liệu của chính họ */
+function resolveRequestingActor(actor: unknown, actorId?: number): UserIdentity {
+  return (actor as UserIdentity | undefined) ?? { id: actorId ?? 0, roles: [], permissions: [] };
+}
+
 /** Đăng ký cách nhập và xuất yêu cầu nội bộ để trang nhập xuất chung và worker dùng được */
 export function registerInternalRequestsImportExportAdapters(params: {
   readonly importRegistry: ImportRegistryService;
@@ -295,10 +300,15 @@ export function registerInternalRequestsImportExportAdapters(params: {
     uniqueKeyFields: ['code'],
     requiredPermission: INTERNAL_REQUESTS_PERMISSIONS.IMPORT,
     exportTemplate: (format: 'csv' | 'xlsx') => exportTemplate(format),
-    executeImport: async (dto: Readonly<Record<string, unknown>>, actorId?: number) =>
+    // Dùng đúng người đang nhập để giữ phạm vi dữ liệu của họ
+    executeImport: async (
+      dto: Readonly<Record<string, unknown>>,
+      actorId?: number,
+      actor?: unknown,
+    ) =>
       (await bulkImport(
         dto as unknown as BulkImportInternalRequestsInput,
-        actorId ? ({ id: actorId, roles: ['admin'], permissions: [] } as UserIdentity) : undefined,
+        resolveRequestingActor(actor, actorId),
         { skipQueuePublish: true, skipHistoryRecord: true },
       )) as unknown as Readonly<Record<string, unknown>>,
   };
@@ -332,6 +342,7 @@ export function registerInternalRequestsImportExportAdapters(params: {
       readonly duplicateStrategy?: 'SKIP' | 'UPDATE' | 'REJECT' | undefined;
       readonly skipDuplicates?: boolean | undefined;
       readonly actorId?: number | undefined;
+      readonly actor?: unknown;
     }) => {
       const res = await bulkImport(
         {
@@ -350,9 +361,7 @@ export function registerInternalRequestsImportExportAdapters(params: {
               }
             : {}),
         },
-        input.actorId
-          ? ({ id: input.actorId, roles: ['admin'], permissions: [] } as UserIdentity)
-          : undefined,
+        resolveRequestingActor(input.actor, input.actorId),
         { skipQueuePublish: true, skipHistoryRecord: true },
       );
 
@@ -384,18 +393,13 @@ export function registerInternalRequestsImportExportAdapters(params: {
       readonly historyId?: number | undefined;
       readonly jobId: string;
     }) => {
-      const resolvedActor =
-        input.actor ??
-        (input.actorId
-          ? ({ id: input.actorId, roles: ['admin'], permissions: [] } as UserIdentity)
-          : undefined);
       const res = await exportItems(
         {
           ...((input.query ?? {}) as ExportInternalRequestsQuery),
           format: input.format === 'csv' ? 'csv' : 'xlsx',
           async: false,
         },
-        resolvedActor,
+        resolveRequestingActor(input.actor, input.actorId),
         { skipQueuePublish: true, skipHistoryRecord: true },
       );
       return {

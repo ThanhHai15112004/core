@@ -5,6 +5,7 @@ import {
   SequenceRegistryService,
   SettingRegistryService,
   UnauthorizedAppException,
+  defaultDomainEventBus,
 } from '@packages/kernel/index.js';
 import { AuditLogService, FieldEncryptionService } from '@packages/security/index.js';
 import type { TransactionManager } from '@packages/database/index.js';
@@ -39,6 +40,7 @@ import type { PaymentReconciliationRepository } from '../../../src/modules/payme
 import type { PaymentRefundRepository } from '../../../src/modules/payments/repositories/payment-refund.repository.js';
 import type { PaymentTransactionRepository } from '../../../src/modules/payments/repositories/payment-transaction.repository.js';
 import { PaymentAdapterRegistryService } from '../../../src/modules/payments/services/payment-adapter-registry.service.js';
+import { PaymentsCallbackController } from '../../../src/modules/payments/controllers/payments-callback.controller.js';
 import { PaymentCallbacksService } from '../../../src/modules/payments/services/payment-callbacks.service.js';
 import { PaymentProvidersService } from '../../../src/modules/payments/services/payment-providers.service.js';
 import { PaymentReconciliationService } from '../../../src/modules/payments/services/payment-reconciliation.service.js';
@@ -373,6 +375,7 @@ function createPaymentHarness() {
     transactions,
     callbacks,
     refunds,
+    settingRegistry,
   };
 }
 
@@ -473,6 +476,16 @@ describe('Payments Flow: Idempotency, Callbacks, Full/Partial Refunds & Reconcil
       }),
     ).rejects.toBeInstanceOf(BadRequestAppException);
 
+    const heardEvents: string[] = [];
+    const stopListening = defaultDomainEventBus.registerHandler({
+      id: 'test.payments-listener',
+      module: 'test',
+      eventPattern: 'payments.transaction.succeeded',
+      handler: (event) => {
+        heardEvents.push(event.metadata.dotName);
+      },
+    });
+
     // 4. Valid callback -> transitions to SUCCEEDED
     const validCb = await h.service.simulateSandboxCallback(created.transaction.id, {
       status: PAYMENT_TRANSACTION_STATUS.SUCCEEDED,
@@ -480,6 +493,8 @@ describe('Payments Flow: Idempotency, Callbacks, Full/Partial Refunds & Reconcil
     });
     expect(validCb.accepted).toBe(true);
     expect(validCb.duplicate).toBe(false);
+    stopListening();
+    expect(heardEvents).toEqual(['payments.transaction.succeeded']);
     expect(validCb.transaction?.status).toBe(PAYMENT_TRANSACTION_STATUS.SUCCEEDED);
 
     // 5. Duplicate callback -> duplicate: true, state untouched
@@ -766,6 +781,17 @@ describe('Payments Flow: Idempotency, Callbacks, Full/Partial Refunds & Reconcil
     });
     expect(liveRecon.totalProviderCount).toBeGreaterThan(0);
 
+    // Quá nhiều giao dịch để hỏi cổng: dừng lại, không báo nhầm là thiếu
+    h.settingRegistry.setGlobalValue(PAYMENT_SETTING_KEYS.RECONCILE_MAX_LIVE_QUERIES, 1);
+    await expect(
+      h.service.runReconciliation({
+        providerCode: 'sandbox-rec',
+        sourceMode: PAYMENT_RECONCILIATION_SOURCE.LIVE_QUERY,
+        periodStart: new Date(Date.now() - 3600_000),
+        periodEnd: new Date(Date.now() + 3600_000),
+      }),
+    ).rejects.toThrow('payments.reconciliationPeriodTooLarge');
+
     const csvRecon = await h.service.runReconciliation({
       providerCode: 'sandbox-rec',
       sourceMode: PAYMENT_RECONCILIATION_SOURCE.STATEMENT,
@@ -777,5 +803,41 @@ describe('Payments Flow: Idempotency, Callbacks, Full/Partial Refunds & Reconcil
 
     const auditLogs = await h.auditLogService.listPaginated({ module: 'payments' });
     expect(auditLogs.data.length).toBeGreaterThan(0);
+  });
+});
+
+describe('Payments callback reply to the gateway', () => {
+  /** Gọi controller với service giả và trả về đúng nội dung đã gửi cho cổng */
+  const callController = async (
+    receiveCallback: () => Promise<unknown>,
+    query: Record<string, string>,
+  ): Promise<unknown> => {
+    let sent: unknown;
+    const reply = {
+      status: () => reply,
+      send: (body: unknown) => {
+        sent = body;
+      },
+    };
+    const controller = new PaymentsCallbackController({
+      receiveCallback,
+    } as unknown as PaymentsService);
+    await controller.receiveGetCallback(
+      { providerCode: 'vnpay' },
+      { query, headers: {} } as never,
+      reply as never,
+    );
+    return sent;
+  };
+
+  it('sends the acknowledgement as is, also a RspCode for rejected VNPay notices', async () => {
+    const ackBody = { RspCode: '00', Message: 'Confirm Success' };
+    expect(await callController(async () => ({ ackBody }), {})).toEqual(ackBody);
+
+    const reject = async (): Promise<never> => {
+      throw new UnauthorizedAppException('payments.invalidCallbackSignature');
+    };
+    expect(await callController(reject, { vnp_TxnRef: 'PAY-1' })).toMatchObject({ RspCode: '97' });
+    await expect(callController(reject, {})).rejects.toBeInstanceOf(UnauthorizedAppException);
   });
 });

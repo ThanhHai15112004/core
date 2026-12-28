@@ -1,3 +1,4 @@
+import { CoreConfigService } from '@packages/config/index.js';
 import {
   SequenceRegistryService,
   defaultCodeRegistry,
@@ -9,6 +10,8 @@ import type {
   OrganizationUnitSummary,
 } from '@modules/organizations/contracts/index.js';
 import type { IRolesPublicService, RoleSummary } from '@modules/roles/contracts/index.js';
+import { SettingsService } from '@modules/settings/index.js';
+import type { SystemSettingRepository } from '@modules/settings/repositories/system-setting.repository.js';
 import type { IUsersPublicService } from '@modules/users/contracts/index.js';
 import {
   NOTIFICATION_CATEGORY,
@@ -29,10 +32,10 @@ import { NotificationsMapper } from '@modules/notifications/mappers/notification
 import {
   EmailChannelProviderAdapter,
   NotificationChannelAdapterRegistry,
-  NotificationDeliveryService as NotificationChannelsService,
   PushChannelProviderAdapter,
   SmsChannelProviderAdapter,
 } from '@modules/notification-delivery/index.js';
+import { buildNotificationDelivery } from './build-notification-delivery.js';
 import { NotificationDeliveryController } from '@modules/notification-delivery/controllers/notification-delivery.controller.js';
 import { NotificationDeliveryMapper } from '@modules/notification-delivery/mappers/notification-delivery.mapper.js';
 import type { NotificationDeliveryEntity } from '@modules/notification-delivery/entities/notification-delivery.entity.js';
@@ -73,7 +76,7 @@ import type {
   NotificationsRepository,
 } from '@modules/notifications/repositories/notifications.repository.js';
 
-function createInMemoryNotificationsHarness() {
+function createInMemoryNotificationsHarness(settingsService = new SettingsService()) {
   defaultCodeRegistry.seedDefaults();
   defaultSettingRegistry.bootstrapFromManifests();
   defaultFeatureFlagRegistry.bootstrapFromManifests();
@@ -779,6 +782,12 @@ function createInMemoryNotificationsHarness() {
       deliveriesStore.find((d) => d.idempotencyKey === idempotencyKey && !d.deletedAt) ?? null,
     findDeliveriesByNotificationId: async (notificationId: number) =>
       deliveriesStore.filter((d) => Number(d.notificationId) === notificationId && !d.deletedAt),
+    holdForRetry: async (id: number, now: Date, heldUntil: Date) => {
+      const delivery = deliveriesStore.find((d) => Number(d.id) === id);
+      if (!delivery?.nextRetryAt || delivery.nextRetryAt > now) return false;
+      delivery.nextRetryAt = heldUntil;
+      return true;
+    },
     findDueRetryDeliveries: async (now: Date, limit = 100) =>
       deliveriesStore
         .filter(
@@ -1037,25 +1046,25 @@ function createInMemoryNotificationsHarness() {
   const mapper = new NotificationsMapper();
   const templatesMapper = new TemplatesMapper();
   const deliveryMapper = new NotificationDeliveryMapper();
+  const config = new CoreConfigService();
   const adapterRegistry = new NotificationChannelAdapterRegistry(
-    new EmailChannelProviderAdapter(),
-    new SmsChannelProviderAdapter(),
-    new PushChannelProviderAdapter(),
+    new EmailChannelProviderAdapter(config),
+    new SmsChannelProviderAdapter(config),
+    new PushChannelProviderAdapter(config),
   );
   const templatesService = new TemplatesService(
     channelsRepo as unknown as TemplatesRepository,
     templatesMapper,
     auditLogService,
   );
-  const deliveryService = new NotificationChannelsService(
+  const deliveryService = buildNotificationDelivery({
     channelsRepo,
     adapterRegistry,
-    deliveryMapper,
+    mapper: deliveryMapper,
     auditLogService,
     usersPublicService,
-    undefined,
-    templatesService,
-  );
+    templatesPublicService: templatesService,
+  });
   const channelsService = Object.assign(deliveryService, {
     listTemplates: templatesService.listTemplates.bind(templatesService),
     upsertTemplate: templatesService.upsertTemplate.bind(templatesService),
@@ -1075,6 +1084,7 @@ function createInMemoryNotificationsHarness() {
     recipientsRepo,
     preferencesRepo,
     mapper,
+    settingsService,
     auditLogService,
     usersPublicService,
     rolesPublicService,
@@ -1526,6 +1536,24 @@ describe('Phase 7.2 — Email, SMS & Push Notification (Multi-Channel Backend Su
     ).toBe(true);
   });
 
+  it('chưa cài module gửi email thì không báo là đã gửi, trong ứng dụng vẫn gửi được', async () => {
+    const { service } = createInMemoryNotificationsHarness();
+    Object.assign(service, { channelsService: null });
+    const message = {
+      title: 'Báo giá mới',
+      content: 'Có báo giá mới',
+      category: 'SYSTEM',
+      targetType: 'SINGLE_USER',
+      userId: 1,
+    } as const;
+
+    const byEmail = await service.dispatch({ ...message, channels: ['EMAIL'] });
+    expect(byEmail).toMatchObject({ totalDelivered: 0, totalSkippedByPref: 1 });
+
+    const both = await service.dispatch({ ...message, channels: ['IN_APP', 'EMAIL'] });
+    expect(both.totalDelivered).toBe(1);
+  });
+
   it('4. Theo dõi vòng đời trạng thái gửi: Queued -> Sent -> Delivered / Failed qua Webhook', async () => {
     const { service, channelsService } = createInMemoryNotificationsHarness();
 
@@ -1556,6 +1584,69 @@ describe('Phase 7.2 — Email, SMS & Push Notification (Multi-Channel Backend Su
     expect(updated.status).toBe(NOTIFICATION_DELIVERY_STATUS.DELIVERED);
     expect(updated.deliveredAt).not.toBeNull();
     expect(updated.providerMessageId).toBe('smtp-webhook-confirmed-001');
+  });
+
+  it('Webhook báo hỏng của tin đã xóa người nhận thì chỉ đổi trạng thái, không lưu lại địa chỉ', async () => {
+    const { service, channelsService, deliveriesStore, suppressionsStore } =
+      createInMemoryNotificationsHarness();
+    const dispatched = await service.dispatch({
+      title: 'Tin gửi trước khi xóa dữ liệu',
+      content: 'Nội dung',
+      category: 'SYSTEM',
+      targetType: 'SINGLE_USER',
+      userId: 1,
+      channels: ['EMAIL'],
+    });
+    const stored = deliveriesStore.find((d) => d.id === dispatched.channelDeliveries![0]!.id)!;
+    Object.assign(stored, { destination: '[erased]', providerMessageId: null });
+
+    await channelsService.updateDeliveryStatusWebhook(stored.id, {
+      status: 'FAILED',
+      isPermanentFailure: true,
+      providerMessageId: 'smtp-001',
+      errorMessage: '550 hoa@company.vn unknown',
+    });
+
+    expect(stored).toMatchObject({
+      status: NOTIFICATION_DELIVERY_STATUS.FAILED,
+      errorMessage: null,
+      providerMessageId: null,
+    });
+    expect(suppressionsStore).toHaveLength(0);
+  });
+
+  it('Đổi cấu hình thông báo thì lưu xuống database, trường không gửi lên thì giữ nguyên', async () => {
+    const savedValues = new Map<string, string>();
+    const settingRepository = {
+      findByKey: async (settingKey: string) => ({ id: 1, settingKey }),
+      saveEntity: async (row: { settingKey: string; globalValue: string }) => {
+        savedValues.set(row.settingKey, row.globalValue);
+        return row;
+      },
+    } as unknown as SystemSettingRepository;
+    const { service } = createInMemoryNotificationsHarness(
+      new SettingsService(null, settingRepository),
+    );
+
+    const updated = await service.updateRuntimeConfig({
+      emailProvider: 'SENDGRID',
+      smsDailyQuota: 250,
+      retryEnabled: false,
+      defaultChannels: ['IN_APP', 'EMAIL'],
+    });
+
+    expect(updated).toMatchObject({
+      emailProvider: 'SENDGRID',
+      smsDailyQuota: 250,
+      retryEnabled: false,
+      defaultChannels: ['IN_APP', 'EMAIL'],
+    });
+    expect(Object.fromEntries(savedValues)).toEqual({
+      'notification.email.provider': 'SENDGRID',
+      'notification.sms.daily_quota': '250',
+      'notification.retry.enabled': 'false',
+      'notification.channels.default': '["IN_APP","EMAIL"]',
+    });
   });
 
   it('5. Tự động gửi lại khi lỗi tạm thời (Exponential Backoff) & Chống gửi trùng nhờ Idempotency Key', async () => {
@@ -1603,7 +1694,12 @@ describe('Phase 7.2 — Email, SMS & Push Notification (Multi-Channel Backend Su
 
     // Chạy tiến trình retryDueDeliveries tại thời điểm tương lai sau nextRetryAt -> Gửi thành công!
     const futureTime = new Date(Date.now() + 60_000);
-    const retryBatchRes = await channelsService.retryDueDeliveries(futureTime);
+    // Hai tiến trình cùng quét một lúc thì chỉ một bên được gửi
+    const [retryBatchRes, otherProcessRes] = await Promise.all([
+      channelsService.retryDueDeliveries(futureTime),
+      channelsService.retryDueDeliveries(futureTime),
+    ]);
+    expect(otherProcessRes.retriedCount).toBe(0);
     expect(retryBatchRes.retriedCount).toBe(1);
     expect(retryBatchRes.succeededCount).toBe(1);
     expect(retryBatchRes.items[0]?.status).toBe(NOTIFICATION_DELIVERY_STATUS.DELIVERED);

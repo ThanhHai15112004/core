@@ -9,7 +9,7 @@ import {
   type MenuRegistryService,
   NotFoundAppException,
   type RegisteredMenuDefinition,
-  discoverInstalledModules,
+  defaultModuleStateRegistry,
   discoverManifestMenus,
   parseMenuPosition,
   parseMenuStatusCode,
@@ -135,37 +135,33 @@ export function resolveParentMenuFromRegistry(
   return null;
 }
 
-/** Lưu thay đổi của một menu đã có xuống database; menu chưa có hoặc database lỗi thì bỏ qua */
-export async function persistSingleMenuToDatabaseSafe(
+/** Lưu thay đổi của một menu đã có xuống database; menu chưa có thì bỏ qua, database lỗi thì báo lỗi */
+export async function persistSingleMenuToDatabase(
   def: RegisteredMenuDefinition,
   menuRepository?: MenuRepository | null,
 ): Promise<void> {
   if (!menuRepository) return;
-  try {
-    const existing = await menuRepository.findByCode(def.code);
-    if (existing) {
-      await menuRepository.saveEntity({
-        ...existing,
-        name: def.name,
-        status: def.status,
-        link: def.link,
-        linkApi: def.linkApi,
-        type: def.type,
-        parent: def.parent,
-        level: def.level,
-        key: def.key,
-        numOrder: def.numOrder,
-        icon: def.icon,
-        position: def.position,
-      });
-    }
-  } catch {
-    // Ignore when DB is offline in unit tests
+  const existing = await menuRepository.findByCode(def.code);
+  if (existing) {
+    await menuRepository.saveEntity({
+      ...existing,
+      name: def.name,
+      status: def.status,
+      link: def.link,
+      linkApi: def.linkApi,
+      type: def.type,
+      parent: def.parent,
+      level: def.level,
+      key: def.key,
+      numOrder: def.numOrder,
+      icon: def.icon,
+      position: def.position,
+    });
   }
 }
 
-/** Lưu một menu và toàn bộ menu con cháu xuống database; database lỗi thì bỏ qua */
-export async function persistMenuAndDescendantsToDatabaseSafe(
+/** Lưu một menu và toàn bộ menu con cháu xuống database; database lỗi thì báo lỗi */
+export async function persistMenuAndDescendantsToDatabase(
   rootId: number,
   registry: MenuRegistryService,
   menuRepository?: MenuRepository | null,
@@ -175,7 +171,7 @@ export async function persistMenuAndDescendantsToDatabaseSafe(
   for (const id of idsToPersist) {
     const def = registry.getMenuById(id);
     if (def) {
-      await persistSingleMenuToDatabaseSafe(def, menuRepository);
+      await persistSingleMenuToDatabase(def, menuRepository);
     }
   }
 }
@@ -225,7 +221,7 @@ export async function syncManifestMenusToDatabaseAndRegistry(
   params: SyncManifestMenusParams,
 ): Promise<SyncMenusResult> {
   const { customMenus, registry, menuRepository, clearL2CacheSafe, markHydrated } = params;
-  registry.setInstalledModules(discoverInstalledModules());
+  registry.setInstalledModules(defaultModuleStateRegistry.getEffectiveEnabledModules());
   const manifestMenus = customMenus ?? discoverManifestMenus();
   const syncedModules = new Set<string>();
 

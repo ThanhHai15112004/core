@@ -1,4 +1,5 @@
 import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
+import { CacheInvalidationService } from '@packages/cache/index.js';
 import { createPaginatedResult } from '@packages/http/index.js';
 import {
   CustomFieldRegistryService,
@@ -16,6 +17,7 @@ import {
   type PaginatedResult,
   type RegisteredExtensibleEntity,
 } from '@packages/kernel/index.js';
+import { DatabaseConnectionService } from '@packages/database/index.js';
 import {
   AuditLogService,
   defaultFieldEncryptionService,
@@ -48,11 +50,17 @@ import {
   type ExtensibleEntityResponse,
 } from '../responses/custom-fields.response.js';
 
+/** Tin báo các máy chủ khác xóa giá trị trong RAM của một bản ghi, khóa có dạng `loại:mã bản ghi` */
+const RECORD_VALUES_DELETED_TOPIC = 'custom-fields.record-values-deleted';
+
 @Injectable()
 export class CustomFieldsService implements ICustomFieldsPublicService, OnModuleInit {
   private readonly registry: CustomFieldRegistryService;
   private readonly settingRegistry: SettingRegistryService;
   private readonly encryptionService: FieldEncryptionService;
+
+  /** Lịch sử chỉ nạp một lần, để lúc nối lại database không bị cộng trùng. */
+  private historiesLoaded = false;
 
   constructor(
     @Optional() registry?: CustomFieldRegistryService,
@@ -63,6 +71,8 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     @Optional() private readonly valueRepo?: CustomFieldValueRepository,
     @Optional() private readonly historyRepo?: CustomFieldHistoryRepository,
     @Optional() private readonly auditLogService?: AuditLogService,
+    @Optional() private readonly database?: DatabaseConnectionService,
+    @Optional() private readonly cacheInvalidation?: CacheInvalidationService,
   ) {
     this.registry = registry ?? defaultCustomFieldRegistry;
     this.settingRegistry = settingRegistry ?? defaultSettingRegistry;
@@ -73,6 +83,11 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
   /** Khi khởi động: nối kho trường tùy chỉnh với DB rồi nạp định nghĩa, giá trị và lịch sử lên RAM */
   public async onModuleInit(): Promise<void> {
     this.registerRegistryDatabaseHooks();
+    this.cacheInvalidation?.subscribe(RECORD_VALUES_DELETED_TOPIC, ({ key = '' }) => {
+      const [entityCode = '', ...recordIdParts] = key.split(':');
+      this.clearRecordValuesInMemory(entityCode, recordIdParts.join(':'));
+    });
+    this.database?.onConnected('custom fields', () => this.syncFromDatabaseToRegistry());
     await this.syncFromDatabaseToRegistry();
   }
 
@@ -151,7 +166,9 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
       this.definitionRepo.findAllOrdered(),
       this.optionRepo ? this.optionRepo.findAllOrdered() : Promise.resolve([]),
       this.valueRepo ? this.valueRepo.findAllValues() : Promise.resolve([]),
-      this.historyRepo ? this.historyRepo.findAllOrdered(500) : Promise.resolve([]),
+      this.historyRepo && !this.historiesLoaded
+        ? this.historyRepo.findAllOrdered(500)
+        : Promise.resolve([]),
     ]);
 
     if (dbDefs.length > 0) {
@@ -176,6 +193,7 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     }
 
     if (dbHistories.length > 0) {
+      this.historiesLoaded = true;
       for (const hist of dbHistories) {
         const histRecord = mapHistoryEntityToRecord(hist);
         this.registry.recordHistory({
@@ -362,6 +380,49 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     });
   }
 
+  /** Xóa mọi giá trị trường tùy chỉnh của một bản ghi, trả về số giá trị đã xóa */
+  public async deleteRecordValues(entityCode: string, recordId: string | number): Promise<number> {
+    const id = String(recordId).trim();
+
+    // Bước 1: xóa trong database trước; database từ chối thì báo lỗi, bản trong RAM giữ nguyên
+    const deletedInDb = (await this.valueRepo?.deleteByEntityAndRecord(entityCode, id)) ?? 0;
+
+    // Bước 2: xóa bản trong RAM ở máy này và báo các máy chủ khác xóa theo
+    const deletedInMemory = this.clearRecordValuesInMemory(entityCode, id);
+    await this.cacheInvalidation?.publish(RECORD_VALUES_DELETED_TOPIC, {
+      key: `${entityCode}:${id}`,
+    });
+    return Math.max(deletedInDb, deletedInMemory);
+  }
+
+  /** Làm trống các giá trị đang giữ trong RAM của một bản ghi, trả về số giá trị đã làm trống */
+  private clearRecordValuesInMemory(entityCode: string, recordId: string): number {
+    const storedValues = this.listStoredValues(entityCode, recordId);
+    for (const stored of storedValues) {
+      this.registry.hydrateFieldValue({
+        ...stored,
+        value: null,
+        textValue: null,
+        numberValue: null,
+        dateValue: null,
+        booleanValue: null,
+        optionCode: null,
+        optionLabel: null,
+      });
+    }
+    return storedValues.length;
+  }
+
+  /** Liệt kê các giá trị đã lưu của một bản ghi, bỏ trường trống */
+  private listStoredValues(
+    entityCode: string,
+    recordId: string | number,
+  ): CustomFieldValueRecord[] {
+    return this.registry
+      .listRecordValues(entityCode, recordId)
+      .filter((stored) => stored.value !== null && stored.value !== undefined);
+  }
+
   /** 9.8.4 & 9.8.6: Lấy giá trị trường tùy chỉnh hiển thị trong API theo cấu hình & quyền xem */
   public async getRecordValuesForApi(
     entityCode: string,
@@ -369,15 +430,22 @@ export class CustomFieldsService implements ICustomFieldsPublicService, OnModule
     options?: {
       viewMode?: 'list' | 'detail';
       actor?: CustomFieldActorContext;
+      storedOnly?: boolean;
     },
   ): Promise<Record<string, unknown>> {
     await this.hydrateRecordValuesFromDbIfNeeded(entityCode, [recordId]);
-    return this.registry.resolveRecordCustomFieldsForApi({
+    const values = this.registry.resolveRecordCustomFieldsForApi({
       entityCode,
       recordId,
       viewMode: options?.viewMode ?? 'detail',
       actor: options?.actor,
     });
+    if (!options?.storedOnly) return values;
+
+    const storedKeys = this.listStoredValues(entityCode, recordId).map((stored) => stored.fieldKey);
+    return Object.fromEntries(
+      Object.entries(values).filter(([fieldKey]) => storedKeys.includes(fieldKey)),
+    );
   }
 
   /** Lấy giá trị trường tùy chỉnh của nhiều bản ghi cùng lúc, chỉ gồm trường người gọi được xem */

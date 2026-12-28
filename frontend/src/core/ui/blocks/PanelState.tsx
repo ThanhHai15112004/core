@@ -3,9 +3,11 @@ import { AlertTriangle, DatabaseZap, Inbox, RefreshCw } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { useLocale } from '../../i18n/index';
 import { errorMessage } from '../../data/error-message';
+import { getDisabledModule, isModuleDisabled } from '../../services/api';
 import { Button } from '../primitives/button';
 import { Skeleton } from '../primitives/skeleton';
 import { TABLE_SKELETON_ROWS } from '../../constants/ui.constants';
+import { ModuleOffState } from './ModuleOffState';
 
 export type PanelStatus = 'loading' | 'error' | 'empty' | 'no-source';
 
@@ -23,7 +25,7 @@ export interface PanelStateProps {
 
 const ICON = { error: AlertTriangle, empty: Inbox, 'no-source': DatabaseZap } as const;
 
-/** Trạng thái thống nhất cho mọi panel: đang tải / lỗi (thử lại) / trống / chưa có nguồn. */
+/** Trạng thái thống nhất cho mọi panel: đang tải / lỗi (thử lại) / module đang tắt / trống / chưa có nguồn. */
 export function PanelState({ status, error, onRetry, message, skeleton = 'rows', compact, className }: PanelStateProps) {
   const { t } = useLocale();
   if (status === 'loading') {
@@ -36,6 +38,10 @@ export function PanelState({ status, error, onRetry, message, skeleton = 'rows',
         ))}
       </div>
     );
+  }
+  if (status === 'error' && isModuleDisabled(error)) {
+    const moduleName = getDisabledModule(error);
+    return <ModuleOffState modules={moduleName ? [moduleName] : []} compact={compact} className={className} />;
   }
   const Icon = ICON[status];
   const text = message ?? (status === 'error' ? t('ui.state.error') : status === 'no-source' ? t('ui.state.noSource') : t('ui.state.empty'));

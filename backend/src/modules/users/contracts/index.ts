@@ -295,6 +295,7 @@ export interface IUsersPublicService {
   ): Promise<UserSubordinateSummaryView[]>;
   resolveApproverChain?(userId: number, maxLevels?: number): Promise<UserApproverSummaryView[]>;
   getProvisionedUserById?(userId: number): Promise<ProvisionedUserView | null>;
+  getProvisionedUsersByIds?(userIds: readonly number[]): Promise<ProvisionedUserView[]>;
   findProvisionedUserByIdentifier?(identifier: string): Promise<ProvisionedUserView | null>;
   listProvisionedUsers?(
     query: ListProvisionedUsersInput,

@@ -3,6 +3,8 @@ import { AuditModule } from '@modules/audit/index.js';
 import { UsersModule } from '@modules/users/index.js';
 import { SessionsModule } from '@modules/sessions/index.js';
 import { CredentialsModule } from '@modules/credentials/index.js';
+import { CodesModule } from '@modules/codes/index.js';
+import { FeatureFlagsModule } from '@modules/feature-flags/index.js';
 import { SequencesModule } from '@modules/sequences/index.js';
 import { FilesModule } from '@modules/files/index.js';
 import { NotificationsModule } from '@modules/notifications/index.js';
@@ -25,6 +27,9 @@ import { ReconciliationModule } from '@modules/reconciliation/index.js';
 import { BackupOpsModule } from '@modules/backup-ops/index.js';
 import { DatabaseDeployModule } from '@modules/database-ops/index.js';
 import { DrOpsModule } from '@modules/dr-ops/index.js';
+import { IncidentsOpsModule } from '@modules/incidents-ops/index.js';
+import { FederatedIdentityModule } from '@modules/federated-identity/index.js';
+import { IdentityProvisioningModule } from '@modules/identity-provisioning/index.js';
 import { PrivilegedAccessModule } from '@modules/privileged-access/index.js';
 import { DataGovernanceModule } from '@modules/data-governance/index.js';
 import { ComplianceModule } from '@modules/compliance/index.js';
@@ -42,6 +47,8 @@ import {
     UsersModule,
     SessionsModule,
     CredentialsModule,
+    CodesModule,
+    FeatureFlagsModule,
     SequencesModule,
     FilesModule,
     NotificationsModule,
@@ -64,6 +71,9 @@ import {
     BackupOpsModule,
     DatabaseDeployModule,
     DrOpsModule,
+    IncidentsOpsModule,
+    FederatedIdentityModule,
+    IdentityProvisioningModule,
     PrivilegedAccessModule,
     DataGovernanceModule,
     ComplianceModule,

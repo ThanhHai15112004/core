@@ -1,8 +1,17 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { DataSource, In } from 'typeorm';
 import { BaseTypeOrmRepository, TransactionManager } from '@packages/database/index.js';
 import type { ModuleTargetType } from '@packages/kernel/index.js';
 import { SystemModuleStateEntity } from '../entities/system-module-state.entity.js';
+
+export interface ModuleStateToSave {
+  readonly targetType: ModuleTargetType;
+  readonly targetKey: string;
+  readonly isEnabled: boolean;
+  readonly isLocked: boolean;
+  readonly disabledReason: string | null;
+  readonly updatedBy: number | null;
+}
 
 @Injectable()
 export class SystemModuleStateRepository extends BaseTypeOrmRepository<SystemModuleStateEntity> {
@@ -39,39 +48,18 @@ export class SystemModuleStateRepository extends BaseTypeOrmRepository<SystemMod
     );
   }
 
-  /** Lưu trạng thái bật/tắt của một module hoặc hạ tầng; khi bật lại thì xóa lý do tắt */
-  public async upsertState(input: {
-    targetType: ModuleTargetType;
-    targetKey: string;
-    isEnabled: boolean;
-    isLocked: boolean;
-    disabledReason: string | null;
-    updatedBy: number | null;
-  }): Promise<SystemModuleStateEntity> {
-    const normalizedKey = input.targetKey.trim().toLowerCase();
-    const repo = this.repository;
-    const existing = await repo.findOne({
-      where: { targetType: input.targetType, targetKey: normalizedKey },
+  /** Lưu trạng thái của một hoặc nhiều module/hạ tầng trong cùng một giao dịch: được hết hoặc không lưu gì */
+  public async saveStates(states: readonly ModuleStateToSave[]): Promise<void> {
+    const existingRows = await this.repository.find({
+      where: { targetKey: In(states.map((state) => state.targetKey)) },
     });
-    if (existing) {
-      existing.isEnabled = input.isEnabled;
-      existing.isLocked = input.isLocked;
-      existing.disabledReason = input.isEnabled ? null : input.disabledReason;
-      existing.updatedBy = input.updatedBy;
-      const saved = await this.saveEntity(existing);
-      this.markWrite();
-      return saved;
-    }
-    const created = repo.create({
-      targetType: input.targetType,
-      targetKey: normalizedKey,
-      isEnabled: input.isEnabled,
-      isLocked: input.isLocked,
-      disabledReason: input.isEnabled ? null : input.disabledReason,
-      updatedBy: input.updatedBy,
+    const rows = states.map((state) => {
+      const existing = existingRows.find(
+        (row) => row.targetType === state.targetType && row.targetKey === state.targetKey,
+      );
+      return this.repository.create({ ...existing, ...state });
     });
-    const saved = await this.saveEntity(created);
+    await this.repository.save(rows);
     this.markWrite();
-    return saved;
   }
 }

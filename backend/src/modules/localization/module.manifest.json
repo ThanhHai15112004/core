@@ -186,7 +186,7 @@
       "code": "SETTINGS_I18N",
       "name": "Ngôn ngữ & Múi giờ",
       "status": 1,
-      "link": "/settings/i18n",
+      "link": "/admin/localization-sequences",
       "linkApi": "/api/v1/localization/locales",
       "type": 2,
       "parentCode": "SETTINGS",

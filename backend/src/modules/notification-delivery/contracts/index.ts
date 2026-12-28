@@ -62,6 +62,7 @@ import type {
   NotificationDeliveryItemView,
   NotificationPushSubscriptionItemView,
   NotificationQuotaAndCostSummaryView,
+  NotificationRecipientContact,
   NotificationSuppressionItemView,
   ResolvedNotificationRuntimeConfig,
 } from '../types/notification-delivery.types.js';
@@ -105,6 +106,7 @@ export {
   type NotificationPushPlatformName,
   type NotificationPushSubscriptionItemView,
   type NotificationQuotaAndCostSummaryView,
+  type NotificationRecipientContact,
   type NotificationSuppressionItemView,
   type NotificationSuppressionReasonCode,
   type NotificationSuppressionReasonName,
@@ -352,6 +354,12 @@ export interface INotificationDeliveryPublicService {
     organizationUnitId?: number | null,
     now?: Date,
   ): Promise<NotificationQuotaAndCostSummaryResponse>;
+  listPersonalDataOfRecipient(
+    recipient: NotificationRecipientContact,
+  ): Promise<Record<string, unknown>[]>;
+  erasePersonalDataOfRecipient(
+    recipient: NotificationRecipientContact,
+  ): Promise<{ readonly erasedCount: number; readonly anonymizedCount: number }>;
   enqueueChannelJob(input: {
     readonly channel: string;
     readonly templateCode?: string | null;
@@ -386,3 +394,13 @@ export {
   type ChannelProviderSendResult,
   type INotificationChannelProviderAdapter,
 } from '../adapters/notification-channel.adapters.js';
+export {
+  findConfiguredProvider,
+  sendCriticalMessage,
+  type ConfiguredProvider,
+  type CriticalMessage,
+} from '../helpers/critical-message.helper.js';
+export {
+  DEFAULT_NOTIFICATION_PREFERENCE_MATRIX,
+  resolveNotificationRuntimeConfig,
+} from '../helpers/notification-delivery-config.helper.js';

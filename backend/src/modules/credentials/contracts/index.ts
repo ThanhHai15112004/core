@@ -16,6 +16,7 @@ import type {
 
 export * from '../enum/credentials.enum.js';
 export * from '../types/credentials.types.js';
+export { canShowDevSecrets } from '../helpers/dev-secrets.helper.js';
 
 export interface ICredentialsPublicService {
   suggestPasswords(query?: Partial<SuggestPasswordQuery>): Promise<SuggestedPasswordResponse>;

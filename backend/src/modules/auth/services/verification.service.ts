@@ -21,6 +21,7 @@ import {
   type IEmailNotificationAdapter,
   type ISmsOtpProvider,
   SecuritySettingsService,
+  canShowDevSecrets,
   createDefaultEmailNotificationAdapter,
   createDefaultSmsOtpProvider,
 } from '@modules/credentials/index.js';
@@ -170,7 +171,6 @@ export class VerificationService {
     const maskedTarget = this.maskEmail(user.email);
     this.logger.log(`Issued email verification for user ${user.id} (${maskedTarget})`);
 
-    const isProd = this.configService?.app.env === 'production';
     return {
       sent: true,
       channel: 'EMAIL',
@@ -179,7 +179,7 @@ export class VerificationService {
       sendCount,
       maxSends: policy.maxSends,
       cooldownSeconds: policy.cooldownSeconds,
-      ...(!isProd
+      ...(canShowDevSecrets(this.configService)
         ? {
             devVerificationCode: otpCode,
             devVerificationToken: linkToken,
@@ -207,11 +207,19 @@ export class VerificationService {
       }
     }
 
-    if (!record) {
+    // Mã 6 số dễ đoán nên phải biết của ai; chỉ link dài mới được tìm mà không cần tài khoản
+    const isSixDigitCode = /^\d{6}$/.test(dto.tokenOrCode.trim());
+    if (!record && !isSixDigitCode) {
       record = await this.findByCandidateHash(candidateHash, VERIFICATION_CHANNEL.EMAIL);
     }
 
     if (!record || record.verifiedAt || record.expiresAt.getTime() <= Date.now()) {
+      throw new BadRequestAppException('auth.invalidOrExpiredVerificationCode');
+    }
+
+    // Mã gửi tới email cũ không chứng minh được email đang lưu
+    const owner = await this.resolveTargetUser(Number(record.userId));
+    if (owner?.email.toLowerCase() !== record.target) {
       throw new BadRequestAppException('auth.invalidOrExpiredVerificationCode');
     }
 
@@ -318,7 +326,6 @@ export class VerificationService {
     const maskedTarget = this.maskPhone(targetPhone);
     this.logger.log(`Issued Phone OTP for user ${user.id} (${maskedTarget})`);
 
-    const isProd = this.configService?.app.env === 'production';
     return {
       sent: true,
       channel: 'PHONE_OTP',
@@ -327,7 +334,7 @@ export class VerificationService {
       sendCount,
       maxSends: policy.maxSends,
       cooldownSeconds: policy.cooldownSeconds,
-      ...(!isProd ? { devVerificationCode: otpCode } : {}),
+      ...(canShowDevSecrets(this.configService) ? { devVerificationCode: otpCode } : {}),
     };
   }
 
@@ -349,6 +356,11 @@ export class VerificationService {
     );
 
     if (!record || record.verifiedAt || record.expiresAt.getTime() <= Date.now()) {
+      throw new BadRequestAppException('auth.invalidOrExpiredOtpCode');
+    }
+
+    // Mã gửi tới số khác không chứng minh được số đang lưu
+    if (normalizePhoneNumber(user.phone) !== record.target) {
       throw new BadRequestAppException('auth.invalidOrExpiredOtpCode');
     }
 

@@ -11,8 +11,9 @@
   "dependencies": [
     "database",
     "security",
-    "settings",
-    "codes",
+    "settings"
+  ],
+  "optionalDependencies": [
     "audit"
   ],
   "permissions": [
@@ -475,7 +476,7 @@
       "name": "Idempotency & Chống trùng",
       "module": "idempotency",
       "status": 1,
-      "link": "/idempotency",
+      "link": "/admin/reliability",
       "linkApi": "/api/v1/idempotency/records",
       "type": 2,
       "parent": null,

@@ -166,10 +166,7 @@ export class PaymentsBridgeRepairHandler implements IDataRepairHandler {
   public readonly description =
     'Xem trước Dry-Run và thực thi hành động bù cho giao dịch thanh toán (hoàn tiền bù qua Payments Public Service hoặc ghi bút toán điều chỉnh không mất lịch sử).';
   public readonly targetModule = 'payments';
-  public readonly supportedModes = [
-    DATA_REPAIR_ACTION_MODE.DIRECT_REPAIR,
-    DATA_REPAIR_ACTION_MODE.COMPENSATING_ACTION,
-  ] as const;
+  public readonly supportedModes = [DATA_REPAIR_ACTION_MODE.COMPENSATING_ACTION] as const;
   public readonly alwaysSensitive = true;
   public readonly supportsRollback = false;
 

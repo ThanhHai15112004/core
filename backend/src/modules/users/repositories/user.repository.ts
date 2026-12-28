@@ -247,6 +247,36 @@ export class UserRepository extends BaseTypeOrmRepository<UserEntity> {
     return qb.getCount();
   }
 
+  /** Lấy những người có quản lý (chính hoặc tạm thời) nằm trong danh sách */
+  private findReportsOfManagers(
+    managerIds: number[],
+    includeTemporary: boolean,
+  ): Promise<UserEntity[]> {
+    return this.repository.find({
+      select: {
+        id: true,
+        managerId: true,
+        temporaryManagerId: true,
+        temporaryManagerFrom: true,
+        temporaryManagerUntil: true,
+      },
+      where: [
+        { managerId: In(managerIds) },
+        ...(includeTemporary ? [{ temporaryManagerId: In(managerIds) }] : []),
+      ],
+    });
+  }
+
+  /** Quản lý tạm thời còn trong thời hạn không (bắt buộc có ngày kết thúc) */
+  private isTemporaryManagerActive(user: UserEntity, nowMs: number): boolean {
+    const started =
+      !user.temporaryManagerFrom || new Date(user.temporaryManagerFrom).getTime() <= nowMs;
+    const notEnded =
+      Boolean(user.temporaryManagerUntil) &&
+      new Date(user.temporaryManagerUntil!).getTime() >= nowMs;
+    return started && notEnded;
+  }
+
   /**
    * Tìm toàn bộ quan hệ nhân sự cấp dưới trực tiếp, tạm thời và gián tiếp theo cây quản lý (`manager_id` & `temporary_manager_id` — Mục 4.3.3 & 9.2.7).
    */
@@ -261,70 +291,27 @@ export class UserRepository extends BaseTypeOrmRepository<UserEntity> {
     const directOnly = options?.directOnly ?? false;
     const nowMs = Date.now();
 
-    const allUsers = await this.repository.find({
-      select: {
-        id: true,
-        managerId: true,
-        temporaryManagerId: true,
-        temporaryManagerFrom: true,
-        temporaryManagerUntil: true,
-      },
-    });
-
-    const childrenByManager = new Map<
-      number,
-      Array<{ readonly userId: number; readonly isTemporary: boolean }>
-    >();
-
-    const addEdge = (mgrId: number, childId: number, isTemporary: boolean): void => {
-      const list = childrenByManager.get(mgrId) ?? [];
-      if (!list.some((item) => item.userId === childId)) {
-        list.push({ userId: childId, isTemporary });
-        childrenByManager.set(mgrId, list);
-      }
-    };
-
-    for (const u of allUsers) {
-      const uid = Number(u.id);
-      if (u.managerId !== undefined && u.managerId !== null) {
-        addEdge(Number(u.managerId), uid, false);
-      }
-      if (includeTemporary && u.temporaryManagerId !== undefined && u.temporaryManagerId !== null) {
-        const fromOk =
-          !u.temporaryManagerFrom || new Date(u.temporaryManagerFrom).getTime() <= nowMs;
-        const untilOk =
-          Boolean(u.temporaryManagerUntil) && new Date(u.temporaryManagerUntil!).getTime() >= nowMs;
-        if (fromOk && untilOk) {
-          addEdge(Number(u.temporaryManagerId), uid, true);
-        }
-      }
-    }
-
     const result = new Map<number, SubordinateRelationNode>();
-    const visited = new Set<number>([rootId]);
-    const queue: Array<{ readonly id: number; readonly depth: number }> = [
-      { id: rootId, depth: 0 },
-    ];
+    let managerIds = [rootId];
 
-    while (queue.length > 0) {
-      const current = queue.shift()!;
-      const directReports = childrenByManager.get(current.id) ?? [];
-      for (const report of directReports) {
-        if (!visited.has(report.userId)) {
-          visited.add(report.userId);
-          const nextLevel = current.depth + 1;
-          const relationType: 'DIRECT' | 'TEMPORARY' | 'INDIRECT' =
-            nextLevel > 1 ? 'INDIRECT' : report.isTemporary ? 'TEMPORARY' : 'DIRECT';
-          result.set(report.userId, {
-            userId: report.userId,
-            level: nextLevel,
-            relationType,
-          });
-          if (!directOnly) {
-            queue.push({ id: report.userId, depth: nextLevel });
-          }
-        }
+    // Đi từng cấp: mỗi vòng chỉ đọc cấp dưới của những người vừa tìm được
+    for (let level = 1; managerIds.length > 0; level++) {
+      const reports = await this.findReportsOfManagers(managerIds, includeTemporary);
+      const foundIds: number[] = [];
+      for (const user of reports) {
+        const userId = Number(user.id);
+        if (userId === rootId || result.has(userId)) continue;
+        const isDirect = managerIds.includes(Number(user.managerId));
+        const isTemporary =
+          includeTemporary &&
+          managerIds.includes(Number(user.temporaryManagerId)) &&
+          this.isTemporaryManagerActive(user, nowMs);
+        if (!isDirect && !isTemporary) continue;
+        const relationType = level > 1 ? 'INDIRECT' : isDirect ? 'DIRECT' : 'TEMPORARY';
+        result.set(userId, { userId, level, relationType });
+        foundIds.push(userId);
       }
+      managerIds = directOnly ? [] : foundIds;
     }
 
     return [...result.values()].sort((a, b) => a.level - b.level || a.userId - b.userId);

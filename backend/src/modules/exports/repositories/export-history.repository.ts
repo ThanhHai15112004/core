@@ -1,5 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { DataSource, In } from 'typeorm';
 import { BaseTypeOrmRepository, TransactionManager } from '@packages/database/index.js';
 import { ExportHistoryEntity } from '../entities/export-history.entity.js';
 
@@ -58,6 +58,23 @@ export class ExportHistoryRepository extends BaseTypeOrmRepository<ExportHistory
     if (!this.dataSource?.isInitialized) return false;
     const res = await this.repository.delete({ id });
     return (res.affected ?? 0) > 0;
+  }
+
+  /** Lấy id mọi lần xuất file do một người tạo, kể cả dòng đã xóa mềm */
+  public async findIdsByActor(actorId: number): Promise<number[]> {
+    if (!this.dataSource?.isInitialized) return [];
+    const rows = await this.repository.find({
+      select: { id: true },
+      where: { actorId },
+      withDeleted: true,
+    });
+    return rows.map((row) => Number(row.id));
+  }
+
+  /** Xóa hẳn nhiều dòng lịch sử xuất file cùng lúc, kèm nội dung file lưu trong dòng đó */
+  public async deleteByIds(ids: readonly number[]): Promise<void> {
+    if (!this.dataSource?.isInitialized || ids.length === 0) return;
+    await this.repository.delete({ id: In([...ids]) });
   }
 
   /** Đánh dấu hết hạn các file xuất đã quá hạn, xóa link tải và nội dung file, trả về số dòng */

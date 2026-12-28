@@ -1,7 +1,6 @@
 import { Module, Optional } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CoreI18nService } from '@packages/i18n/index.js';
-import { NotificationsModule } from '@modules/notifications/index.js';
 import { APPROVALS_PUBLIC_SERVICE } from './contracts/index.js';
 import { ApprovalsController } from './controllers/approvals.controller.js';
 import { WorkflowApprovalDelegationEntity } from './entities/workflow-approval-delegation.entity.js';
@@ -20,7 +19,6 @@ new CoreI18nService().registerNamespace('approvals', {
 @Module({
   imports: [
     TypeOrmModule.forFeature([WorkflowApprovalStepEntity, WorkflowApprovalDelegationEntity]),
-    NotificationsModule,
   ],
   controllers: [ApprovalsController],
   providers: [

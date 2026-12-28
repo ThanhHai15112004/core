@@ -14,5 +14,21 @@
   "database": {
     "hasMigrations": false,
     "tables": []
-  }
+  },
+  "menus": [
+    {
+      "code": "SC_LOGS",
+      "name": "Nhật ký",
+      "status": 1,
+      "link": "/monitoring/logs",
+      "linkApi": "/api/v1/ops/logs/overview",
+      "type": 2,
+      "parentCode": "SC_GOVERNANCE",
+      "level": 2,
+      "key": "settings.read",
+      "numOrder": 1,
+      "icon": "FileText",
+      "position": "SYSTEM_CONSOLE"
+    }
+  ]
 }

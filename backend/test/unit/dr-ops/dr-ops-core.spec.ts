@@ -365,4 +365,73 @@ describe('Unit: Disaster Recovery Core Logic (Section 13.7)', () => {
     expect(failed.rtoMet).toBe(false);
     expect(alertService.emitAlert).toHaveBeenCalledTimes(1);
   });
+
+  it('DrDrillService still saves the drill when a step breaks, and handles the periodic check', async () => {
+    const profile = makeProfile({ isEnabled: false });
+    const saveDrill = jest.fn(async (input: Partial<DrDrillEntity>) => ({
+      id: 1,
+      createdAt: new Date(),
+      ...input,
+    }));
+    const emitAlert = jest.fn(async (_alert: { alertCode: string }) => ({}));
+    const drillSvc = new DrDrillService(
+      {
+        dr: {
+          enabled: false,
+          autoExecuteScheduledDrill: false,
+          db: { host: '', database: '', username: '' },
+          storage: { driver: 'local' },
+        },
+        database: { connection: 'mysql', port: 3306 },
+      } as never,
+      { getOrCreateDefaultProfile: async () => profile } as never,
+      { isDatabaseReady: () => false } as never,
+      {
+        saveEntity: saveDrill,
+        listPaginated: async () => ({
+          data: [await saveDrill({ drillCode: 'DRD-1', startedAt: new Date() })],
+          total: 1,
+        }),
+      } as never,
+      { runSync: async () => ({ syncCode: 'S', actualRpoSeconds: 10, rpoMet: true }) } as never,
+      {
+        initiateSwitch: async () => ({ id: 42, switchCode: 'FOV', checklist: [] }),
+      } as never,
+      {
+        runReconciliation: async () => {
+          throw new Error('standby unreachable');
+        },
+      } as never,
+      { emitAlert } as never,
+    );
+
+    // Not enabled anywhere: nothing runs
+    expect(await drillSvc.runScheduledDrillCheck()).toMatchObject({
+      action: 'skipped_dr_disabled',
+    });
+
+    // What was done before the failing step is kept in the saved drill
+    const failed = await drillSvc.runDrill();
+    expect(failed).toMatchObject({
+      status: DR_DRILL_STATUS.FAILED,
+      switchExecutionId: 42,
+      reconciliationReportId: null,
+      errorMessage: 'standby unreachable',
+    });
+    expect(failed.steps.map((s) => s.name)).toEqual([
+      'sync_and_rpo_check',
+      'drill_execution_error',
+    ]);
+    expect(emitAlert.mock.calls.map(([alert]) => alert.alertCode)).toEqual(['DR_DRILL_FAILED']);
+
+    profile.isEnabled = true;
+    expect(await drillSvc.runScheduledDrillCheck()).toMatchObject({ action: 'not_due' });
+    profile.nextDrillDueAt = new Date(0);
+    expect(await drillSvc.runScheduledDrillCheck()).toMatchObject({
+      overdue: true,
+      action: 'alert_emitted',
+    });
+
+    expect((await drillSvc.listDrills({})).data).toMatchObject([{ drillCode: 'DRD-1' }]);
+  });
 });

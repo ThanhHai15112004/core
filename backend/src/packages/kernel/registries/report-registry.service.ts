@@ -32,7 +32,11 @@ import {
   normalizeReportParameters,
   resolveReportScheduleCron,
 } from '../utils/report-engine.util.js';
-import { ExportRegistryService, defaultExportRegistry } from './export-registry.service.js';
+import {
+  ExportRegistryService,
+  defaultExportRegistry,
+  isDatasetModuleEnabled,
+} from './export-registry.service.js';
 
 const DEFAULT_REPORT_CACHE_TTL_SECONDS = 300;
 const DEFAULT_REPORT_FILE_TTL_SECONDS = 3_600;
@@ -354,7 +358,7 @@ export class ReportRegistryService {
     const def = this.getReport(input.reportCode);
     const record: ReportExecutionHistoryRecord = {
       id,
-      jobId: input.jobId ?? `rpt_job_${id}`,
+      jobId: input.jobId ?? `rpt_job_${id}_${Date.now()}`,
       scheduleId: input.scheduleId ?? null,
       reportCode: input.reportCode.trim().toLowerCase(),
       module: input.module.trim().toLowerCase(),
@@ -388,6 +392,20 @@ export class ReportRegistryService {
       this.histories.pop();
     }
     return record;
+  }
+
+  /** Đổi ID bản ghi trong RAM sang ID database đã cấp, để xem và xóa đúng dòng */
+  public rebindHistoryId(
+    record: { readonly id: number; readonly jobId: string | null },
+    persistedId: number,
+  ): void {
+    this.historySeq = Math.max(this.historySeq, persistedId);
+    const current = this.histories.find((h) => h.id === record.id && h.jobId === record.jobId);
+    if (!current || current.id === persistedId) return;
+    const holder = this.histories.find((h) => h.id === persistedId);
+    if (holder)
+      this.histories[this.histories.indexOf(holder)] = { ...holder, id: ++this.historySeq };
+    this.histories[this.histories.indexOf(current)] = { ...current, id: persistedId };
   }
 
   /**
@@ -782,7 +800,8 @@ export class ReportRegistryService {
         reportCode: schedule.reportCode,
         module: schedule.module,
       });
-      if (!executor) {
+      // Module đã tắt thì không chạy báo cáo định kỳ của nó
+      if (!executor || !isDatasetModuleEnabled(schedule.module)) {
         continue;
       }
 

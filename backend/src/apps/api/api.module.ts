@@ -50,7 +50,7 @@ import { API_GLOBAL_PROVIDERS, API_INFRASTRUCTURE_IMPORTS } from './api-infra.co
   imports: [
     ...API_INFRASTRUCTURE_IMPORTS,
     HealthModule,
-    SystemOpsModule,
+    SystemOpsModule.forEnabledModules(),
     CodesModule,
     SettingsModule,
     FeatureFlagsModule,

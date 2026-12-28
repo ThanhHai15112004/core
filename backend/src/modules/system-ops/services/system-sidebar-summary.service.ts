@@ -1,5 +1,9 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { InMemoryTtlCache, PackageStatus } from '@packages/kernel/index.js';
+import {
+  InMemoryTtlCache,
+  PackageStatus,
+  defaultModuleStateRegistry,
+} from '@packages/kernel/index.js';
 import { SecretRegistryService } from '@packages/security/index.js';
 import { BackupOrchestratorService } from '@modules/backup-ops/index.js';
 import { DrOrchestratorService } from '@modules/dr-ops/index.js';
@@ -91,231 +95,352 @@ export class SystemSidebarSummaryService {
     }
   }
 
-  /** Hỏi cùng lúc mọi nguồn số liệu cho thanh menu bên; nguồn nào chậm hoặc lỗi thì để null */
+  /** Như safeCall, nhưng module sở hữu nguồn đang tắt thì coi như không có nguồn (null) */
+  private async callModule<T>(
+    moduleName: string,
+    fn: (() => Promise<T> | T) | undefined,
+    timeoutMs: number,
+  ): Promise<T | null> {
+    if (!defaultModuleStateRegistry.isModuleEnabled(moduleName)) return null;
+    return this.safeCall(fn, timeoutMs);
+  }
+
+  /** Hỏi cùng lúc mọi mục trên thanh menu bên; nguồn nào chậm hoặc lỗi thì để null */
   private async collectSummary(timeoutMs: number): Promise<SidebarSummaryResponseDto> {
     const [
-      secretsList,
-      updatesReport,
-      packagesList,
-      trafficSummary,
-      trafficInsights,
-      metricsOverview,
-      incidentsOverview,
-      backupOverview,
-      drOverview,
-      messagingOverview,
-      domainEvents,
-      httpClientOverview,
-      workerOverview,
-      schedulerOverview,
-      schedulerMissed,
-      jobsOverview,
-      logsOverview,
+      secrets,
+      updates,
+      packages,
+      traffic,
+      alerts,
+      incidents,
+      backups,
+      dr,
+      messaging,
+      resilience,
+      workers,
+      scheduler,
+      jobs,
+      logs,
     ] = await Promise.all([
-      this.safeCall(
-        this.secretRegistry ? () => this.secretRegistry!.listSecrets() : undefined,
-        timeoutMs,
-      ),
-      this.safeCall(
-        this.upgradeOrchestrator ? () => this.upgradeOrchestrator!.checkUpdates() : undefined,
-        timeoutMs,
-      ),
-      this.safeCall(
-        this.packageRegistry ? () => this.packageRegistry!.getAllSummaries() : undefined,
-        timeoutMs,
-      ),
-      this.safeCall(
-        this.trafficService
-          ? () => this.trafficService!.getSummary(TRAFFIC_DEFAULT_QUERY)
-          : undefined,
-        timeoutMs,
-      ),
-      this.safeCall(
-        this.trafficService
-          ? () => this.trafficService!.getInsights(TRAFFIC_DEFAULT_QUERY)
-          : undefined,
-        timeoutMs,
-      ),
-      this.safeCall(
-        this.metricsOps ? () => this.metricsOps!.getOverview(15) : undefined,
-        timeoutMs,
-      ),
-      this.safeCall(
-        this.incidentLifecycle ? () => this.incidentLifecycle!.getOverview() : undefined,
-        timeoutMs,
-      ),
-      this.safeCall(
-        this.backupOrchestrator ? () => this.backupOrchestrator!.getOverview() : undefined,
-        timeoutMs,
-      ),
-      this.safeCall(
-        this.drOrchestrator ? () => this.drOrchestrator!.getOverview() : undefined,
-        timeoutMs,
-      ),
-      this.safeCall(
-        this.messagingOps ? () => this.messagingOps!.getOverview('15m') : undefined,
-        timeoutMs,
-      ),
-      this.safeCall(
-        this.messagingOps ? () => this.messagingOps!.getDomainEvents() : undefined,
-        timeoutMs,
-      ),
-      this.safeCall(
-        this.httpClientOps ? () => this.httpClientOps!.getOverview() : undefined,
-        timeoutMs,
-      ),
-      this.safeCall(
-        this.workerOps
-          ? async (): Promise<NonNullable<SidebarSummaryResponseDto['workers']>> => {
-              if (typeof this.workerOps!.getSidebarSignal === 'function') {
-                return this.workerOps!.getSidebarSignal('15m');
-              }
-              const overview = await this.workerOps!.getOverview('15m');
-              return {
-                healthStatus: overview.health.status,
-                noConsumerCount: overview.queues.available
-                  ? overview.queues.data.filter((q) => q.status === 'no_consumer').length
-                  : 0,
-                stalled: overview.failures.stalled ?? 0,
-                failed: overview.kpis.failed ?? 0,
-                ratesState: overview.rates.state,
-              };
-            }
-          : undefined,
-        timeoutMs,
-      ),
-      this.safeCall(
-        this.schedulerOps ? () => this.schedulerOps!.getOverview('24h') : undefined,
-        timeoutMs,
-      ),
-      this.safeCall(
-        this.schedulerOps ? () => this.schedulerOps!.getMissedExecutions() : undefined,
-        timeoutMs,
-      ),
-      this.safeCall(this.jobsOps ? () => this.jobsOps!.getOverview('15m') : undefined, timeoutMs),
-      this.safeCall(
-        this.logsOps
-          ? async (): Promise<NonNullable<SidebarSummaryResponseDto['logs']>> => {
-              if (typeof this.logsOps!.getSidebarSignal === 'function') {
-                return this.logsOps!.getSidebarSignal('15m');
-              }
-              const overview = await this.logsOps!.getOverview('15m');
-              return {
-                status: overview.status,
-                fatal: overview.kpis.fatal ?? 0,
-                errors: overview.kpis.errors ?? 0,
-                hasDebugOverride: overview.levelsActive.some(
-                  (l) => l.level === 'DEBUG' || l.level === 'VERBOSE',
-                ),
-              };
-            }
-          : undefined,
-        timeoutMs,
-      ),
+      this.secretsSection(timeoutMs),
+      this.updatesSection(timeoutMs),
+      this.packagesSection(timeoutMs),
+      this.trafficSection(timeoutMs),
+      this.alertsSection(timeoutMs),
+      this.incidentsSection(timeoutMs),
+      this.backupsSection(timeoutMs),
+      this.drSection(timeoutMs),
+      this.messagingSection(timeoutMs),
+      this.resilienceSection(timeoutMs),
+      this.workersSection(timeoutMs),
+      this.schedulerSection(timeoutMs),
+      this.jobsSection(timeoutMs),
+      this.logsSection(timeoutMs),
     ]);
 
     return {
       generatedAt: new Date().toISOString(),
-      secrets: secretsList
-        ? {
-            total: secretsList.length,
-            missing: secretsList.filter((s) => !s.present).length,
-          }
-        : null,
-      updates: updatesReport
-        ? {
-            upgradableCount: updatesReport.upgradableCount,
-            securityUpdateCount: updatesReport.securityUpdateCount,
-          }
-        : null,
-      packages: packagesList
-        ? {
-            errorCount: packagesList.filter((p) => p.statusReport.status === PackageStatus.ERROR)
-              .length,
-            warnCount: packagesList.filter((p) => p.statusReport.status === PackageStatus.WARNING)
-              .length,
-          }
-        : null,
-      traffic:
-        trafficSummary || trafficInsights
-          ? {
-              errorRatePercent: trafficSummary?.stats.errorRatePercent ?? null,
-              errorRateWarnPercent: trafficSummary?.settings.errorRateWarnPercent ?? 0,
-              errorRateCritPercent: trafficSummary?.settings.errorRateCritPercent ?? 0,
-              problemsCount: trafficInsights?.problems.length ?? 0,
-              hasCriticalProblem:
-                trafficInsights?.problems.some((p) => p.severity === 'critical') ?? false,
-            }
-          : null,
-      alerts: metricsOverview ? { ...metricsOverview.activeAlerts } : null,
-      incidents: incidentsOverview
-        ? {
-            openTotal: incidentsOverview.openTotal,
-            openP1P2: incidentsOverview.openBySeverity.P1 + incidentsOverview.openBySeverity.P2,
-            slaBreachedCount: incidentsOverview.slaBreachedCount,
-          }
-        : null,
-      backups: backupOverview
-        ? {
-            healthStatus: backupOverview.healthStatus,
-            failedRecords24h: backupOverview.failedRecords24h,
-            latestDatabaseFailed: backupOverview.latestDatabaseBackup?.status === 'FAILED',
-            latestStorageFailed: backupOverview.latestStorageBackup?.status === 'FAILED',
-            stalePoliciesCount: backupOverview.stalePoliciesCount,
-          }
-        : null,
-      dr: drOverview
-        ? {
-            effectiveEnabled: drOverview.effectiveEnabled,
-            activeSwitchMode: drOverview.activeSwitch?.mode ?? null,
-            activeSite: drOverview.profile.activeSite,
-            healthStatus: drOverview.healthStatus,
-            rpoBreached: drOverview.rpoStatus === 'BREACHED',
-            rtoBreached: drOverview.rtoStatus === 'BREACHED',
-            drillOverdue: drOverview.drillOverdue,
-          }
-        : null,
-      messaging:
-        messagingOverview || domainEvents
-          ? {
-              healthStatus: messagingOverview?.health.status ?? 'unknown',
-              deadLetter: messagingOverview?.kpis.deadLetter ?? 0,
-              balanceState: messagingOverview?.balance.state ?? 'unknown',
-              requiredFailures: domainEvents?.stats.totalRequiredFailures ?? 0,
-            }
-          : null,
-      resilience: httpClientOverview
-        ? {
-            status: httpClientOverview.status,
-            serviceCount: httpClientOverview.totals.serviceCount,
-            openCircuits: httpClientOverview.totals.openCircuits,
-            halfOpenCircuits: httpClientOverview.totals.halfOpenCircuits,
-            activeRetryStorms: httpClientOverview.totals.activeRetryStorms,
-            hasCriticalStorm: httpClientOverview.retryStorm.alerts.some(
-              (a) => a.active && a.severity === 'critical',
-            ),
-            errorRatePercent: httpClientOverview.totals.errorRatePercent,
-          }
-        : null,
-      workers: workerOverview ?? null,
-      scheduler:
-        schedulerOverview || schedulerMissed
-          ? {
-              healthStatus: schedulerOverview?.health.status ?? 'unknown',
-              missedCount: schedulerMissed?.length ?? 0,
-              failedToday: schedulerOverview?.kpis.failedToday ?? 0,
-              concentrationCount: schedulerOverview?.concentration.length ?? 0,
-            }
-          : null,
-      jobs: jobsOverview
-        ? {
-            status: jobsOverview.status,
-            stalled: jobsOverview.kpis.stalled ?? 0,
-            failedNow: jobsOverview.kpis.failedNow ?? 0,
-            problemsCount: jobsOverview.problems.length,
-          }
-        : null,
-      logs: logsOverview ?? null,
+      secrets,
+      updates,
+      packages,
+      traffic,
+      alerts,
+      incidents,
+      backups,
+      dr,
+      messaging,
+      resilience,
+      workers,
+      scheduler,
+      jobs,
+      logs,
     };
+  }
+
+  /** Mục Secrets: tổng số và số còn thiếu */
+  private async secretsSection(timeoutMs: number): Promise<SidebarSummaryResponseDto['secrets']> {
+    const registry = this.secretRegistry;
+    const secrets = await this.safeCall(
+      registry ? () => registry.listSecrets() : undefined,
+      timeoutMs,
+    );
+    return secrets
+      ? { total: secrets.length, missing: secrets.filter((s) => !s.present).length }
+      : null;
+  }
+
+  /** Mục Cập nhật: số gói nâng cấp được và số bản vá bảo mật */
+  private async updatesSection(timeoutMs: number): Promise<SidebarSummaryResponseDto['updates']> {
+    const orchestrator = this.upgradeOrchestrator;
+    const report = await this.safeCall(
+      orchestrator ? () => orchestrator.checkUpdates() : undefined,
+      timeoutMs,
+    );
+    return report
+      ? {
+          upgradableCount: report.upgradableCount,
+          securityUpdateCount: report.securityUpdateCount,
+        }
+      : null;
+  }
+
+  /** Mục Packages: số gói đang lỗi và đang cảnh báo */
+  private async packagesSection(timeoutMs: number): Promise<SidebarSummaryResponseDto['packages']> {
+    const registry = this.packageRegistry;
+    const packages = await this.safeCall(
+      registry ? () => registry.getAllSummaries() : undefined,
+      timeoutMs,
+    );
+    return packages
+      ? {
+          errorCount: packages.filter((p) => p.statusReport.status === PackageStatus.ERROR).length,
+          warnCount: packages.filter((p) => p.statusReport.status === PackageStatus.WARNING).length,
+        }
+      : null;
+  }
+
+  /** Mục Traffic: tỷ lệ lỗi, ngưỡng và số vấn đề */
+  private async trafficSection(timeoutMs: number): Promise<SidebarSummaryResponseDto['traffic']> {
+    const traffic = this.trafficService;
+    const [summary, insights] = await Promise.all([
+      this.callModule(
+        'traffic',
+        traffic ? () => traffic.getSummary(TRAFFIC_DEFAULT_QUERY) : undefined,
+        timeoutMs,
+      ),
+      this.callModule(
+        'traffic',
+        traffic ? () => traffic.getInsights(TRAFFIC_DEFAULT_QUERY) : undefined,
+        timeoutMs,
+      ),
+    ]);
+    return summary || insights
+      ? {
+          errorRatePercent: summary?.stats.errorRatePercent ?? null,
+          errorRateWarnPercent: summary?.settings.errorRateWarnPercent ?? 0,
+          errorRateCritPercent: summary?.settings.errorRateCritPercent ?? 0,
+          problemsCount: insights?.problems.length ?? 0,
+          hasCriticalProblem: insights?.problems.some((p) => p.severity === 'critical') ?? false,
+        }
+      : null;
+  }
+
+  /** Mục Cảnh báo: số cảnh báo đang mở theo mức */
+  private async alertsSection(timeoutMs: number): Promise<SidebarSummaryResponseDto['alerts']> {
+    const metrics = this.metricsOps;
+    const overview = await this.callModule(
+      'metrics-ops',
+      metrics ? () => metrics.getOverview(15) : undefined,
+      timeoutMs,
+    );
+    return overview ? { ...overview.activeAlerts } : null;
+  }
+
+  /** Mục Sự cố: số sự cố đang mở, P1/P2 và quá hạn SLA */
+  private async incidentsSection(
+    timeoutMs: number,
+  ): Promise<SidebarSummaryResponseDto['incidents']> {
+    const incidents = this.incidentLifecycle;
+    const overview = await this.callModule(
+      'incidents-ops',
+      incidents ? () => incidents.getOverview() : undefined,
+      timeoutMs,
+    );
+    return overview
+      ? {
+          openTotal: overview.openTotal,
+          openP1P2: overview.openBySeverity.P1 + overview.openBySeverity.P2,
+          slaBreachedCount: overview.slaBreachedCount,
+        }
+      : null;
+  }
+
+  /** Mục Sao lưu: tình trạng, bản lỗi và lịch quá hạn */
+  private async backupsSection(timeoutMs: number): Promise<SidebarSummaryResponseDto['backups']> {
+    const backups = this.backupOrchestrator;
+    const overview = await this.callModule(
+      'backup-ops',
+      backups ? () => backups.getOverview() : undefined,
+      timeoutMs,
+    );
+    return overview
+      ? {
+          healthStatus: overview.healthStatus,
+          failedRecords24h: overview.failedRecords24h,
+          latestDatabaseFailed: overview.latestDatabaseBackup?.status === 'FAILED',
+          latestStorageFailed: overview.latestStorageBackup?.status === 'FAILED',
+          stalePoliciesCount: overview.stalePoliciesCount,
+        }
+      : null;
+  }
+
+  /** Mục Khôi phục thảm họa: site đang chạy, RPO/RTO, diễn tập */
+  private async drSection(timeoutMs: number): Promise<SidebarSummaryResponseDto['dr']> {
+    const dr = this.drOrchestrator;
+    const overview = await this.callModule(
+      'dr-ops',
+      dr ? () => dr.getOverview() : undefined,
+      timeoutMs,
+    );
+    return overview
+      ? {
+          effectiveEnabled: overview.effectiveEnabled,
+          activeSwitchMode: overview.activeSwitch?.mode ?? null,
+          activeSite: overview.profile.activeSite,
+          healthStatus: overview.healthStatus,
+          rpoBreached: overview.rpoStatus === 'BREACHED',
+          rtoBreached: overview.rtoStatus === 'BREACHED',
+          drillOverdue: overview.drillOverdue,
+        }
+      : null;
+  }
+
+  /** Mục Messaging: tình trạng, thư chết và sự kiện bắt buộc bị lỗi */
+  private async messagingSection(
+    timeoutMs: number,
+  ): Promise<SidebarSummaryResponseDto['messaging']> {
+    const messaging = this.messagingOps;
+    const [overview, domainEvents] = await Promise.all([
+      this.callModule(
+        'messaging-ops',
+        messaging ? () => messaging.getOverview('15m') : undefined,
+        timeoutMs,
+      ),
+      this.callModule(
+        'messaging-ops',
+        messaging ? () => messaging.getDomainEvents() : undefined,
+        timeoutMs,
+      ),
+    ]);
+    return overview || domainEvents
+      ? {
+          healthStatus: overview?.health.status ?? 'unknown',
+          deadLetter: overview?.kpis.deadLetter ?? 0,
+          balanceState: overview?.balance.state ?? 'unknown',
+          requiredFailures: domainEvents?.stats.totalRequiredFailures ?? 0,
+        }
+      : null;
+  }
+
+  /** Mục Gọi dịch vụ ngoài: mạch ngắt và bão gọi lại */
+  private async resilienceSection(
+    timeoutMs: number,
+  ): Promise<SidebarSummaryResponseDto['resilience']> {
+    const httpClient = this.httpClientOps;
+    const overview = await this.callModule(
+      'http-client-ops',
+      httpClient ? () => httpClient.getOverview() : undefined,
+      timeoutMs,
+    );
+    return overview
+      ? {
+          status: overview.status,
+          serviceCount: overview.totals.serviceCount,
+          openCircuits: overview.totals.openCircuits,
+          halfOpenCircuits: overview.totals.halfOpenCircuits,
+          activeRetryStorms: overview.totals.activeRetryStorms,
+          hasCriticalStorm: overview.retryStorm.alerts.some(
+            (a) => a.active && a.severity === 'critical',
+          ),
+          errorRatePercent: overview.totals.errorRatePercent,
+        }
+      : null;
+  }
+
+  /** Mục Worker: hàng đợi không ai xử lý, việc bị kẹt / lỗi */
+  private async workersSection(timeoutMs: number): Promise<SidebarSummaryResponseDto['workers']> {
+    const workers = this.workerOps;
+    return this.callModule(
+      'worker-ops',
+      workers
+        ? async (): Promise<NonNullable<SidebarSummaryResponseDto['workers']>> => {
+            if (typeof workers.getSidebarSignal === 'function') {
+              return workers.getSidebarSignal('15m');
+            }
+            const overview = await workers.getOverview('15m');
+            return {
+              healthStatus: overview.health.status,
+              noConsumerCount: overview.queues.available
+                ? overview.queues.data.filter((q) => q.status === 'no_consumer').length
+                : 0,
+              stalled: overview.failures.stalled ?? 0,
+              failed: overview.kpis.failed ?? 0,
+              ratesState: overview.rates.state,
+            };
+          }
+        : undefined,
+      timeoutMs,
+    );
+  }
+
+  /** Mục Lịch chạy: lần bị lỡ, lỗi hôm nay, giờ dồn việc */
+  private async schedulerSection(
+    timeoutMs: number,
+  ): Promise<SidebarSummaryResponseDto['scheduler']> {
+    const scheduler = this.schedulerOps;
+    const [overview, missed] = await Promise.all([
+      this.callModule(
+        'scheduler-ops',
+        scheduler ? () => scheduler.getOverview('24h') : undefined,
+        timeoutMs,
+      ),
+      this.callModule(
+        'scheduler-ops',
+        scheduler ? () => scheduler.getMissedExecutions() : undefined,
+        timeoutMs,
+      ),
+    ]);
+    return overview || missed
+      ? {
+          healthStatus: overview?.health.status ?? 'unknown',
+          missedCount: missed?.length ?? 0,
+          failedToday: overview?.kpis.failedToday ?? 0,
+          concentrationCount: overview?.concentration.length ?? 0,
+        }
+      : null;
+  }
+
+  /** Mục Jobs: việc bị kẹt, lỗi hiện tại và số vấn đề */
+  private async jobsSection(timeoutMs: number): Promise<SidebarSummaryResponseDto['jobs']> {
+    const jobs = this.jobsOps;
+    const overview = await this.callModule(
+      'jobs-ops',
+      jobs ? () => jobs.getOverview('15m') : undefined,
+      timeoutMs,
+    );
+    return overview
+      ? {
+          status: overview.status,
+          stalled: overview.kpis.stalled ?? 0,
+          failedNow: overview.kpis.failedNow ?? 0,
+          problemsCount: overview.problems.length,
+        }
+      : null;
+  }
+
+  /** Mục Logs: số lỗi nghiêm trọng và có đang bật log chi tiết không */
+  private async logsSection(timeoutMs: number): Promise<SidebarSummaryResponseDto['logs']> {
+    const logs = this.logsOps;
+    return this.callModule(
+      'logs-ops',
+      logs
+        ? async (): Promise<NonNullable<SidebarSummaryResponseDto['logs']>> => {
+            if (typeof logs.getSidebarSignal === 'function') {
+              return logs.getSidebarSignal('15m');
+            }
+            const overview = await logs.getOverview('15m');
+            return {
+              status: overview.status,
+              fatal: overview.kpis.fatal ?? 0,
+              errors: overview.kpis.errors ?? 0,
+              hasDebugOverride: overview.levelsActive.some(
+                (l) => l.level === 'DEBUG' || l.level === 'VERBOSE',
+              ),
+            };
+          }
+        : undefined,
+      timeoutMs,
+    );
   }
 }

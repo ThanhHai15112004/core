@@ -36,6 +36,15 @@ const DEFAULT_PRIVATE_CIDRS = [
 
 const DEFAULT_LOOPBACK_CIDRS = ['127.0.0.0/8', '::1/128'] as const;
 
+/** Các đường dẫn đăng nhập, mật khẩu và mã OTP luôn bị giới hạn số lần gọi theo IP */
+const STRICT_IP_LIMIT_ROUTES = [
+  '/auth/login',
+  '/auth/verify/',
+  '/auth/step-up/',
+  '/credentials/password/',
+  '/mfa/',
+] as const;
+
 function parseTrustMode(nodeEnv: string): ProxyTrustMode {
   const raw = env('PROXY_TRUST_MODE', false).trim().toLowerCase() as ProxyTrustMode;
   if (raw && VALID_TRUST_MODES.has(raw)) {
@@ -106,8 +115,7 @@ export const gatewayConfig = () => {
     maxParamLength: Math.max(64, numberOr('API_MAX_PARAM_LENGTH', 1024)),
   };
 
-  const rawSensitiveRoutes = env('RATE_LIMIT_SENSITIVE_IP_ROUTES', false);
-  const parsedSensitiveRoutes = csvList(rawSensitiveRoutes);
+  const extraStrictRoutes = csvList(env('RATE_LIMIT_SENSITIVE_IP_ROUTES', false));
 
   const rateLimit = {
     layerMode: parseRateLimitLayerMode(nodeEnv),
@@ -116,16 +124,7 @@ export const gatewayConfig = () => {
     gatewaySourceValue:
       env('GATEWAY_RATE_LIMIT_SOURCE_VALUE', false).trim().toLowerCase() || 'gateway',
     skipBackendIpWhenEdgeApplied: booleanOr('RATE_LIMIT_SKIP_BACKEND_IP_ON_EDGE', true),
-    alwaysEnforceIpRoutes:
-      parsedSensitiveRoutes.length > 0
-        ? parsedSensitiveRoutes
-        : [
-            '/auth/login',
-            '/auth/forgot-password',
-            '/auth/reset-password',
-            '/auth/otp',
-            '/auth/mfa',
-          ],
+    alwaysEnforceIpRoutes: [...new Set([...STRICT_IP_LIMIT_ROUTES, ...extraStrictRoutes])],
     gatewayEdgeRps: Math.max(1, numberOr('GATEWAY_RATE_LIMIT_RPS', 30)),
     gatewayEdgeBurst: Math.max(0, numberOr('GATEWAY_RATE_LIMIT_BURST', 50)),
   };

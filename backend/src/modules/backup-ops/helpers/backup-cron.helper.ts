@@ -1,7 +1,9 @@
 /**
- * Bộ khớp biểu thức Cron 5 trường chuẩn (`minute hour dayOfMonth month dayOfWeek`)
- * phục vụ kiểm tra chính sách backup đến hạn không phụ thuộc thư viện ngoài.
+ * Kiểm tra biểu thức Cron 5 trường chuẩn (`minute hour dayOfMonth month dayOfWeek`)
+ * và tính giờ chạy của chính sách backup theo múi giờ riêng.
  */
+import { CronExpressionParser } from 'cron-parser';
+
 function parseCronField(field: string, min: number, max: number): Set<number> | null {
   const trimmed = field.trim();
   if (!trimmed) return null;
@@ -72,69 +74,43 @@ export function parseCronExpression(expression: string): ParsedCron | null {
   return { minutes, hours, daysOfMonth, months, daysOfWeek };
 }
 
-/** Kiểm tra thời điểm `date` (làm tròn xuống phút) có khớp biểu thức cron không. */
-export function matchesCronMinute(parsed: ParsedCron, date: Date): boolean {
-  return (
-    parsed.minutes.has(date.getMinutes()) &&
-    parsed.hours.has(date.getHours()) &&
-    parsed.daysOfMonth.has(date.getDate()) &&
-    parsed.months.has(date.getMonth() + 1) &&
-    parsed.daysOfWeek.has(date.getDay())
-  );
-}
-
-/** Tính mốc chạy kế tiếp trong vòng 40 ngày tới. */
-export function computeNextRunAt(expression: string, fromDate: Date = new Date()): Date | null {
-  const parsed = parseCronExpression(expression);
-  if (!parsed) return null;
-
-  const cursor = new Date(fromDate.getTime());
-  cursor.setSeconds(0, 0);
-  cursor.setMinutes(cursor.getMinutes() + 1);
-
-  const maxMinutes = 40 * 24 * 60;
-  for (let i = 0; i < maxMinutes; i++) {
-    if (matchesCronMinute(parsed, cursor)) {
-      return new Date(cursor.getTime());
-    }
-    cursor.setMinutes(cursor.getMinutes() + 1);
+// Kiểm tra tên múi giờ có hợp lệ không (ví dụ Asia/Ho_Chi_Minh)
+export function isValidTimezone(timezone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: timezone });
+    return true;
+  } catch {
+    return false;
   }
-  return null;
 }
 
-/**
- * Kiểm tra chính sách backup đã đến hạn chạy tại `now` chưa:
- * - Nếu chưa từng chạy (`lastRunAt === null`), chỉ kích hoạt nếu phút hiện tại khớp cron hoặc đã tạo quá 1 chu kỳ.
- * - Nếu đã có `lastRunAt`, kiểm tra xem có ít nhất 1 tick cron nằm trong `(lastRunAt, now]` (tối đa quét lùi 48h).
- */
+// Tính giờ chạy kế tiếp sau `fromDate`, đọc lịch theo múi giờ của chính sách
+export function computeNextRunAt(
+  expression: string,
+  fromDate: Date = new Date(),
+  timezone?: string,
+): Date | null {
+  if (!parseCronExpression(expression)) return null;
+  try {
+    const schedule = CronExpressionParser.parse(expression, {
+      currentDate: fromDate,
+      ...(timezone ? { tz: timezone } : {}),
+    });
+    return schedule.next().toDate();
+  } catch {
+    // Lịch không bao giờ tới (31/02) hoặc múi giờ sai
+    return null;
+  }
+}
+
+// Đến hạn khi đã qua một giờ hẹn kể từ lần chạy trước; chưa có mốc nào thì chỉ xét phút hiện tại
 export function isCronDue(
   expression: string,
   lastRunAt: Date | null,
   now: Date = new Date(),
+  timezone?: string,
 ): boolean {
-  const parsed = parseCronExpression(expression);
-  if (!parsed) return false;
-
-  const nowMinute = new Date(now.getTime());
-  nowMinute.setSeconds(0, 0);
-
-  if (!lastRunAt) {
-    return matchesCronMinute(parsed, nowMinute);
-  }
-
-  const lastMinute = new Date(lastRunAt.getTime());
-  lastMinute.setSeconds(0, 0);
-  if (nowMinute.getTime() <= lastMinute.getTime()) {
-    return false;
-  }
-
-  const lookbackLimitMs = 48 * 60 * 60 * 1000;
-  const startMs = Math.max(lastMinute.getTime() + 60_000, nowMinute.getTime() - lookbackLimitMs);
-
-  for (let t = nowMinute.getTime(); t >= startMs; t -= 60_000) {
-    if (matchesCronMinute(parsed, new Date(t))) {
-      return true;
-    }
-  }
-  return false;
+  const since = lastRunAt ?? new Date(now.getTime() - 60_000);
+  const dueAt = computeNextRunAt(expression, since, timezone);
+  return dueAt !== null && dueAt.getTime() <= now.getTime();
 }

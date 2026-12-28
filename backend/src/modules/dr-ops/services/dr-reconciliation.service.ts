@@ -78,6 +78,19 @@ export class DrReconciliationService {
     return items;
   }
 
+  // Ghi nhận bảng không kiểm tra được, kèm lỗi của database
+  private tableCheckFailed(table: string, err: unknown): DrDiscrepancyItem {
+    return {
+      area: 'DATABASE',
+      target: table,
+      key: table,
+      kind: DR_DISCREPANCY_KIND.CHECK_FAILED,
+      primaryValue: null,
+      drValue: null,
+      detail: `Table ${table} could not be checked: ${err instanceof Error ? err.message : String(err)}`,
+    };
+  }
+
   /** Kiểm tra trùng khóa nghiệp vụ và đếm số bản ghi trên các bảng trọng yếu trong DB. */
   private async inspectDatabaseTables(): Promise<{
     tablesChecked: number;
@@ -104,7 +117,6 @@ export class DrReconciliationService {
           key: rawTable,
           checksumOrSize: Number(countRows[0]?.cnt ?? 0),
         });
-        tablesChecked++;
 
         const uniqueCol = UNIQUE_KEY_CANDIDATES[rawTable];
         if (uniqueCol && VALID_TABLE_NAME.test(uniqueCol)) {
@@ -125,8 +137,9 @@ export class DrReconciliationService {
             });
           }
         }
-      } catch {
-        // Bảng chưa tồn tại ở môi trường hiện tại — bỏ qua an toàn
+        tablesChecked++;
+      } catch (err) {
+        findings.push(this.tableCheckFailed(rawTable, err));
       }
     }
 
@@ -183,6 +196,10 @@ export class DrReconciliationService {
       const dbInspect = await this.inspectDatabaseTables();
       dbTablesChecked = dbInspect.tablesChecked;
       dbDuplicateCount += dbInspect.duplicateCount;
+      // Bảng không kiểm tra được cũng tính là sai lệch, để báo cáo không "sạch" giả
+      dbMismatchCount += dbInspect.findings.filter(
+        (item) => item.kind === DR_DISCREPANCY_KIND.CHECK_FAILED,
+      ).length;
       findings.push(...dbInspect.findings);
 
       let primaryDbSnaps: readonly SnapshotRecord[] | undefined = input?.primaryDbSnapshots;

@@ -30,7 +30,11 @@ import type { ScimClientEntity } from '../entities/scim-client.entity.js';
 import type { ScimGroupEntity } from '../entities/scim-group.entity.js';
 import type { ScimUserLinkEntity } from '../entities/scim-user-link.entity.js';
 import { ScimProtocolException } from '../helpers/scim-error.helper.js';
-import { matchesScimUserFilter, parseScimFilter } from '../helpers/scim-filter.helper.js';
+import {
+  type ScimFilterClause,
+  matchesScimUserFilter,
+  parseScimFilter,
+} from '../helpers/scim-filter.helper.js';
 import {
   buildScimListResponse,
   buildScimUserResource,
@@ -192,7 +196,6 @@ export class ScimUsersService {
     const startedAt = Date.now();
     try {
       this.assertScope(client, SCIM_CLIENT_SCOPES.USERS_READ);
-      const usersPort = this.assertUsersPort();
       const clauses = parseScimFilter(query.filter);
 
       const maxPageSize = Math.max(
@@ -205,32 +208,24 @@ export class ScimUsersService {
       const startIndex = Math.max(1, query.startIndex ?? 1);
       const count = Math.max(0, Math.min(maxPageSize, query.count ?? maxPageSize));
 
-      const links = await this.userLinkRepository.findByClient(client.id);
-      const resources: ScimUserResource[] = [];
+      const offset = startIndex - 1;
+      let pageItems: ScimUserResource[];
+      let totalResults: number;
 
-      for (const link of links) {
-        const user = await usersPort.getProvisionedUserById?.(link.userId);
-        if (!user) continue;
-        const groups = await this.loadUserGroups(client.id, link.userId);
-        const res = buildScimUserResource({
-          link,
-          user,
-          groups,
-          baseUrl: meta.baseUrl,
-        });
-        if (matchesScimUserFilter(res, clauses)) {
-          resources.push(res);
-        }
+      if (clauses.length === 0) {
+        // Không lọc: database cắt trang trước, chỉ tải người dùng của trang đó
+        const page = await this.userLinkRepository.findPageByClient(client.id, offset, count);
+        pageItems = await this.buildUserResources(client.id, page.links, meta.baseUrl);
+        totalResults = page.total;
+      } else {
+        const links = await this.findLinksForFilter(client.id, clauses);
+        const resources = await this.buildUserResources(client.id, links, meta.baseUrl);
+        const matched = resources.filter((res) => matchesScimUserFilter(res, clauses));
+        pageItems = matched.slice(offset, offset + count);
+        totalResults = matched.length;
       }
 
-      const sliceStart = startIndex - 1;
-      const pageItems = count === 0 ? [] : resources.slice(sliceStart, sliceStart + count);
-      const result = buildScimListResponse(
-        pageItems,
-        resources.length,
-        startIndex,
-        pageItems.length,
-      );
+      const result = buildScimListResponse(pageItems, totalResults, startIndex, pageItems.length);
 
       await this.syncLogService.record({
         clientId: client.id,
@@ -243,7 +238,7 @@ export class ScimUsersService {
         httpStatus: 200,
         outcome: SCIM_SYNC_OUTCOME.SUCCESS,
         requestSummary: { filter: query.filter ?? null, startIndex, count },
-        responseSummary: { totalResults: resources.length, itemsPerPage: pageItems.length },
+        responseSummary: { totalResults, itemsPerPage: pageItems.length },
         ipAddress: meta.ipAddress,
         durationMs: Date.now() - startedAt,
       });
@@ -253,6 +248,56 @@ export class ScimUsersService {
       await this.recordErrorLog(client.id, 'LIST', 'User', null, null, meta, error, startedAt);
       throw error;
     }
+  }
+
+  /** Lọc theo externalId hoặc userName thì chỉ lấy đúng liên kết đó, lọc kiểu khác thì lấy hết */
+  private async findLinksForFilter(
+    clientId: number,
+    clauses: readonly ScimFilterClause[],
+  ): Promise<ScimUserLinkEntity[]> {
+    const exactClause = clauses.find(
+      (c) => c.operator === 'eq' && (c.attribute === 'externalid' || c.attribute === 'username'),
+    );
+    if (!exactClause?.value) {
+      return this.userLinkRepository.findByClient(clientId);
+    }
+    if (exactClause.attribute === 'externalid') {
+      return this.userLinkRepository.findByClientAndExternalIdIgnoreCase(
+        clientId,
+        exactClause.value,
+      );
+    }
+    const user = await this.assertUsersPort().findProvisionedUserByIdentifier?.(exactClause.value);
+    if (!user) return [];
+    const link = await this.userLinkRepository.findByClientAndUserId(clientId, user.id);
+    return link ? [link] : [];
+  }
+
+  /** Dựng thông tin SCIM cho danh sách liên kết; người dùng và nhóm được tải một lần cho cả danh sách */
+  private async buildUserResources(
+    clientId: number,
+    links: readonly ScimUserLinkEntity[],
+    baseUrl: string,
+  ): Promise<ScimUserResource[]> {
+    if (links.length === 0) return [];
+    const userIds = links.map((link) => link.userId);
+    const users = (await this.assertUsersPort().getProvisionedUsersByIds?.(userIds)) ?? [];
+    const memberships = await this.groupMemberRepository.findByClientAndUserIds(clientId, userIds);
+    const allGroups = await this.groupRepository.findByClient(clientId);
+
+    const resources: ScimUserResource[] = [];
+    for (const link of links) {
+      const user = users.find((u) => Number(u.id) === Number(link.userId));
+      if (!user) continue;
+      const groupIds = new Set(
+        memberships
+          .filter((m) => Number(m.userId) === Number(link.userId))
+          .map((m) => Number(m.scimGroupId)),
+      );
+      const groups = allGroups.filter((g) => groupIds.has(Number(g.id)));
+      resources.push(buildScimUserResource({ link, user, groups, baseUrl }));
+    }
+    return resources;
   }
 
   /** Trả một người dùng theo chuẩn SCIM; chưa liên kết với client này thì báo lỗi 404 */
@@ -404,6 +449,10 @@ export class ScimUsersService {
         (await usersPort.findProvisionedUserByIdentifier?.(userName)) ??
         null;
 
+      // Tài khoản có sẵn đã bị khóa/ngưng từ trước là do admin, sau này SCIM không được tự mở lại
+      const disabledByAdmin = localUser !== null && localUser.status !== USER_STATUS.ACTIVE;
+      const disabledByScim = !desiredActive && !disabledByAdmin;
+
       if (localUser) {
         const existingLinkForUser = await this.userLinkRepository.findByClientAndUserId(
           client.id,
@@ -454,8 +503,8 @@ export class ScimUsersService {
         active: desiredActive,
         rawAttributesJson: JSON.stringify(canonicalPayload),
         lastSyncedAt: now,
-        deprovisionedAt: desiredActive ? null : now,
-        deprovisionReason: desiredActive ? null : 'SCIM_PROVISIONED_INACTIVE',
+        deprovisionedAt: disabledByScim ? now : null,
+        deprovisionReason: disabledByScim ? 'SCIM_PROVISIONED_INACTIVE' : null,
       });
       link = await this.userLinkRepository.saveEntity(link);
 
@@ -644,7 +693,8 @@ export class ScimUsersService {
           firstName: currentUser.firstName,
           lastName: currentUser.lastName,
           fullName: currentUser.fullName,
-          active: Boolean(link.active && currentUser.status === USER_STATUS.ACTIVE),
+          // Không gửi active thì giữ nguyên, để tài khoản bị admin khóa không bị ngưng lại
+          active: link.active,
         },
         patchBody.Operations,
       );
@@ -706,14 +756,17 @@ export class ScimUsersService {
 
       this.assertIfMatchVersion(client, link.scimVersion, rawIfMatch);
 
+      const userBefore = await this.assertUsersPort().getProvisionedUserById?.(userId);
+      const disabledByAdmin = userBefore?.status !== USER_STATUS.ACTIVE && !link.deprovisionedAt;
+
       await this.applyDeprovisionToUser(client, userId, 'SCIM_USER_DELETED', meta.ipAddress);
       await this.groupMemberRepository.removeUserFromClientGroups(client.id, userId);
       await this.roleSyncService.syncUserRolesFromClientGroups(client, userId, meta.ipAddress);
 
       link.active = false;
       link.scimVersion += 1;
-      link.deprovisionedAt = new Date();
-      link.deprovisionReason = 'SCIM_USER_DELETED';
+      link.deprovisionedAt = disabledByAdmin ? null : new Date();
+      link.deprovisionReason = disabledByAdmin ? null : 'SCIM_USER_DELETED';
       link.lastSyncedAt = new Date();
       await this.userLinkRepository.saveEntity(link);
 
@@ -883,6 +936,9 @@ export class ScimUsersService {
       return { resource, idempotencyHit: true, created: false };
     }
 
+    // Tài khoản đang bị khóa/ngưng mà không phải do SCIM thì là do admin
+    const disabledByAdmin = !localCurrentlyActive && !link.deprovisionedAt;
+
     let updatedUser =
       (await usersPort.updateProvisionedUser?.(currentUser.id, {
         email: nextState.email,
@@ -899,9 +955,10 @@ export class ScimUsersService {
         'SCIM_USER_DEACTIVATED',
         meta.ipAddress,
       );
-      link.deprovisionedAt = new Date();
-      link.deprovisionReason = 'SCIM_USER_DEACTIVATED';
-    } else if (nextState.active && (!link.active || updatedUser.status !== USER_STATUS.ACTIVE)) {
+      link.deprovisionedAt = disabledByAdmin ? null : new Date();
+      link.deprovisionReason = disabledByAdmin ? null : 'SCIM_USER_DEACTIVATED';
+    } else if (nextState.active && link.deprovisionedAt) {
+      // Chỉ mở lại tài khoản do chính SCIM đã ngưng
       if (updatedUser.status === USER_STATUS.LOCKED) {
         updatedUser = (await usersPort.unlockProvisionedUser?.(currentUser.id)) ?? updatedUser;
       } else if (updatedUser.status !== USER_STATUS.ACTIVE) {

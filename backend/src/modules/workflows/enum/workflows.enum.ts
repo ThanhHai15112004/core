@@ -74,6 +74,18 @@ export const WORKFLOW_HISTORY_ACTION_TYPE = {
 export type WorkflowHistoryActionType =
   (typeof WORKFLOW_HISTORY_ACTION_TYPE)[keyof typeof WORKFLOW_HISTORY_ACTION_TYPE];
 
+export const WORKFLOW_EVENTS = {
+  INSTANCE_STARTED: 'workflows.instance_started',
+  STATE_TRANSITIONED: 'workflows.state_transitioned',
+  APPROVAL_DECIDED: 'workflows.approval_decided',
+  INSTANCE_CANCELLED: 'workflows.instance_cancelled',
+  INSTANCE_FINISHED: 'workflows.instance_finished',
+  SLA_WARNING: 'workflows.sla_warning',
+  SLA_OVERDUE: 'workflows.sla_overdue',
+} as const;
+
+export type WorkflowEventName = (typeof WORKFLOW_EVENTS)[keyof typeof WORKFLOW_EVENTS];
+
 export const WORKFLOWS_CODE_TYPES = {
   DEFINITION_STATUS: 'workflows.definition_status',
   INSTANCE_STATUS: 'workflows.instance_status',

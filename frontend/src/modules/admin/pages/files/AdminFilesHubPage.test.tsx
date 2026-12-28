@@ -170,7 +170,7 @@ beforeEach(() => {
       optimizeImageEnabled: true,
       imageMaxWidth: 1920,
       imageMaxHeight: 1080,
-      unusedRetentionDays: 30,
+      unusedRetentionDays: 0,
     },
   });
 
@@ -264,6 +264,15 @@ describe('AdminFilesHubPage', () => {
     await waitFor(() => {
       expect(restoreFromTrashMock).toHaveBeenCalledWith(302);
     });
+  });
+
+  it('suggests 30 days in the cleanup dialog when automatic cleanup is off', async () => {
+    renderFilesHub('/admin/files/trash');
+    await screen.findByText('Báo cáo cũ.xlsx');
+
+    fireEvent.click(screen.getByText('admin.files.actions.cleanupUnused'));
+
+    expect(await screen.findByDisplayValue('30')).toBeTruthy();
   });
 
   it('renders Policies tab with upload quota, security settings, and allowed extensions', async () => {

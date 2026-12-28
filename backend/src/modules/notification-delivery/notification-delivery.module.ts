@@ -1,9 +1,8 @@
-import { Module, Optional } from '@nestjs/common';
+import { Global, Module, Optional } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DatabaseModule } from '@packages/database/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
 import { SecurityModule } from '@packages/security/index.js';
-import { TemplatesModule } from '@modules/templates/index.js';
 import { UsersModule } from '@modules/users/index.js';
 import {
   EmailChannelProviderAdapter,
@@ -23,18 +22,23 @@ import { NotificationDeliveryMapper } from './mappers/notification-delivery.mapp
 import { NotificationDeliveryRepository } from './repositories/notification-delivery.repository.js';
 import { NotificationDeliveryGovernanceService } from './services/notification-delivery-governance.service.js';
 import { NotificationDeliveryService } from './services/notification-delivery.service.js';
+import { NotificationProviderSendService } from './services/notification-provider-send.service.js';
+import { NotificationDeliveryTaskService } from './services/notification-delivery-task.service.js';
+import { NotificationDeliveryDispatchService } from './services/notification-delivery-dispatch.service.js';
+import { NotificationDeliveryRetryService } from './services/notification-delivery-retry.service.js';
 
 new CoreI18nService().registerNamespace('notification-delivery', {
   vi: viNotificationDelivery,
   en: enNotificationDelivery,
 });
 
+/** Dùng chung toàn hệ thống: module khác tự nhận được nếu dự án có cài, không cần import */
+@Global()
 @Module({
   imports: [
     DatabaseModule,
     SecurityModule,
     UsersModule,
-    TemplatesModule,
     TypeOrmModule.forFeature([
       NotificationDeliveryEntity,
       NotificationSuppressionEntity,
@@ -59,6 +63,10 @@ new CoreI18nService().registerNamespace('notification-delivery', {
       inject: [EmailChannelProviderAdapter, SmsChannelProviderAdapter, PushChannelProviderAdapter],
     },
     NotificationDeliveryGovernanceService,
+    NotificationProviderSendService,
+    NotificationDeliveryTaskService,
+    NotificationDeliveryDispatchService,
+    NotificationDeliveryRetryService,
     NotificationDeliveryService,
     {
       provide: NOTIFICATION_DELIVERY_PUBLIC_SERVICE,

@@ -4,7 +4,18 @@ import { DataProvider } from '@core/data';
 import { MemoryRouter, Route, Routes } from '@core/router';
 import { ThemeProvider } from '@core/theme';
 import { TooltipProvider } from '@core/ui/primitives';
+import {
+  adminReliabilityApi,
+  type DataRepairHandlerMetadata,
+} from '../../services/admin-reliability.api';
 import { AdminReliabilityHubPage } from './AdminReliabilityHubPage';
+import { ProposeRepairDialog } from './ReliabilityRepairDialogs';
+
+const { getActiveMock } = vi.hoisted(() => ({ getActiveMock: vi.fn() }));
+vi.mock('@core/services/module-switch.api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@core/services/module-switch.api')>()),
+  moduleSwitchApi: { getActive: getActiveMock },
+}));
 
 const getOutboxMetricsMock = vi.fn();
 const listOutboxEventsMock = vi.fn();
@@ -93,6 +104,9 @@ beforeEach(() => {
       disconnect() {}
     };
   }
+
+  // Mặc định: không đọc được trạng thái module thì coi như bật hết
+  getActiveMock.mockRejectedValue(new Error('offline'));
 
   getOutboxMetricsMock.mockResolvedValue({
     pendingCount: 2,
@@ -440,5 +454,74 @@ describe('AdminReliabilityHubPage', () => {
       screen.getByRole('button', { name: 'admin.reliability.repairs.subTabs.repairs' }),
     );
     expect(await screen.findByText('REP-202612-001')).toBeTruthy();
+  });
+
+  it('bỏ tab thuộc module đang tắt khỏi thanh tab', async () => {
+    getActiveMock.mockResolvedValue({ enabledModules: ['outbox', 'idempotency'] });
+    renderReliabilityHub();
+
+    await waitFor(() =>
+      expect(screen.queryByText('admin.reliability.tabs.reconciliation')).toBeNull(),
+    );
+    expect(screen.queryByText('admin.reliability.tabs.repairs')).toBeNull();
+    expect(screen.getByText('admin.reliability.tabs.idempotency')).toBeTruthy();
+  });
+
+  it('chỉ cho chọn chế độ sửa mà handler hỗ trợ và chọn sẵn chế độ đầu tiên', () => {
+    render(
+      <DataProvider>
+        <ProposeRepairDialog
+          open
+          onOpenChange={vi.fn()}
+          onProposed={vi.fn()}
+          handlers={[
+            {
+              code: 'payment-status-sync',
+              name: 'Payment Status Sync',
+              description: 'Sync txn status',
+              targetModule: 'payments',
+              supportedModes: ['COMPENSATING_ACTION'],
+              alwaysSensitive: true,
+              supportsRollback: true,
+            },
+          ]}
+        />
+      </DataProvider>,
+    );
+
+    expect(screen.getByText('admin.reliability.repairActionModes.COMPENSATING_ACTION')).toBeTruthy();
+    expect(screen.queryByText('admin.reliability.repairActionModes.DIRECT_REPAIR')).toBeNull();
+  });
+
+  it('sửa dữ liệu đầu vào sau khi chạy thử thì bỏ kết quả chạy thử cũ', async () => {
+    vi.mocked(adminReliabilityApi.previewRepair).mockResolvedValue({
+      affectedCount: 3,
+      summary: 'Cập nhật 3 dòng',
+    } as Awaited<ReturnType<typeof adminReliabilityApi.previewRepair>>);
+    const handlers: DataRepairHandlerMetadata[] = [
+      {
+        code: 'payment-status-sync',
+        name: 'Payment Status Sync',
+        description: 'Sync txn status',
+        targetModule: 'payments',
+        supportedModes: ['COMPENSATING_ACTION'],
+        alwaysSensitive: true,
+        supportsRollback: true,
+      },
+    ];
+    render(
+      <DataProvider>
+        <ProposeRepairDialog open onOpenChange={vi.fn()} onProposed={vi.fn()} handlers={handlers} />
+      </DataProvider>,
+    );
+    const [, , reasonInput] = screen.getAllByRole('textbox');
+    fireEvent.change(reasonInput!, { target: { value: 'Đối soát lệch trạng thái' } });
+    fireEvent.click(
+      screen.getByText('admin.reliability.repairs.repairsPanel.proposeDialog.dryRunButton'),
+    );
+    expect(await screen.findByText(/proposeDialog\.dryRunResult/)).toBeTruthy();
+
+    fireEvent.change(screen.getByPlaceholderText('{}'), { target: { value: '{"id":9}' } });
+    expect(screen.queryByText(/proposeDialog\.dryRunResult/)).toBeNull();
   });
 });

@@ -14,5 +14,21 @@
   "database": {
     "hasMigrations": false,
     "tables": []
-  }
+  },
+  "menus": [
+    {
+      "code": "SC_HTTP_TRAFFIC",
+      "name": "HTTP Traffic",
+      "status": 1,
+      "link": "/monitoring/traffic",
+      "linkApi": "/api/v1/ops/traffic/summary",
+      "type": 2,
+      "parentCode": "SC_RUNTIME_TRAFFIC",
+      "level": 2,
+      "key": "settings.read",
+      "numOrder": 2,
+      "icon": "Globe",
+      "position": "SYSTEM_CONSOLE"
+    }
+  ]
 }

@@ -117,7 +117,7 @@ Triển khai tự động sau khi CI xanh qua [.github/workflows/cd.yml](../../.
      *(Hoặc khởi tạo VPS lần đầu với `sudo bash deploy/setup-vps.sh`, `./docker-prod.sh up`, `./docker-prod.sh ssl-init`.)*
    - **Kubernetes (`deploy/k8s/`):** Hỗ trợ `rolling`, `blue-green`, `canary` (`10% → 50% → 100%`) và HPA v2 (`hpa-api.yaml`, `hpa-worker.yaml`). Xem chi tiết tại [deploy/k8s/README.md](../../deploy/k8s/README.md).
 5. **Health Gate & Smoke Test sau triển khai:**
-   - Kiểm tra `/api/v1/health/live`, `/api/v1/health/ready`, `/api/v1/ops/system-info` khớp `commit` & `imageDigest`.
+   - Kiểm tra `/api/v1/health/live`, `/api/v1/health/ready`; khi có `SMOKE_AUTH_IDENTIFIER` / `SMOKE_AUTH_PASSWORD` thì đăng nhập rồi đối chiếu `commit` tại `/api/v1/ops/system-info` (không có thì bỏ qua bước này; tài khoản này phải có vai trò super_admin, thiếu quyền là bị tính lỗi và tự rollback).
    - Chạy `node scripts/deploy/smoke-test.mjs --base-url https://api.example.com`.
    - Chạy `npm --prefix backend run cli -- migration:verify`.
 

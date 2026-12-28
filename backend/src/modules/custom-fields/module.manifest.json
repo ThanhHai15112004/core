@@ -9,7 +9,6 @@
   "author": "Core Team",
   "entryModule": "CustomFieldsModule",
   "dependencies": [
-    "codes",
     "settings",
     "roles"
   ],
@@ -205,7 +204,7 @@
       "code": "CUSTOM_FIELDS",
       "name": "Trường tùy chỉnh & Metadata",
       "status": 1,
-      "link": "/custom-fields",
+      "link": "/admin/navigation-fields",
       "linkApi": "/api/v1/custom-fields/definitions, /api/v1/custom-fields/entities, /api/v1/custom-fields/values",
       "type": 2,
       "parentCode": "PLATFORM_ADMIN_GROUP",

@@ -25,7 +25,7 @@ npm --prefix backend run cli -- module:add sample-orders
 
 Lệnh này chép module mẫu ở `backend/src/apps/cli/templates/crud-module/` rồi đổi tên. Sau khi đăng ký ở mục 4, module chạy được ngay: danh sách có tìm kiếm và phân trang, xem, tạo, sửa, xóa mềm, kiểm tra quyền, nhật ký kiểm toán và migration tạo bảng. **Muốn hiểu một module gồm những gì thì đọc module mẫu đó trước.** Mẫu chỉ có hai cột `title`, `description`; hãy thay bằng cột thật ở `entities/`, `migrations/`, `requests/`, `responses/`, `mappers/` và `services/`.
 
-Không có `--with-db` thì chỉ tạo module và service trống. Nghiệp vụ phức tạp hơn (phạm vi dữ liệu, duyệt, file đính kèm, import/export) xem `project-modules/internal-requests`.
+Không có `--with-db` thì chỉ tạo module và service trống. Nghiệp vụ phức tạp hơn (phạm vi dữ liệu, file đính kèm, import/export) xem `project-modules/internal-requests`. Nghiệp vụ cần phê duyệt xem [mục 4](#nghiệp-vụ-cần-phê-duyệt).
 
 Cấu trúc đầy đủ của một module (chỉ thêm những thư mục thực sự có nội dung):
 
@@ -90,6 +90,12 @@ File `module.manifest.json` được kiểm tra bởi schema [module.manifest.sc
 }
 ```
 
+> **Khai báo phụ thuộc:** module nào được import thì phải có trong manifest, nếu không `arch:check` báo lỗi.
+> - `dependencies`: thiếu là module này không chạy được. Tắt module kia trên trang quản trị thì module này cũng tắt theo.
+> - `optionalDependencies`: có thì dùng, không có vẫn chạy. Tắt module kia không ảnh hưởng tới module này.
+>   Không đưa module đó vào `imports` của `@Module`, nếu không dự án không chọn nó vẫn bị nạp. Lấy token từ `@modules/<ten>/contracts/index.js`, inject bằng `@Optional() @Inject(TOKEN)` rồi xử lý trường hợp không có. Module kia phải là `@Global()`.
+> - Module gọi `nextCode(...)` để sinh mã thì phải khai `sequences` trong `dependencies`, nếu không mã sẽ trùng sau khi khởi động lại.
+>
 > **Lưu ý đồng bộ manifest:** Khi khai báo thêm `permissions`, `codeTypes`, `settings`, `featureFlags`, `sequences`, `menus`, `locales` trong `module.manifest.json`, chạy seeder để đồng bộ vào DB:
 > `npm --prefix backend run build && npm --prefix backend run cli -- seed:run`
 >
@@ -100,15 +106,118 @@ File `module.manifest.json` được kiểm tra bởi schema [module.manifest.sc
 ## 4. Bước 3 — Đăng ký Module và tái sử dụng hạ tầng sẵn có
 
 1. **Import vào runtime cần chạy:**
-   - HTTP API: đăng ký vào `backend/src/apps/api/api.module.ts`. Nếu dự án có tắt bớt module trong `project.manifest.json` thì thêm cả vào `backend/src/apps/runtime-module.loaders.ts`.
-   - Background job: đăng ký processor tại `backend/src/apps/worker/`.
+   - HTTP API: đăng ký vào `backend/src/apps/api/api.module.ts`. Thêm cả vào `API_FEATURE_MODULE_LOADERS` trong `backend/src/apps/runtime-module.loaders.ts`, nếu không dự án tự chọn module sẽ không thấy module này.
+   - Gắn `@ModuleOwner('<ten-module>')` lên từng controller (module mẫu đã có sẵn), để tắt module trên trang quản trị thì API của nó cũng tắt.
+   - Background job: đăng ký processor tại `backend/src/apps/worker/`. Worker có danh sách module riêng: thêm vào `worker.module.ts` và `WORKER_FEATURE_MODULE_LOADERS`.
    - Cron định kỳ: đăng ký task vào `ScheduledTaskRegistry` tại `backend/src/apps/scheduler/`.
 2. **Bắt buộc tái sử dụng hạ tầng có sẵn (không viết lại):**
    - Phân trang: `resolvePagination` (`@packages/kernel`), `createPaginatedResult` (`@packages/http`), `this.paginateQueryBuilder` (`BaseTypeOrmRepository`).
    - Validation & query: `parseListQuery`, `parseOrThrow`, `applyUnknownFieldPolicy` (`@packages/http`).
    - Bảo mật & quyền: `@RequirePermissions(...)`, `@CurrentUser()`, `DataScopeService`, `AuditLogService` (`@packages/security`).
-   - Giao tiếp module nền tảng: import qua `@modules/<name>/index.js` (`USERS_PUBLIC_SERVICE`, `ORGANIZATIONS_PUBLIC_SERVICE`, `CodeRegistryService`, `SettingRegistryService`, `SequenceRegistryService`, `FILES_PUBLIC_SERVICE`...).
+   - Giao tiếp module nền tảng: import qua `@modules/<name>/index.js` (`USERS_PUBLIC_SERVICE`, `ORGANIZATIONS_PUBLIC_SERVICE`, `CodeRegistryService`, `SettingRegistryService`, `SequenceRegistryService`, `FILES_PUBLIC_SERVICE`...). Module tùy chọn thì import từ `contracts/index.js`.
 3. **ESM import:** Mọi relative import và path alias **bắt buộc có đuôi `.js`** (ví dụ `./services/order.service.js`, `@packages/kernel/index.js`).
+
+### Nghiệp vụ cần phê duyệt
+
+- **Một người duyệt là xong:** làm như `project-modules/internal-requests` — cột trạng thái nằm ngay trên bảng của module, service có `submit`, `approve`, `reject`.
+- **Nhiều người duyệt** (lần lượt hoặc song song, có ủy quyền, có hạn xử lý): dùng `workflows` qua contract công khai, không tự viết lại. Import `WorkflowsModule`, khai báo `workflows` trong `dependencies` và `workflows.instance_finished` trong `events.subscribed` của manifest.
+
+```ts
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
+import { DOMAIN_EVENT_CRITICALITY, defaultDomainEventBus } from '@packages/kernel/index.js';
+import type { UserIdentity } from '@packages/security/index.js';
+import {
+  type IWorkflowsPublicService,
+  WORKFLOWS_PUBLIC_SERVICE,
+  WORKFLOW_EVENTS,
+  type WorkflowEventPayload,
+} from '@modules/workflows/index.js';
+
+const state = { badgeTone: 'info', slaHours: 24 };
+
+@Injectable()
+export class PurchaseRequestsService implements OnModuleInit {
+  constructor(
+    @Inject(WORKFLOWS_PUBLIC_SERVICE) private readonly workflows: IWorkflowsPublicService,
+    private readonly repository: PurchaseRequestRepository,
+  ) {}
+
+  /** Nghe kết quả cuối cùng của hồ sơ để cập nhật đề nghị mua hàng */
+  public onModuleInit(): void {
+    defaultDomainEventBus.registerHandler<WorkflowEventPayload>({
+      id: 'purchase-requests.workflow_finished',
+      module: 'purchase-requests',
+      eventPattern: WORKFLOW_EVENTS.INSTANCE_FINISHED,
+      criticality: DOMAIN_EVENT_CRITICALITY.REQUIRED,
+      handler: async ({ payload }) => {
+        // Chỉ nhận kết quả của đúng hồ sơ đã lưu lúc gửi duyệt
+        const request = await this.repository.findByWorkflowInstanceId(payload.instanceId);
+        if (!request) return;
+        await this.saveResult(request.id, payload.status);
+      },
+    });
+  }
+
+  /** Gửi đề nghị đi duyệt: quản lý duyệt trước, kế toán duyệt sau */
+  public async submit(requestId: string, title: string, actor: UserIdentity): Promise<void> {
+    await this.workflows.createDefinitionIfMissing({
+      code: 'PURCHASE_REQUEST',
+      name: 'Duyệt đề nghị mua hàng',
+      targetEntityType: 'purchase_request',
+      defaultSlaHours: 24,
+      warningBeforeMinutes: 60,
+      states: [
+        { ...state, code: 'DRAFT', name: 'Nháp', stateType: 'INITIAL' },
+        {
+          ...state,
+          code: 'PENDING',
+          name: 'Chờ duyệt',
+          stateType: 'INTERMEDIATE',
+          approvalConfig: {
+            enabled: true,
+            mode: 'SEQUENTIAL_CHAIN',
+            approverRoleCodes: ['manager', 'finance'],
+          },
+        },
+        { ...state, code: 'APPROVED', name: 'Đã duyệt', stateType: 'FINAL_APPROVED' },
+        { ...state, code: 'REJECTED', name: 'Từ chối', stateType: 'FINAL_REJECTED' },
+      ],
+      transitions: [
+        {
+          code: 'SUBMIT',
+          name: 'Gửi duyệt',
+          fromStateCode: 'DRAFT',
+          toStateCode: 'PENDING',
+          actions: [{ type: 'NOTIFY', notifyTargets: ['NEXT_APPROVERS'] }],
+        },
+        { code: 'APPROVE', name: 'Duyệt', fromStateCode: 'PENDING', toStateCode: 'APPROVED' },
+        { code: 'REJECT', name: 'Từ chối', fromStateCode: 'PENDING', toStateCode: 'REJECTED' },
+      ],
+    });
+    const instance = await this.workflows.startWorkflowForEntity({
+      workflowCode: 'PURCHASE_REQUEST',
+      entityType: 'purchase_request',
+      entityId: requestId,
+      title,
+      initiatorUserId: actor.id,
+    });
+    // Lưu mã hồ sơ trước khi gửi, để biết sự kiện nào là của đề nghị này
+    await this.repository.saveWorkflowInstanceId(requestId, instance.id);
+    await this.workflows.executeTransition(instance.id, { transitionCode: 'SUBMIT' }, actor);
+  }
+
+  /** Lưu kết quả COMPLETED (đã duyệt), REJECTED hoặc CANCELLED vào bảng của module */
+  private async saveResult(requestId: string, status: string): Promise<void> {
+    // ...
+  }
+}
+```
+
+- **Người duyệt** bấm ở trang Quy trình có sẵn. Module muốn có nút duyệt riêng thì gọi `decideInstanceStep(instanceId, { decision: 'APPROVE' }, actor)` của `APPROVALS_PUBLIC_SERVICE` (import thêm `ApprovalsModule` và khai `approvals` trong `dependencies`); thiếu `actor` sẽ bị từ chối.
+- **Đang chờ duyệt** thì không ai chuyển tay hồ sơ đi tiếp được. Chỉ người tạo được rút về trạng thái đầu (nếu mẫu có bước chuyển đó) hoặc hủy bằng `cancelInstance`; người có quyền `workflows.cancel` hoặc `workflows.manage` cũng hủy được.
+- **Không tìm thấy người duyệt** (ví dụ người gửi chưa có quản lý) thì bước gửi duyệt báo lỗi `workflows.noApproverFound`, hồ sơ giữ nguyên trạng thái cũ.
+- **Đừng dựa vào `entityType` để nhận kết quả:** ai có quyền mở hồ sơ cũng tự điền được giá trị này. Lý do duyệt, từ chối không nằm trong sự kiện, cần thì đọc bằng `getInstanceById`.
+- **Đăng ký module cả ở worker** (`backend/src/apps/worker/worker.module.ts` và `runtime-module.loaders.ts`), vì có `outbox` thì sự kiện được phát từ worker. Worker có thể gọi lại handler khi lỗi, nên ghi cùng một kết quả nhiều lần phải không sao.
 
 ---
 

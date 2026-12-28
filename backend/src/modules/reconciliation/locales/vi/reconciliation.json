@@ -9,6 +9,7 @@
   "discrepancyAlreadyClosed": "Bản ghi sai lệch đã được xử lý hoặc bù dữ liệu trước đó.",
   "repairHandlerNotFound": "Không tìm thấy Data Repair Handler đã đăng ký.",
   "repairModeNotSupported": "Handler sửa dữ liệu không hỗ trợ chế độ thao tác được yêu cầu.",
+  "repairNoWriter": "Bộ xử lý này không ghi được vào dữ liệu nguồn nên không thể sửa trực tiếp. Hãy sửa tại hệ thống nguồn hoặc dùng hành động bù.",
   "repairNotFound": "Không tìm thấy yêu cầu sửa dữ liệu.",
   "repairMissingTarget": "Cần cung cấp sai lệch (discrepancyId) hoặc thông tin đối tượng đích (targetEntityType, targetEntityId).",
   "repairDryRunRequired": "Bắt buộc phải có bản xem trước Dry-Run hợp lệ trước khi áp dụng sửa dữ liệu.",

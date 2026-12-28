@@ -1,7 +1,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Injectable, Logger } from '@nestjs/common';
-import { safeJsonParseObject, scanModuleManifests } from '@packages/kernel/index.js';
+import {
+  LOCKED_CORE_MODULES,
+  safeJsonParseObject,
+  scanModuleManifests,
+} from '@packages/kernel/index.js';
 import { ManifestService } from './manifest.service.js';
 
 export interface ArchitectureViolation {
@@ -14,7 +18,8 @@ export interface ArchitectureViolation {
     | 'RULE_6_FOREIGN_KEY_AND_CASCADE'
     | 'RULE_7_I18N_AND_EXCEPTIONS'
     | 'RULE_8_SHARED_UTILS_AND_CLEAN_CODE'
-    | 'RULE_9_CONFIG_AND_SETTINGS_HYGIENE';
+    | 'RULE_9_CONFIG_AND_SETTINGS_HYGIENE'
+    | 'RULE_10_MANIFEST_DEPENDENCIES';
   file: string;
   line?: number;
   message: string;
@@ -24,6 +29,38 @@ export interface ArchitectureReport {
   passed: boolean;
   totalFilesScanned: number;
   violations: ArchitectureViolation[];
+  /** Điều nên sửa nhưng không làm hỏng lần kiểm tra */
+  warnings: string[];
+}
+
+/** Dấu hiệu một module dùng module khác mà không cần import: đăng ký vào sổ chung, ghi nhật ký, đọc số đo */
+const INDIRECT_USE_MARKS: ReadonlyArray<readonly [mark: RegExp, moduleName: string]> = [
+  [/defaultSettingRegistry|SettingRegistryService/, 'settings'],
+  [/defaultCodeRegistry/, 'codes'],
+  [/defaultSequenceRegistry/, 'sequences'],
+  [/defaultFeatureFlagRegistry/, 'feature-flags'],
+  [/defaultExportRegistry/, 'exports'],
+  [/defaultImportRegistry/, 'imports'],
+  [/defaultReportRegistry/, 'reports'],
+  [/defaultReconciliationRegistry/, 'reconciliation'],
+  [/AuditLogService/, 'audit'],
+  [/core_queue_jobs/, 'worker-ops'],
+];
+
+/** So các module được import thật với danh sách phụ thuộc đã khai báo trong module.manifest.json */
+export function compareDeclaredDependencies(
+  moduleName: string,
+  importedModules: ReadonlySet<string>,
+  declaredModules: ReadonlySet<string>,
+  indirectlyUsedModules: ReadonlySet<string>,
+): { readonly undeclared: string[]; readonly unused: string[] } {
+  const undeclared = [...importedModules].filter(
+    (name) => name !== moduleName && !declaredModules.has(name),
+  );
+  const unused = [...declaredModules].filter(
+    (name) => !importedModules.has(name) && !indirectlyUsedModules.has(name),
+  );
+  return { undeclared: undeclared.sort(), unused: unused.sort() };
 }
 
 @Injectable()
@@ -60,6 +97,8 @@ export class ArchitectureLinterService {
     const moduleDependencies = new Map<string, Set<string>>();
     const providedTokens = new Map<string, string>();
     const injectedTokens = new Map<string, Set<string>>();
+    const indirectUses = new Map<string, Set<string>>();
+    const importedModules = new Map<string, Set<string>>();
 
     // Rule 7a: Kiểm tra đồng bộ khóa dịch đa ngôn ngữ (vi/en) và nạp từ điển toàn cục
     const globalDict = await this.collectAndValidateLocales(srcDir, backendRoot, violations);
@@ -78,6 +117,8 @@ export class ArchitectureLinterService {
         moduleDependencies,
         providedTokens,
         injectedTokens,
+        indirectUses,
+        importedModules,
         violations,
       });
     }
@@ -102,11 +143,48 @@ export class ArchitectureLinterService {
       });
     }
 
+    const warnings: string[] = [];
+    this.lintManifestDependencies(importedModules, indirectUses, violations, warnings);
+
     return {
       passed: violations.length === 0,
       totalFilesScanned: files.length,
       violations,
+      warnings,
     };
+  }
+
+  /** Rule 10: import module khác thì phải khai báo; khai báo mà không dùng thì cảnh báo */
+  private lintManifestDependencies(
+    importedModules: ReadonlyMap<string, ReadonlySet<string>>,
+    indirectUses: ReadonlyMap<string, ReadonlySet<string>>,
+    violations: ArchitectureViolation[],
+    warnings: string[],
+  ): void {
+    const manifests = scanModuleManifests(this.manifestService.getBackendRoot());
+    const moduleNames = new Set(manifests.map((entry) => entry.moduleName));
+    const lockedModules = new Set<string>(LOCKED_CORE_MODULES);
+
+    for (const { moduleName, raw } of manifests) {
+      const declared = [...(raw.dependencies ?? []), ...(raw.optionalDependencies ?? [])];
+      const { undeclared, unused } = compareDeclaredDependencies(
+        moduleName,
+        importedModules.get(moduleName) ?? new Set(),
+        new Set(declared.filter((name) => moduleNames.has(name))),
+        indirectUses.get(moduleName) ?? new Set(),
+      );
+      for (const name of undeclared) {
+        violations.push({
+          rule: 'RULE_10_MANIFEST_DEPENDENCIES',
+          file: `${moduleName}/module.manifest.json`,
+          message: `Module "${moduleName}" imports module "${name}" but declares it in neither "dependencies" nor "optionalDependencies".`,
+        });
+      }
+      // Module lõi luôn bật (đăng nhập, phân quyền, cấu hình) nên khai báo thừa không kéo theo ai
+      for (const name of unused.filter((item) => !lockedModules.has(item))) {
+        warnings.push(`Module "${moduleName}" declares "${name}" but does not use it.`);
+      }
+    }
   }
 
   private async lintSingleSourceFile(params: {
@@ -122,6 +200,8 @@ export class ArchitectureLinterService {
     moduleDependencies: Map<string, Set<string>>;
     providedTokens: Map<string, string>;
     injectedTokens: Map<string, Set<string>>;
+    indirectUses: Map<string, Set<string>>;
+    importedModules: Map<string, Set<string>>;
     violations: ArchitectureViolation[];
   }): Promise<void> {
     const {
@@ -133,6 +213,8 @@ export class ArchitectureLinterService {
       moduleDependencies,
       providedTokens,
       injectedTokens,
+      indirectUses,
+      importedModules,
       violations,
     } = params;
     const relativePath = path.relative(srcDir, file).replace(/\\/g, '/');
@@ -163,6 +245,22 @@ export class ArchitectureLinterService {
     }
     if (currentModule && !injectedTokens.has(currentModule)) {
       injectedTokens.set(currentModule, new Set<string>());
+    }
+
+    if (currentModule) {
+      const used = indirectUses.get(currentModule) ?? new Set<string>();
+      for (const [mark, moduleName] of INDIRECT_USE_MARKS) {
+        if (mark.test(content)) used.add(moduleName);
+      }
+      indirectUses.set(currentModule, used);
+
+      // Quét cả file vì câu lệnh import thường được xuống dòng
+      const imported = importedModules.get(currentModule) ?? new Set<string>();
+      for (const match of content.matchAll(/(?:\bfrom\s+|\bimport\(\s*)['"]([^'"]+)['"]/g)) {
+        const target = this.extractTargetModuleFromImport(match[1]!, relativePath);
+        if (target) imported.add(target);
+      }
+      importedModules.set(currentModule, imported);
     }
 
     if (currentModule && isModuleDefinitionFile) {

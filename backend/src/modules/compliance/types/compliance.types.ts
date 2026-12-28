@@ -186,6 +186,8 @@ export interface ComplianceOverviewView {
 export interface ComplianceReviewSweepResult {
   readonly executedAt: string;
   readonly dryRun: boolean;
+  /** `true` khi lượt quét bị bỏ qua vì cờ compliance.enabled đang tắt. */
+  readonly skipped?: boolean | undefined;
   readonly controlsDueOrOverdue: number;
   readonly vendorReviewsDueOrOverdue: number;
   readonly contractsExpiringOrExpired: number;

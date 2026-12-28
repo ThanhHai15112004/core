@@ -45,7 +45,7 @@ import {
 } from '../../../src/modules/notification-delivery/enum/notification-delivery.enum.js';
 import { resolveNotificationRuntimeConfig } from '../../../src/modules/notification-delivery/helpers/notification-delivery-config.helper.js';
 import type { NotificationDeliveryRepository } from '../../../src/modules/notification-delivery/repositories/notification-delivery.repository.js';
-import { NotificationDeliveryService } from '../../../src/modules/notification-delivery/services/notification-delivery.service.js';
+import { buildNotificationDelivery } from '../modules/build-notification-delivery.js';
 import { SandboxPaymentAdapter } from '../../../src/modules/payments/adapters/sandbox-payment.adapter.js';
 import { MoMoPaymentAdapter } from '../../../src/modules/payments/adapters/momo-payment.adapter.js';
 import { StripePaymentAdapter } from '../../../src/modules/payments/adapters/stripe-payment.adapter.js';
@@ -178,7 +178,6 @@ describe('Provider Registry (10.6) — Backward-Compatible Domain Hooks', () => 
       adapterRegistry,
       settingRegistry,
       new SequenceRegistryService(),
-      undefined,
       undefined,
       providerRegistry,
     );
@@ -341,17 +340,11 @@ describe('Provider Registry (10.6) — Backward-Compatible Domain Hooks', () => 
       },
     } as unknown as NotificationDeliveryRepository;
 
-    const deliveryService = new NotificationDeliveryService(
+    const deliveryService = buildNotificationDelivery({
       channelsRepo,
-      new NotificationChannelAdapterRegistry(),
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
+      adapterRegistry: new NotificationChannelAdapterRegistry(),
       providerRegistry,
-    );
+    });
     cleanups.push(() => providerRegistry.clear());
 
     providerRegistry.replaceSnapshot(

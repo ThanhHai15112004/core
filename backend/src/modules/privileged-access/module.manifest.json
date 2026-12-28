@@ -15,11 +15,12 @@
     "roles",
     "permissions",
     "sessions",
+    "settings"
+  ],
+  "optionalDependencies": [
     "notifications",
     "incidents-ops",
-    "settings",
     "feature-flags",
-    "codes",
     "audit"
   ],
   "permissions": [

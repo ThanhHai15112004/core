@@ -8,7 +8,16 @@
   "category": "core",
   "author": "Core Platform Team",
   "entryModule": "ApprovalsModule",
-  "dependencies": ["database", "security", "i18n", "users", "roles", "organizations", "notifications"],
+  "dependencies": [
+    "database",
+    "security",
+    "i18n",
+    "users",
+    "roles"
+  ],
+  "optionalDependencies": [
+    "notifications"
+  ],
   "permissions": [
     "approvals.read",
     "approvals.decide",
@@ -31,7 +40,7 @@
       "code": "APPROVALS_MANAGER",
       "name": "Phê duyệt & Ủy quyền",
       "status": 1,
-      "link": "/approvals",
+      "link": "/admin/workflows",
       "linkApi": "/api/v1/approvals",
       "type": 2,
       "parent": null,

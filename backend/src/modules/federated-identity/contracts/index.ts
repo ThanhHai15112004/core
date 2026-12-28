@@ -97,6 +97,7 @@ export interface IFederatedIdentityPublicService {
     },
   ): Promise<OAuthCallbackResult>;
   listUserIdentities(userId: number): Promise<FederatedIdentityView[]>;
+  eraseUserIdentities(userId: number): Promise<number>;
   unlinkUserIdentity(
     targetUserId: number,
     identityId: number,

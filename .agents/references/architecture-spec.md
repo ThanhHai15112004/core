@@ -370,19 +370,19 @@ Nhằm giữ Core tinh gọn (Lean Core) và dễ bảo trì, mọi hạ tầng 
 Khi hệ thống có thêm một thành phần hạ tầng hoặc dịch vụ cần giám sát/vận hành trên System Console:
 1. **Backend Adapter (nếu là Package)**:
    - Trong `packages/<package>/providers/`, tạo adapter `<package>-manageable.adapter.ts` implement `ManageablePackage` (`@packages/kernel/index.js`, file gốc `packages/kernel/contracts/manageable-package.contract.ts`).
-   - Đăng ký adapter vào `PackageRegistryService` để hiển thị trong mục Governance -> Packages.
+   - Đăng ký adapter vào `PackageRegistryService` để hiển thị ở trang `/monitoring/releases`.
 2. **Backend Ops Controller & Service (nếu có API riêng)**:
-   - Tạo module `modules/<area>-ops/` (controllers, services, responses, routes) với route hằng số tiền tố `/ops/<ten-khu-vuc>`, rồi import vào `SystemOpsModule`.
+   - Tạo module `modules/<area>-ops/` (controllers, services, responses, routes) với route hằng số tiền tố `/ops/<ten-khu-vuc>`, rồi thêm vào `MONITORING_MODULES` trong `system-ops.module.ts` và vào `apps/runtime-module.loaders.ts`.
    - Số liệu hiện tại đọc từ API gốc của hạ tầng; lịch sử/biểu đồ đọc Prometheus. Thiếu nguồn → `null` / "không khả dụng", **không trả 0** (PITFALL-015).
    - Bản dịch đặt cùng chỗ với các khu vực hiện có: `packages/i18n/locales/<lang>/<area>.json` (xem 17.7).
 3. **Frontend API Client**:
-   - Thêm phương thức gọi API trong `frontend/src/modules/system-console/services/<ten>.api.ts`.
-4. **Frontend UI Section**:
-   - Tạo thư mục `frontend/src/modules/system-console/sections/<ten>/` với `<Ten>Section.tsx` dựng bằng bộ UI chung `frontend/src/core/ui` (PageHeader, PageTabs ≤ 4 tab, StatTile/StatGrid, Panel, DataTable, MetricChart, AlertList, ActivityFeed, DetailSheet, ConfirmDialog, ConfigSheet…). Mẫu: `sections/logs/`, `sections/overview/`.
-   - Dữ liệu: `useLiveQuery` (theo nút làm mới chung), thao tác: `useAppMutation` + `ConfirmDialog`. Route: `useSectionRoute(TABS, ALIASES)`.
-   - Bắt buộc: dùng chung → `core/`; không hardcode màu (token theme), chữ (`t()`, file `core/i18n/locales/console/<ns>.{vi,en}.ts`), số (constants). Header không subtext — giải thích để trong `hint`. `npm run lint` chạy `check-hardcode`.
+   - Thêm phương thức gọi API trong `frontend/src/modules/monitoring/services/<ten>.api.ts`.
+4. **Trang giao diện**:
+   - Tạo thư mục `frontend/src/modules/monitoring/pages/<ten>/` với `<Ten>Page.tsx` dựng bằng bộ UI chung `frontend/src/core/ui` (PageHeader, PageTabs ≤ 4 tab, StatTile/StatGrid, Panel, DataTable, MetricChart, AlertList, ActivityFeed, DetailSheet, ConfirmDialog, ConfigSheet…). Mẫu: `pages/logs/`, `pages/overview/`.
+   - Dữ liệu: `useLiveQuery` (theo nút làm mới chung), thao tác: `useAppMutation` + `ConfirmDialog`.
+   - Bắt buộc: dùng chung → `core/`; không hardcode màu (token theme), chữ (`t()`, file `core/i18n/locales/monitoring-<ten>.{vi,en}.ts`), số (constants). Header không subtext — giải thích để trong `hint`. `npm run lint` chạy `check-hardcode`.
 5. **Đăng Ký Điều Hướng (Navigation)**:
-   - Thêm entry vào `frontend/src/modules/system-console/shell/sections.ts` (icon, group, component lazy, `controls: { ranges }`, `crumb`). URL dạng path: `/system-console/<ten>/<tab>`.
+   - Trong `frontend/src/modules/monitoring/`: khai báo trang ở `constants/navigation.ts` (icon, nhóm, module cần có), hàm nạp ở `constants/page-loaders.ts`, route ở `MonitoringRouter.tsx`. URL: `/monitoring/<ten>`.
 
 ---
 
@@ -686,7 +686,7 @@ frontend/src/
 │   └── <module-name>/              # vd: auth, user, order... — nên đặt tên khớp module tương ứng ở backend
 │       ├── components/              # Component riêng của module — ghép từ core/components
 │       ├── pages/                    # Component cấp route (page)
-│       ├── sections/                 # Màn hình con trong 1 page dạng console/dashboard (vd system-console/sections/<area>/)
+│       ├── sections/                 # Màn hình con trong 1 page dạng console/dashboard (nếu cần)
 │       ├── layouts/                  # Khung riêng của module (sidebar, topbar riêng)
 │       ├── context/                  # React Context riêng của module (data, route, theme)
 │       ├── hooks/                     # Hook riêng nghiệp vụ module
@@ -831,7 +831,7 @@ Service trung tâm (`modules/system-ops/services/package-registry.service.ts`) n
 
 ### 13.3. Giao diện Frontend
 
-Không còn trang "System Ops" riêng — mọi thứ nằm trong System Console (`frontend/src/modules/system-console/`). Package hiển thị ở mục Governance → Packages (`sections/packages/PackagesSection.tsx`, API `services/packages.api.ts`, type `types/packages.types.ts`).
+Không còn trang "System Ops" riêng — mọi thứ nằm trong System Console (`frontend/src/modules/monitoring/`, đường dẫn `/monitoring`). Package hiển thị ở trang `/monitoring/releases` (`pages/releases/PackagesModulesTab.tsx`, API `services/system-ops.api.ts`).
 
 ### 13.4. Các module vận hành `*-ops` & System Console
 
@@ -853,7 +853,7 @@ Ngoài `system-ops`, các module dưới đây cũng là tiện ích vận hành
 | `jobs-ops` | `ops/jobs` | Job explorer, failures, performance, thao tác job |
 | `logs-ops` | `ops/logs` | Log explorer, errors, trace, audit, cấu hình log |
 
-Frontend tương ứng: `frontend/src/modules/system-console/` — registry điều hướng ở `shell/sections.ts` (sidebar, route path `/system-console/<area>`, breadcrumb, Ctrl K). Mỗi khu vực có `sections/<area>/` (tab, `use<Area>Page`, `<area>-keys.ts`), `components/<area>/`, `constants/<area>.ts`; UI dùng chung nằm ở `frontend/src/core/ui`.
+Frontend tương ứng: `frontend/src/modules/monitoring/` — danh sách trang ở `constants/navigation.ts` (sidebar, đường dẫn `/monitoring/<area>`, breadcrumb, Ctrl K). Mỗi khu vực có thư mục `pages/<area>/` và file `services/<area>.api.ts`; UI dùng chung nằm ở `frontend/src/core/ui`.
 
 ---
 
@@ -1042,7 +1042,9 @@ sudo systemctl start core-framework
 
 Mục này ghi lại **những gì đã được xây dựng thực tế** trong codebase tính đến thời điểm tài liệu được cập nhật (**2026-10-13**, sau khi hoàn tất `.agents/cleanup_plan.md`). AI cần đọc mục này để tránh "nghĩ ra lại" những gì đã có sẵn. Mục này mô tả ở mức tính năng — danh sách file cụ thể luôn kiểm tra lại trên code.
 
-> Tóm tắt: **Lean Core + System Console 17 mục, mọi số liệu có nguồn thật** (API gốc của hạ tầng cho trạng thái hiện tại, Prometheus cho lịch sử, `null` khi thiếu nguồn). **CHƯA có module nghiệp vụ nào** (`project-modules/` trống) và **chưa có Auth** — `/ops/*` vẫn `@Public()`, không deploy ra môi trường public.
+> **Mục 17 đã cũ:** hiện đã có đăng nhập, phân quyền và 61 module. Xem hiện trạng ở `docs/architecture.md`.
+>
+> Tóm tắt lúc đó: **Lean Core + System Console 17 mục, mọi số liệu có nguồn thật** (API gốc của hạ tầng cho trạng thái hiện tại, Prometheus cho lịch sử, `null` khi thiếu nguồn). **CHƯA có module nghiệp vụ nào** (`project-modules/` trống) và **chưa có Auth** — `/ops/*` vẫn `@Public()`, không deploy ra môi trường public.
 
 ### 17.1. Backend — packages (15 package)
 

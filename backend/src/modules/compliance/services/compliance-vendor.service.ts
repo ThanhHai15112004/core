@@ -16,7 +16,11 @@ import {
 } from '@packages/kernel/index.js';
 import { createPaginatedResult } from '@packages/http/index.js';
 import { AuditLogService, type UserIdentity } from '@packages/security/index.js';
-import { FILES_PUBLIC_SERVICE, type IFilesPublicService } from '@modules/files/contracts/index.js';
+import {
+  FILES_PUBLIC_SERVICE,
+  type IFilesPublicService,
+  ensureAttachedFilesExist,
+} from '@modules/files/contracts/index.js';
 import {
   assertComplianceEnabled,
   assertVendorsEnabled,
@@ -126,9 +130,7 @@ export class ComplianceVendorService {
       throw new ConflictAppException('compliance.vendorCodeDuplicate', undefined, { vendorCode });
     }
 
-    if (dto.dpaFileId && this.filesService) {
-      await this.filesService.ensureActiveFilesExist([dto.dpaFileId]);
-    }
+    await ensureAttachedFilesExist(this.filesService, dto.dpaFileId ? [dto.dpaFileId] : []);
 
     const now = new Date();
     const lastReviewedAt = dto.lastReviewedAt ? new Date(dto.lastReviewedAt) : null;
@@ -281,9 +283,7 @@ export class ComplianceVendorService {
     }
     if (dto.dpaSigned !== undefined) entity.dpaSigned = dto.dpaSigned;
     if (dto.dpaFileId !== undefined) {
-      if (dto.dpaFileId && this.filesService) {
-        await this.filesService.ensureActiveFilesExist([dto.dpaFileId]);
-      }
+      await ensureAttachedFilesExist(this.filesService, dto.dpaFileId ? [dto.dpaFileId] : []);
       entity.dpaFileId = dto.dpaFileId;
       if (this.filesService) {
         await this.filesService.syncEntityFileUsages({

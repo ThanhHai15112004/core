@@ -1,5 +1,5 @@
-import { vi } from './locales/vi';
-import { en } from './locales/en';
+import { uiVi } from './locales/ui.vi';
+import { uiEn } from './locales/ui.en';
 
 export type SupportedLocale = 'vi' | 'en';
 export type TranslateParams = Record<string, string | number>;
@@ -10,7 +10,42 @@ export const DEFAULT_TIMEZONE = 'Asia/Ho_Chi_Minh';
 export const LOCALE_STORAGE_KEY = 'scp_locale';
 export const TIMEZONE_STORAGE_KEY = 'scp_timezone';
 
-const dictionaries: Record<SupportedLocale, unknown> = { vi, en };
+// Chữ dùng chung có sẵn; chữ của từng app được nạp thêm khi mở app đó
+const dictionaries: Record<SupportedLocale, Record<string, unknown>> = {
+  vi: { ui: uiVi },
+  en: { ui: uiEn },
+};
+
+export type AppDictionary = 'mon' | 'admin';
+
+const appDictionaryFiles: Record<AppDictionary, Record<SupportedLocale, () => Promise<unknown>>> = {
+  mon: {
+    vi: async () => (await import('./locales/monitoring.vi')).monitoringVi,
+    en: async () => (await import('./locales/monitoring.en')).monitoringEn,
+  },
+  admin: {
+    vi: async () => (await import('./locales/admin.vi')).adminVi,
+    en: async () => (await import('./locales/admin.en')).adminEn,
+  },
+};
+
+const openedApps = new Set<AppDictionary>();
+
+/** Nạp chữ của một app theo ngôn ngữ đang chọn */
+export async function loadAppDictionary(app: AppDictionary, locale = activeLocale): Promise<void> {
+  openedApps.add(app);
+  dictionaries[locale][app] = await appDictionaryFiles[app][locale]();
+}
+
+/** Đã có đủ chữ của các app đang mở cho ngôn ngữ này chưa */
+export function isLocaleLoaded(locale: SupportedLocale): boolean {
+  return [...openedApps].every((app) => app in dictionaries[locale]);
+}
+
+/** Nạp chữ của các app đang mở trước khi đổi sang ngôn ngữ khác */
+export async function loadLocale(locale: SupportedLocale): Promise<void> {
+  await Promise.all([...openedApps].map((app) => loadAppDictionary(app, locale)));
+}
 
 export function isSupportedLocale(value: unknown): value is SupportedLocale {
   return SUPPORTED_LOCALES.includes(value as SupportedLocale);

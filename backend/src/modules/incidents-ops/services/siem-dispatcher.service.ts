@@ -12,6 +12,7 @@ import {
   DomainEventBusService,
   SettingRegistryService,
   defaultDomainEventBus,
+  defaultModuleStateRegistry,
   defaultSettingRegistry,
   type DomainEvent,
   type PaginatedResult,
@@ -109,11 +110,13 @@ export class SiemDispatcherService implements OnModuleInit, OnModuleDestroy, ISe
    * Hook được gọi tự động từ `PlatformSecurityService.recordSecurityEvent`.
    * 1. Gửi sự kiện bảo mật (LOGIN_FAILED, PERMISSION_CHANGED, DATA_EXPORT...) sang SIEM.
    * 2. Nếu phát sinh `SecurityAnomalyAlert`, tự động nạp vào `IncidentLifecycleService` (dedup + gán owner + SLA + runbook).
+   * Module đang tắt thì không làm gì, vì không ai xem hay đóng được sự cố.
    */
   public async onSecurityEvent(
     event: SecurityEventRecord,
     alert: SecurityAnomalyAlert | null,
   ): Promise<void> {
+    if (!defaultModuleStateRegistry.isModuleEnabled('incidents-ops')) return;
     const shouldForward = Boolean(alert) || FORWARDED_SECURITY_EVENTS.has(event.eventTypeName);
     if (!shouldForward) return;
 

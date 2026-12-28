@@ -1,7 +1,9 @@
 import {
   BadRequestAppException,
   ConflictAppException,
+  type LegalHoldCheckQuery,
   NotFoundAppException,
+  defaultDataGovernanceHookRegistry,
   safeJsonParseObject,
 } from '@packages/kernel/index.js';
 import { JOB_PRIORITIES, QUEUES } from '@packages/messaging/index.js';
@@ -273,6 +275,9 @@ export async function purgeFilePermanently(
 
   await assertCanManageFile(ctx, entity, actor);
   await assertNoActiveUsages(ctx, entity.id);
+  await defaultDataGovernanceHookRegistry
+    .getLegalHoldGuard()
+    ?.assertNotOnLegalHold(toLegalHoldQuery(entity));
 
   const existsInStorage = await ctx.storage.exists(entity.storageKey);
   if (existsInStorage) {
@@ -311,25 +316,19 @@ export async function purgeExpiredTrashedFiles(
   ctx: FilesServiceContext,
   actor?: UserIdentity,
   options?: { readonly skipQueuePublish?: boolean },
-): Promise<{ purgedCount: number; purgedIds: number[] }> {
+): Promise<{ purgedCount: number; purgedIds: number[]; skippedLegalHoldCount: number }> {
   const expired = await ctx.filesRepo.findExpiredTrashedFiles(new Date());
   const purgedIds: number[] = [];
+  let skippedLegalHoldCount = 0;
 
   for (const file of expired) {
     const usageCount = await ctx.usagesRepo.countByFileId(file.id);
     if (usageCount > 0) continue;
-
-    const existsInStorage = await ctx.storage.exists(file.storageKey);
-    if (existsInStorage) {
-      await ctx.storage.delete(file.storageKey).catch(() => undefined);
+    if (await isFileUnderLegalHold(file)) {
+      skippedLegalHoldCount += 1;
+      continue;
     }
-    await deleteThumbnailIfPresent(ctx, file);
-
-    await ctx.filesRepo.saveEntity({
-      ...file,
-      status: FILE_STATUS.PURGED,
-    });
-    await ctx.filesRepo.softDeleteById(file.id);
+    await deleteFileForever(ctx, file);
     purgedIds.push(file.id);
   }
 
@@ -364,6 +363,7 @@ export async function purgeExpiredTrashedFiles(
   return {
     purgedCount: purgedIds.length,
     purgedIds,
+    skippedLegalHoldCount,
   };
 }
 
@@ -587,87 +587,100 @@ export async function verifyFileIntegrityChecksum(
   };
 }
 
-/**
- * Dọn dẹp các file không còn được sử dụng (`usageCount = 0`) sau khi đã qua thời gian an toàn (Mục 6.3.7).
- * Chỉ tác động lên những file có `usageCount = 0` và `createdAt <= now - retentionDays`.
- * Hỗ trợ 2 chế độ: `'trash'` (đưa vào thùng rác chờ xóa) hoặc `'purge'` (xóa vĩnh viễn).
- */
+/** Dọn file không nơi nào dùng và đã quá số ngày giữ: cho vào thùng rác hoặc xóa hẳn */
 export async function cleanupUnusedFileRecords(
   ctx: FilesServiceContext,
   input?: CleanupUnusedFilesRequest,
   actor?: UserIdentity,
 ): Promise<CleanupUnusedFilesResponse> {
-  const orgId = input?.organizationUnitId ?? ctx.resolvePrimaryOrgId(actor);
-  const configuredDays = ctx.validationService.getUnusedRetentionDays(orgId);
-  const retentionDays =
-    input?.olderThanDays !== undefined && input.olderThanDays >= 0
-      ? input.olderThanDays
-      : configuredDays;
-  const action = input?.action === 'purge' ? 'purge' : 'trash';
-
-  const now = new Date();
-  const cutoffDate = new Date(now.getTime() - retentionDays * DAY_MS);
-
-  const candidates =
-    typeof ctx.filesRepo.findUnusedFilesOlderThan === 'function'
-      ? await ctx.filesRepo.findUnusedFilesOlderThan(cutoffDate, orgId)
-      : (await ctx.filesRepo.findAllForStats()).filter(
-          (f) =>
-            f.status === FILE_STATUS.ACTIVE &&
-            (Number(f.usageCount) || 0) === 0 &&
-            f.createdAt.getTime() <= cutoffDate.getTime() &&
-            (!orgId || f.organizationUnitId === orgId),
-        );
-
+  const organizationId = input?.organizationUnitId ?? ctx.resolvePrimaryOrgId(actor);
+  const configuredDays = ctx.validationService.getUnusedRetentionDays(organizationId);
+  const retentionDays = input?.olderThanDays ?? configuredDays;
+  const action = input?.action ?? 'trash';
   const cleanedIds: number[] = [];
-  const trashRetentionDays = ctx.validationService.getTrashRetentionDays(orgId);
-  const purgeAfterAt = new Date(now.getTime() + trashRetentionDays * DAY_MS);
+  let skippedLegalHoldCount = 0;
 
-  for (const file of candidates) {
-    const liveUsageCount = await ctx.usagesRepo.countByFileId(file.id);
-    if (liveUsageCount > 0) {
+  // Cài đặt 0 ngày nghĩa là tắt tự dọn; người gọi nhập số ngày cụ thể thì vẫn dọn
+  if (input?.olderThanDays === undefined && configuredDays === 0) {
+    return { retentionDays, action, cleanedCount: 0, cleanedIds, skippedLegalHoldCount };
+  }
+
+  // Bước 1: tìm file đã quá số ngày giữ và đang ghi là không nơi nào dùng
+  const createdBefore = new Date(Date.now() - retentionDays * DAY_MS);
+  const oldFiles = await ctx.filesRepo.findUnusedFilesOlderThan(createdBefore, organizationId);
+
+  // Bước 2: đếm lại cho chắc, thật sự không ai dùng và không bị tạm giữ thì mới dọn
+  for (const file of oldFiles) {
+    const usageCount = await ctx.usagesRepo.countByFileId(file.id);
+    if (usageCount > 0) {
       await syncFileUsageCount(ctx, file.id);
+      continue;
+    }
+    if (await isFileUnderLegalHold(file)) {
+      skippedLegalHoldCount += 1;
       continue;
     }
 
     if (action === 'purge') {
-      const existsInStorage = await ctx.storage.exists(file.storageKey);
-      if (existsInStorage) {
-        await ctx.storage.delete(file.storageKey).catch(() => undefined);
-      }
-      await deleteThumbnailIfPresent(ctx, file);
-      await ctx.filesRepo.saveEntity({
-        ...file,
-        status: FILE_STATUS.PURGED,
-      });
-      await ctx.filesRepo.softDeleteById(file.id);
+      await deleteFileForever(ctx, file);
     } else {
-      await ctx.filesRepo.saveEntity({
-        ...file,
-        status: FILE_STATUS.TRASHED,
-        trashedAt: now,
-        trashedByUserId: actor?.id ?? null,
-        purgeAfterAt,
-      });
+      await putFileInTrash(ctx, file, organizationId, actor);
     }
     cleanedIds.push(file.id);
   }
 
+  // Bước 3: ghi nhật ký rồi trả kết quả
+  const result = { retentionDays, action, cleanedCount: cleanedIds.length, cleanedIds };
   if (cleanedIds.length > 0) {
-    await ctx.recordAudit(actor, 'file.cleanup_unused', 'file', 'batch', null, {
-      retentionDays,
-      action,
-      cleanedCount: cleanedIds.length,
-      cleanedIds,
-    });
+    await ctx.recordAudit(actor, 'file.cleanup_unused', 'file', 'batch', null, result);
   }
+  return { ...result, skippedLegalHoldCount };
+}
 
+/** Thông tin để hỏi xem file có đang bị tạm giữ pháp lý không */
+function toLegalHoldQuery(file: FileRecordEntity): LegalHoldCheckQuery {
   return {
-    retentionDays,
-    action,
-    cleanedCount: cleanedIds.length,
-    cleanedIds,
+    userId: file.uploadedByUserId,
+    dataTypeCode: 'files.records',
+    resourceType: 'files',
+    resourceId: file.id,
   };
+}
+
+/** File đang bị tạm giữ pháp lý thì không được dọn hay xóa */
+async function isFileUnderLegalHold(file: FileRecordEntity): Promise<boolean> {
+  const guard = defaultDataGovernanceHookRegistry.getLegalHoldGuard();
+  if (!guard) return false;
+  const decision = await guard.checkLegalHold(toLegalHoldQuery(file));
+  return decision.onHold;
+}
+
+/** Xóa hẳn: gỡ file và ảnh thu nhỏ khỏi kho lưu trữ, rồi đánh dấu đã xóa trong DB */
+async function deleteFileForever(ctx: FilesServiceContext, file: FileRecordEntity): Promise<void> {
+  if (await ctx.storage.exists(file.storageKey)) {
+    await ctx.storage.delete(file.storageKey).catch(() => undefined);
+  }
+  await deleteThumbnailIfPresent(ctx, file);
+  await ctx.filesRepo.saveEntity({ ...file, status: FILE_STATUS.PURGED });
+  await ctx.filesRepo.softDeleteById(file.id);
+}
+
+/** Cho vào thùng rác và hẹn ngày xóa hẳn; trước ngày đó vẫn khôi phục được */
+async function putFileInTrash(
+  ctx: FilesServiceContext,
+  file: FileRecordEntity,
+  organizationId: number | null,
+  actor?: UserIdentity,
+): Promise<void> {
+  const now = new Date();
+  const daysInTrash = ctx.validationService.getTrashRetentionDays(organizationId);
+  await ctx.filesRepo.saveEntity({
+    ...file,
+    status: FILE_STATUS.TRASHED,
+    trashedAt: now,
+    trashedByUserId: actor?.id ?? null,
+    purgeAfterAt: new Date(now.getTime() + daysInTrash * DAY_MS),
+  });
 }
 
 /** Lấy danh sách các chức năng/bản ghi đang sử dụng một file (Mục 6.1.8) */

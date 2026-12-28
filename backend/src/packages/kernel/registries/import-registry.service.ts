@@ -192,6 +192,25 @@ export class ImportRegistryService {
     return record;
   }
 
+  /** Đổi ID bản ghi trong RAM sang ID database đã cấp, để xem và xóa đúng dòng */
+  public rebindHistoryId(
+    record: { readonly id: number; readonly jobId: string | null },
+    persistedId: number,
+  ): void {
+    this.historySeq = Math.max(this.historySeq, persistedId);
+    const current = this.histories.find((h) => h.id === record.id && h.jobId === record.jobId);
+    if (!current || current.id === persistedId) return;
+    const holder = this.histories.find((h) => h.id === persistedId);
+    if (holder) this.moveHistoryToId(holder, ++this.historySeq);
+    this.moveHistoryToId(current, persistedId);
+  }
+
+  /** Gán ID mới cho một bản ghi, kèm chỉ mục theo job */
+  private moveHistoryToId(record: ImportHistoryRecord, newId: number): void {
+    this.histories[this.histories.indexOf(record)] = { ...record, id: newId };
+    if (record.jobId) this.historyIdByJobId.set(record.jobId, newId);
+  }
+
   /**
    * Cập nhật tiến độ hoặc hoàn tất bản ghi Lịch sử Import theo `historyId` hoặc `jobId`
    * (Mục 8.2.8 — Hiển thị tiến độ Import: Số dòng thành công, lỗi và còn lại).

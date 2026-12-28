@@ -1,4 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import type { EntityManager } from 'typeorm';
 import type { CoreConfigService } from '@packages/config/index.js';
 import type { DatabaseConnectionService } from '@packages/database/index.js';
 import { BACKUP_DOMAIN_EVENTS, DomainEventBusService } from '@packages/kernel/index.js';
@@ -33,6 +34,7 @@ import {
   isCronDue,
   parseCronExpression,
 } from '@modules/backup-ops/helpers/backup-cron.helper.js';
+import { readAllTables } from '@modules/backup-ops/helpers/backup-logical-dump.helper.js';
 import { buildBackupRunbook } from '@modules/backup-ops/helpers/backup-runbook.helper.js';
 import type { BackupPolicyEntity } from '@modules/backup-ops/entities/backup-policy.entity.js';
 import type { BackupRecordEntity } from '@modules/backup-ops/entities/backup-record.entity.js';
@@ -43,6 +45,7 @@ import type { BackupRestoreHistoryRepository } from '@modules/backup-ops/reposit
 import { BackupAlertService } from '@modules/backup-ops/services/backup-alert.service.js';
 import { BackupOrchestratorService } from '@modules/backup-ops/services/backup-orchestrator.service.js';
 import { BackupRestoreDrillService } from '@modules/backup-ops/services/backup-restore-drill.service.js';
+import { BackupRunService } from '@modules/backup-ops/services/backup-run.service.js';
 import { DatabaseBackupEngineService } from '@modules/backup-ops/services/database-backup-engine.service.js';
 import { StorageBackupService } from '@modules/backup-ops/services/storage-backup.service.js';
 
@@ -223,6 +226,7 @@ function createInMemoryRepos() {
         .filter((r) => r.status === BACKUP_RECORD_STATUS.SUCCESS)
         .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime() || b.id - a.id),
     ),
+    listPaginated: jest.fn(async () => ({ data: [...records], total: records.length })),
     getStatsSnapshot: jest.fn(async () => ({
       totalRecords: records.length,
       successfulRecords: records.filter((r) => r.status === BACKUP_RECORD_STATUS.SUCCESS).length,
@@ -290,6 +294,43 @@ function createInMemoryRepos() {
   return { policies, records, restores, policyRepo, recordRepo, restoreHistoryRepo };
 }
 
+/** Bộ điều phối sao lưu chạy trên kho và bảng giả trong bộ nhớ, không có Redis */
+function createOrchestrator(deps: {
+  storage: BaseStorageProvider;
+  repos: ReturnType<typeof createInMemoryRepos>;
+  dbEngine: DatabaseBackupEngineService;
+  storageBackup: StorageBackupService;
+  drillService: BackupRestoreDrillService;
+  emitAlert?: () => Promise<void>;
+}): BackupOrchestratorService {
+  const config = createFakeConfig();
+  const alertService = { emitAlert: deps.emitAlert ?? (async () => undefined) } as never;
+  const eventBus = new DomainEventBusService();
+  return new BackupOrchestratorService(
+    config,
+    deps.storage,
+    deps.repos.policyRepo,
+    deps.repos.recordRepo,
+    new BackupRunService(
+      config,
+      deps.storage,
+      deps.repos.policyRepo,
+      deps.repos.recordRepo,
+      deps.dbEngine,
+      deps.storageBackup,
+      deps.drillService,
+      alertService,
+      undefined,
+      eventBus,
+    ),
+    deps.storageBackup,
+    deps.drillService,
+    alertService,
+    undefined,
+    eventBus,
+  );
+}
+
 describe('13.6 Backup & Restore Unit Tests', () => {
   it('encrypts with AES-256-GCM + gzip and detects tampering, wrong keys, or checksum mismatch', () => {
     const plain = Buffer.from(
@@ -355,6 +396,89 @@ describe('13.6 Backup & Restore Unit Tests', () => {
     expect(next!.getMinutes()).toBe(0);
   });
 
+  it('runs cron in the policy timezone and catches up a missed first run', () => {
+    const from = new Date('2026-11-25T00:00:00Z');
+    expect(computeNextRunAt('0 2 * * *', from, 'Asia/Ho_Chi_Minh')?.toISOString()).toBe(
+      '2026-11-25T19:00:00.000Z',
+    );
+
+    // Policy created at 01:00 and checked at 02:15 (Vietnam time) with cron 02:05
+    const createdAt = new Date('2026-11-25T18:00:00Z');
+    const check = new Date('2026-11-25T19:15:00Z');
+    expect(isCronDue('5 2 * * *', createdAt, check, 'Asia/Ho_Chi_Minh')).toBe(true);
+    expect(isCronDue('5 2 * * *', createdAt, check, 'UTC')).toBe(false);
+  });
+
+  it('warns about an overdue policy that never ran', async () => {
+    const neverRan = {
+      lastRunAt: null,
+      createdAt: new Date('2026-11-20T00:00:00Z'),
+      staleThresholdHours: 26,
+      alertOnFailure: false,
+    };
+    const orchestrator = Object.assign(Object.create(BackupOrchestratorService.prototype), {
+      policyRepo: { listEnabled: async () => [neverRan] },
+    }) as BackupOrchestratorService;
+
+    expect(await orchestrator.checkStaleBackups(new Date('2026-11-25T00:00:00Z'))).toBe(1);
+  });
+
+  it('reads every row of a table in the logical dump, and fails instead of cutting', async () => {
+    const allRows = Array.from({ length: 6_500 }, (_, id) => ({ id }));
+    const manager = {
+      query: async (sql: string) => {
+        if (sql.includes('information_schema.tables')) return [{ table_name: 'orders' }];
+        if (sql.includes('KEY_COLUMN_USAGE')) return [{ column_name: 'id' }];
+        if (sql.includes('COUNT(*)')) return [{ cnt: String(allRows.length) }];
+        const [, limit, offset] = /LIMIT (\d+) OFFSET (\d+)/.exec(sql)!;
+        return allRows.slice(Number(offset), Number(offset) + Number(limit));
+      },
+    } as unknown as EntityManager;
+    const source = { database: 'core_primary_db', isPostgres: false };
+
+    const [orders] = await readAllTables(manager, source);
+    expect(orders?.rows).toHaveLength(6_500);
+    await expect(readAllTables(manager, source, 1_000)).rejects.toThrow('Install the dump tool');
+  });
+
+  it('fails the drill when a logical dump holds fewer rows than counted', async () => {
+    const dbEngine = new DatabaseBackupEngineService(createFakeConfig(), {
+      driver: 'mysql',
+    } as unknown as DatabaseConnectionService);
+    const cutDump = {
+      format: 'core-logical-db-v1',
+      tables: [{ name: 'orders', rowCount: 80_000, rows: [{ id: 1 }] }],
+    };
+
+    const result = await dbEngine.restoreToIsolatedDatabase(
+      Buffer.from(JSON.stringify(cutDump)),
+      'logical-typeorm',
+    );
+    expect(result.passed).toBe(false);
+    expect(result.notes).toContain('orders (1/80000)');
+  });
+
+  it('reports a failure instead of crashing when the restore command exits before reading the dump', async () => {
+    const dbEngine = new DatabaseBackupEngineService(createFakeConfig(), {
+      driver: 'mysql',
+    } as unknown as DatabaseConnectionService) as unknown as {
+      execSpawn(
+        bin: string,
+        args: string[],
+        env: Record<string, string>,
+        stdin: Buffer,
+      ): Promise<{ ok: boolean }>;
+    };
+
+    const result = await dbEngine.execSpawn(
+      process.execPath,
+      ['-e', 'process.exit(1)'],
+      {},
+      Buffer.alloc(30 * 1024 * 1024),
+    );
+    expect(result.ok).toBe(false);
+  });
+
   it('executes encrypted DB & Storage backups, auto-verifies drill, prunes retention keeping last good backup, and alerts on failure', async () => {
     const cfg = createFakeConfig();
     const { objects, storage, monitoring } = createInMemoryStorage();
@@ -394,7 +518,7 @@ describe('13.6 Backup & Restore Unit Tests', () => {
         database: 'core_primary_db',
         dumpedAt: new Date().toISOString(),
         tables: [
-          { name: 'migrations', rowCount: 3, rows: [] },
+          { name: 'migrations', rowCount: 1, rows: [{ id: 1 }] },
           { name: 'users', rowCount: 1, rows: [{ id: 1 }] },
         ],
       }),
@@ -446,11 +570,21 @@ describe('13.6 Backup & Restore Unit Tests', () => {
       storage,
       repos.policyRepo,
       repos.recordRepo,
-      dbEngine,
+      new BackupRunService(
+        cfg,
+        storage,
+        repos.policyRepo,
+        repos.recordRepo,
+        dbEngine,
+        storageBackup,
+        drillService,
+        alertService,
+        redis,
+        eventBus,
+      ),
       storageBackup,
       drillService,
       alertService,
-      redis,
       auditLog,
       eventBus,
     );
@@ -625,5 +759,152 @@ describe('13.6 Backup & Restore Unit Tests', () => {
     expect(await driver.getBucketVersioning()).toBe('disabled');
     expect(await driver.setBucketVersioning(true)).toBe('enabled');
     expect(sendMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('manages policies, runs the due ones and records a failed run', async () => {
+    const { storage } = createInMemoryStorage();
+    const repos = createInMemoryRepos();
+    const dumpDatabase = jest.fn(async () => ({
+      engine: 'mysqldump',
+      payload: Buffer.from('dump'),
+      tableCount: 1,
+      rowCountEstimate: 1,
+    }));
+    const versioning = { driver: 's3', supported: true, status: 'enabled', bucket: 'core' };
+    const orchestrator = createOrchestrator({
+      storage,
+      repos,
+      dbEngine: { dumpDatabase } as never,
+      storageBackup: {
+        getVersioningStatus: async () => versioning,
+        enableBucketVersioning: async () => versioning,
+      } as never,
+      drillService: {
+        verifyBackupRecord: async () => ({ passed: true }),
+        runScheduledVerifyDrill: async () => ({ passed: true }),
+      } as never,
+    });
+
+    expect((await orchestrator.listPolicies()).map((p) => p.code)).toEqual([
+      'DAILY_DATABASE_BACKUP',
+    ]);
+    const updated = await orchestrator.updatePolicy(1, {
+      name: 'Renamed',
+      scheduleCron: '5 * * * *',
+    });
+    expect(updated.name).toBe('Renamed');
+    expect(updated.nextRunAt).not.toBeNull();
+    await expect(orchestrator.updatePolicy(404, {})).rejects.toThrow();
+
+    // The policy was created two hours ago and runs every hour, so it is due once
+    repos.policies[0]!.createdAt = new Date(Date.now() - 2 * 3_600_000);
+    const due = await orchestrator.triggerDueScheduledBackups();
+    expect(due).toMatchObject({
+      triggeredCount: 1,
+      staleCount: 0,
+      results: [{ policyCode: 'DAILY_DATABASE_BACKUP', status: 'SUCCESS' }],
+    });
+    expect(repos.policies[0]).toMatchObject({ lastStatus: BACKUP_RECORD_STATUS.SUCCESS });
+    const record = await orchestrator.getRecordById(Number(repos.records[0]!.id));
+    expect(record.backupCode).toBe(repos.records[0]!.backupCode);
+    await expect(orchestrator.getRecordById(404)).rejects.toThrow();
+
+    // A failed run is saved as FAILED, and the lock is free again for the next one
+    dumpDatabase.mockRejectedValueOnce(new Error('dump tool missing'));
+    const manual = { triggerSource: BACKUP_TRIGGER_SOURCE.MANUAL };
+    await expect(orchestrator.runBackup(manual)).rejects.toThrow('dump tool missing');
+    expect(repos.records[1]).toMatchObject({
+      status: BACKUP_RECORD_STATUS.FAILED,
+      errorMessage: 'dump tool missing',
+    });
+    expect(repos.policies[0]).toMatchObject({ lastStatus: BACKUP_RECORD_STATUS.FAILED });
+    const [first, second] = await Promise.allSettled([
+      orchestrator.runBackup(manual),
+      orchestrator.runBackup(manual),
+    ]);
+    expect([first.status, second.status].sort()).toEqual(['fulfilled', 'rejected']);
+
+    expect((await orchestrator.listRecords({})).data).toHaveLength(3);
+    expect(await orchestrator.getStorageVersioningStatus()).toBe(versioning);
+    expect(await orchestrator.enableStorageVersioning()).toBe(versioning);
+    expect(await orchestrator.runScheduledVerifyDrill()).toEqual({ passed: true });
+    expect(orchestrator.getRunbook()).toEqual(buildBackupRunbook());
+  });
+
+  it('frees the run lock when the RUNNING record cannot be saved', async () => {
+    const { storage } = createInMemoryStorage();
+    const repos = createInMemoryRepos();
+    const orchestrator = createOrchestrator({
+      storage,
+      repos,
+      dbEngine: {
+        dumpDatabase: async () => ({
+          engine: 'mysqldump',
+          payload: Buffer.from('dump'),
+          tableCount: 1,
+          rowCountEstimate: 1,
+        }),
+      } as never,
+      storageBackup: {} as never,
+      drillService: { verifyBackupRecord: async () => ({ passed: true }) } as never,
+    });
+    const manual = { triggerSource: BACKUP_TRIGGER_SOURCE.MANUAL };
+
+    jest.mocked(repos.recordRepo.saveEntity).mockRejectedValueOnce(new Error('database is down'));
+    await expect(orchestrator.runBackup(manual)).rejects.toThrow('database is down');
+
+    // The next backup must run instead of being refused as "already in progress"
+    expect((await orchestrator.runBackup(manual)).status).toBe(BACKUP_RECORD_STATUS.SUCCESS);
+  });
+
+  it('keeps a finished backup as SUCCESS when a later step cannot reach the database', async () => {
+    const { storage } = createInMemoryStorage();
+    const repos = createInMemoryRepos();
+    const emitAlert = jest.fn(async () => undefined);
+    const dumpDatabase = jest.fn(async () => ({
+      engine: 'mysqldump',
+      payload: Buffer.from('dump'),
+      tableCount: 1,
+      rowCountEstimate: 1,
+    }));
+    const orchestrator = createOrchestrator({
+      storage,
+      repos,
+      dbEngine: { dumpDatabase } as never,
+      storageBackup: {} as never,
+      drillService: { verifyBackupRecord: async () => ({ passed: true }) } as never,
+      emitAlert,
+    });
+    const manual = { triggerSource: BACKUP_TRIGGER_SOURCE.MANUAL };
+    const databaseDown = new Error('database is down');
+
+    // The policy result cannot be saved
+    jest.mocked(repos.policyRepo.saveEntity).mockRejectedValueOnce(databaseDown);
+    expect((await orchestrator.runBackup(manual)).status).toBe(BACKUP_RECORD_STATUS.SUCCESS);
+
+    // The record cannot be read again after the restore drill
+    jest.mocked(repos.recordRepo.findByIdSafe).mockRejectedValueOnce(databaseDown);
+    expect((await orchestrator.runBackup(manual)).status).toBe(BACKUP_RECORD_STATUS.SUCCESS);
+
+    expect(repos.records).toMatchObject([
+      { status: BACKUP_RECORD_STATUS.SUCCESS, errorMessage: null },
+      { status: BACKUP_RECORD_STATUS.SUCCESS, errorMessage: null },
+    ]);
+    expect(emitAlert).not.toHaveBeenCalled();
+
+    // A backup that really failed still raises the alert, even when the policy cannot be saved
+    dumpDatabase.mockRejectedValueOnce(new Error('dump tool missing'));
+    jest.mocked(repos.policyRepo.saveEntity).mockRejectedValueOnce(databaseDown);
+    await expect(orchestrator.runBackup(manual)).rejects.toThrow('dump tool missing');
+    expect(repos.records[2]).toMatchObject({ status: BACKUP_RECORD_STATUS.FAILED });
+    expect(emitAlert).toHaveBeenCalledTimes(1);
+
+    // The database goes away during the dump: the FAILED record cannot be saved, the alert still goes out
+    dumpDatabase.mockImplementationOnce(async () => {
+      jest.mocked(repos.recordRepo.saveEntity).mockRejectedValueOnce(databaseDown);
+      throw new Error('dump connection lost');
+    });
+    await expect(orchestrator.runBackup(manual)).rejects.toThrow('dump connection lost');
+    expect(emitAlert).toHaveBeenCalledTimes(2);
   });
 });

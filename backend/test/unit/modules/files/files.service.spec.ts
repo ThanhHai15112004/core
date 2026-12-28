@@ -7,6 +7,7 @@ import {
   NotFoundAppException,
   ServiceUnavailableAppException,
   SettingRegistryService,
+  defaultDataGovernanceHookRegistry,
 } from '@packages/kernel/index.js';
 import type { CoreConfigService } from '@packages/config/index.js';
 import { DATA_SCOPE, DataScopeService, TokenService } from '@packages/security/index.js';
@@ -1484,6 +1485,57 @@ describe('FilesService — Phase 6.1 & 6.2 File Management, Folders & Access Con
     expect(files.get(oldUnusedFile.id)?.status).toBe(FILE_STATUS.TRASHED);
     expect(files.get(oldUsedFile.id)?.status).toBe(FILE_STATUS.ACTIVE);
     expect(files.get(recentUnusedFile.id)?.status).toBe(FILE_STATUS.ACTIVE);
+  });
+
+  it('17b. Tự dọn file không sử dụng mặc định TẮT, chỉ chạy khi người gọi nhập số ngày', async () => {
+    const { service, files } = createInMemoryFilesHarness();
+    const orphan = await service.uploadSingle({ fileName: 'anh-san-pham.txt', textContent: 'a' });
+    files.get(orphan.id)!.createdAt = new Date(Date.now() - 400 * 86_400_000);
+
+    const automatic = await service.cleanupUnusedFiles({ action: 'trash' });
+    expect(automatic).toMatchObject({ retentionDays: 0, cleanedCount: 0 });
+    expect(files.get(orphan.id)?.status).toBe(FILE_STATUS.ACTIVE);
+
+    const manual = await service.cleanupUnusedFiles({ olderThanDays: 0 });
+    expect(manual.cleanedIds).toEqual([orphan.id]);
+  });
+
+  it('17c. File đang bị tạm giữ pháp lý không bị dọn hay xóa hẳn', async () => {
+    const { service, files } = createInMemoryFilesHarness();
+    const held = await service.uploadSingle({ fileName: 'chung-cu.txt', textContent: 'a' });
+    const trashed = await service.uploadSingle({
+      fileName: 'trong-thung-rac.txt',
+      textContent: 'b',
+    });
+    await service.moveToTrash(trashed.id);
+    files.get(trashed.id)!.purgeAfterAt = new Date(Date.now() - 1000);
+    defaultDataGovernanceHookRegistry.registerLegalHoldGuard({
+      checkLegalHold: async () => ({ onHold: true, holds: [] }),
+      assertNotOnLegalHold: async () => {
+        throw new ConflictAppException('data-governance.blockedByLegalHold');
+      },
+    });
+    try {
+      const unused = await service.cleanupUnusedFiles({ olderThanDays: 0, action: 'purge' });
+      expect(unused).toMatchObject({ cleanedCount: 0, skippedLegalHoldCount: 1 });
+      const expired = await service.purgeExpiredTrash();
+      expect(expired).toMatchObject({ purgedCount: 0, skippedLegalHoldCount: 1 });
+      await expect(service.purgeFile(held.id)).rejects.toThrow(ConflictAppException);
+      expect(files.get(held.id)?.status).toBe(FILE_STATUS.ACTIVE);
+    } finally {
+      defaultDataGovernanceHookRegistry.registerLegalHoldGuard(null);
+    }
+  });
+
+  it('17d. Link tạm phát trước đó hết dùng được khi file bị cách ly', async () => {
+    const { service } = createInMemoryFilesHarness();
+    const uploaded = await service.uploadSingle({ fileName: 'ma-doc.txt', textContent: 'a' });
+    const link = await service.createTemporaryDownloadLink(uploaded.id, { expiresInSeconds: 600 });
+    await service.quarantineFile(uploaded.id, 'malware');
+
+    await expect(service.prepareTemporaryDownload(link.token)).rejects.toThrow(
+      ForbiddenAppException,
+    );
   });
 
   it('18. [Mục 6.4.7] Hỗ trợ CDN hoặc URL công khai CHỈ áp dụng cho file được phép công khai (PUBLIC + ACTIVE)', async () => {

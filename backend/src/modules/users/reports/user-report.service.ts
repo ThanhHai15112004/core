@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
+  defaultModuleStateRegistry,
   EXPORT_FORMAT,
   ExportRegistryService,
   NotFoundAppException,
@@ -282,7 +283,7 @@ export class UserReportService {
             format: request.format ?? null,
           });
 
-    const envelope = await this.messagePublisher.publish(
+    const publishing = this.messagePublisher.publish(
       'users.report',
       {
         operation: 'report' as const,
@@ -307,6 +308,15 @@ export class UserReportService {
         },
       },
     );
+    // Gửi vào hàng đợi không được thì lịch sử phải ghi là thất bại, không để treo "đang chờ"
+    const envelope = await publishing.catch((err: unknown) => {
+      this.reportRegistry.updateReportHistory(historyRecord.id, {
+        status: 'FAILED',
+        errorMessage: err instanceof Error ? err.message : String(err),
+        completedAt: new Date().toISOString(),
+      });
+      throw err;
+    });
 
     if (envelope?.id) {
       this.reportRegistry.updateReportHistory(historyRecord.id, {
@@ -359,6 +369,7 @@ export class UserReportService {
     const shouldQueue =
       !options?.skipQueuePublish &&
       Boolean(this.messagePublisher) &&
+      defaultModuleStateRegistry.isInfraEnabled('queue') &&
       (request.async === true || (reportDef.isHeavy && request.async !== false));
 
     if (shouldQueue) {

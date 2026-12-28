@@ -49,7 +49,12 @@ export interface MonitoringContextValue {
   overviewError: unknown;
   refetchOverview: () => void;
   runtimes: RuntimesOverviewDto | undefined;
+  /** Máy chủ không trả lời (mất mạng hoặc hết thời gian chờ), khác với module đang tắt. */
   isOffline: boolean;
+  /** Module tổng quan (system-ops) đang tắt nên không có số liệu chung. */
+  isOverviewOff: boolean;
+  /** Có ít nhất một module đang bật; danh sách rỗng là luôn dùng được. */
+  isAnyActive: (moduleNames: readonly string[]) => boolean;
   badges: Partial<Record<MonitoringPageId, SidebarBadge>>;
   signals: PlatformSignals;
   openDeclareIncident: () => void;

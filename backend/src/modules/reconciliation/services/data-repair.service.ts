@@ -19,7 +19,6 @@ import {
   type IDataRepairHandler,
   type PaginatedResult,
 } from '@packages/kernel/index.js';
-import { BaseMessagePublisherProvider, QUEUES } from '@packages/messaging/index.js';
 import { AuditLogService, type UserIdentity } from '@packages/security/index.js';
 import {
   NOTIFICATIONS_PUBLIC_SERVICE,
@@ -47,6 +46,7 @@ import {
   resolveReconciliationRuntimeConfig,
 } from '../helpers/reconciliation-config.helper.js';
 import { evaluateRepairSensitivity } from '../helpers/reconciliation-sensitivity.helper.js';
+import { publishReconciliationEvent } from '../helpers/reconciliation-events.helper.js';
 import { DataRepairExecutionRepository } from '../repositories/data-repair-execution.repository.js';
 import { DataRepairRequestRepository } from '../repositories/data-repair-request.repository.js';
 import { ReconciliationDiscrepancyRepository } from '../repositories/reconciliation-discrepancy.repository.js';
@@ -83,7 +83,6 @@ export class DataRepairService {
     @Optional() sequenceRegistry?: SequenceRegistryService,
     @Optional() private readonly transactionManager?: TransactionManager,
     @Optional() private readonly auditLogService?: AuditLogService,
-    @Optional() private readonly messagePublisher?: BaseMessagePublisherProvider,
     @Optional()
     @Inject(NOTIFICATIONS_PUBLIC_SERVICE)
     private readonly notificationsService: INotificationsPublicService | null = null,
@@ -118,9 +117,7 @@ export class DataRepairService {
     input: PreviewDataRepairInput,
     actor?: UserIdentity,
   ): Promise<DataRepairPreviewOutcome> {
-    const actionMode: DataRepairActionMode =
-      input.actionMode ?? DATA_REPAIR_ACTION_MODE.DIRECT_REPAIR;
-    const handler = this.resolveHandlerOrThrow(input.handlerCode, actionMode);
+    const { handler, actionMode } = this.resolveHandlerAndMode(input.handlerCode, input.actionMode);
     const { target, discrepancy } = await this.resolveTarget(input, handler);
     const actorUserId = parseNumericUserId(actor?.id);
     const runtimeConfig = resolveReconciliationRuntimeConfig(this.settingRegistry);
@@ -163,9 +160,7 @@ export class DataRepairService {
     input: ProposeDataRepairInput,
     actor?: UserIdentity,
   ): Promise<DataRepairRequestView> {
-    const actionMode: DataRepairActionMode =
-      input.actionMode ?? DATA_REPAIR_ACTION_MODE.DIRECT_REPAIR;
-    const handler = this.resolveHandlerOrThrow(input.handlerCode, actionMode);
+    const { handler, actionMode } = this.resolveHandlerAndMode(input.handlerCode, input.actionMode);
     const { target, discrepancy } = await this.resolveTarget(input, handler);
     const actorUserId = parseNumericUserId(actor?.id);
     const runtimeConfig = resolveReconciliationRuntimeConfig(this.settingRegistry);
@@ -305,7 +300,7 @@ export class DataRepairService {
       reason: input.reason.trim(),
     });
 
-    await this.publishEventSafe(RECONCILIATION_EVENTS.REPAIR_PROPOSED, {
+    await publishReconciliationEvent(this.logger, RECONCILIATION_EVENTS.REPAIR_PROPOSED, {
       repairId: view.id,
       repairCode: view.repairCode,
       actionMode: view.actionMode,
@@ -377,7 +372,7 @@ export class DataRepairService {
         .catch(() => undefined);
     }
 
-    await this.publishEventSafe(RECONCILIATION_EVENTS.REPAIR_APPROVED, {
+    await publishReconciliationEvent(this.logger, RECONCILIATION_EVENTS.REPAIR_APPROVED, {
       repairId: afterView.id,
       repairCode: afterView.repairCode,
       requestedBy: afterView.requestedBy,
@@ -430,7 +425,7 @@ export class DataRepairService {
       reason: afterView.approvalNote ?? 'Rejected sensitive data repair',
     });
 
-    await this.publishEventSafe(RECONCILIATION_EVENTS.REPAIR_REJECTED, {
+    await publishReconciliationEvent(this.logger, RECONCILIATION_EVENTS.REPAIR_REJECTED, {
       repairId: afterView.id,
       repairCode: afterView.repairCode,
       rejectedBy: reviewerUserId,
@@ -460,7 +455,7 @@ export class DataRepairService {
       throw new ForbiddenAppException('reconciliation.repairApprovalRequired');
     }
 
-    const handler = this.resolveHandlerOrThrow(entity.handlerCode, entity.actionMode);
+    const { handler } = this.resolveHandlerAndMode(entity.handlerCode, entity.actionMode);
     const actorUserId = parseNumericUserId(actor?.id);
     const payload = safeJsonParseObject<Record<string, unknown>>(entity.payloadJson, {}) ?? {};
     const discrepancy = entity.discrepancyId
@@ -605,7 +600,8 @@ export class DataRepairService {
         reason: view.reason,
       });
 
-      await this.publishEventSafe(
+      await publishReconciliationEvent(
+        this.logger,
         isCompensation
           ? RECONCILIATION_EVENTS.REPAIR_COMPENSATED
           : RECONCILIATION_EVENTS.REPAIR_EXECUTED,
@@ -669,7 +665,7 @@ export class DataRepairService {
     }
 
     const handlerCode = input.handlerCode?.trim() || parent.handlerCode;
-    const handler = this.resolveHandlerOrThrow(
+    const { handler } = this.resolveHandlerAndMode(
       handlerCode,
       DATA_REPAIR_ACTION_MODE.COMPENSATING_ACTION,
     );
@@ -710,21 +706,26 @@ export class DataRepairService {
     return entity;
   }
 
-  /** Tìm bộ xử lý sửa dữ liệu theo mã; không có hoặc không hỗ trợ cách sửa đã chọn thì báo lỗi */
-  private resolveHandlerOrThrow(
+  /** Tìm bộ xử lý và cách sửa: không chọn cách sửa thì lấy cách đầu tiên bộ xử lý làm được, chọn cách không hỗ trợ thì báo lỗi */
+  private resolveHandlerAndMode(
     handlerCode: string,
-    actionMode: DataRepairActionMode,
-  ): IDataRepairHandler {
+    requestedMode?: DataRepairActionMode,
+  ): { readonly handler: IDataRepairHandler; readonly actionMode: DataRepairActionMode } {
     const handler = this.registry.getRepairHandler(handlerCode);
     if (!handler) {
       throw new BadRequestAppException('reconciliation.repairHandlerNotFound', [{ handlerCode }]);
     }
-    if (!handler.supportedModes.includes(actionMode)) {
+    const actionMode = requestedMode ?? handler.supportedModes[0];
+    if (!actionMode || !handler.supportedModes.includes(actionMode)) {
+      // Sửa trực tiếp mà handler không ghi được dữ liệu nguồn thì từ chối, không được báo là đã sửa
+      if (actionMode !== DATA_REPAIR_ACTION_MODE.COMPENSATING_ACTION) {
+        throw new BadRequestAppException('reconciliation.repairNoWriter', [{ handlerCode }]);
+      }
       throw new BadRequestAppException('reconciliation.repairModeNotSupported', [
         { handlerCode, actionMode },
       ]);
     }
-    return handler;
+    return { handler, actionMode };
   }
 
   /** Xác định bản ghi nào cần sửa, từ dữ liệu gửi lên hoặc từ chênh lệch đối soát; thiếu mã thì báo lỗi */
@@ -791,17 +792,5 @@ export class DataRepairService {
       throw new ForbiddenAppException('reconciliation.selfApprovalForbidden');
     }
     return checkerUserId;
-  }
-
-  /** Gửi sự kiện sửa dữ liệu vào hàng đợi; gửi lỗi chỉ ghi log, không ném lỗi */
-  private async publishEventSafe(topic: string, payload: Record<string, unknown>): Promise<void> {
-    if (!this.messagePublisher) return;
-    try {
-      await this.messagePublisher.publish(topic, payload, QUEUES.SYSTEM_EVENTS);
-    } catch (err) {
-      this.logger.warn(
-        `Failed to publish event ${topic}: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    }
   }
 }

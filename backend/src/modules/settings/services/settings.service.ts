@@ -6,6 +6,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { BaseCacheProvider, CacheInvalidationService } from '@packages/cache/index.js';
+import { DatabaseConnectionService } from '@packages/database/index.js';
 import { CoreI18nService } from '@packages/i18n/index.js';
 import {
   ConflictAppException,
@@ -121,6 +122,9 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     @Optional()
     @Inject(CoreI18nService)
     private readonly i18n?: CoreI18nService | null,
+    @Optional()
+    @Inject(DatabaseConnectionService)
+    private readonly database?: DatabaseConnectionService | null,
   ) {
     this.registry = settingRegistry ?? defaultSettingRegistry;
     this.encryptionService = fieldEncryptionService ?? defaultFieldEncryptionService;
@@ -174,6 +178,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
         this.applyChangeFromOtherProcess(evt.key),
       );
     }
+    this.database?.onConnected('settings', () => this.hydrateRegistryFromDbSafe());
 
     try {
       await this.syncManifestsWithoutBroadcast();
@@ -318,22 +323,18 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     const descriptions = normalizeSettingI18nMap(dto.descriptions);
     let savedEntity: SettingGroupEntity | null = null;
     if (this.groupRepository) {
-      try {
-        savedEntity = await this.groupRepository.saveEntity({
-          code,
-          module: moduleName,
-          name: dto.name.trim(),
-          description: dto.description ?? null,
-          labelsJson: labels ? JSON.stringify(labels) : null,
-          descriptionsJson: descriptions ? JSON.stringify(descriptions) : null,
-          icon: dto.icon ?? null,
-          sortOrder: dto.sortOrder ?? 10,
-          isSystem: false,
-          status: SETTING_ITEM_STATUS.ACTIVE,
-        });
-      } catch {
-        // Fallback to L1 registry in memory mode
-      }
+      savedEntity = await this.groupRepository.saveEntity({
+        code,
+        module: moduleName,
+        name: dto.name.trim(),
+        description: dto.description ?? null,
+        labelsJson: labels ? JSON.stringify(labels) : null,
+        descriptionsJson: descriptions ? JSON.stringify(descriptions) : null,
+        icon: dto.icon ?? null,
+        sortOrder: dto.sortOrder ?? 10,
+        isSystem: false,
+        status: SETTING_ITEM_STATUS.ACTIVE,
+      });
     }
 
     const registered = this.registry.registerGroup({
@@ -663,15 +664,10 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     }
 
     const oldPlain = this.decryptIfNeeded(existing.serializedValue, existing.isEncrypted);
-    this.registry.removeScopeOverride(normKey, normEnv, unitId);
-
     if (this.scopeRepository) {
-      try {
-        await this.scopeRepository.deleteByScope(def.id, envCode, unitId);
-      } catch {
-        // Ignore in memory mode
-      }
+      await this.scopeRepository.deleteByScope(def.id, envCode, unitId);
     }
+    this.registry.removeScopeOverride(normKey, normEnv, unitId);
 
     await this.invalidateSettingCacheForKey(normKey);
 
@@ -705,6 +701,14 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     context?: SettingResolveContext,
   ): Promise<ResolvedSettingView<T>> {
     await this.hydrateRegistryFromDbSafe();
+    return this.resolveLoaded<T>(key, context);
+  }
+
+  /** Phân giải một cấu hình từ dữ liệu đã nạp sẵn trong RAM, có dùng cache; không đọc lại database */
+  private async resolveLoaded<T = unknown>(
+    key: string,
+    context?: SettingResolveContext,
+  ): Promise<ResolvedSettingView<T>> {
     const normKey = key.trim().toLowerCase();
     const def = this.registry.getDefinition(normKey);
     if (!def) {
@@ -797,7 +801,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
     if (targetKeys.size > 0) {
       const results: ResolvedSettingView<unknown>[] = [];
       for (const k of targetKeys) {
-        results.push(await this.resolve(k, context));
+        results.push(await this.resolveLoaded(k, context));
       }
       return results;
     }
@@ -818,7 +822,7 @@ export class SettingsService implements ISettingsPublicService, OnModuleInit, On
 
     const results: ResolvedSettingView<unknown>[] = [];
     for (const def of defs) {
-      results.push(await this.resolve(def.key, context));
+      results.push(await this.resolveLoaded(def.key, context));
     }
     return results;
   }

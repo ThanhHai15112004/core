@@ -8,17 +8,8 @@
   "category": "core",
   "author": "Core Platform Team",
   "entryModule": "NotificationDeliveryModule",
-  "dependencies": [
-    "database",
-    "security",
-    "i18n",
-    "messaging",
-    "users",
-    "codes",
-    "settings",
-    "feature-flags",
-    "templates"
-  ],
+  "dependencies": ["database", "security", "i18n", "messaging", "users", "settings"],
+  "optionalDependencies": ["templates", "codes", "feature-flags"],
   "permissions": [
     "notification-delivery.read",
     "notification-delivery.send",
@@ -54,11 +45,7 @@
             "vi": "Đang chờ gửi (Queued)",
             "en": "Queued"
           },
-          "aliases": [
-            "QUEUED",
-            "PENDING",
-            "CHỜ GỬI"
-          ],
+          "aliases": ["QUEUED", "PENDING", "CHỜ GỬI"],
           "badgeTone": "info",
           "sortOrder": 1,
           "isSystem": true
@@ -72,11 +59,7 @@
             "vi": "Đã gửi (Sent)",
             "en": "Sent"
           },
-          "aliases": [
-            "SENT",
-            "DISPATCHED",
-            "ĐÃ GỬI"
-          ],
+          "aliases": ["SENT", "DISPATCHED", "ĐÃ GỬI"],
           "badgeTone": "info",
           "sortOrder": 2,
           "isSystem": true
@@ -90,11 +73,7 @@
             "vi": "Đã nhận (Delivered)",
             "en": "Delivered"
           },
-          "aliases": [
-            "DELIVERED",
-            "SUCCESS",
-            "ĐÃ NHẬN"
-          ],
+          "aliases": ["DELIVERED", "SUCCESS", "ĐÃ NHẬN"],
           "badgeTone": "success",
           "sortOrder": 3,
           "isSystem": true
@@ -108,11 +87,7 @@
             "vi": "Thất bại (Failed)",
             "en": "Failed"
           },
-          "aliases": [
-            "FAILED",
-            "ERROR",
-            "THẤT BẠI"
-          ],
+          "aliases": ["FAILED", "ERROR", "THẤT BẠI"],
           "badgeTone": "danger",
           "sortOrder": 4,
           "isSystem": true
@@ -126,11 +101,7 @@
             "vi": "Dừng gửi (Suppressed)",
             "en": "Suppressed"
           },
-          "aliases": [
-            "SUPPRESSED",
-            "BLOCKED",
-            "DỪNG GỬI"
-          ],
+          "aliases": ["SUPPRESSED", "BLOCKED", "DỪNG GỬI"],
           "badgeTone": "warning",
           "sortOrder": 5,
           "isSystem": true
@@ -153,10 +124,7 @@
             "vi": "Hard Bounce (Không tồn tại)",
             "en": "Hard Bounce"
           },
-          "aliases": [
-            "HARD_BOUNCE",
-            "BOUNCE"
-          ],
+          "aliases": ["HARD_BOUNCE", "BOUNCE"],
           "badgeTone": "danger",
           "sortOrder": 1,
           "isSystem": true
@@ -170,10 +138,7 @@
             "vi": "Sai định dạng",
             "en": "Invalid Format"
           },
-          "aliases": [
-            "INVALID_FORMAT",
-            "INVALID"
-          ],
+          "aliases": ["INVALID_FORMAT", "INVALID"],
           "badgeTone": "warning",
           "sortOrder": 2,
           "isSystem": true
@@ -187,10 +152,7 @@
             "vi": "Token không hợp lệ / Hết hạn",
             "en": "Unregistered Push Token"
           },
-          "aliases": [
-            "UNREGISTERED_TOKEN",
-            "INVALID_TOKEN"
-          ],
+          "aliases": ["UNREGISTERED_TOKEN", "INVALID_TOKEN"],
           "badgeTone": "danger",
           "sortOrder": 3,
           "isSystem": true
@@ -204,10 +166,7 @@
             "vi": "Đã hủy đăng ký",
             "en": "Unsubscribed"
           },
-          "aliases": [
-            "UNSUBSCRIBED",
-            "OPT_OUT"
-          ],
+          "aliases": ["UNSUBSCRIBED", "OPT_OUT"],
           "badgeTone": "neutral",
           "sortOrder": 4,
           "isSystem": true
@@ -221,10 +180,7 @@
             "vi": "Báo cáo Spam",
             "en": "Spam Complaint"
           },
-          "aliases": [
-            "SPAM_COMPLAINT",
-            "SPAM"
-          ],
+          "aliases": ["SPAM_COMPLAINT", "SPAM"],
           "badgeTone": "danger",
           "sortOrder": 5,
           "isSystem": true
@@ -238,10 +194,7 @@
             "vi": "Chặn thủ công",
             "en": "Manual Block"
           },
-          "aliases": [
-            "MANUAL_BLOCK",
-            "MANUAL"
-          ],
+          "aliases": ["MANUAL_BLOCK", "MANUAL"],
           "badgeTone": "warning",
           "sortOrder": 6,
           "isSystem": true

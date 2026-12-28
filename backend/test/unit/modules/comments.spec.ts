@@ -51,6 +51,21 @@ describe('CommentsService — không được báo thành công khi database l�
     expect(comments.size).toBe(0);
   });
 
+  it('chưa cài module files thì từ chối tệp đính kèm, bình luận không có tệp vẫn lưu được', async () => {
+    const { service, comments } = createService();
+    Object.assign(service, { filesPublicService: null });
+    const input = { ...RECORD, content: 'Xem giúp', isInternal: false };
+
+    await expect(service.createComment({ ...input, attachmentFileIds: [7] })).rejects.toMatchObject(
+      {
+        code: 'MODULE_NOT_INSTALLED',
+      },
+    );
+    expect(comments.size).toBe(0);
+    await service.createComment(input);
+    expect(comments.size).toBe(1);
+  });
+
   it('sửa: lưu nội dung mới lỗi thì giữ nguyên nội dung cũ và không ghi lịch sử thừa', async () => {
     const { service, histories, commentRepository } = createService();
     const comment = await service.createComment({ ...RECORD, content: 'Cũ', isInternal: false });
@@ -148,5 +163,47 @@ describe('CommentsService — sửa và xóa', () => {
       BadRequestAppException,
     );
     await expect(service.deleteComment(comment.id)).rejects.toBeInstanceOf(NotFoundAppException);
+  });
+});
+
+describe('CommentsService — dữ liệu kiểm toán trên dòng thời gian', () => {
+  const auditLog = {
+    listPaginated: async () => ({
+      data: [
+        {
+          id: 1,
+          action: 'user.update',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          beforeData: { email: 'a@x.vn' },
+          afterData: { email: 'b@x.vn' },
+        },
+      ],
+    }),
+  };
+  const readAuditEntry = async (permissions: string[]) => {
+    const storage = createInMemoryCommentStorage();
+    const service = new CommentsService(
+      storage.commentRepository,
+      storage.historyRepository,
+      storage.transactionManager,
+      null,
+      null,
+      null,
+      auditLog as never,
+    );
+    const actor = { id: 5, username: 'u5', roles: ['employee'], permissions };
+    const { items } = await service.getRecordTimeline(RECORD, actor);
+    return items[0];
+  };
+
+  it('người chỉ đọc bình luận thấy dòng nhật ký nhưng không thấy dữ liệu trước và sau', async () => {
+    const entry = await readAuditEntry(['comments.read']);
+    expect(entry?.actionType).toBe('user.update');
+    expect(entry?.metadata).toMatchObject({ beforeData: null, afterData: null });
+  });
+
+  it('người có audit.read thấy đủ dữ liệu', async () => {
+    const entry = await readAuditEntry(['audit.read']);
+    expect(entry?.metadata).toMatchObject({ afterData: { email: 'b@x.vn' } });
   });
 });

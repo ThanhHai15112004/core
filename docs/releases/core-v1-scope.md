@@ -20,7 +20,7 @@ Mọi lần chốt bản phát hành Core V1 phải vượt qua 7 cổng kiểm 
 | `pilot_no_open_blockers` | **BLOCKING** | **0** phản hồi Pilot mức `blocker` ở trạng thái `OPEN` / `IN_PROGRESS` trong bảng `core_pilot_feedbacks`. | `pilot:feedback` |
 | `codeowners_synced` | ADVISORY | `.github/CODEOWNERS` đồng bộ với `backend/module-ownership.json`. | `governance:check --sync-codeowners` |
 
-Ngoài ra, CI bắt buộc xanh toàn bộ: `arch:check` (0 vi phạm 9 quy tắc), `openapi:check`, `migration:preflight`, `typecheck`, `lint:check`, `test` và `frontend` build.
+Ngoài ra, CI bắt buộc xanh toàn bộ: `arch:check` (0 vi phạm 10 quy tắc), `openapi:check`, `migration:preflight`, `typecheck`, `lint:check`, `test` và `frontend` build.
 
 ---
 
@@ -58,6 +58,6 @@ Ngoài ra, CI bắt buộc xanh toàn bộ: `arch:check` (0 vi phạm 9 quy tắ
 ## 3. Lỗi tích hợp phát hiện & đã xử lý trong quá trình kiểm chứng 15.7
 
 1. **Ownership mặc định của `module:create --type=project` chưa khớp `governance:check`:** Đã bổ sung team `@project-domain-team` vào [backend/module-ownership.json](../../backend/module-ownership.json) và đồng bộ `.github/CODEOWNERS`.
-2. **Nạp chọn lọc module ở API & Worker:** Bổ sung `SelectiveApiModule` / `SelectiveWorkerModule` ([runtime-module.registry.ts](../../backend/src/apps/runtime-module.registry.ts)) đọc `CORE_PROJECT_MANIFEST_PATH` / `CORE_ENABLED_MODULES`, đảm bảo cả `ApiModule` và `WorkerModule` nạp đúng các module trong `project.manifest.json` (bao gồm `project-modules/internal-requests` để Worker chạy `HeavyJobProcessor` cho Import/Export bất đồng bộ).
+2. **Nạp chọn lọc module ở API & Worker:** Bổ sung `SelectiveApiModule` / `SelectiveWorkerModule` ([runtime-module.loaders.ts](../../backend/src/apps/runtime-module.loaders.ts)) đọc `CORE_PROJECT_MANIFEST_PATH` / `CORE_ENABLED_MODULES`, đảm bảo cả `ApiModule` và `WorkerModule` nạp đúng các module trong `project.manifest.json` (bao gồm `project-modules/internal-requests` để Worker chạy `HeavyJobProcessor` cho Import/Export bất đồng bộ).
 3. **`x-correlation-id` bị bỏ qua trên Fastify khi `req.id` đã được Fastify gán trước (`req-1`):** Phát hiện qua bộ Feature Test Observability và đã vá trực tiếp tại [request-id.ts](../../backend/src/packages/logging/utils/request-id.ts) bằng khóa symbol riêng `RESOLVED_CORRELATION_ID`, đảm bảo `x-correlation-id` từ client/gateway luôn được giữ và trả lại đúng trong HTTP response header.
 4. **Kiểm tra Data Scope bản ghi (`DataScopeRecordTarget`):** Đảm bảo truyền đúng `{ id, ownerId, primaryOrganizationUnitId }` cho `DataScopeService.canAccessRecord()` trong module mẫu `internal-requests`.

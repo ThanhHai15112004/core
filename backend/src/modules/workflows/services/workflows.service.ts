@@ -1,6 +1,8 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
+  assertDatasetModuleEnabled,
   BadRequestAppException,
+  ConflictAppException,
   NotFoundAppException,
   type PaginatedResult,
   defaultSettingRegistry,
@@ -37,12 +39,10 @@ import {
   type StartWorkflowPublicInput,
   WORKFLOWS_SETTING_KEYS,
   type WorkflowApprovalDelegationRule,
-  type WorkflowCommentItemView,
   type WorkflowDefinitionItemView,
   type WorkflowHistoryItemView,
   type WorkflowInstanceDetailView,
   type WorkflowInstanceItemView,
-  type WorkflowRecordActivityTimelineView,
   type WorkflowSlaScanResultView,
 } from '../contracts/index.js';
 import { WorkflowDefinitionRepository } from '../repositories/workflow-definition.repository.js';
@@ -52,19 +52,15 @@ import { WorkflowInstanceRepository } from '../repositories/workflow-instance.re
 import { WorkflowHistoryRepository } from '../repositories/workflow-history.repository.js';
 import type {
   CancelWorkflowInstanceRequest,
-  CreateWorkflowCommentRequest,
   CreateWorkflowDefinitionRequest,
   CreateWorkflowDelegationRuleRequest,
   DecideWorkflowApprovalRequest,
   DelegateWorkflowApprovalRequest,
   ExecuteWorkflowTransitionRequest,
-  ListWorkflowCommentsQuery,
   ListWorkflowDefinitionsQuery,
   ListWorkflowInstancesQuery,
-  ListWorkflowTimelineQuery,
   ReplaceWorkflowStatesRequest,
   ReplaceWorkflowTransitionsRequest,
-  UpdateWorkflowCommentRequest,
   UpdateWorkflowDefinitionRequest,
 } from '../requests/workflows.requests.js';
 import {
@@ -84,7 +80,9 @@ import {
   executeDelegateWorkflowApproval,
   executeStartWorkflowForEntity,
   executeWorkflowStateTransition,
+  type AfterCommitJobs,
 } from '../helpers/workflow-instance-execution.helper.js';
+import { findActiveDelegationRuleForApprover } from '../helpers/workflow-approver-resolver.helper.js';
 import { executeWorkflowSlaScan } from '../helpers/workflow-sla-scanner.helper.js';
 
 @Injectable()
@@ -136,7 +134,9 @@ export class WorkflowsService implements IWorkflowsPublicService {
         : null);
 
     effectiveApprovals?.registerInstanceApprovalCoordinator?.({
+      // Đi từ màn phê duyệt thì không qua HTTP guard của workflows nên tự chặn khi workflows đang tắt
       getInstanceSteps: async (instanceId, actor) => {
+        assertDatasetModuleEnabled('workflows');
         const detail = await this.getInstanceById(instanceId, actor);
         return {
           instanceId: detail.id,
@@ -148,8 +148,9 @@ export class WorkflowsService implements IWorkflowsPublicService {
           approvalSteps: detail.approvalSteps,
         };
       },
-      decideStep: async (instanceId, input, actor) =>
-        this.decideApproval(
+      decideStep: async (instanceId, input, actor) => {
+        assertDatasetModuleEnabled('workflows');
+        return this.decideApproval(
           instanceId,
           {
             decision:
@@ -170,9 +171,11 @@ export class WorkflowsService implements IWorkflowsPublicService {
               : {}),
           },
           actor,
-        ),
-      delegateStep: async (instanceId, input, actor) =>
-        this.delegateApproval(
+        );
+      },
+      delegateStep: async (instanceId, input, actor) => {
+        assertDatasetModuleEnabled('workflows');
+        return this.delegateApproval(
           instanceId,
           {
             ...(input.stepId !== undefined ? { stepId: input.stepId } : {}),
@@ -185,7 +188,8 @@ export class WorkflowsService implements IWorkflowsPublicService {
               : {}),
           },
           actor,
-        ),
+        );
+      },
     });
 
     this.commentsPublicService.registerWorkflowTimelineEntriesProvider?.(async (params) =>
@@ -339,6 +343,17 @@ export class WorkflowsService implements IWorkflowsPublicService {
     });
   }
 
+  /** Tạo mẫu quy trình cho module nghiệp vụ; mã đã có (kể cả đang tắt) thì giữ nguyên bản quản trị viên đã sửa */
+  public async createDefinitionIfMissing(input: CreateWorkflowDefinitionRequest): Promise<void> {
+    if ((await this.definitionRepository.findMaxVersionByCode(input.code)) > 0) return;
+    try {
+      await this.createDefinition({ ...input, version: 1 });
+    } catch (error) {
+      // Hai máy có thể cùng tạo một lúc, bên sau bị báo trùng thì coi như đã có
+      if (!(error instanceof ConflictAppException)) throw error;
+    }
+  }
+
   /** Sửa mẫu quy trình; có gửi trạng thái hoặc bước chuyển thì thay toàn bộ danh sách cũ */
   public async updateDefinition(
     id: number,
@@ -453,8 +468,62 @@ export class WorkflowsService implements IWorkflowsPublicService {
     });
   }
 
-  /** Xem chi tiết hồ sơ: bước chuyển kế tiếp (được phép hay bị chặn), người duyệt, lịch sử; không có thì báo lỗi */
+  /** Xem chi tiết hồ sơ; không liên quan tới hồ sơ và ngoài phạm vi dữ liệu thì bị chặn */
   public async getInstanceById(
+    id: number,
+    actor?: UserIdentity,
+  ): Promise<WorkflowInstanceDetailView> {
+    const detail = await this.loadInstanceDetail(id, actor);
+    if (actor && !(await this.isInvolvedInInstance(detail, actor))) {
+      await this.effectiveDataScopeService.assertCanAccessRecord(
+        actor,
+        'workflows',
+        {
+          id: detail.id,
+          ownerId: detail.initiatorUserId,
+          primaryOrganizationUnitId: detail.organizationUnitId,
+          ...(detail.organizationUnitId
+            ? { organizationUnitIds: [detail.organizationUnitId] }
+            : {}),
+        },
+        'read',
+      );
+    }
+    return detail;
+  }
+
+  /** Người tạo hồ sơ, người duyệt (kể cả theo vai trò, ủy quyền) luôn được xem hồ sơ */
+  private async isInvolvedInInstance(
+    detail: WorkflowInstanceDetailView,
+    actor: UserIdentity,
+  ): Promise<boolean> {
+    const actorId = Number(actor.id);
+    if (Number(detail.initiatorUserId) === actorId) return true;
+    const actorRoles = new Set((actor.roles ?? []).map((r) => r.trim().toLowerCase()));
+    const delegationRules = await this.resolveDelegationRules();
+    return detail.approvalSteps.some(
+      (step) =>
+        Number(step.approverUserId) === actorId ||
+        Number(step.delegatedFromUserId) === actorId ||
+        Number(step.decidedByUserId) === actorId ||
+        actorRoles.has(step.approverRoleCode?.trim().toLowerCase() ?? '') ||
+        (step.approverUserId !== null &&
+          Number(
+            findActiveDelegationRuleForApprover({
+              approverUserId: Number(step.approverUserId),
+              delegationRules,
+              scopeContext: {
+                workflowCode: detail.workflowCode,
+                entityType: detail.entityType,
+                organizationUnitId: detail.organizationUnitId,
+              },
+            })?.toUserId,
+          ) === actorId),
+    );
+  }
+
+  /** Đọc chi tiết hồ sơ: bước chuyển kế tiếp (được phép hay bị chặn), người duyệt, lịch sử; không có thì báo lỗi */
+  private async loadInstanceDetail(
     id: number,
     actor?: UserIdentity,
   ): Promise<WorkflowInstanceDetailView> {
@@ -483,26 +552,41 @@ export class WorkflowsService implements IWorkflowsPublicService {
     });
   }
 
+  /** Lưu mọi thay đổi trong một giao dịch; lưu xong mới gửi thông báo và sự kiện */
+  private async saveInOneTransaction<T>(
+    work: (afterCommit: AfterCommitJobs) => Promise<T>,
+  ): Promise<T> {
+    const afterCommit: AfterCommitJobs = [];
+    const result = this.transactionManager
+      ? await this.transactionManager.runInTransaction(() => work(afterCommit))
+      : await work(afterCommit);
+    for (const job of afterCommit) await job();
+    return result;
+  }
+
   /** Mở hồ sơ quy trình cho một bản ghi, báo người duyệt nếu trạng thái đầu cần duyệt; không có mẫu đang dùng thì báo lỗi */
   public async startWorkflowForEntity(
     input: StartWorkflowPublicInput,
     actor?: UserIdentity,
   ): Promise<WorkflowInstanceDetailView> {
     const delegationRules = await this.resolveDelegationRules();
-    return executeStartWorkflowForEntity({
-      input,
-      actor,
-      definitionRepository: this.definitionRepository,
-      stateRepository: this.stateRepository,
-      instanceRepository: this.instanceRepository,
-      approvalStepRepository: this.approvalStepRepository,
-      historyRepository: this.historyRepository,
-      usersPublicService: this.usersPublicService,
-      notificationsPublicService: this.notificationsPublicService,
-      messagePublisher: this.messagePublisher,
-      delegationRules,
-      getInstanceById: (id, act) => this.getInstanceById(id, act),
-    });
+    const instanceId = await this.saveInOneTransaction((afterCommit) =>
+      executeStartWorkflowForEntity({
+        afterCommit,
+        input,
+        actor,
+        definitionRepository: this.definitionRepository,
+        stateRepository: this.stateRepository,
+        instanceRepository: this.instanceRepository,
+        approvalStepRepository: this.approvalStepRepository,
+        historyRepository: this.historyRepository,
+        usersPublicService: this.usersPublicService,
+        notificationsPublicService: this.notificationsPublicService,
+        messagePublisher: this.messagePublisher,
+        delegationRules,
+      }),
+    );
+    return this.loadInstanceDetail(instanceId, actor);
   }
 
   /** Chuyển hồ sơ sang trạng thái khác, tính lại hạn, tạo bước duyệt mới; không đủ điều kiện thì báo lỗi */
@@ -512,6 +596,20 @@ export class WorkflowsService implements IWorkflowsPublicService {
     actor?: UserIdentity,
   ): Promise<WorkflowInstanceDetailView> {
     const delegationRules = await this.resolveDelegationRules();
+    await this.saveInOneTransaction((afterCommit) =>
+      this.runTransition(id, dto, actor, delegationRules, afterCommit),
+    );
+    return this.loadInstanceDetail(id, actor);
+  }
+
+  /** Chạy bước chuyển bên trong giao dịch đang mở */
+  private runTransition(
+    id: number,
+    dto: ExecuteWorkflowTransitionRequest,
+    actor: UserIdentity | undefined,
+    delegationRules: readonly WorkflowApprovalDelegationRule[],
+    afterCommit: AfterCommitJobs,
+  ): Promise<void> {
     return executeWorkflowStateTransition({
       id,
       dto,
@@ -526,7 +624,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
       notificationsPublicService: this.notificationsPublicService,
       messagePublisher: this.messagePublisher,
       delegationRules,
-      getInstanceById: (instId, act) => this.getInstanceById(instId, act),
+      afterCommit,
     });
   }
 
@@ -537,19 +635,25 @@ export class WorkflowsService implements IWorkflowsPublicService {
     actor?: UserIdentity,
   ): Promise<WorkflowInstanceDetailView> {
     const delegationRules = await this.resolveDelegationRules();
-    return executeDecideWorkflowApproval({
-      id,
-      dto,
-      actor,
-      stateRepository: this.stateRepository,
-      transitionRepository: this.transitionRepository,
-      instanceRepository: this.instanceRepository,
-      approvalStepRepository: this.approvalStepRepository,
-      historyRepository: this.historyRepository,
-      delegationRules,
-      executeTransition: (instId, trDto, act) => this.executeTransition(instId, trDto, act),
-      getInstanceById: (instId, act) => this.getInstanceById(instId, act),
-    });
+    await this.saveInOneTransaction((afterCommit) =>
+      executeDecideWorkflowApproval({
+        id,
+        dto,
+        actor,
+        stateRepository: this.stateRepository,
+        transitionRepository: this.transitionRepository,
+        instanceRepository: this.instanceRepository,
+        approvalStepRepository: this.approvalStepRepository,
+        historyRepository: this.historyRepository,
+        usersPublicService: this.usersPublicService,
+        notificationsPublicService: this.notificationsPublicService,
+        delegationRules,
+        afterCommit,
+        executeTransition: (instId, trDto, act) =>
+          this.runTransition(instId, trDto, act, delegationRules, afterCommit),
+      }),
+    );
+    return this.loadInstanceDetail(id, actor);
   }
 
   /** Giao bước đang chờ duyệt cho người khác; có chọn thời hạn thì tạo luôn quy tắc ủy quyền */
@@ -580,13 +684,8 @@ export class WorkflowsService implements IWorkflowsPublicService {
       instanceRepository: this.instanceRepository,
       approvalStepRepository: this.approvalStepRepository,
       historyRepository: this.historyRepository,
-      getInstanceById: (instId, act) => this.getInstanceById(instId, act),
+      getInstanceById: (instId, act) => this.loadInstanceDetail(instId, act),
     });
-  }
-
-  /** Liệt kê các quy tắc ủy quyền duyệt, gồm cả quy tắc đã hết hạn hoặc đã thu hồi */
-  public async listDelegationRules(): Promise<readonly WorkflowApprovalDelegationRule[]> {
-    return this.resolveDelegationRules();
   }
 
   /** Tạo quy tắc ủy quyền duyệt trong một khoảng thời gian; lưu DB lỗi thì chỉ giữ trong RAM */
@@ -659,39 +758,25 @@ export class WorkflowsService implements IWorkflowsPublicService {
     return rule;
   }
 
-  /** Thu hồi một quy tắc ủy quyền duyệt; không có trong danh sách ở RAM thì báo lỗi */
-  public async revokeDelegationRule(id: number): Promise<WorkflowApprovalDelegationRule> {
-    if (this.approvalsPublicService) {
-      await this.approvalsPublicService.revokeDelegation(Number(id)).catch(() => undefined);
-    }
-    const idx = this.fallbackDelegationRules.findIndex((r) => r.id === Number(id));
-    if (idx === -1) {
-      throw new NotFoundAppException('workflows.delegationRuleNotFound', { id });
-    }
-    const updated: WorkflowApprovalDelegationRule = {
-      ...this.fallbackDelegationRules[idx]!,
-      isActive: false,
-    };
-    this.fallbackDelegationRules[idx] = updated;
-    return updated;
-  }
-
   /** Hủy hồ sơ đang chạy và các bước chờ duyệt; chỉ người khởi tạo hoặc người có quyền hủy làm được */
   public async cancelInstance(
     id: number,
     dto: CancelWorkflowInstanceRequest,
     actor?: UserIdentity,
   ): Promise<WorkflowInstanceDetailView> {
-    return executeCancelWorkflowInstance({
-      id,
-      dto,
-      actor,
-      instanceRepository: this.instanceRepository,
-      approvalStepRepository: this.approvalStepRepository,
-      historyRepository: this.historyRepository,
-      auditLogService: this.auditLogService,
-      getInstanceById: (instId, act) => this.getInstanceById(instId, act),
-    });
+    await this.saveInOneTransaction((afterCommit) =>
+      executeCancelWorkflowInstance({
+        id,
+        dto,
+        actor,
+        instanceRepository: this.instanceRepository,
+        approvalStepRepository: this.approvalStepRepository,
+        historyRepository: this.historyRepository,
+        auditLogService: this.auditLogService,
+        afterCommit,
+      }),
+    );
+    return this.loadInstanceDetail(id, actor);
   }
 
   /** Lấy lịch sử xử lý của một hồ sơ quy trình; không có hồ sơ thì báo lỗi */
@@ -722,89 +807,7 @@ export class WorkflowsService implements IWorkflowsPublicService {
       usersPublicService: this.usersPublicService,
       notificationsPublicService: this.notificationsPublicService,
       defaultWarningMinutes: warningMinutes,
+      saveInOneTransaction: (work) => this.saveInOneTransaction(work),
     });
-  }
-
-  /** Lấy bình luận của một bản ghi; ghi chú nội bộ chỉ hiện với người có quyền xem */
-  public async listRecordComments(
-    query: ListWorkflowCommentsQuery,
-    actor?: UserIdentity,
-  ): Promise<WorkflowCommentItemView[]> {
-    const items = await this.commentsPublicService.listComments(query, actor);
-    return items as unknown as WorkflowCommentItemView[];
-  }
-
-  /** Thêm bình luận vào một bản ghi, kèm tệp đính kèm và báo cho người được nhắc tên */
-  public async addRecordComment(
-    dto: CreateWorkflowCommentRequest,
-    actor?: UserIdentity,
-  ): Promise<WorkflowCommentItemView> {
-    const created = await this.commentsPublicService.createComment(
-      {
-        entityType: dto.entityType,
-        entityId: dto.entityId,
-        workflowInstanceId: dto.workflowInstanceId ?? null,
-        parentCommentId: dto.parentCommentId ?? null,
-        content: dto.content,
-        isInternal: dto.isInternal ?? false,
-        mentionedUserIds: dto.mentionedUserIds ?? [],
-        attachmentFileIds: dto.attachmentFileIds ?? [],
-      },
-      actor,
-    );
-    return created as unknown as WorkflowCommentItemView;
-  }
-
-  /** Sửa bình luận và giữ lại nội dung cũ; chỉ người viết còn trong giờ cho sửa hoặc người có quyền quản lý làm được */
-  public async updateRecordComment(
-    id: number,
-    dto: UpdateWorkflowCommentRequest,
-    actor?: UserIdentity,
-    now?: Date,
-  ): Promise<WorkflowCommentItemView> {
-    const updated = await this.commentsPublicService.updateComment(
-      id,
-      {
-        content: dto.content,
-        ...(dto.mentionedUserIds !== undefined ? { mentionedUserIds: dto.mentionedUserIds } : {}),
-        ...(dto.attachmentFileIds !== undefined
-          ? { attachmentFileIds: dto.attachmentFileIds }
-          : {}),
-        editReason: dto.editReason ?? null,
-      },
-      actor,
-      now,
-    );
-    return updated as unknown as WorkflowCommentItemView;
-  }
-
-  /** Xóa mềm bình luận; chỉ người viết còn trong giờ cho sửa hoặc người có quyền quản lý làm được */
-  public async deleteRecordComment(
-    id: number,
-    actor?: UserIdentity,
-    now?: Date,
-  ): Promise<WorkflowCommentItemView & { readonly id: number; readonly deleted: true }> {
-    const deleted = await this.commentsPublicService.deleteComment(id, actor, now);
-    return deleted as unknown as WorkflowCommentItemView & {
-      readonly id: number;
-      readonly deleted: true;
-    };
-  }
-
-  /** Lấy dòng thời gian của một bản ghi: bình luận, quy trình và nhật ký kiểm toán gộp lại */
-  public async getRecordActivityTimeline(
-    query: ListWorkflowTimelineQuery,
-    actor?: UserIdentity,
-  ): Promise<WorkflowRecordActivityTimelineView> {
-    return this.commentsPublicService.getRecordTimeline(
-      {
-        entityType: query.entityType,
-        entityId: query.entityId,
-        workflowInstanceId: query.workflowInstanceId,
-        source: query.source,
-        sortOrder: query.sortOrder,
-      },
-      actor,
-    );
   }
 }

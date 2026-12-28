@@ -279,6 +279,28 @@ export interface ImportProfileHandler<TRow = Record<string, unknown>> {
     | undefined;
 }
 
+/** Người yêu cầu nhập khi việc nhập chạy nền: chỉ những gì dùng để kiểm tra quyền và phạm vi dữ liệu */
+export interface QueuedImportActor {
+  readonly id: number;
+  readonly roles: readonly string[];
+  readonly permissions: readonly string[];
+  readonly organizationUnitIds?: readonly number[];
+  readonly dataScope?: number;
+  readonly dataScopes?: readonly number[];
+}
+
+/** Lấy phần thông tin người nhập cần gửi kèm hàng đợi; bỏ email, phiên đăng nhập và các thông tin khác */
+export function pickQueuedImportActor(actor: QueuedImportActor): QueuedImportActor {
+  return {
+    id: actor.id,
+    roles: actor.roles,
+    permissions: actor.permissions,
+    ...(actor.organizationUnitIds ? { organizationUnitIds: actor.organizationUnitIds } : {}),
+    ...(actor.dataScope !== undefined ? { dataScope: actor.dataScope } : {}),
+    ...(actor.dataScopes ? { dataScopes: actor.dataScopes } : {}),
+  };
+}
+
 /**
  * Đầu vào khi Worker thực thi một chunk Import hàng loạt từ hàng đợi `system.heavy` (Mục 8.2.7).
  */
@@ -291,6 +313,8 @@ export interface ImportQueueChunkExecutionInput<TRow = unknown> {
   readonly skipDuplicates?: boolean | undefined;
   readonly defaultPassword?: string | undefined;
   readonly actorId?: number | undefined;
+  /** Người yêu cầu nhập (vai trò, quyền, phạm vi dữ liệu) để Worker kiểm tra đúng phạm vi của họ */
+  readonly actor?: unknown;
   readonly options?:
     | {
         readonly skipQueuePublish?: boolean | undefined;

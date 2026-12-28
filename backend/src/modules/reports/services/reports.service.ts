@@ -3,6 +3,7 @@ import {
   ExportRegistryService,
   NotFoundAppException,
   ReportRegistryService,
+  assertDatasetModuleEnabled,
   assertDistinctReportPermission,
   defaultExportRegistry,
   defaultReportRegistry,
@@ -16,6 +17,7 @@ import {
   type ReportExecutionHistoryRecord,
   type ReportScheduleRecord,
 } from '@packages/kernel/index.js';
+import { DatabaseConnectionService } from '@packages/database/index.js';
 import type { UserIdentity } from '@packages/security/index.js';
 import {
   EXPORTS_PUBLIC_SERVICE,
@@ -50,6 +52,7 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
     @Optional()
     @Inject(EXPORTS_PUBLIC_SERVICE)
     private readonly exportsService?: IExportsPublicService,
+    @Optional() private readonly database?: DatabaseConnectionService,
   ) {
     this.reportRegistry = reportRegistry ?? defaultReportRegistry;
     this.exportRegistry = exportRegistry ?? defaultExportRegistry;
@@ -58,17 +61,23 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
 
   /** Khi khởi động, nạp các lịch gửi báo cáo định kỳ từ database vào RAM */
   public async onModuleInit(): Promise<void> {
+    this.database?.onConnected('report schedules', () => this.hydrateSchedulesFromDb());
     await this.hydrateSchedulesFromDb();
   }
 
-  /** Nạp đồng bộ các lịch gửi báo cáo định kỳ từ bảng `report_schedules` vào `ReportRegistryService` (cho Worker & khởi động lại) */
+  /** Thay danh sách lịch trong RAM bằng danh sách trong database, lịch đã xóa sẽ không chạy nữa */
   public async hydrateSchedulesFromDb(filter?: {
     readonly module?: string | undefined;
   }): Promise<number> {
-    if (!this.scheduleRepository) return 0;
-    const entities = await this.scheduleRepository
-      .listFiltered(filter?.module ? { module: filter.module } : undefined)
-      .catch(() => []);
+    // Database chưa kết nối hoặc đọc lỗi thì giữ nguyên danh sách đang có
+    if (!this.scheduleRepository || this.scheduleRepository.isConnected?.() === false) return 0;
+    const moduleFilter = filter?.module ? { module: filter.module } : undefined;
+    const entities = await this.scheduleRepository.listFiltered(moduleFilter).catch(() => null);
+    if (!entities) return 0;
+
+    for (const schedule of this.reportRegistry.listSchedules(moduleFilter)) {
+      this.reportRegistry.deleteSchedule(schedule.id);
+    }
     for (const entity of entities) {
       this.reportRegistry.upsertHydratedSchedule(this.mapScheduleEntityToRecord(entity));
     }
@@ -103,6 +112,7 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
     const reportDef =
       this.reportRegistry.getReport(reportCode) ?? defaultReportRegistry.getReport(reportCode);
     const targetModule = reportDef?.module ?? reportCode.split('.')[0] ?? 'users';
+    assertDatasetModuleEnabled(targetModule);
 
     const executor =
       this.reportRegistry.resolveWorkerExecutor({
@@ -132,8 +142,9 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
         const memHistory =
           this.reportRegistry.getHistoryById(historyId) ??
           defaultReportRegistry.getHistoryById(historyId);
-        if (memHistory) {
-          await this.persistHistoryToDb(memHistory);
+        const savedId = memHistory ? await this.persistHistoryToDb(memHistory) : null;
+        if (savedId) {
+          return { ...rawResult, historyId: savedId } as unknown as ReportExecutionResponse;
         }
       }
       return rawResult as unknown as ReportExecutionResponse;
@@ -185,7 +196,11 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
       isActive: dto.isActive ?? true,
     });
 
-    const persistedEntity = await this.persistScheduleRecordToDb(record);
+    const persistedEntity = await this.saveScheduleRow(record).catch((error: unknown) => {
+      // Lưu hỏng thì bỏ lịch khỏi RAM và báo lỗi, không để lịch chỉ sống tới lần khởi động lại
+      this.reportRegistry.deleteSchedule(record.id);
+      throw error;
+    });
     if (persistedEntity && Number(persistedEntity.id) !== record.id) {
       return (
         this.reportRegistry.rebindScheduleId(record.id, Number(persistedEntity.id)) ?? {
@@ -259,6 +274,7 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
     scheduleId: number,
     dto: UpdateReportScheduleRequest,
   ): Promise<ReportScheduleRecord> {
+    const scheduleBefore = this.reportRegistry.getScheduleById(scheduleId);
     const updatedMem = this.reportRegistry.updateSchedule(scheduleId, {
       ...(dto.name !== undefined ? { name: dto.name } : {}),
       ...(dto.frequency !== undefined ? { frequency: dto.frequency } : {}),
@@ -277,8 +293,13 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
       ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
     });
 
-    if (updatedMem) {
-      await this.persistScheduleToDb(updatedMem);
+    if (scheduleBefore && updatedMem) {
+      await this.persistScheduleToDb(updatedMem).catch((error: unknown) => {
+        // Lưu hỏng thì trả lịch trong RAM về như trước rồi báo lỗi
+        this.reportRegistry.deleteSchedule(scheduleId);
+        this.reportRegistry.upsertHydratedSchedule(scheduleBefore);
+        throw error;
+      });
       return updatedMem;
     }
 
@@ -322,10 +343,11 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
     readonly deleted: true;
     readonly id: number;
   }> {
-    const deletedMem = this.reportRegistry.deleteSchedule(scheduleId);
+    // Xóa trong database trước: database từ chối thì báo lỗi, không báo là đã xóa
     const deletedDb = this.scheduleRepository
-      ? await this.scheduleRepository.deleteById(scheduleId).catch(() => false)
+      ? await this.scheduleRepository.deleteById(scheduleId)
       : false;
+    const deletedMem = this.reportRegistry.deleteSchedule(scheduleId);
 
     if (!deletedMem && !deletedDb) {
       throw new NotFoundAppException('reports.reportScheduleNotFound', { id: scheduleId });
@@ -354,21 +376,29 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
     await this.hydrateSchedulesFromDb(options);
 
     const res = await this.reportRegistry.triggerDueSchedules(now, options);
+    // Lấy sẵn mọi bản ghi trước khi lưu, vì lưu xong ID trong RAM sẽ đổi
+    const runs = res.results.map((item) => ({
+      item,
+      history:
+        this.reportRegistry.getHistoryById(item.historyId) ??
+        defaultReportRegistry.getHistoryById(item.historyId),
+    }));
 
-    for (const item of res.results) {
+    const results = [];
+    for (const { item, history } of runs) {
       const sched = this.reportRegistry.listSchedules().find((s) => s.id === item.scheduleId);
       if (sched) {
-        await this.persistScheduleToDb(sched);
+        await this.persistScheduleToDb(sched).catch((error: unknown) =>
+          this.logger.warn(
+            `Failed to save report schedule #${sched.id}: ${error instanceof Error ? error.message : String(error)}`,
+          ),
+        );
       }
-      const hist =
-        this.reportRegistry.getHistoryById(item.historyId) ??
-        defaultReportRegistry.getHistoryById(item.historyId);
-      if (hist) {
-        await this.persistHistoryToDb(hist);
-      }
+      const savedId = history ? await this.persistHistoryToDb(history) : null;
+      results.push(savedId ? { ...item, historyId: savedId } : item);
     }
 
-    return res;
+    return { ...res, results };
   }
 
   /** 8.4.7 — Xem danh sách lịch sử chạy báo cáo từ bảng `report_histories` & Registry */
@@ -431,10 +461,11 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
     readonly deleted: true;
     readonly id: number;
   }> {
-    const deletedMem = this.reportRegistry.deleteHistory(historyId);
+    // Xóa trong database trước: database từ chối thì báo lỗi, không báo là đã xóa
     const deletedDb = this.historyRepository
-      ? await this.historyRepository.deleteById(historyId).catch(() => false)
+      ? await this.historyRepository.deleteById(historyId)
       : false;
+    const deletedMem = this.reportRegistry.deleteHistory(historyId);
 
     if (!deletedMem && !deletedDb) {
       throw new NotFoundAppException('reports.reportHistoryNotFound', { id: historyId });
@@ -506,49 +537,48 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
     };
   }
 
-  /** Lưu một lịch gửi báo cáo đang giữ trong RAM xuống database; lỗi thì bỏ qua */
+  /** Cập nhật lịch đã có trong database; lịch đã bị xóa thì không tạo lại, lưu hỏng thì báo lỗi */
   public async persistScheduleToDb(record: ReportScheduleRecord): Promise<void> {
-    await this.persistScheduleRecordToDb(record);
-  }
-
-  /** Thêm mới hoặc cập nhật lịch gửi báo cáo trong database; lưu lỗi thì trả null, không ném lỗi */
-  private async persistScheduleRecordToDb(
-    record: ReportScheduleRecord,
-  ): Promise<ReportScheduleEntity | null> {
-    if (!this.scheduleRepository) return null;
-    try {
-      const existing = await this.scheduleRepository.findById(record.id);
-      return await this.scheduleRepository.saveEntity({
-        ...(existing ? { id: existing.id } : {}),
-        reportCode: record.reportCode,
-        module: record.module,
-        name: record.name,
-        frequency: record.frequency,
-        cronExpression: record.cronExpression,
-        hour: record.hour,
-        minute: record.minute,
-        dayOfWeek: record.dayOfWeek,
-        dayOfMonth: record.dayOfMonth,
-        timezone: record.timezone,
-        format: record.format,
-        parametersJson: JSON.stringify(record.parameters),
-        channelsJson: JSON.stringify(record.channels),
-        recipientEmailsJson: JSON.stringify(record.recipientEmails),
-        recipientUserIdsJson: JSON.stringify(record.recipientUserIds),
-        ttlSeconds: record.ttlSeconds,
-        isActive: record.isActive,
-        actorId: record.actorId,
-        lastRunAt: record.lastRunAt ? new Date(record.lastRunAt) : null,
-        nextRunAt: new Date(record.nextRunAt),
-      });
-    } catch {
-      // Fallback an toàn cho môi trường test không bật DB
-      return null;
+    const existing = await this.scheduleRepository?.findById(record.id);
+    if (existing) {
+      await this.saveScheduleRow(record, existing.id);
     }
   }
 
+  /** Ghi một dòng lịch gửi báo cáo (không có ID là thêm mới); không có database thì trả null */
+  private async saveScheduleRow(
+    record: ReportScheduleRecord,
+    existingId?: number,
+  ): Promise<ReportScheduleEntity | null> {
+    if (!this.scheduleRepository) return null;
+    return this.scheduleRepository.saveEntity({
+      ...(existingId !== undefined ? { id: existingId } : {}),
+      reportCode: record.reportCode,
+      module: record.module,
+      name: record.name,
+      frequency: record.frequency,
+      cronExpression: record.cronExpression,
+      hour: record.hour,
+      minute: record.minute,
+      dayOfWeek: record.dayOfWeek,
+      dayOfMonth: record.dayOfMonth,
+      timezone: record.timezone,
+      format: record.format,
+      parametersJson: JSON.stringify(record.parameters),
+      channelsJson: JSON.stringify(record.channels),
+      recipientEmailsJson: JSON.stringify(record.recipientEmails),
+      recipientUserIdsJson: JSON.stringify(record.recipientUserIds),
+      ttlSeconds: record.ttlSeconds,
+      isActive: record.isActive,
+      actorId: record.actorId,
+      lastRunAt: record.lastRunAt ? new Date(record.lastRunAt) : null,
+      nextRunAt: new Date(record.nextRunAt),
+    });
+  }
+
   /** Lưu lịch sử chạy báo cáo xuống database, kèm file kết quả để tải về; lỗi thì bỏ qua */
-  public async persistHistoryToDb(record: ReportExecutionHistoryRecord): Promise<void> {
+  public async persistHistoryToDb(record: ReportExecutionHistoryRecord): Promise<number | null> {
+    let savedId: number | null = null;
     if (this.historyRepository) {
       try {
         const existing =
@@ -557,10 +587,9 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
             : null) ??
           (record.jobId && typeof this.historyRepository.findByJobId === 'function'
             ? await this.historyRepository.findByJobId(record.jobId)
-            : null) ??
-          (await this.historyRepository.findById(record.id));
+            : null);
 
-        await this.historyRepository.saveEntity({
+        const saved = await this.historyRepository.saveEntity({
           ...(existing ? { id: existing.id } : {}),
           reportCode: record.reportCode,
           module: record.module,
@@ -590,6 +619,8 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
           completedAt: record.completedAt ? new Date(record.completedAt) : null,
           durationMs: record.durationMs,
         });
+        savedId = Number(saved.id);
+        this.reportRegistry.rebindHistoryId(record, savedId);
       } catch {
         // Fallback an toàn cho môi trường test không bật DB
       }
@@ -627,6 +658,7 @@ export class ReportsService implements IReportsPublicService, OnModuleInit {
           .catch(() => undefined);
       }
     }
+    return savedId;
   }
 
   /** Đổi lịch gửi báo cáo từ dạng lưu database sang dạng dùng trong hệ thống */

@@ -37,6 +37,7 @@ export * from './contracts/privileged-access.contract.js';
 export * from './contracts/data-governance.contract.js';
 export * from './contracts/compliance.contract.js';
 export * from './contracts/module-state.contract.js';
+export * from './contracts/module-groups.contract.js';
 export * from './registries/code-registry.service.js';
 export * from './registries/setting-registry.service.js';
 export * from './registries/feature-flag-registry.service.js';

@@ -307,4 +307,20 @@ export class PrivilegedAccessService implements IPrivilegedAccessPublicService {
   ): Promise<PrivilegedReviewScheduleResult> {
     return this.reviewsService.runScheduledReviewCheck(now);
   }
+
+  /** Liệt kê các dòng rà soát quyền còn chép tên đăng nhập, email của một người */
+  public async listReviewItemsNamingUser(userId: number): Promise<Record<string, unknown>[]> {
+    return this.reviewsService.listItemsNamingUser(userId);
+  }
+
+  /** Bỏ tên đăng nhập, email của một người khỏi các dòng rà soát quyền khi xóa dữ liệu cá nhân */
+  public async anonymizeReviewItemsOfUser(userId: number): Promise<number> {
+    return this.reviewsService.anonymizeItemsOfUser(userId);
+  }
+
+  /** Đếm cảnh báo dùng quyền đặc biệt do một người gây ra, là bằng chứng bảo mật phải giữ */
+  public async countUsageAlertsOfUser(userId: number): Promise<number> {
+    const page = await this.alertsService.listAlerts({ actorUserId: userId, page: 1, limit: 1 });
+    return page.meta.total ?? page.data.length;
+  }
 }

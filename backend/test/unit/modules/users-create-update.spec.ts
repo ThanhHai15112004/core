@@ -3,15 +3,20 @@ import {
   DomainEventBusService,
   OutboxPublisherService,
   defaultCustomFieldRegistry,
+  defaultSearchRegistry,
 } from '@packages/kernel/index.js';
+import type { RedisService } from '@packages/redis/index.js';
 import { AuditLogService, type PasswordHasherService } from '@packages/security/index.js';
 import type { IOrganizationMembersUnitPersistenceContract } from '@modules/organization-members/index.js';
 import { DATA_SCOPE } from '@modules/roles/index.js';
 import type { IRolesPublicService } from '@modules/roles/contracts/index.js';
-import { USER_STATUS } from '@modules/users/index.js';
+import type { SearchDocumentRepository } from '@modules/search/repositories/search-document.repository.js';
+import { SearchService } from '@modules/search/services/search.service.js';
+import { USER_IDENTITY_CACHE_PREFIX, USER_STATUS } from '@modules/users/index.js';
 import type { UserEntity } from '@modules/users/entities/user.entity.js';
 import type { UserProfileEntity } from '@modules/users/entities/user-profile.entity.js';
 import { UsersMapper } from '@modules/users/mappers/users.mapper.js';
+import { createUserSchema } from '@modules/users/requests/users.requests.js';
 import type { UserProfileRepository } from '@modules/users/repositories/user-profile.repository.js';
 import type { UserStatusHistoryRepository } from '@modules/users/repositories/user-status-history.repository.js';
 import type { UserRepository } from '@modules/users/repositories/user.repository.js';
@@ -19,7 +24,7 @@ import { UsersService } from '@modules/users/services/users.service.js';
 import { createInMemoryTransactionManager } from '../../fixtures/in-memory-transaction.fixture.js';
 
 /** UsersService chạy với hai bảng `users`, `user_profiles` trong RAM và transaction giả lập. */
-function createHarness() {
+function createHarness(redis: RedisService | null = null) {
   const users = new Map<number, UserEntity>();
   const profiles = new Map<number, UserProfileEntity>();
   const auditLogService = new AuditLogService();
@@ -39,30 +44,43 @@ function createHarness() {
       });
   };
 
+  const userRepository = {
+    findByUsername: async () => null,
+    findByEmail: async () => null,
+    findByIdWithArchived: async (id: number) => {
+      const user = users.get(id);
+      return user ? { ...user } : null;
+    },
+    updateWithOptimisticLock: async (
+      id: number,
+      _expectedVersion: number,
+      changes: Partial<UserEntity>,
+    ) => {
+      users.set(id, { ...users.get(id), ...changes } as UserEntity);
+      return users.get(id);
+    },
+    saveEntity: async (user: Partial<UserEntity>) => {
+      const id = user.id ?? users.size + 1;
+      const now = new Date();
+      users.set(id, { createdAt: now, updatedAt: now, ...user, id } as UserEntity);
+      return users.get(id);
+    },
+  } as unknown as UserRepository;
+
   const service = new UsersService(
-    {
-      findByUsername: async () => null,
-      findByEmail: async () => null,
-      findByIdWithArchived: async (id: number) => {
-        const user = users.get(id);
-        return user ? { ...user } : null;
-      },
-      saveEntity: async (user: Partial<UserEntity>) => {
-        const id = user.id ?? users.size + 1;
-        const now = new Date();
-        users.set(id, { createdAt: now, updatedAt: now, ...user, id } as UserEntity);
-        return users.get(id);
-      },
-    } as unknown as UserRepository,
+    userRepository,
     { findByUserIds: async () => [] } as unknown as IOrganizationMembersUnitPersistenceContract,
     new UsersMapper(),
-    { hash: async () => 'hashed' } as unknown as PasswordHasherService,
+    {
+      hash: async () => 'hashed',
+      sha256: (value: string) => `sha256:${value}`,
+    } as unknown as PasswordHasherService,
     {} as IRolesPublicService,
     null,
     { recordTransition } as unknown as UserStatusHistoryRepository,
     null,
     transactionManager,
-    null,
+    redis,
     {
       findByUserId: async (id: number) => profiles.get(id) ?? null,
       findByUserIds: async () => [...profiles.values()],
@@ -79,7 +97,16 @@ function createHarness() {
     eventBus,
     new OutboxPublisherService(eventBus),
   );
-  return { service, users, profiles, recordAudit, publishEvent, recordTransition, failAtCommit };
+  return {
+    service,
+    userRepository,
+    users,
+    profiles,
+    recordAudit,
+    publishEvent,
+    recordTransition,
+    failAtCommit,
+  };
 }
 
 const newUser = {
@@ -180,6 +207,104 @@ describe('Tạo và sửa user', () => {
       city: 'Huế',
       bio: null,
     });
+  });
+
+  it.each([
+    ['không gửi số phiên bản', undefined],
+    ['có gửi số phiên bản', 1],
+  ])('%s: đổi số điện thoại hoặc email thì bỏ ngày xác minh cũ', async (_name, expectedVersion) => {
+    const { service, users } = createHarness();
+    const { id } = await service.create({ ...newUser, phone: '0909888777' });
+    const verifiedAt = new Date('2026-01-01T00:00:00Z');
+    Object.assign(users.get(id)!, {
+      version: 1,
+      phoneVerifiedAt: verifiedAt,
+      emailVerifiedAt: verifiedAt,
+    });
+    const version = expectedVersion ? { expectedVersion } : {};
+
+    // Cùng một số và một email, chỉ khác cách viết -> vẫn là đã xác minh
+    await service.update(id, { phone: '+84 909 888 777', email: ' AN@example.test ', ...version });
+    expect(users.get(id)).toMatchObject({
+      phoneVerifiedAt: verifiedAt,
+      emailVerifiedAt: verifiedAt,
+    });
+
+    // Số khác -> số mới chưa xác minh, email không đổi nên giữ nguyên
+    await service.update(id, { phone: '0911000111', ...version });
+    expect(users.get(id)).toMatchObject({ phoneVerifiedAt: null, emailVerifiedAt: verifiedAt });
+
+    await service.update(id, { email: 'new@example.test', ...version });
+    expect(users.get(id)).toMatchObject({ email: 'new@example.test', emailVerifiedAt: null });
+  });
+
+  it('xóa dữ liệu cá nhân: đổi tên đăng nhập sang tên trung tính, hợp lệ và xóa cache tên cũ', async () => {
+    const removedCacheKeys: string[] = [];
+    const redis = {
+      isReady: () => true,
+      client: {
+        get: async () => null,
+        set: async () => 'OK',
+        del: async (key: string) => removedCacheKeys.push(key),
+      },
+    } as unknown as RedisService;
+    const { service, users, profiles, publishEvent } = createHarness(redis);
+    const { id } = await service.create({ ...newUser, gender: 1 });
+    expect(profiles.get(id)).toMatchObject({ gender: 1 });
+    publishEvent.mockClear();
+
+    const result = await service.anonymizePersonalData(id, 'Yêu cầu xóa', 1);
+
+    const { username, email, status } = users.get(id)!;
+    expect(result.fieldsCleared).toContain('username');
+    expect(username).toMatch(new RegExp(`^erased\\.${id}\\.\\d+$`));
+    expect(createUserSchema.safeParse({ ...newUser, username }).success).toBe(true);
+    expect(email).toBe(`${username}@anonymized.local`);
+    expect(status).toBe(USER_STATUS.ARCHIVED);
+    expect(profiles.get(id)).toMatchObject({ gender: null });
+    expect(removedCacheKeys).toContain(`${USER_IDENTITY_CACHE_PREFIX}${id}`);
+    expect(
+      JSON.stringify([await service.getById(id, true), publishEvent.mock.calls]),
+    ).not.toContain(newUser.username);
+  });
+
+  it('xóa dữ liệu cá nhân: xóa cả bản chép tên, email ở bảng tìm kiếm, xóa không được thì báo lỗi', async () => {
+    const { service } = createHarness();
+    const { id } = await service.create(newUser);
+    const searchRows = new Set([`users.account:${id}`, 'users.account:999']);
+    const databaseDown = new Error('cannot delete');
+    const deleteByEntityAndIds = jest
+      .fn<(entityCode: string, ids?: readonly (string | number)[]) => Promise<number>>()
+      .mockRejectedValueOnce(databaseDown)
+      .mockRejectedValueOnce(databaseDown)
+      .mockImplementation(
+        async (entityCode, ids = []) =>
+          ids.filter((rowId) => searchRows.delete(`${entityCode}:${rowId}`)).length,
+      );
+    // Module search tự nối bảng search_documents vào phần tìm kiếm dùng chung
+    new SearchService({ deleteByEntityAndIds } as unknown as SearchDocumentRepository);
+
+    try {
+      await expect(service.anonymizePersonalData(id)).rejects.toBe(databaseDown);
+      await expect(service.anonymizePersonalData(id)).resolves.toMatchObject({ anonymized: true });
+      expect([...searchRows]).toEqual(['users.account:999']);
+    } finally {
+      defaultSearchRegistry.registerDatabaseSearchDelegates({
+        queryDocuments: null,
+        countDocuments: null,
+        removeDocuments: null,
+      });
+    }
+  });
+
+  it('không lưu được tên đăng nhập mới thì báo lỗi, không báo là đã xóa dữ liệu cá nhân', async () => {
+    const { service, users, userRepository } = createHarness();
+    const { id } = await service.create(newUser);
+    const databaseDown = new Error('cannot save');
+    userRepository.saveEntity = async () => Promise.reject(databaseDown);
+
+    await expect(service.anonymizePersonalData(id)).rejects.toBe(databaseDown);
+    expect(users.get(id)).toMatchObject({ username: newUser.username, email: newUser.email });
   });
 
   it('không lưu được lịch sử trạng thái: user giữ nguyên trạng thái cũ, không ghi nhật ký', async () => {

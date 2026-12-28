@@ -48,9 +48,10 @@ import {
   type ISearchPublicService,
 } from '@modules/search/contracts/index.js';
 import {
-  BackfillOrchestratorService,
   DATABASE_BACKFILL_TOPIC,
-} from '@modules/database-ops/index.js';
+  DATABASE_OPS_PUBLIC_SERVICE,
+  type IDatabaseOpsPublicService,
+} from '@modules/database-ops/contracts/index.js';
 import { BaseQueueProcessor } from '../base-queue.processor.js';
 
 interface UserImportWorkerPort {
@@ -64,6 +65,7 @@ interface UserImportWorkerPort {
     },
     actorId?: number,
     options?: Readonly<Record<string, unknown>>,
+    actor?: UserIdentity,
   ): Promise<ImportQueueChunkExecutionResult>;
 }
 
@@ -206,7 +208,9 @@ export class HeavyJobProcessor extends BaseQueueProcessor {
     @Optional()
     @Inject(SEARCH_PUBLIC_SERVICE)
     private readonly searchService?: ISearchPublicService,
-    @Optional() private readonly backfillOrchestrator?: BackfillOrchestratorService,
+    @Optional()
+    @Inject(DATABASE_OPS_PUBLIC_SERVICE)
+    private readonly backfillOrchestrator?: IDatabaseOpsPublicService,
   ) {
     super(config, metrics, progressTracker);
     this.ensureInjectedWorkerExecutorsRegistered();
@@ -252,6 +256,7 @@ export class HeavyJobProcessor extends BaseQueueProcessor {
             },
             input.actorId,
             input.options ?? { skipQueuePublish: true, skipHistoryRecord: true },
+            input.actor as UserIdentity | undefined,
           ),
       });
     }
@@ -492,7 +497,8 @@ export class HeavyJobProcessor extends BaseQueueProcessor {
           ] as BulkImportUserRowInput[]);
 
     const effectiveTotal = Math.max(1, resolvedRows.length);
-    const historyRef = payload.historyId ?? String(job.id ?? '');
+    const jobRef = String(job.id ?? '');
+    let historyId = payload.historyId;
     const activeImportRegistry = this.importRegistry ?? defaultImportRegistry;
     let processed = 0;
     let importedCount = 0;
@@ -512,6 +518,7 @@ export class HeavyJobProcessor extends BaseQueueProcessor {
             ? { defaultPassword: payload.defaultPassword }
             : {}),
           ...(payload.actorId !== undefined ? { actorId: payload.actorId } : {}),
+          ...(payload.actor ? { actor: payload.actor } : {}),
           options: { skipQueuePublish: true, skipHistoryRecord: true },
         });
         importedCount += chunkResult.importedCount;
@@ -557,8 +564,8 @@ export class HeavyJobProcessor extends BaseQueueProcessor {
             ? 'PARTIAL'
             : 'COMPLETED'
         : 'PROCESSING';
-      if (historyRef) {
-        const updatedRecord = activeImportRegistry.updateImportHistory(historyRef, {
+      if (jobRef || historyId) {
+        const progress = {
           status: nextStatus,
           totalRows: resolvedRows.length,
           processedRows: Math.min(resolvedRows.length, processed),
@@ -567,9 +574,14 @@ export class HeavyJobProcessor extends BaseQueueProcessor {
           skippedCount,
           failedCount,
           errors: accumulatedErrors,
-        });
+        } as const;
+        // Lưu database xong thì lịch sử trong RAM mang ID mới: tìm theo mã việc trước, rồi theo ID mới nhất
+        const updatedRecord =
+          activeImportRegistry.updateImportHistory(jobRef, progress) ??
+          (historyId ? activeImportRegistry.updateImportHistory(historyId, progress) : null);
         if (updatedRecord && this.importsService) {
-          await this.importsService.persistHistoryRecordToDb(updatedRecord);
+          const savedId = await this.importsService.persistHistoryRecordToDb(updatedRecord);
+          historyId = savedId ?? historyId;
         } else if (
           !updatedRecord &&
           this.importsService &&

@@ -3,7 +3,7 @@ import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { Toaster } from 'sonner';
 import { DataProvider } from '@core/data';
-import { useLocale } from '@core/i18n/index';
+import { loadAppDictionary, useLocale } from '@core/i18n/index';
 import { Navigate, Route, Routes, useLocation, useSearchParams } from '@core/router';
 import {
   DEFAULT_ADMIN_ACCENT,
@@ -21,6 +21,9 @@ import { AdminAuthProvider } from './context/AdminAuthContext';
 import { useAdminAuth, type AdminAuthStatus } from './context/admin-auth-context';
 import { AdminLoginPage } from './pages/auth/AdminLoginPage';
 import { AdminRouter } from './AdminRouter';
+
+// Chữ của trang admin phải nạp xong thì app mới hiện
+await loadAppDictionary('admin');
 
 const AdminToaster: React.FC = () => {
   const { theme } = useTheme();

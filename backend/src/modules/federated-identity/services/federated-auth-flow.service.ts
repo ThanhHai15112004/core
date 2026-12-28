@@ -380,6 +380,11 @@ export class FederatedAuthFlowService {
     return records.map((r) => FederatedIdentityResponseMapper.toIdentityView(r));
   }
 
+  /** Xóa mọi liên kết tài khoản ngoài khi xóa dữ liệu cá nhân, kể cả cách đăng nhập cuối cùng */
+  public async eraseUserIdentities(userId: number): Promise<number> {
+    return this.identityRepo.hardDeleteByUserId(userId);
+  }
+
   /** Gỡ liên kết tài khoản ngoài; không cho gỡ nếu đó là cách đăng nhập cuối cùng */
   public async unlinkUserIdentity(
     targetUserId: number,

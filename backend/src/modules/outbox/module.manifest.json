@@ -12,8 +12,9 @@
     "database",
     "messaging",
     "security",
-    "settings",
-    "codes",
+    "settings"
+  ],
+  "optionalDependencies": [
     "notifications",
     "audit"
   ],
@@ -579,7 +580,7 @@
       "name": "Transactional Outbox",
       "module": "outbox",
       "status": 1,
-      "link": "/outbox",
+      "link": "/admin/reliability",
       "linkApi": "/api/v1/outbox/events",
       "type": 2,
       "parent": null,

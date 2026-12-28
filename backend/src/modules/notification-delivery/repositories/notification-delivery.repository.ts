@@ -1,5 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { DataSource, In, LessThanOrEqual, type Repository } from 'typeorm';
+import { DataSource, In, LessThanOrEqual, Not, type Repository } from 'typeorm';
 import {
   BaseTypeOrmRepository,
   type PaginatedQueryBuilderResult,
@@ -7,7 +7,11 @@ import {
   paginateSelectQueryBuilder,
 } from '@packages/database/index.js';
 import type { RawPaginationInput } from '@packages/kernel/index.js';
-import { NOTIFICATION_DELIVERY_STATUS } from '../enum/notification-delivery.enum.js';
+import {
+  ERASED_RECIPIENT,
+  NOTIFICATION_DELIVERY_STATUS,
+  NOTIFICATION_ERROR_TYPE,
+} from '../enum/notification-delivery.enum.js';
 import { NotificationDeliveryEntity } from '../entities/notification-delivery.entity.js';
 import { NotificationPushSubscriptionEntity } from '../entities/notification-push-subscription.entity.js';
 import { NotificationQuotaUsageEntity } from '../entities/notification-quota-usage.entity.js';
@@ -111,6 +115,18 @@ export class NotificationDeliveryRepository extends BaseTypeOrmRepository<Notifi
         take: Math.max(1, limit),
       }),
     );
+  }
+
+  /**
+   * Giữ chỗ một tin trước khi gửi lại bằng cách lùi giờ hẹn của nó tới `heldUntil`.
+   * Trả về false khi tiến trình khác đã giữ, để một tin không bị gửi hai lần.
+   */
+  public async holdForRetry(id: number, now: Date, heldUntil: Date): Promise<boolean> {
+    const result = await this.repository.update(
+      { id, status: NOTIFICATION_DELIVERY_STATUS.QUEUED, nextRetryAt: LessThanOrEqual(now) },
+      { nextRetryAt: heldUntil },
+    );
+    return Number(result.affected ?? 0) > 0;
   }
 
   /** Lấy danh sách lượt gửi tin theo bộ lọc và từ khóa, có phân trang, mới nhất trước */
@@ -358,6 +374,77 @@ export class NotificationDeliveryRepository extends BaseTypeOrmRepository<Notifi
     if (!existing) return false;
     await this.pushSubRepo.delete({ id: existing.id });
     return true;
+  }
+
+  // ==================== PERSONAL DATA ERASURE ====================
+
+  /** Lấy các lượt gửi còn giữ địa chỉ của một người, kể cả dòng đã xóa mềm */
+  public async findDeliveriesHoldingAddress(
+    recipientUserId: number,
+  ): Promise<NotificationDeliveryEntity[]> {
+    return this.repository.find({
+      select: {
+        id: true,
+        channel: true,
+        destination: true,
+        renderedSubject: true,
+        status: true,
+        queuedAt: true,
+      },
+      where: { recipientUserId, destination: Not(ERASED_RECIPIENT) },
+      order: { id: 'ASC' },
+      withDeleted: true,
+    });
+  }
+
+  /** Xóa trắng địa chỉ và nội dung các lượt gửi của một người, giữ trạng thái và chi phí cho báo cáo */
+  public async clearRecipientFromDeliveries(recipientUserId: number): Promise<number> {
+    // Tin còn chờ thì đóng trước, để không tiến trình nào gửi tới địa chỉ đã xóa
+    await this.repository.update(
+      { recipientUserId, status: NOTIFICATION_DELIVERY_STATUS.QUEUED },
+      {
+        status: NOTIFICATION_DELIVERY_STATUS.SUPPRESSED,
+        errorType: NOTIFICATION_ERROR_TYPE.SUPPRESSED,
+        errorCode: 'RECIPIENT_ERASED',
+        nextRetryAt: null,
+      },
+    );
+    const result = await this.repository.update(
+      { recipientUserId, destination: Not(ERASED_RECIPIENT) },
+      {
+        destination: ERASED_RECIPIENT,
+        renderedSubject: null,
+        renderedBody: '',
+        errorMessage: null,
+        providerMessageId: null,
+      },
+    );
+    return Number(result.affected ?? 0);
+  }
+
+  /** Tìm các dòng chặn gửi theo địa chỉ của từng kênh, kể cả dòng đã bỏ chặn hoặc đã xóa mềm */
+  public async findSuppressionsByAddresses(
+    addresses: readonly { readonly channel: number; readonly destinations: readonly string[] }[],
+  ): Promise<NotificationSuppressionEntity[]> {
+    return this.suppressionRepo.find({
+      where: addresses.map(({ channel, destinations }) => ({
+        channel,
+        destination: In([...destinations]),
+      })),
+      order: { id: 'ASC' },
+      withDeleted: true,
+    });
+  }
+
+  /** Xóa hẳn các dòng chặn gửi theo id */
+  public async deleteSuppressionsByIds(ids: readonly number[]): Promise<void> {
+    if (ids.length > 0) await this.suppressionRepo.delete([...ids]);
+  }
+
+  /** Xóa hẳn mọi thiết bị nhận thông báo đẩy của một người, trả về số thiết bị đã xóa */
+  public async deletePushSubscriptionsByUserId(userId: number): Promise<number> {
+    const result = await this.pushSubRepo.delete({ userId });
+    return Number(result.affected ?? 0);
   }
 
   // ==================== QUOTA & COST LEDGER ====================

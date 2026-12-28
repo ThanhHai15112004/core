@@ -8,10 +8,15 @@ import {
   ServiceUnavailableAppException,
   resolveModuleFromApiPath,
 } from '@packages/kernel/index.js';
+import type { CacheInvalidationService } from '@packages/cache/index.js';
+import type { DatabaseConnectionService } from '@packages/database/index.js';
 import { ModuleEnabledGuard, MODULE_OWNER_KEY } from '@packages/http/index.js';
 import { ModuleStatesService } from '@modules/settings/index.js';
 import type { SystemModuleStateEntity } from '@modules/settings/entities/system-module-state.entity.js';
-import type { SystemModuleStateRepository } from '@modules/settings/repositories/system-module-state.repository.js';
+import type {
+  ModuleStateToSave,
+  SystemModuleStateRepository,
+} from '@modules/settings/repositories/system-module-state.repository.js';
 
 function createInMemoryStateRepo(): SystemModuleStateRepository {
   const store = new Map<string, SystemModuleStateEntity>();
@@ -21,32 +26,18 @@ function createInMemoryStateRepo(): SystemModuleStateRepository {
     findAllStates: async () => [...store.values()],
     findByTarget: async (targetType: 'module' | 'infra', targetKey: string) =>
       store.get(`${targetType}:${targetKey.trim().toLowerCase()}`) ?? null,
-    upsertState: async (input: {
-      targetType: 'module' | 'infra';
-      targetKey: string;
-      isEnabled: boolean;
-      isLocked: boolean;
-      disabledReason: string | null;
-      updatedBy: number | null;
-    }) => {
-      const normKey = input.targetKey.trim().toLowerCase();
-      const mapKey = `${input.targetType}:${normKey}`;
-      const existing = store.get(mapKey);
-      const now = new Date();
-      const entity = {
-        id: existing?.id ?? seq++,
-        targetType: input.targetType,
-        targetKey: normKey,
-        isEnabled: input.isEnabled,
-        isLocked: input.isLocked,
-        disabledReason: input.isEnabled ? null : input.disabledReason,
-        updatedBy: input.updatedBy,
-        createdAt: existing?.createdAt ?? now,
-        updatedAt: now,
-        deletedAt: null,
-      } as SystemModuleStateEntity;
-      store.set(mapKey, entity);
-      return entity;
+    isReady: () => true,
+    saveStates: async (states: readonly ModuleStateToSave[]) => {
+      for (const state of states) {
+        const key = `${state.targetType}:${state.targetKey}`;
+        const now = new Date();
+        store.set(key, {
+          id: store.get(key)?.id ?? seq++,
+          createdAt: now,
+          ...state,
+          updatedAt: now,
+        } as SystemModuleStateEntity);
+      }
     },
   } as unknown as SystemModuleStateRepository;
 }
@@ -197,6 +188,128 @@ describe('ModuleStateRegistryService, ModuleStatesService & ModuleEnabledGuard',
     await expect(service.toggleModule('storage-ops', { enabled: true })).rejects.toThrow(
       ConflictAppException,
     );
+  });
+
+  it('nhớ module đã tắt sau khi khởi động lại, dù database nối xong muộn hơn lúc khởi động', async () => {
+    const savedStates = createInMemoryStateRepo();
+    await new ModuleStatesService(savedStates, registry).toggleModule('calendar', {
+      enabled: false,
+      reason: 'Không dùng lịch',
+    });
+
+    // Khởi động lại: lúc onModuleInit database chưa nối nên chưa đọc được gì.
+    let databaseReady = false;
+    let reloadWhenConnected: () => Promise<unknown> = async () => undefined;
+    const slowDatabase = {
+      onConnected: (_name: string, reload: () => Promise<unknown>) => {
+        reloadWhenConnected = reload;
+      },
+    } as unknown as DatabaseConnectionService;
+    const newRegistry = new ModuleStateRegistryService();
+    const restarted = new ModuleStatesService(
+      { ...savedStates, isReady: () => databaseReady } as SystemModuleStateRepository,
+      newRegistry,
+      null,
+      null,
+      null,
+      null,
+      null,
+      slowDatabase,
+    );
+    await restarted.onModuleInit();
+    expect(newRegistry.isModuleEnabled('calendar')).toBe(true);
+
+    databaseReady = true;
+    await reloadWhenConnected();
+    expect(newRegistry.isModuleEnabled('calendar')).toBe(false);
+    restarted.onModuleDestroy();
+  });
+
+  it('báo lỗi và giữ nguyên trạng thái khi không lưu được xuống database', async () => {
+    const notConnected = { ...createInMemoryStateRepo(), isReady: () => false };
+    const offline = new ModuleStatesService(notConnected as SystemModuleStateRepository, registry);
+    await expect(offline.toggleModule('calendar', { enabled: false })).rejects.toThrow(
+      ServiceUnavailableAppException,
+    );
+    expect(registry.isModuleEnabled('calendar')).toBe(true);
+  });
+
+  it('tắt/bật cả nhóm giám sát bằng một thao tác', async () => {
+    const off = await service.toggleModuleGroup('monitoring', { enabled: false, cascade: true });
+    expect(off.group).toMatchObject({ key: 'monitoring', enabledCount: 0, isEnabled: false });
+    expect(off.affectedModules).toEqual(
+      expect.arrayContaining(['system-ops', 'metrics-ops', 'logs-ops', 'worker-ops']),
+    );
+    expect(registry.isModuleEnabled('users')).toBe(true);
+
+    // Hàng đợi đang tắt: các module cần hàng đợi được bỏ qua, phần còn lại vẫn bật.
+    registry.setInfraRuntimeEnabled('queue', false);
+    const on = await service.toggleModuleGroup('monitoring', { enabled: true });
+    expect(on.skippedModules).toEqual(expect.arrayContaining(['worker-ops', 'jobs-ops']));
+    expect(registry.isModuleEnabled('system-ops')).toBe(true);
+    expect(registry.isModuleEnabled('worker-ops')).toBe(false);
+  });
+
+  it('tắt nhiều module mà vướng một cái thì không đổi cái nào', async () => {
+    await expect(
+      service.bulkToggleModules({
+        items: [
+          { moduleName: 'calendar', enabled: false },
+          { moduleName: 'approvals', enabled: false },
+        ],
+      }),
+    ).rejects.toThrow(ConflictAppException);
+    expect(registry.isModuleEnabled('calendar')).toBe(true);
+  });
+
+  it('cảnh báo khi module lõi đang cần module sắp tắt', async () => {
+    await expect(
+      service.toggleModule('machine-identities', { enabled: false }),
+    ).rejects.toMatchObject({
+      code: 'MODULE_HAS_ACTIVE_DEPENDENTS',
+      details: [expect.objectContaining({ lockedDependents: ['auth'] })],
+    });
+    const result = await service.toggleModule('machine-identities', {
+      enabled: false,
+      cascade: true,
+    });
+    expect(result.lockedDependents).toEqual(['auth']);
+    expect(result.affectedModules).toEqual(['machine-identities']);
+  });
+
+  it('không cho tắt sessions, credentials, mfa; outbox và idempotency bị khóa khi đã cài', async () => {
+    for (const name of ['sessions', 'credentials', 'mfa', 'outbox', 'idempotency']) {
+      await expect(service.toggleModule(name, { enabled: false, cascade: true })).rejects.toThrow(
+        ConflictAppException,
+      );
+    }
+    registry.setBootEnabledModules(['calendar']);
+    expect(registry.isModuleEnabled('outbox')).toBe(false);
+    await expect(service.toggleModule('payments', { enabled: true })).rejects.toMatchObject({
+      code: 'MODULE_NOT_INSTALLED',
+    });
+  });
+
+  it('tắt Redis: gửi tin cho tiến trình khác trước khi áp dụng', async () => {
+    const redisWasOnWhenSending: boolean[] = [];
+    const cacheInvalidation = {
+      subscribe: () => () => undefined,
+      publish: async () => {
+        redisWasOnWhenSending.push(registry.isInfraEnabled('redis'));
+      },
+    } as unknown as CacheInvalidationService;
+    const withBroadcast = new ModuleStatesService(
+      createInMemoryStateRepo(),
+      registry,
+      null,
+      null,
+      null,
+      null,
+      cacheInvalidation,
+    );
+    await withBroadcast.toggleInfraCapability('redis', { enabled: false });
+    expect(redisWasOnWhenSending).toEqual([true]);
+    expect(registry.isInfraEnabled('redis')).toBe(false);
   });
 
   it('supports bulk toggling modules', async () => {

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DatabaseModule } from '@packages/database/index.js';
 import { BackupOpsModule } from '@modules/backup-ops/index.js';
+import { DATABASE_OPS_PUBLIC_SERVICE } from './contracts/index.js';
 import { DbBackfillJobEntity } from './entities/db-backfill-job.entity.js';
 import { DbMigrationRolloutEntity } from './entities/db-migration-rollout.entity.js';
 import { DbBackfillJobRepository } from './repositories/db-backfill-job.repository.js';
@@ -24,7 +25,11 @@ import { MigrationDeployService } from './services/migration-deploy.service.js';
     DbBackfillJobRepository,
     MigrationDeployService,
     BackfillOrchestratorService,
+    {
+      provide: DATABASE_OPS_PUBLIC_SERVICE,
+      useExisting: BackfillOrchestratorService,
+    },
   ],
-  exports: [MigrationDeployService, BackfillOrchestratorService],
+  exports: [MigrationDeployService, BackfillOrchestratorService, DATABASE_OPS_PUBLIC_SERVICE],
 })
 export class DatabaseDeployModule {}

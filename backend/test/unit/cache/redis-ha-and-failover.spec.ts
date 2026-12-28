@@ -411,6 +411,7 @@ describe('Phase 13.4 — Redis High Availability (Sentinel, Cluster, Reconnect, 
         revokedAt: sessionRevokedInDb ? new Date() : null,
       })),
       saveEntity: jest.fn(async (s: unknown) => s),
+      touchLastActive: jest.fn(async () => undefined),
     } as unknown as AuthSessionRepository;
 
     const sessionService = new SessionService(

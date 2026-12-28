@@ -42,7 +42,7 @@ export interface IImportsPublicService {
   ): Promise<ImportHistoryRecord>;
   deleteHistory(historyId: number): Promise<{ readonly deleted: true; readonly id: number }>;
   getJobProgress(jobIdOrHistoryId: string | number): Promise<ImportProgressSnapshot>;
-  persistHistoryRecordToDb(record: ImportHistoryRecord): Promise<void>;
+  persistHistoryRecordToDb(record: ImportHistoryRecord): Promise<number | null>;
   syncWorkerProgressToDb?(input: {
     readonly historyId?: number | undefined;
     readonly jobId?: string | null | undefined;

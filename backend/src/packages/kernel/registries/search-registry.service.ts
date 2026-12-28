@@ -43,6 +43,12 @@ export type SearchDatabaseCountDelegate = (filter?: {
   readonly entityCode?: string | undefined;
 }) => Promise<number | null>;
 
+/** Xóa tài liệu trong bảng `search_documents`, trả về số dòng đã xóa */
+export type SearchDatabaseRemoveDelegate = (
+  entityCode: string,
+  documentIds?: readonly (string | number)[],
+) => Promise<number>;
+
 /**
  * 8.5.2 — Adapter tìm kiếm bằng Database / In-Memory Index mặc định cho dự án nhỏ (không bắt buộc cài search engine ngoài).
  * Khi Database đã kết nối và đăng ký `queryDelegate`, truy vấn trực tiếp bảng `search_documents` bằng SQL.
@@ -268,17 +274,22 @@ export class SearchRegistryService {
   private readonly databaseAdapter = new DatabaseSearchProviderAdapter();
   private externalAdapter: SearchProviderAdapterContract | null = null;
   private databaseCountDelegate: SearchDatabaseCountDelegate | null = null;
+  private databaseRemoveDelegate: SearchDatabaseRemoveDelegate | null = null;
 
   /** Đăng ký bộ truy vấn SQL trực tiếp xuống bảng `search_documents` cho `DatabaseSearchProviderAdapter` */
   public registerDatabaseSearchDelegates(delegates: {
     readonly queryDocuments?: SearchDatabaseQueryDelegate | null | undefined;
     readonly countDocuments?: SearchDatabaseCountDelegate | null | undefined;
+    readonly removeDocuments?: SearchDatabaseRemoveDelegate | null | undefined;
   }): void {
     if (delegates.queryDocuments !== undefined) {
       this.databaseAdapter.setQueryDelegate(delegates.queryDocuments);
     }
     if (delegates.countDocuments !== undefined) {
       this.databaseCountDelegate = delegates.countDocuments;
+    }
+    if (delegates.removeDocuments !== undefined) {
+      this.databaseRemoveDelegate = delegates.removeDocuments;
     }
   }
 
@@ -533,7 +544,7 @@ export class SearchRegistryService {
   }
 
   /**
-   * Xóa tài liệu khỏi Search Index theo `entityCode` và danh sách `documentIds`.
+   * Xóa tài liệu khỏi Search Index (RAM, bảng `search_documents`, máy tìm kiếm ngoài) theo `entityCode` và `documentIds`.
    */
   public async removeDocuments(
     entityCode: string,
@@ -563,13 +574,14 @@ export class SearchRegistryService {
     }
 
     this.databaseAdapter.removeDocuments(entityCode, documentIds);
+    const removedInDatabase = (await this.databaseRemoveDelegate?.(entityCode, documentIds)) ?? 0;
     if (activeAdapter !== this.databaseAdapter) {
       await activeAdapter.removeDocuments(entityCode, documentIds);
     }
 
     return {
       driverUsed: activeAdapter.driver,
-      removedCount,
+      removedCount: Math.max(removedCount, removedInDatabase),
     };
   }
 

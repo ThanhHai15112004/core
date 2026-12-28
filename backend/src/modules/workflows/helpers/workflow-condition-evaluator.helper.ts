@@ -4,7 +4,7 @@ import type { WorkflowApprovalStepRecord } from '@modules/approvals/index.js';
 import type { WorkflowInstanceEntity } from '../entities/workflow-instance.entity.js';
 import type { WorkflowStateEntity } from '../entities/workflow-state.entity.js';
 import type { WorkflowTransitionEntity } from '../entities/workflow-transition.entity.js';
-import { WORKFLOW_APPROVAL_DECISION } from '../enum/workflows.enum.js';
+import { WORKFLOW_APPROVAL_DECISION, WORKFLOW_STATE_TYPE } from '../enum/workflows.enum.js';
 import type {
   AvailableWorkflowTransitionView,
   WorkflowFieldConditionRule,
@@ -257,15 +257,36 @@ export function evaluateTransitionConditions(params: {
   };
 }
 
+/** Còn người chưa duyệt thì không ai được tự chuyển hồ sơ; riêng người tạo được rút về bước đầu hoặc hủy */
+export function isBlockedByPendingApproval(params: {
+  instance: WorkflowInstanceEntity;
+  targetState: WorkflowStateEntity | undefined;
+  approvalSteps: readonly WorkflowApprovalStepRecord[];
+  actor?: UserIdentity | undefined;
+}): boolean {
+  const { instance, targetState, approvalSteps, actor } = params;
+  const hasPendingStep = approvalSteps.some(
+    (s) =>
+      s.stateCode.toUpperCase() === instance.currentStateCode.toUpperCase() &&
+      s.decision === WORKFLOW_APPROVAL_DECISION.PENDING,
+  );
+  const isInitiator = Number(instance.initiatorUserId) === Number(actor?.id);
+  const isWithdrawal =
+    targetState?.stateType === WORKFLOW_STATE_TYPE.INITIAL ||
+    targetState?.stateType === WORKFLOW_STATE_TYPE.CANCELLED;
+  return hasPendingStep && !(isInitiator && isWithdrawal);
+}
+
 /** Liệt kê các bước chuyển từ trạng thái hiện tại, kèm được phép hay không và lý do bị chặn */
 export function computeAvailableTransitions(params: {
   transitions: readonly WorkflowTransitionEntity[];
+  states: readonly WorkflowStateEntity[];
   instance: WorkflowInstanceEntity;
   contextData: Record<string, unknown>;
   approvalSteps: readonly WorkflowApprovalStepRecord[];
   actor?: UserIdentity | undefined;
 }): AvailableWorkflowTransitionView[] {
-  const { transitions, instance, contextData, approvalSteps, actor } = params;
+  const { transitions, states, instance, contextData, approvalSteps, actor } = params;
   const fromCurrent = transitions.filter(
     (t) => t.fromStateCode.toUpperCase() === instance.currentStateCode.toUpperCase(),
   );
@@ -279,13 +300,21 @@ export function computeAvailableTransitions(params: {
       actor,
       checkReasonProvided: false,
     });
+    const isWaitingForApproval = isBlockedByPendingApproval({
+      instance,
+      targetState: states.find((s) => s.code.toUpperCase() === t.toStateCode.toUpperCase()),
+      approvalSteps,
+      actor,
+    });
     return {
       code: t.code,
       name: t.name,
       fromStateCode: t.fromStateCode,
       toStateCode: t.toStateCode,
-      allowed: evalResult.allowed,
-      blockedReasons: evalResult.blockedReasons,
+      allowed: evalResult.allowed && !isWaitingForApproval,
+      blockedReasons: isWaitingForApproval
+        ? [...evalResult.blockedReasons, 'Hồ sơ còn bước đang chờ duyệt']
+        : evalResult.blockedReasons,
       requireReason: evalResult.requireReason,
     };
   });

@@ -265,6 +265,8 @@ export async function validateAndApplyUserUpdateFields(params: {
           HTTP_ERROR_CODE.DUPLICATE_RESOURCE,
         );
       }
+      // Đổi sang địa chỉ khác thì ngày xác minh của địa chỉ cũ không còn giá trị
+      if (normalizedEmail !== user.email.trim().toLowerCase()) user.emailVerifiedAt = null;
       user.email = normalizedEmail;
     }
   }
@@ -288,6 +290,8 @@ export async function validateAndApplyUserUpdateFields(params: {
         );
       }
     }
+    // Đổi hoặc bỏ số điện thoại thì ngày xác minh của số cũ không còn giá trị
+    if (nextPhoneHash !== (user.phoneHash ?? null)) user.phoneVerifiedAt = null;
     user.phone = encryptPhone(normalizedPhone ?? dto.phone);
     user.phoneHash = nextPhoneHash;
   }

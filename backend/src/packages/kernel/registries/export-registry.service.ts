@@ -15,7 +15,9 @@ import {
   type TemporaryExportArtifactSummary,
   resolveExportContentType,
 } from '../contracts/export.contract.js';
+import { ServiceUnavailableAppException } from '../errors/http-exceptions.js';
 import { NotFoundAppException } from '../errors/not-found.exception.js';
+import { defaultModuleStateRegistry } from './module-state-registry.service.js';
 import { SimpleTabularPdfAdapter } from '../utils/export-engine.util.js';
 
 const DEFAULT_EXPORT_FILE_TTL_SECONDS = 3_600; // 1 giờ
@@ -84,6 +86,26 @@ export interface RecordExportNotificationInput {
   readonly expiresAt: string;
   readonly title?: string | undefined;
   readonly message?: string | undefined;
+}
+
+/** Module sở hữu dữ liệu còn đang bật hay không (tên không phải module thật thì không coi là đã tắt) */
+export function isDatasetModuleEnabled(moduleName: string): boolean {
+  return (
+    !defaultModuleStateRegistry.isKnownModule(moduleName) ||
+    defaultModuleStateRegistry.isLockedModule(moduleName) ||
+    defaultModuleStateRegistry.isModuleEnabled(moduleName)
+  );
+}
+
+/** Báo lỗi MODULE_DISABLED giống HTTP guard khi dữ liệu thuộc module đã tắt */
+export function assertDatasetModuleEnabled(moduleName: string): void {
+  if (isDatasetModuleEnabled(moduleName)) return;
+  throw new ServiceUnavailableAppException(
+    'MODULE_DISABLED',
+    [{ module: moduleName }],
+    { module: moduleName },
+    'MODULE_DISABLED',
+  );
 }
 
 /**
@@ -246,6 +268,31 @@ export class ExportRegistryService {
     });
 
     return record;
+  }
+
+  /** Đổi ID bản ghi trong RAM sang ID database đã cấp, để xem và xóa đúng dòng */
+  public rebindHistoryId(
+    record: { readonly id: number; readonly jobId: string | null },
+    persistedId: number,
+  ): void {
+    this.historySeq = Math.max(this.historySeq, persistedId);
+    const current = this.histories.find((h) => h.id === record.id && h.jobId === record.jobId);
+    if (!current || current.id === persistedId) return;
+    const holder = this.histories.find((h) => h.id === persistedId);
+    if (holder) this.moveHistoryToId(holder, ++this.historySeq);
+    this.moveHistoryToId(current, persistedId);
+  }
+
+  /** Gán ID mới cho một bản ghi, kèm tiến độ và file tạm đang trỏ tới nó */
+  private moveHistoryToId(record: ExportHistoryRecord, newId: number): void {
+    this.histories[this.histories.indexOf(record)] = { ...record, id: newId };
+    if (record.jobId) {
+      this.historyIdByJobId.set(record.jobId, newId);
+      const progress = this.progressByJobId.get(record.jobId);
+      if (progress) this.progressByJobId.set(record.jobId, { ...progress, historyId: newId });
+    }
+    const artifact = this.artifactsByToken.get(record.downloadToken ?? '');
+    if (artifact) this.artifactsByToken.set(artifact.token, { ...artifact, historyId: newId });
   }
 
   /**

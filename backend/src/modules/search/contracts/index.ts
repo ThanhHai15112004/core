@@ -88,5 +88,5 @@ export interface ISearchPublicService {
     readonly entityType?: string | undefined;
     readonly entityCode?: string | undefined;
   }): Promise<number>;
-  persistSyncHistoryToDb(record: SearchSyncHistoryRecord): Promise<void>;
+  persistSyncHistoryToDb(record: SearchSyncHistoryRecord): Promise<number | null>;
 }

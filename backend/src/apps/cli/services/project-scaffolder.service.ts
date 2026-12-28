@@ -4,7 +4,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ProjectManifestSchema, type ProjectManifest } from '@packages/kernel/index.js';
 import { ManifestService } from './manifest.service.js';
 
-export type ProjectPresetName = 'minimal' | 'admin-sample' | 'pilot' | 'full';
+export type ProjectPresetName =
+  'minimal' | 'web' | 'web-worker' | 'admin-sample' | 'pilot' | 'full';
 
 export interface ProjectPresetDescriptor {
   readonly name: ProjectPresetName;
@@ -14,7 +15,14 @@ export interface ProjectPresetDescriptor {
   readonly releaseChannel: 'stable' | 'rc' | 'lts';
   readonly includeSampleModule: boolean;
   readonly modules: readonly string[];
+  /** Biến môi trường bật/tắt hạ tầng của dự án; để trống là theo mặc định (bật hết). */
+  readonly infraFlags: Readonly<Record<string, 'true' | 'false'>>;
+  /** Các phần tùy chọn của Docker được chạy (`COMPOSE_PROFILES`). */
+  readonly composeProfiles: readonly ComposeProfile[];
 }
+
+/** worker = worker + scheduler, monitoring = Prometheus. */
+type ComposeProfile = 'worker' | 'monitoring' | 'frontend';
 
 export interface ScaffoldProjectOptions {
   readonly name: string;
@@ -55,6 +63,35 @@ const MINIMAL_MODULES = [
   'auth',
 ] as const;
 
+/** Web bán hàng chạy bằng API + database, không cần worker. */
+const WEB_MODULES = [
+  ...MINIMAL_MODULES,
+  'navigation',
+  'files',
+  'notifications',
+  'notification-delivery',
+  'templates',
+  'sequences',
+  'feature-flags',
+  'search',
+  'payments',
+] as const;
+
+/** Web bán hàng có thêm việc chạy nền: webhook, nhập và xuất dữ liệu lớn. */
+const WEB_WORKER_MODULES = [...WEB_MODULES, 'outbox', 'webhooks', 'imports', 'exports'] as const;
+
+/** Tắt mọi hạ tầng ngoài database. */
+const DATABASE_ONLY_FLAGS = {
+  REDIS_ENABLED: 'false',
+  QUEUE_ENABLED: 'false',
+  METRICS_ENABLED: 'false',
+  TRACING_ENABLED: 'false',
+  RUNTIME_AGENT_ENABLED: 'false',
+  LOG_STREAM_ENABLED: 'false',
+} as const;
+
+const ALL_COMPOSE_PROFILES = ['worker', 'monitoring', 'frontend'] as const;
+
 const ADMIN_SAMPLE_MODULES = [
   ...MINIMAL_MODULES,
   'system-ops',
@@ -85,6 +122,32 @@ export const PROJECT_PRESETS: Readonly<Record<ProjectPresetName, ProjectPresetDe
     releaseChannel: 'stable',
     includeSampleModule: false,
     modules: MINIMAL_MODULES,
+    infraFlags: {},
+    composeProfiles: ALL_COMPOSE_PROFILES,
+  },
+  web: {
+    name: 'web',
+    displayName: 'Web Shop (API + Database)',
+    description:
+      'Web bán hàng gọn nhẹ: chỉ chạy API và database, không cần Redis, worker hay scheduler. Có tài khoản, file, thông báo, mẫu tin, tìm kiếm và thanh toán.',
+    defaultCoreVersion: '1.0.0',
+    releaseChannel: 'stable',
+    includeSampleModule: false,
+    modules: WEB_MODULES,
+    infraFlags: DATABASE_ONLY_FLAGS,
+    composeProfiles: ['frontend'],
+  },
+  'web-worker': {
+    name: 'web-worker',
+    displayName: 'Web Shop + Worker',
+    description:
+      'Bộ web có thêm Redis, worker và scheduler để chạy webhook, nhập/xuất dữ liệu lớn và các lịch định kỳ.',
+    defaultCoreVersion: '1.0.0',
+    releaseChannel: 'stable',
+    includeSampleModule: false,
+    modules: WEB_WORKER_MODULES,
+    infraFlags: { ...DATABASE_ONLY_FLAGS, REDIS_ENABLED: 'true', QUEUE_ENABLED: 'true' },
+    composeProfiles: ['worker', 'frontend'],
   },
   'admin-sample': {
     name: 'admin-sample',
@@ -95,6 +158,8 @@ export const PROJECT_PRESETS: Readonly<Record<ProjectPresetName, ProjectPresetDe
     releaseChannel: 'stable',
     includeSampleModule: true,
     modules: ADMIN_SAMPLE_MODULES,
+    infraFlags: {},
+    composeProfiles: ALL_COMPOSE_PROFILES,
   },
   pilot: {
     name: 'pilot',
@@ -105,6 +170,8 @@ export const PROJECT_PRESETS: Readonly<Record<ProjectPresetName, ProjectPresetDe
     releaseChannel: 'stable',
     includeSampleModule: true,
     modules: [...ADMIN_SAMPLE_MODULES, 'backup-ops', 'incidents-ops'],
+    infraFlags: {},
+    composeProfiles: ALL_COMPOSE_PROFILES,
   },
   full: {
     name: 'full',
@@ -115,8 +182,13 @@ export const PROJECT_PRESETS: Readonly<Record<ProjectPresetName, ProjectPresetDe
     releaseChannel: 'stable',
     includeSampleModule: true,
     modules: [],
+    infraFlags: {},
+    composeProfiles: ALL_COMPOSE_PROFILES,
   },
 };
+
+/** Vị trí cố định của file manifest trong container, dù dự án được tạo ở thư mục nào. */
+const MANIFEST_PATH_IN_CONTAINER = '/app/project.manifest.json';
 
 function sanitizeSlug(raw: string): string {
   return raw
@@ -261,6 +333,7 @@ export class ProjectScaffolderService {
       '.env.example',
       this.renderEnvExample({
         projectCode,
+        preset,
         environment,
         relativeManifestFromRepo,
       }),
@@ -297,6 +370,7 @@ export class ProjectScaffolderService {
       'docker-compose.pilot.yml',
       this.renderDockerComposePilot({
         projectCode,
+        preset,
         relativeManifestFromRepo,
       }),
     );
@@ -329,9 +403,12 @@ export class ProjectScaffolderService {
 
   private renderEnvExample(params: {
     projectCode: string;
+    preset: ProjectPresetDescriptor;
     environment: string;
     relativeManifestFromRepo: string;
   }): string {
+    const { infraFlags, composeProfiles } = params.preset;
+    const usesRedis = infraFlags.REDIS_ENABLED !== 'false';
     return [
       `# Cấu hình dự án quản trị mẫu "${params.projectCode}" khởi tạo từ Core CLI`,
       `APP_NAME=${params.projectCode}`,
@@ -344,6 +421,11 @@ export class ProjectScaffolderService {
       `# Trỏ Runtime API & Worker chỉ nạp đúng tập module đã chọn trong manifest này`,
       `CORE_PROJECT_MANIFEST_PATH=${params.relativeManifestFromRepo}`,
       ``,
+      `# Chạy bằng Docker thì chép các dòng của khối này sang .env.docker.dev (hoặc .env.docker.prod)`,
+      `# worker = worker + scheduler, monitoring = Prometheus; backend luôn chạy`,
+      `COMPOSE_PROFILES=${composeProfiles.join(',')}`,
+      ...Object.entries(infraFlags).map(([name, value]) => `${name}=${value}`),
+      ``,
       `# Kết nối hạ tầng (DB / Redis / Storage)`,
       `DB_ENABLED=true`,
       `DB_CONNECTION=postgres`,
@@ -352,31 +434,45 @@ export class ProjectScaffolderService {
       `DB_USERNAME=postgres`,
       `DB_PASSWORD=postgres`,
       `DB_DATABASE=core_pilot`,
-      `REDIS_HOST=127.0.0.1`,
-      `REDIS_PORT=6379`,
+      ...(usesRedis ? [`REDIS_HOST=127.0.0.1`, `REDIS_PORT=6379`] : []),
       `STORAGE_DRIVER=local`,
       `JWT_ACCESS_SECRET=replace-with-32-char-pilot-access-secret`,
       `JWT_REFRESH_SECRET=replace-with-32-char-pilot-refresh-secret`,
+      `JWT_ACCESS_EXPIRATION=15m`,
+      `JWT_REFRESH_EXPIRATION=7d`,
     ].join('\n');
   }
 
+  /** Tạo file compose phủ lên bản dev: đưa file manifest và cờ hạ tầng vào từng container cần chạy */
   private renderDockerComposePilot(params: {
     projectCode: string;
+    preset: ProjectPresetDescriptor;
     relativeManifestFromRepo: string;
   }): string {
+    const { infraFlags, composeProfiles } = params.preset;
+    const renderService = (serviceName: string, appName: string): string[] => [
+      `  ${serviceName}:`,
+      `    environment:`,
+      `      APP_NAME: ${appName}`,
+      `      CORE_PROJECT_MANIFEST_PATH: ${MANIFEST_PATH_IN_CONTAINER}`,
+      ...Object.entries(infraFlags).map(([name, value]) => `      ${name}: '${value}'`),
+      `    volumes:`,
+      `      - ./${params.relativeManifestFromRepo}:${MANIFEST_PATH_IN_CONTAINER}:ro`,
+    ];
+
     return [
       `# Pilot deployment overlay cho dự án "${params.projectCode}"`,
       `# Chạy từ thư mục gốc repository:`,
-      `#   docker compose -f docker-compose.dev.yml -f ${path.dirname(params.relativeManifestFromRepo)}/docker-compose.pilot.yml up -d`,
+      `#   docker compose -f docker-compose.dev.yml -f ${path.dirname(params.relativeManifestFromRepo)}/docker-compose.pilot.yml \\`,
+      `#     --env-file .env.docker.dev ${composeProfiles.map((name) => `--profile ${name}`).join(' ')} up -d`,
       `services:`,
-      `  backend:`,
-      `    environment:`,
-      `      APP_NAME: ${params.projectCode}`,
-      `      CORE_PROJECT_MANIFEST_PATH: /app/${params.relativeManifestFromRepo}`,
-      `  worker:`,
-      `    environment:`,
-      `      APP_NAME: ${params.projectCode}-worker`,
-      `      CORE_PROJECT_MANIFEST_PATH: /app/${params.relativeManifestFromRepo}`,
+      ...renderService('backend', params.projectCode),
+      ...(composeProfiles.includes('worker')
+        ? [
+            ...renderService('worker', `${params.projectCode}-worker`),
+            ...renderService('scheduler', `${params.projectCode}-scheduler`),
+          ]
+        : []),
     ].join('\n');
   }
 
@@ -387,6 +483,8 @@ export class ProjectScaffolderService {
     relativeManifestFromRepo: string;
     includeSample: boolean;
   }): string {
+    const usesWorker = params.preset.composeProfiles.includes('worker');
+    const runWithManifest = `CORE_PROJECT_MANIFEST_PATH=${params.relativeManifestFromRepo} npm --prefix backend run`;
     return [
       `# Dự Án Quản Trị Mẫu: \`${params.projectCode}\``,
       ``,
@@ -395,7 +493,14 @@ export class ProjectScaffolderService {
       `- **Số module kích hoạt:** ${params.enabledModules.length}`,
       `- **Module nghiệp vụ mẫu:** ${params.includeSample ? '`internal-requests` (Quản lý yêu cầu nội bộ)' : 'Không kích hoạt'}`,
       ``,
-      `## 1. Khởi chạy API & Worker với bộ module chọn lọc`,
+      `## 1. Khởi chạy ${usesWorker ? 'API, Worker & Scheduler' : 'API'} với bộ module chọn lọc`,
+      ``,
+      `Các cờ hạ tầng và \`COMPOSE_PROFILES\` của bộ này nằm trong \`.env.example\`.`,
+      ...(usesWorker
+        ? []
+        : [
+            `Không có worker thì không chạy webhook và các lịch định kỳ (sao lưu, báo cáo...); API tự dọn file rác, file xuất hết hạn và gửi lại thông báo lỗi mỗi 5 phút.`,
+          ]),
       ``,
       `\`\`\`bash`,
       `# 1. Build backend`,
@@ -403,11 +508,13 @@ export class ProjectScaffolderService {
       ``,
       `# 2. Chạy migration & đồng bộ quyền/danh mục/sequence từ manifest`,
       `npm --prefix backend run cli -- migration:check --run`,
-      `npm --prefix backend run cli -- seed:run`,
+      `${runWithManifest} cli -- seed:run`,
       ``,
-      `# 3. Khởi chạy API & Worker chỉ nạp các module của dự án này`,
-      `CORE_PROJECT_MANIFEST_PATH=${params.relativeManifestFromRepo} npm --prefix backend run start:api`,
-      `CORE_PROJECT_MANIFEST_PATH=${params.relativeManifestFromRepo} npm --prefix backend run start:worker`,
+      `# 3. Khởi chạy, chỉ nạp các module của dự án này`,
+      `${runWithManifest} start:api`,
+      ...(usesWorker
+        ? [`${runWithManifest} start:worker`, `${runWithManifest} start:scheduler`]
+        : []),
       `\`\`\``,
       ``,
       `## 2. Danh sách Module đã cài đặt (${params.enabledModules.length})`,

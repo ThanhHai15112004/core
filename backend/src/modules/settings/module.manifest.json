@@ -437,7 +437,7 @@
       "code": "SETTINGS_GENERAL",
       "name": "Tham số vận hành",
       "status": 1,
-      "link": "/settings/general",
+      "link": "/admin/settings",
       "linkApi": "/api/v1/settings",
       "type": 2,
       "parentCode": "SETTINGS",

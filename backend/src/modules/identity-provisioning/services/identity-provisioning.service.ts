@@ -1,6 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { createPaginatedResult } from '@packages/http/index.js';
-import type { PaginatedResult } from '@packages/kernel/index.js';
+import { type PaginatedResult, safeJsonParseObject } from '@packages/kernel/index.js';
 import type { UserIdentity } from '@packages/security/index.js';
 import { type IUsersPublicService, USERS_PUBLIC_SERVICE } from '@modules/users/contracts/index.js';
 import type { IIdentityProvisioningPublicService } from '../contracts/index.js';
@@ -114,6 +114,42 @@ export class IdentityProvisioningService implements IIdentityProvisioningPublicS
     }
 
     return createPaginatedResult(items, paged.meta.total, paged.meta.page, paged.meta.limit);
+  }
+
+  /** Liệt kê liên kết SCIM và nhật ký đồng bộ còn giữ thông tin cá nhân của một người */
+  public async listPersonalDataOfUser(userId: number): Promise<Record<string, unknown>[]> {
+    const links = await this.userLinkRepository.findByUserId(userId);
+    const logs = await this.syncLogService.listAboutUser(userId, links);
+    return [
+      ...links.map((link) => ({
+        kind: 'scim_link',
+        clientId: Number(link.clientId),
+        externalId: link.externalId,
+        scimUsername: link.scimUsername,
+        attributes: safeJsonParseObject(link.rawAttributesJson),
+        lastSyncedAt: link.lastSyncedAt,
+      })),
+      ...logs.map((log) => ({
+        kind: 'scim_sync_log',
+        id: Number(log.id),
+        operation: log.operation,
+        externalId: log.externalId,
+        outcome: log.outcome,
+        createdAt: log.createdAt,
+      })),
+    ];
+  }
+
+  /** Xóa liên kết SCIM của một người, để hệ thống ngoài không ghi lại tên và email lên tài khoản đã xóa */
+  public async erasePersonalDataOfUser(
+    userId: number,
+  ): Promise<{ readonly erasedCount: number; readonly anonymizedCount: number }> {
+    // Liên kết xóa sau cùng: bước trước bị lỗi thì lần chạy lại vẫn còn mã để tìm nhật ký
+    const links = await this.userLinkRepository.findByUserId(userId);
+    const anonymizedCount = await this.syncLogService.clearAboutUser(userId, links);
+    await this.memberRepository.deleteByUserId(userId);
+    const erasedCount = await this.userLinkRepository.deleteByUserId(userId);
+    return { erasedCount, anonymizedCount };
   }
 
   /** Lấy danh sách nhóm SCIM có phân trang, kèm số lượng và id thành viên của từng nhóm */

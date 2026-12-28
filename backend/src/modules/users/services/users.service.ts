@@ -59,6 +59,7 @@ import type {
   UserStatusTransitionAction,
 } from '../types/users.types.js';
 import {
+  USERS_SEARCH_ENTITY_CODE,
   executeGetStatusHistoryFlow,
   registerUsersCrossModuleDelegates,
   syncUserSearchDocumentSafe,
@@ -730,8 +731,10 @@ export class UsersService implements IUsersPublicService {
     }
     await this.userRepository.updateWithOptimisticLock(user.id, expectedVersion, {
       email: user.email,
+      emailVerifiedAt: user.emailVerifiedAt ?? null,
       phone: user.phone ?? null,
       phoneHash: user.phoneHash ?? null,
+      phoneVerifiedAt: user.phoneVerifiedAt ?? null,
       managerId: user.managerId ?? null,
       temporaryManagerId: user.temporaryManagerId ?? null,
       temporaryManagerFrom: user.temporaryManagerFrom ?? null,
@@ -1178,6 +1181,15 @@ export class UsersService implements IUsersPublicService {
     }
   }
 
+  /** Lấy nhiều người dùng trong một lần đọc cho phần đồng bộ tài khoản (SCIM); id không có thì bỏ qua */
+  public async getProvisionedUsersByIds(
+    userIds: readonly number[],
+  ): Promise<ProvisionedUserView[]> {
+    const users = await this.userRepository.findByIdsWithArchived(userIds, true);
+    const hydrated = await this.hydrateUsersList(users, { viewMode: 'detail' });
+    return hydrated.map((user) => this.toProvisionedUserView(user));
+  }
+
   /** Tìm người dùng theo email, username hoặc số điện thoại cho phần đồng bộ tài khoản (SCIM) */
   public async findProvisionedUserByIdentifier(
     identifier: string,
@@ -1306,7 +1318,13 @@ export class UsersService implements IUsersPublicService {
       return { anonymized: false, fieldsCleared: [] };
     }
 
-    const anonEmail = `erased.${userId}.${Date.now()}@anonymized.local`;
+    const anonUsername = `erased.${userId}.${Date.now()}`;
+    const anonEmail = `${anonUsername}@anonymized.local`;
+
+    // Phần sửa hồ sơ không cho đổi tên đăng nhập, nên lưu riêng và xóa cache còn giữ tên cũ
+    existing.username = anonUsername;
+    await this.userRepository.saveEntity(existing);
+    await this.identityBridge.invalidateIdentityCache(userId);
     await this.update(
       userId,
       {
@@ -1317,6 +1335,7 @@ export class UsersService implements IUsersPublicService {
         fullName: `Anonymized User #${userId}`,
         avatarUrl: null,
         dateOfBirth: null,
+        gender: null,
         identityNumber: null,
         address: null,
         city: null,
@@ -1335,10 +1354,13 @@ export class UsersService implements IUsersPublicService {
       lockReason: reason?.trim() || 'DSAR Erasure',
       archiveTimestamp: new Date(),
     });
+    // Phần tìm kiếm còn chép tên, email thật: xóa không được thì báo lỗi để lần sau xóa lại
+    await defaultSearchRegistry.removeDocuments(USERS_SEARCH_ENTITY_CODE, [userId]);
 
     return {
       anonymized: true,
       fieldsCleared: [
+        'username',
         'email',
         'phone',
         'firstName',
@@ -1346,6 +1368,7 @@ export class UsersService implements IUsersPublicService {
         'fullName',
         'avatarUrl',
         'dateOfBirth',
+        'gender',
         'identityNumber',
         'address',
         'city',

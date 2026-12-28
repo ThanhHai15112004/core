@@ -5,6 +5,7 @@ import {
   type DataRepairCompensateContext,
   type DataRepairHandlerContext,
   type DataRepairPreviewOutcome,
+  type DataRepairActionMode,
   type IDataRepairHandler,
   type IReconciliationSourceAdapter,
   type ReconciliationAdapterContext,
@@ -123,19 +124,18 @@ export class GenericDatasetReconciliationAdapter implements IReconciliationSourc
 /**
  * Built-in Repair & Compensation Handler cho `generic-dataset`:
  * - Hỗ trợ xem trước Dry-Run đầy đủ `beforeSnapshot` / `predictedAfterSnapshot` / `fieldDiffs`.
- * - Hỗ trợ sửa trực tiếp (`DIRECT_REPAIR`) lẫn hành động bù (`COMPENSATING_ACTION`) không làm mất lịch sử.
+ * - Chỉ hỗ trợ hành động bù (`COMPENSATING_ACTION`): handler này không ghi được vào dữ liệu nguồn nên không nhận sửa trực tiếp.
  */
 @Injectable()
 export class GenericDatasetRepairHandler implements IDataRepairHandler {
   public readonly code = RECONCILIATION_REPAIR_HANDLER_CODES.GENERIC_DATASET;
   public readonly name = 'Generic Dataset Repair & Compensation';
   public readonly description =
-    'Công cụ sửa dữ liệu theo snapshot (Dry-Run trước khi ghi) và tạo bút toán/hành động bù khi bản ghi không thể rollback trực tiếp.';
+    'Xem trước theo snapshot (Dry-Run) và ghi nhận bút toán/hành động bù; không sửa được dữ liệu nguồn.';
   public readonly targetModule = 'reconciliation';
-  public readonly supportedModes = [
-    DATA_REPAIR_ACTION_MODE.DIRECT_REPAIR,
+  public readonly supportedModes: readonly DataRepairActionMode[] = [
     DATA_REPAIR_ACTION_MODE.COMPENSATING_ACTION,
-  ] as const;
+  ];
   public readonly alwaysSensitive = false;
   public readonly supportsRollback = true;
 

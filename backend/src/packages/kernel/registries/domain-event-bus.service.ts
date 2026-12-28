@@ -37,6 +37,7 @@ import {
   IdempotencyRegistryService,
   defaultIdempotencyRegistry,
 } from './idempotency-registry.service.js';
+import { defaultModuleStateRegistry } from './module-state-registry.service.js';
 
 interface InternalHandlerEntry {
   readonly id: string;
@@ -58,6 +59,14 @@ interface InternalHandlerEntry {
 }
 
 const MAX_RECENT_DISPATCHES = 50;
+
+/** Handler thuộc một module thật đang bị tắt; tên lạ (ví dụ 'siem') thì không bao giờ coi là tắt */
+function belongsToSwitchedOffModule(moduleName: string): boolean {
+  return (
+    defaultModuleStateRegistry.isKnownModule(moduleName) &&
+    !defaultModuleStateRegistry.isModuleEnabled(moduleName)
+  );
+}
 
 /**
  * Trung tâm phát & đăng ký Domain Event dùng chung toàn hệ thống (Phase 11.1).
@@ -207,8 +216,10 @@ export class DomainEventBusService implements IDomainEventBus {
       this.recordedEvents.push(event);
     }
 
-    const matched = [...this.handlers.values()].filter((entry) =>
-      matchesDomainEventPattern(entry.eventPattern, event),
+    const matched = [...this.handlers.values()].filter(
+      (entry) =>
+        matchesDomainEventPattern(entry.eventPattern, event) &&
+        !belongsToSwitchedOffModule(entry.module),
     );
     const requiredHandlers = matched.filter(
       (h) => h.criticality === DOMAIN_EVENT_CRITICALITY.REQUIRED,

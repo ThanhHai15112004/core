@@ -34,7 +34,6 @@ import { NotificationsProcessor } from '@apps/worker/processors/notifications/no
 import { HeavyJobProcessor } from '@apps/worker/processors/heavy/heavy-job.processor.js';
 import { SystemProcessor } from '@apps/worker/processors/system/system.processor.js';
 import { WORKER_FEATURE_MODULE_LOADERS } from '@apps/runtime-module.loaders.js';
-import { WORKER_FEATURE_MODULE_REGISTRY } from '@apps/runtime-module.registry.js';
 import { WorkerModule } from '@apps/worker/worker.module.js';
 import { SequencesModule } from '@modules/sequences/index.js';
 import { ProviderRegistryModule } from '@modules/provider-registry/index.js';
@@ -45,7 +44,6 @@ import {
   NOTIFICATION_DELIVERY_STATUS,
   NOTIFICATION_ERROR_TYPE,
   NotificationChannelAdapterRegistry,
-  NotificationDeliveryService,
   type INotificationChannelProviderAdapter,
 } from '@modules/notification-delivery/index.js';
 import type { NotificationDeliveryEntity } from '@modules/notification-delivery/entities/notification-delivery.entity.js';
@@ -67,6 +65,7 @@ import type { UsersService } from '@modules/users/services/users.service.js';
 import { CustomFieldsService } from '@modules/custom-fields/services/custom-fields.service.js';
 import type { CustomFieldValueRepository } from '@modules/custom-fields/repositories/custom-field-value.repository.js';
 import { MenusService } from '@modules/navigation/services/menus.service.js';
+import { buildNotificationDelivery } from '../modules/build-notification-delivery.js';
 
 function createMockBullJob(id: string, queueName: string, topic: string, payload: unknown): Job {
   const job = {
@@ -746,6 +745,73 @@ describe('P1 Regression Suite — Queue Routing, Cross-Process Phase 8 State, SQ
     expect(dbMarkedExpiredCount).toBeGreaterThanOrEqual(2);
   });
 
+  it('keeps the RAM history moving after the first chunk and hands the requesting actor to the import', async () => {
+    const savedRow = { id: 500 } as ImportHistoryEntity;
+    const importRepo = {
+      findByJobId: async () => (savedRow.jobId ? savedRow : null),
+      saveEntity: async (patch: Partial<ImportHistoryEntity>) =>
+        Object.assign(savedRow, patch, { id: 500 }),
+    } as unknown as ImportHistoryRepository;
+    const registry = new ImportRegistryService();
+    const receivedActors: unknown[] = [];
+    registry.registerWorkerExecutor({
+      profileCode: 'users',
+      module: 'users',
+      topic: 'users.import',
+      parseImportRows: (input) => (input.items ?? []) as unknown[],
+      executeChunkImport: async (input) => {
+        receivedActors.push(input.actor);
+        return {
+          importedCount: input.items?.length ?? 0,
+          skippedCount: 0,
+          failedCount: 0,
+          errors: [],
+        };
+      },
+    });
+    const history = registry.startImportHistory({
+      profileCode: 'users',
+      module: 'users',
+      format: 'json',
+      duplicateStrategy: 'SKIP',
+      totalRows: 3,
+      jobId: 'imp-shared-ram',
+      status: 'QUEUED',
+    });
+    const processor = new HeavyJobProcessor(
+      config,
+      metrics,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      registry,
+      undefined,
+      undefined,
+      undefined,
+      new ImportsService(importRepo, registry),
+    );
+    const actor = { id: 22, roles: ['staff'], permissions: [], organizationUnitIds: [20] };
+
+    await processor.process(
+      createMockBullJob('imp-shared-ram', QUEUES.SYSTEM_HEAVY, 'users.import', {
+        operation: 'import',
+        profileCode: 'users',
+        historyId: history.id,
+        chunkSize: 1,
+        items: [{ username: 'u1' }, { username: 'u2' }, { username: 'u3' }],
+        actorId: actor.id,
+        actor,
+      }),
+    );
+
+    expect(registry.getHistoryById(500)).toMatchObject({ status: 'COMPLETED', processedRows: 3 });
+    expect(savedRow).toMatchObject({ status: 'COMPLETED', processedRows: 3 });
+    expect(receivedActors).toEqual([actor, actor, actor]);
+  });
+
   it('P1-5: CustomFields persists values via registry hook and runs indexed SQL filter on custom_field_values', async () => {
     const cfRegistry = new CustomFieldRegistryService();
     cfRegistry.registerExtensibleEntity({
@@ -941,14 +1007,15 @@ describe('P1 Regression Suite — Queue Routing, Cross-Process Phase 8 State, SQ
     expect(reg2.getCacheVersion()).toBeGreaterThan(versionBefore);
   });
 
-  it('registers SequencesModule in every Worker module list so codes come from the DB counter, not RAM', () => {
-    expect(WORKER_FEATURE_MODULE_REGISTRY['sequences']).toBe(SequencesModule);
-    expect(Object.keys(WORKER_FEATURE_MODULE_LOADERS)).toContain('sequences');
+  it('registers SequencesModule in every Worker module list so codes come from the DB counter, not RAM', async () => {
+    expect(await WORKER_FEATURE_MODULE_LOADERS['sequences']?.()).toBe(SequencesModule);
     expect(Reflect.getMetadata('imports', WorkerModule)).toContain(SequencesModule);
   });
 
   it('P1-7: ProviderRegistryModule is registered in Worker runtime, syncs cross-instance via pub/sub, and retryDueDeliveries respects paused providers', async () => {
-    expect(WORKER_FEATURE_MODULE_REGISTRY['provider-registry']).toBe(ProviderRegistryModule);
+    expect(await WORKER_FEATURE_MODULE_LOADERS['provider-registry']?.()).toBe(
+      ProviderRegistryModule,
+    );
 
     // Cross-instance pub/sub snapshot sync between API and Worker ProviderEntriesService
     const subscribers = new Map<string, Set<() => Promise<void> | void>>();
@@ -984,7 +1051,6 @@ describe('P1 Regression Suite — Queue Routing, Cross-Process Phase 8 State, SQ
       new SettingRegistryService(),
       undefined,
       undefined,
-      undefined,
       mockInvalidation,
     );
     const apiEntriesService = new ProviderEntriesService(
@@ -993,7 +1059,6 @@ describe('P1 Regression Suite — Queue Routing, Cross-Process Phase 8 State, SQ
       {} as never,
       new ProviderRegistryService(),
       new SettingRegistryService(),
-      undefined,
       undefined,
       undefined,
       mockInvalidation,
@@ -1111,26 +1176,22 @@ describe('P1 Regression Suite — Queue Routing, Cross-Process Phase 8 State, SQ
 
     const mockChannelsRepo = {
       findDueRetryDeliveries: async () => [queuedDelivery],
+      holdForRetry: async () => true,
       saveEntity: async (e: NotificationDeliveryEntity) => e,
       recordQuotaDelta: async () => undefined,
     };
-    const deliveryService = new NotificationDeliveryService(
-      mockChannelsRepo as never,
+    const deliveryService = buildNotificationDelivery({
+      channelsRepo: mockChannelsRepo as never,
       adapterRegistry,
-      {
+      mapper: {
         toDeliveryItemView: (e: NotificationDeliveryEntity) => ({
           id: Number(e.id),
           status: Number(e.status),
           providerCode: e.providerCode,
         }),
       } as never,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
       providerRegistry,
-    );
+    });
 
     // 1. Paused primary + fallback disabled -> skipped cleanly, ZERO adapter sends!
     const resPaused = await deliveryService.retryDueDeliveries(new Date());

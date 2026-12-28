@@ -4,6 +4,8 @@ set -e
 ENV_FILE=".env.docker.dev"
 COMPOSE_FILES="-p core-framework -f docker-compose.dev.yml --env-file $ENV_FILE"
 
+. "$(dirname "$0")/scripts/compose-services.sh"
+
 # Đảm bảo file cấu hình môi trường development tồn tại
 check_env_file() {
   if [ ! -f "$ENV_FILE" ]; then
@@ -17,21 +19,22 @@ check_env_file() {
   fi
 }
 
-# Đọc giá trị một biến trong file môi trường development (bỏ ghi chú "# ..." và khoảng trắng phía sau)
-read_env_value() {
-  grep -E "^$1=" "$ENV_FILE" | tail -n 1 | cut -d= -f2- | tr -d '\r"' | sed -E 's/[[:space:]]+(#.*)?$//'
-}
-
 # Chỉ dựng MySQL/Redis đi kèm khi env đang trỏ vào chúng; env trỏ nơi khác thì dùng DB/Redis đó
 choose_local_databases() {
-  COMPOSE_PROFILES=""
-  if [ "$(read_env_value DB_HOST)" = "core-mysql-dev" ]; then
-    COMPOSE_PROFILES="local-mysql"
+  if [ "$(read_env_value "$ENV_FILE" DB_HOST)" = "core-mysql-dev" ]; then
+    COMPOSE_PROFILES="$COMPOSE_PROFILES,local-mysql"
   fi
-  if [ "$(read_env_value REDIS_HOST)" = "core-redis-dev" ]; then
+  if [ "$(read_env_value "$ENV_FILE" REDIS_HOST)" = "core-redis-dev" ] && redis_is_enabled; then
     COMPOSE_PROFILES="$COMPOSE_PROFILES,local-redis"
   fi
   export COMPOSE_PROFILES
+}
+
+# Redis có đang được dùng không (REDIS_ENABLED=false là tắt)
+redis_is_enabled() {
+  case "$(read_env_value "$ENV_FILE" REDIS_ENABLED | tr '[:upper:]' '[:lower:]')" in
+    false | 0) return 1 ;;
+  esac
 }
 
 # Máy có sẵn mạng Docker chung databases_default thì nối vào để gọi được MySQL/Redis trong đó
@@ -62,6 +65,7 @@ SERVICE="${2:-}"
 
 if [ -n "${1:-}" ]; then
   check_env_file
+  choose_profiles "$ENV_FILE"
   choose_local_databases
   join_shared_database_network
   poll_files_on_windows
@@ -73,13 +77,15 @@ case "$1" in
       echo "🚀 Đang khởi động service [$SERVICE]..."
       docker compose $COMPOSE_FILES up -d --build "$SERVICE" || show_up_failure
     else
-      echo "🚀 Đang khởi động toàn bộ Core Framework Development (BE Fastify :3006 + FE Vite :5173)..."
+      echo "🚀 Đang khởi động Core Framework Development (phần tuỳ chọn: ${COMPOSE_PROFILES})..."
       echo "   Lần đầu mất vài phút để build source, tạo database và nạp dữ liệu mẫu."
-      docker compose $COMPOSE_FILES up -d --build backend worker scheduler frontend prometheus || show_up_failure
+      docker compose $COMPOSE_FILES up -d --build backend $(enabled_services worker frontend monitoring) || show_up_failure
       echo ""
       echo "✅ Các container đã sẵn sàng:"
       echo "   👉 Backend API (core-backend-dev):   http://localhost:3006/api/v1"
-      echo "   👉 Frontend UI (core-frontend-dev):  http://localhost:5173"
+      if has_profile frontend; then
+        echo "   👉 Frontend UI (core-frontend-dev):  http://localhost:5173"
+      fi
       echo "   👉 Ops Registry:                     http://localhost:3006/api/v1/ops/packages"
       if [[ "$COMPOSE_PROFILES" == *local-mysql* ]]; then
         echo "   👉 MySQL (mở bằng DBeaver...):       127.0.0.1:33306"
@@ -90,7 +96,7 @@ case "$1" in
     fi
     ;;
   init-db)
-    echo "🗄️ Đang tạo bảng và nạp dữ liệu mẫu (nếu DB còn trống) vào [$(read_env_value DB_HOST)]..."
+    echo "🗄️ Đang tạo bảng và nạp dữ liệu mẫu (nếu DB còn trống) vào [$(read_env_value "$ENV_FILE" DB_HOST)]..."
     docker compose $COMPOSE_FILES run --rm --build --no-deps db-init
     ;;
   build)

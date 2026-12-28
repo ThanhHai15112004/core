@@ -10,10 +10,14 @@ import {
   SequenceRegistryService,
   SettingRegistryService,
   buildImportPreviewResult,
+  defaultDomainEventBus,
   defaultExportRegistry,
   defaultImportRegistry,
+  defaultModuleStateRegistry,
+  defaultOutboxPublisher,
   defaultSequenceRegistry,
   defaultSettingRegistry,
+  pickQueuedImportActor,
   resolveImportDuplicateStrategy,
   type ImportCellIssue,
   type ImportPreviewResult,
@@ -22,13 +26,17 @@ import {
 import { createPaginatedResult } from '@packages/http/index.js';
 import { BaseMessagePublisherProvider, QUEUES } from '@packages/messaging/index.js';
 import { AuditLogService, DataScopeService, type UserIdentity } from '@packages/security/index.js';
-import { FILES_PUBLIC_SERVICE, type IFilesPublicService } from '@modules/files/index.js';
+import {
+  FILES_PUBLIC_SERVICE,
+  type IFilesPublicService,
+  ensureAttachedFilesExist,
+} from '@modules/files/contracts/index.js';
 import {
   NOTIFICATION_CHANNEL,
   NOTIFICATION_TARGET_TYPE,
   NOTIFICATIONS_PUBLIC_SERVICE,
   type INotificationsPublicService,
-} from '@modules/notifications/index.js';
+} from '@modules/notifications/contracts/index.js';
 import {
   INTERNAL_REQUESTS_EXPORT_MAX_ROWS_SETTING,
   INTERNAL_REQUESTS_NOTIFY_SETTING,
@@ -179,9 +187,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     actor?: UserIdentity,
   ): Promise<InternalRequestResponse> {
     const attachmentIds = this.sanitizeFileIds(dto.attachmentFileIds);
-    if (attachmentIds.length > 0 && this.filesService) {
-      await this.filesService.ensureActiveFilesExist(attachmentIds);
-    }
+    await ensureAttachedFilesExist(this.filesService, attachmentIds);
 
     const orgUnitId = dto.organizationUnitId ?? actor?.organizationUnitIds?.[0] ?? null;
     const generated = await this.sequenceRegistry.nextCode(INTERNAL_REQUESTS_SEQUENCE_KEY, {
@@ -253,9 +259,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     const before = this.mapper.toResponse(entity);
     const attachmentIds =
       dto.attachmentFileIds !== undefined ? this.sanitizeFileIds(dto.attachmentFileIds) : undefined;
-    if (attachmentIds && attachmentIds.length > 0 && this.filesService) {
-      await this.filesService.ensureActiveFilesExist(attachmentIds);
-    }
+    await ensureAttachedFilesExist(this.filesService, attachmentIds ?? []);
 
     if (dto.title !== undefined) entity.title = dto.title.trim();
     if (dto.description !== undefined) entity.description = dto.description;
@@ -441,7 +445,12 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     this.assertImportPayloadPresent(dto);
     const strategy = resolveImportDuplicateStrategy(dto.duplicateStrategy, dto.skipDuplicates);
 
-    if (dto.async && !options.skipQueuePublish && this.publisher) {
+    if (
+      dto.async &&
+      !options.skipQueuePublish &&
+      this.publisher &&
+      defaultModuleStateRegistry.isInfraEnabled('queue')
+    ) {
       const envelope = await this.publisher.publish(
         'internal-requests.import',
         {
@@ -457,6 +466,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
           duplicateStrategy: strategy,
           skipDuplicates: strategy === IMPORT_DUPLICATE_STRATEGY.SKIP,
           actorId: actor?.id,
+          ...(actor ? { actor: pickQueuedImportActor(actor) } : {}),
         },
         QUEUES.SYSTEM_HEAVY,
       );
@@ -501,6 +511,21 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
             code: 'DUPLICATE_IN_DB',
             value: row.code,
             message: `Mã yêu cầu "${row.code}" đã tồn tại (#${existing.id})`,
+          });
+          continue;
+        }
+        const refusal = await this.findImportUpdateRefusal(existing, actor);
+        if (refusal) {
+          failedCount++;
+          errors.push({
+            row: valid.row,
+            sheetRowNumber: valid.sheetRowNumber,
+            column: 'code',
+            columnLetter: 'A',
+            field: 'code',
+            code: 'UPDATE_NOT_ALLOWED',
+            value: row.code,
+            message: refusal,
           });
           continue;
         }
@@ -593,7 +618,12 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     );
     const effectiveLimit = Math.min(maxRows, Math.max(1, query.limit ?? maxRows));
 
-    if (query.async && !options.skipQueuePublish && this.publisher) {
+    if (
+      query.async &&
+      !options.skipQueuePublish &&
+      this.publisher &&
+      defaultModuleStateRegistry.isInfraEnabled('queue')
+    ) {
       const envelope = await this.publisher.publish(
         'internal-requests.export',
         {
@@ -604,7 +634,7 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
           format,
           query: { ...query, limit: effectiveLimit, async: false },
           actorId: actor?.id,
-          actor,
+          ...(actor ? { actor: pickQueuedImportActor(actor) } : {}),
         },
         QUEUES.SYSTEM_HEAVY,
       );
@@ -685,6 +715,26 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     return entity;
   }
 
+  /** Lý do file nhập không được ghi đè yêu cầu đã có, theo đúng luật như khi sửa tay; được phép thì trả null */
+  private async findImportUpdateRefusal(
+    existing: InternalRequestEntity,
+    actor: UserIdentity | undefined,
+  ): Promise<string | null> {
+    if (
+      existing.statusCode !== INTERNAL_REQUEST_STATUS.DRAFT &&
+      existing.statusCode !== INTERNAL_REQUEST_STATUS.REJECTED
+    ) {
+      return `Yêu cầu "${existing.code}" không còn ở trạng thái Nháp hoặc Từ chối nên không được ghi đè`;
+    }
+    try {
+      await this.findEntityOrThrow(existing.id, actor, 'update');
+    } catch (error) {
+      if (!(error instanceof ForbiddenAppException)) throw error;
+      return `Bạn không có phạm vi dữ liệu để sửa yêu cầu "${existing.code}"`;
+    }
+    return null;
+  }
+
   /** Báo lỗi nếu không được đổi từ trạng thái này sang trạng thái kia (vd đã duyệt thì không đổi nữa) */
   private assertTransitionAllowed(
     fromStatus: InternalRequestStatusCode,
@@ -740,11 +790,17 @@ export class InternalRequestsService implements IInternalRequestsPublicService, 
     }
   }
 
-  /** Đưa sự kiện của yêu cầu nội bộ vào hàng đợi; gửi hỏng thì chỉ cảnh báo, không ném lỗi */
-  private async publishDomainEvent(topic: string, payload: unknown): Promise<void> {
-    if (!this.publisher) return;
+  /** Phát sự kiện cho webhook và module khác: ghi vào outbox, chưa có outbox thì phát ngay; hỏng thì bỏ qua */
+  private async publishDomainEvent(topic: string, payload: object): Promise<void> {
     try {
-      await this.publisher.publish(topic, payload, QUEUES.SYSTEM_EVENTS);
+      const event = defaultDomainEventBus.resolveEvent({
+        type: topic,
+        dotName: topic,
+        sourceModule: 'internal-requests',
+        payload: { ...payload },
+      });
+      const { persisted } = await defaultOutboxPublisher.enqueue(event);
+      if (!persisted) await defaultDomainEventBus.publish(event);
     } catch (error) {
       this.logger.warn(`Domain event publish skipped for ${topic}: ${String(error)}`);
     }

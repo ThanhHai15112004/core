@@ -13,9 +13,9 @@
     "security",
     "i18n",
     "settings",
-    "notifications",
     "exports"
   ],
+  "optionalDependencies": [],
   "permissions": [
     "reports.read",
     "reports.execute",

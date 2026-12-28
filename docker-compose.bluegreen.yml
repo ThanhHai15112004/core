@@ -21,6 +21,9 @@ services:
       - APP_DEPLOY_SLOT=blue
     env_file:
       - ${DEPLOY_ENV_FILE:-.env.docker.prod}
+    volumes:
+      # Chỉ dùng khi STORAGE_DRIVER=local; dùng S3 thì để trống
+      - uploads:/app/uploads
     mem_limit: 512m
     mem_reservation: 256m
     stop_grace_period: 40s
@@ -51,6 +54,9 @@ services:
       - APP_DEPLOY_SLOT=green
     env_file:
       - ${DEPLOY_ENV_FILE:-.env.docker.prod}
+    volumes:
+      # Chỉ dùng khi STORAGE_DRIVER=local; dùng S3 thì để trống
+      - uploads:/app/uploads
     mem_limit: 512m
     mem_reservation: 256m
     stop_grace_period: 40s

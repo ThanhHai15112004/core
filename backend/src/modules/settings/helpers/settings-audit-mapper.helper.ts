@@ -382,31 +382,27 @@ export async function buildAndPersistNewSettingDefinition(
 
   let savedEntity: SystemSettingEntity | null = null;
   if (settingRepository) {
-    try {
-      savedEntity = await settingRepository.saveEntity({
-        settingKey: key,
-        groupId,
-        module: moduleName,
-        namespace,
-        name: dto.name.trim(),
-        description: dto.description ?? null,
-        labelsJson: initialLabels ? JSON.stringify(initialLabels) : null,
-        descriptionsJson: initialDescriptions ? JSON.stringify(initialDescriptions) : null,
-        valueType,
-        defaultValue: validatedDefault.serialized,
-        globalValue: storedGlobalValue,
-        validationRulesJson: rules ? JSON.stringify(rules) : null,
-        isSensitive,
-        isEncrypted,
-        allowUnitOverride: dto.allowUnitOverride ?? true,
-        isSystem: dto.isSystem ?? false,
-        sortOrder: dto.sortOrder ?? 10,
-        status: SETTING_ITEM_STATUS.ACTIVE,
-        updatedBy: actorUserId,
-      });
-    } catch {
-      // Fallback to L1 memory
-    }
+    savedEntity = await settingRepository.saveEntity({
+      settingKey: key,
+      groupId,
+      module: moduleName,
+      namespace,
+      name: dto.name.trim(),
+      description: dto.description ?? null,
+      labelsJson: initialLabels ? JSON.stringify(initialLabels) : null,
+      descriptionsJson: initialDescriptions ? JSON.stringify(initialDescriptions) : null,
+      valueType,
+      defaultValue: validatedDefault.serialized,
+      globalValue: storedGlobalValue,
+      validationRulesJson: rules ? JSON.stringify(rules) : null,
+      isSensitive,
+      isEncrypted,
+      allowUnitOverride: dto.allowUnitOverride ?? true,
+      isSystem: dto.isSystem ?? false,
+      sortOrder: dto.sortOrder ?? 10,
+      status: SETTING_ITEM_STATUS.ACTIVE,
+      updatedBy: actorUserId,
+    });
   }
 
   const def: RegisteredSettingDefinition = {
@@ -486,26 +482,22 @@ export async function persistGlobalSettingUpdateRecord(
   };
 
   if (settingRepository) {
-    try {
-      const existingDb = await settingRepository.findByKey(normKey);
-      if (existingDb) {
-        await settingRepository.saveEntity({
-          ...existingDb,
-          name: updatedDef.name,
-          description: updatedDef.description,
-          labelsJson: updatedLabels ? JSON.stringify(updatedLabels) : null,
-          descriptionsJson: updatedDescriptions ? JSON.stringify(updatedDescriptions) : null,
-          allowUnitOverride: updatedDef.allowUnitOverride,
-          validationRulesJson: updatedDef.validationRules
-            ? JSON.stringify(updatedDef.validationRules)
-            : null,
-          globalValue: encryptedValue,
-          isEncrypted,
-          updatedBy: actorUserId,
-        });
-      }
-    } catch {
-      // Fallback to L1 memory
+    const existingDb = await settingRepository.findByKey(normKey);
+    if (existingDb) {
+      await settingRepository.saveEntity({
+        ...existingDb,
+        name: updatedDef.name,
+        description: updatedDef.description,
+        labelsJson: updatedLabels ? JSON.stringify(updatedLabels) : null,
+        descriptionsJson: updatedDescriptions ? JSON.stringify(updatedDescriptions) : null,
+        allowUnitOverride: updatedDef.allowUnitOverride,
+        validationRulesJson: updatedDef.validationRules
+          ? JSON.stringify(updatedDef.validationRules)
+          : null,
+        globalValue: encryptedValue,
+        isEncrypted,
+        updatedBy: actorUserId,
+      });
     }
   }
 
@@ -543,21 +535,17 @@ export async function persistScopedSettingUpdateRecord(
 
   let savedScope: SystemSettingScopeEntity | null = null;
   if (scopeRepository) {
-    try {
-      const existingDbScope = await scopeRepository.findByScope(def.id, envCode, unitId);
-      savedScope = await scopeRepository.saveEntity({
-        ...(existingDbScope ? { id: existingDbScope.id } : {}),
-        settingId: def.id,
-        environment: envCode,
-        organizationUnitId: unitId,
-        settingValue: encryptedValue,
-        isEncrypted,
-        updatedBy: actorUserId,
-        reason,
-      });
-    } catch {
-      // Fallback to L1 memory
-    }
+    const existingDbScope = await scopeRepository.findByScope(def.id, envCode, unitId);
+    savedScope = await scopeRepository.saveEntity({
+      ...(existingDbScope ? { id: existingDbScope.id } : {}),
+      settingId: def.id,
+      environment: envCode,
+      organizationUnitId: unitId,
+      settingValue: encryptedValue,
+      isEncrypted,
+      updatedBy: actorUserId,
+      reason,
+    });
   }
 
   registry.upsertScopeOverride({

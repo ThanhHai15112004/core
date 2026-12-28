@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { BaseMessagePublisherProvider, JOB_PRIORITIES, QUEUES } from '@packages/messaging/index.js';
+import {
+  NOTIFICATION_CHANNEL,
+  NotificationChannelAdapterRegistry,
+  sendCriticalMessage,
+} from '@modules/notification-delivery/contracts/index.js';
 import type { IEmailNotificationAdapter, ISmsOtpProvider } from '../contracts/index.js';
 
 export interface DispatchedEmailNotificationLog {
@@ -24,6 +29,79 @@ export interface DispatchedSmsOtpLog {
   readonly sentAt: string;
 }
 
+interface OtpMessage {
+  readonly topic: 'auth.password_reset.send' | 'auth.otp.send';
+  readonly channel: 'EMAIL' | 'SMS';
+  readonly userId: number;
+  readonly recipientAddress: string;
+  readonly code: string;
+  readonly purpose: string;
+  readonly metadata: Record<string, unknown>;
+}
+
+/** Gửi mã OTP qua hàng đợi; hàng đợi không nhận thì gửi ngay tại chỗ. Trả về false nếu chưa có gì được gửi đi */
+async function deliverOtpMessage(
+  message: OtpMessage,
+  logger: Logger,
+  publisher?: BaseMessagePublisherProvider | null,
+  channelAdapters?: NotificationChannelAdapterRegistry,
+): Promise<boolean> {
+  if (!publisher) {
+    logger.warn(`${message.purpose} for user #${message.userId} was NOT sent: no message queue`);
+    return false;
+  }
+
+  try {
+    await putOtpMessageInQueue(message, publisher);
+    return true;
+  } catch (error) {
+    logger.warn(
+      `Queue refused ${message.purpose} for user #${message.userId}, sending directly: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+
+  return sendOtpMessageNow(message, logger, channelAdapters);
+}
+
+/** Đưa mã OTP vào hàng đợi gửi gấp để worker gửi đi */
+async function putOtpMessageInQueue(
+  message: OtpMessage,
+  publisher: BaseMessagePublisherProvider,
+): Promise<void> {
+  const { topic, channel, userId, recipientAddress, code, purpose, metadata } = message;
+  await publisher.publish(
+    topic,
+    { userId, recipientAddress, channel, code, templateCode: purpose, metadata },
+    QUEUES.SYSTEM_CRITICAL,
+    { priority: JOB_PRIORITIES.CRITICAL, index: { userId, channel, purpose } },
+  );
+}
+
+/** Gửi mã OTP ngay trong tiến trình hiện tại; chỉ ghi log hoặc gửi lỗi thì trả về false */
+async function sendOtpMessageNow(
+  message: OtpMessage,
+  logger: Logger,
+  channelAdapters = new NotificationChannelAdapterRegistry(),
+): Promise<boolean> {
+  const adapter = channelAdapters.getAdapter(NOTIFICATION_CHANNEL[message.channel]);
+  if (!adapter) return false;
+
+  const result = await sendCriticalMessage(adapter, {
+    topic: message.topic,
+    destination: message.recipientAddress,
+    code: message.code,
+    templateCode: message.purpose,
+    idempotencyKey: randomUUID(),
+    metadata: message.metadata,
+  });
+  if (result.success && !result.loggedOnly) return true;
+
+  logger.warn(
+    `${message.purpose} for user #${message.userId} was NOT sent: ${result.errorMessage ?? 'no email/SMS provider is configured'}`,
+  );
+  return false;
+}
+
 /**
  * Adapter mặc định gửi OTP/Verification qua Email (Mục 3.5.1).
  * Các dự án triển khai thực tế có thể override token `AUTH_EMAIL_NOTIFICATION_ADAPTER`
@@ -36,9 +114,10 @@ export class DefaultEmailNotificationAdapter implements IEmailNotificationAdapte
 
   constructor(
     @Optional() private readonly messagePublisher?: BaseMessagePublisherProvider | null,
+    @Optional() private readonly channelAdapters?: NotificationChannelAdapterRegistry,
   ) {}
 
-  /** Đưa email chứa mã OTP vào hàng đợi gửi gấp và giữ nhật ký trong RAM; xếp hàng lỗi thì chỉ ghi cảnh báo */
+  /** Gửi email chứa mã OTP và giữ nhật ký trong RAM; `delivered` là false khi email chưa được gửi đi */
   public async sendOtpEmail(payload: {
     userId: number;
     email: string;
@@ -63,47 +142,24 @@ export class DefaultEmailNotificationAdapter implements IEmailNotificationAdapte
       this.history.length = 100;
     }
 
-    if (this.messagePublisher) {
-      const topic =
-        payload.purpose === 'PASSWORD_RESET' ? 'auth.password_reset.send' : 'auth.otp.send';
-      await this.messagePublisher
-        .publish(
-          topic,
-          {
-            userId: payload.userId,
-            recipientAddress: payload.email,
-            channel: 'EMAIL',
-            code: payload.otpCode,
-            templateCode: payload.purpose,
-            metadata: {
-              expiresInSeconds: payload.expiresInSeconds,
-              ...(payload.verificationToken
-                ? { verificationToken: payload.verificationToken }
-                : {}),
-            },
-          },
-          QUEUES.SYSTEM_CRITICAL,
-          {
-            priority: JOB_PRIORITIES.CRITICAL,
-            index: {
-              userId: payload.userId,
-              channel: 'EMAIL',
-              purpose: payload.purpose,
-            },
-          },
-        )
-        .catch((err) => {
-          this.logger.warn(
-            `Failed to enqueue critical OTP email for user #${payload.userId}: ${err instanceof Error ? err.message : String(err)}`,
-          );
-          return null;
-        });
-    }
-
-    this.logger.log(
-      `[EmailNotificationAdapter] Dispatched ${payload.purpose} to user #${payload.userId} (messageId=${messageId})`,
+    const delivered = await deliverOtpMessage(
+      {
+        topic: payload.purpose === 'PASSWORD_RESET' ? 'auth.password_reset.send' : 'auth.otp.send',
+        channel: 'EMAIL',
+        userId: payload.userId,
+        recipientAddress: payload.email,
+        code: payload.otpCode,
+        purpose: payload.purpose,
+        metadata: {
+          expiresInSeconds: payload.expiresInSeconds,
+          ...(payload.verificationToken ? { verificationToken: payload.verificationToken } : {}),
+        },
+      },
+      this.logger,
+      this.messagePublisher,
+      this.channelAdapters,
     );
-    return { delivered: true, messageId };
+    return { delivered, messageId };
   }
 
   /** Trả về 100 email OTP gửi gần nhất đang giữ trong RAM, mới nhất đứng trước */
@@ -124,9 +180,10 @@ export class DefaultSmsOtpProvider implements ISmsOtpProvider {
 
   constructor(
     @Optional() private readonly messagePublisher?: BaseMessagePublisherProvider | null,
+    @Optional() private readonly channelAdapters?: NotificationChannelAdapterRegistry,
   ) {}
 
-  /** Đưa tin nhắn SMS chứa mã OTP vào hàng đợi gửi gấp và giữ nhật ký trong RAM; lỗi thì chỉ ghi cảnh báo */
+  /** Gửi SMS chứa mã OTP và giữ nhật ký trong RAM; `delivered` là false khi SMS chưa được gửi đi */
   public async sendOtpSms(payload: {
     userId: number;
     phone: string;
@@ -149,42 +206,21 @@ export class DefaultSmsOtpProvider implements ISmsOtpProvider {
       this.history.length = 100;
     }
 
-    if (this.messagePublisher) {
-      await this.messagePublisher
-        .publish(
-          'auth.otp.send',
-          {
-            userId: payload.userId,
-            recipientAddress: payload.phone,
-            channel: 'SMS',
-            code: payload.otpCode,
-            templateCode: payload.purpose,
-            metadata: {
-              expiresInSeconds: payload.expiresInSeconds,
-            },
-          },
-          QUEUES.SYSTEM_CRITICAL,
-          {
-            priority: JOB_PRIORITIES.CRITICAL,
-            index: {
-              userId: payload.userId,
-              channel: 'SMS',
-              purpose: payload.purpose,
-            },
-          },
-        )
-        .catch((err) => {
-          this.logger.warn(
-            `Failed to enqueue critical OTP SMS for user #${payload.userId}: ${err instanceof Error ? err.message : String(err)}`,
-          );
-          return null;
-        });
-    }
-
-    this.logger.log(
-      `[SmsOtpProvider] Dispatched ${payload.purpose} to user #${payload.userId} (providerMessageId=${providerMessageId})`,
+    const delivered = await deliverOtpMessage(
+      {
+        topic: 'auth.otp.send',
+        channel: 'SMS',
+        userId: payload.userId,
+        recipientAddress: payload.phone,
+        code: payload.otpCode,
+        purpose: payload.purpose,
+        metadata: { expiresInSeconds: payload.expiresInSeconds },
+      },
+      this.logger,
+      this.messagePublisher,
+      this.channelAdapters,
     );
-    return { delivered: true, providerMessageId };
+    return { delivered, providerMessageId };
   }
 
   /** Trả về 100 SMS OTP gửi gần nhất đang giữ trong RAM, mới nhất đứng trước */

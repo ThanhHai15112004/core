@@ -1,3 +1,4 @@
+import type { CacheInvalidationService } from '@packages/cache/index.js';
 import {
   BadRequestAppException,
   ConflictAppException,
@@ -9,6 +10,7 @@ import {
   parseCustomFieldFiltersParam,
 } from '@packages/kernel/index.js';
 import { FieldEncryptionService } from '@packages/security/index.js';
+import type { DataSource } from 'typeorm';
 import { CustomFieldsService } from '../../../src/modules/custom-fields/index.js';
 import type { CustomFieldDefinitionEntity } from '../../../src/modules/custom-fields/entities/custom-field-definition.entity.js';
 import type { CustomFieldOptionEntity } from '../../../src/modules/custom-fields/entities/custom-field-option.entity.js';
@@ -16,7 +18,7 @@ import type { CustomFieldValueEntity } from '../../../src/modules/custom-fields/
 import type { CustomFieldHistoryEntity } from '../../../src/modules/custom-fields/entities/custom-field-history.entity.js';
 import type { CustomFieldDefinitionRepository } from '../../../src/modules/custom-fields/repositories/custom-field-definition.repository.js';
 import type { CustomFieldOptionRepository } from '../../../src/modules/custom-fields/repositories/custom-field-option.repository.js';
-import type { CustomFieldValueRepository } from '../../../src/modules/custom-fields/repositories/custom-field-value.repository.js';
+import { CustomFieldValueRepository } from '../../../src/modules/custom-fields/repositories/custom-field-value.repository.js';
 import type { CustomFieldHistoryRepository } from '../../../src/modules/custom-fields/repositories/custom-field-history.repository.js';
 
 function createInMemoryCustomFieldsHarness() {
@@ -102,6 +104,13 @@ function createInMemoryCustomFieldsHarness() {
 
   const valueRepository = {
     findAllValues: async () => [...values.values()],
+    deleteByEntityAndRecord: async (entityCode: string, recordId: string) => {
+      const rows = [...values.values()].filter(
+        (v) => v.entityCode === entityCode && v.recordId === recordId,
+      );
+      for (const row of rows) values.delete(Number(row.id));
+      return rows.length;
+    },
     upsertValue: async (
       payload: Partial<CustomFieldValueEntity> & {
         readonly entityCode: string;
@@ -439,6 +448,101 @@ describe('Phase 9.8 — Trường tùy chỉnh và Metadata (Custom Fields & Met
     await expect(save('L3')).rejects.toBe(databaseDown);
     expect(await service.getRecordValuesForApi('users.user', 10, { actor })).toMatchObject({
       employee_level: 'L1',
+    });
+  });
+
+  describe('Xóa giá trị trường tùy chỉnh của một bản ghi', () => {
+    const actor = { id: 1, permissions: ['*'], roles: ['super_admin'] };
+    const saveLevel = (service: CustomFieldsService, recordId: number) =>
+      service.validateAndSaveRecordValues({
+        entityCode: 'users.user',
+        recordId,
+        values: { employee_level: 'L4' },
+        actor,
+      });
+    const readStored = (service: CustomFieldsService, recordId: number) =>
+      service.getRecordValuesForApi('users.user', recordId, { actor, storedOnly: true });
+
+    it('xóa cả database lẫn RAM, bản ghi khác giữ nguyên', async () => {
+      const { service, values } = createInMemoryCustomFieldsHarness();
+      await service.onModuleInit();
+      await saveLevel(service, 10);
+      await saveLevel(service, 11);
+      expect(await readStored(service, 10)).toEqual({ employee_level: 'L4' });
+
+      await expect(service.deleteRecordValues('users.user', 10)).resolves.toBe(1);
+
+      expect([...values.values()].map((row) => row.recordId)).toEqual(['11']);
+      expect(await readStored(service, 10)).toEqual({});
+      expect(await readStored(service, 11)).toEqual({ employee_level: 'L4' });
+    });
+
+    it('câu lệnh xóa chỉ trúng các dòng của đúng bản ghi đó', async () => {
+      const deletedWhere: unknown[] = [];
+      const table = {
+        delete: async (where: unknown) => {
+          deletedWhere.push(where);
+          return { affected: 2 };
+        },
+      };
+      const repository = new CustomFieldValueRepository({
+        isInitialized: true,
+        manager: { getRepository: () => table },
+      } as unknown as DataSource);
+
+      await expect(repository.deleteByEntityAndRecord('Users.User', ' 10 ')).resolves.toBe(2);
+      expect(deletedWhere).toEqual([{ entityCode: 'users.user', recordId: '10' }]);
+    });
+
+    it('database từ chối xóa thì báo lỗi và RAM giữ như cũ', async () => {
+      const { service, valueRepository } = createInMemoryCustomFieldsHarness();
+      await service.onModuleInit();
+      await saveLevel(service, 10);
+
+      const databaseDown = new Error('cannot delete');
+      valueRepository.deleteByEntityAndRecord = async () => Promise.reject(databaseDown);
+
+      await expect(service.deleteRecordValues('users.user', 10)).rejects.toBe(databaseDown);
+      expect(await readStored(service, 10)).toEqual({ employee_level: 'L4' });
+    });
+
+    it('máy chủ khác nhận tin thì cũng xóa bản trong RAM của nó', async () => {
+      const sentMessages: Array<{ topic: string; key?: string }> = [];
+      const listeners = new Map<string, (message: { key?: string }) => void>();
+      const cacheInvalidation = {
+        publish: async (topic: string, payload: { key?: string }) => {
+          sentMessages.push({ topic, ...payload });
+          return true;
+        },
+        subscribe: (topic: string, listener: (message: { key?: string }) => void) => {
+          listeners.set(topic, listener);
+        },
+      } as unknown as CacheInvalidationService;
+      const createServer = () => {
+        const { registry, valueRepository } = createInMemoryCustomFieldsHarness();
+        return new CustomFieldsService(
+          registry,
+          defaultSettingRegistry,
+          undefined,
+          undefined,
+          undefined,
+          valueRepository,
+          undefined,
+          undefined,
+          undefined,
+          cacheInvalidation,
+        );
+      };
+      const thisServer = createServer();
+      const otherServer = createServer();
+      await otherServer.onModuleInit();
+      await saveLevel(otherServer, 10);
+
+      await thisServer.deleteRecordValues('users.user', 10);
+      expect(sentMessages).toHaveLength(1);
+      listeners.get(sentMessages[0]!.topic)?.(sentMessages[0]!);
+
+      expect(await readStored(otherServer, 10)).toEqual({});
     });
   });
 

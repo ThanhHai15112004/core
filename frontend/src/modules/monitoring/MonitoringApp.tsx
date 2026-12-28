@@ -3,7 +3,7 @@ import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { Toaster } from 'sonner';
 import { DataProvider } from '@core/data';
-import { useLocale } from '@core/i18n/index';
+import { loadAppDictionary, useLocale } from '@core/i18n/index';
 import { Navigate, Route, Routes, useLocation, useSearchParams } from '@core/router';
 import { ThemeProvider, useTheme } from '@core/theme';
 import { TooltipProvider } from '@core/ui/primitives';
@@ -18,6 +18,9 @@ import type { MonitoringAuthStatus } from './context/monitoring-auth-context';
 import { MonitoringProvider } from './context/MonitoringContext';
 import { MonitoringLoginPage } from './pages/auth/MonitoringLoginPage';
 import { MonitoringRouter } from './MonitoringRouter';
+
+// Chữ của trang giám sát phải nạp xong thì app mới hiện
+await loadAppDictionary('mon');
 
 const MonitoringToaster: React.FC = () => {
   const { theme } = useTheme();

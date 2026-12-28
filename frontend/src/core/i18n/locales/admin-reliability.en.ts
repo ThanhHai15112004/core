@@ -281,6 +281,7 @@ export const adminReliabilityEn: AdminReliabilityTranslation = {
       proposeDialog: {
         title: 'Propose Data Repair (Dry-Run)',
         handlerCode: 'Repair Handler',
+        actionMode: 'Repair mode',
         targetEntityType: 'Target Entity Type',
         targetEntityId: 'Target Entity ID',
         reason: 'Repair Reason',

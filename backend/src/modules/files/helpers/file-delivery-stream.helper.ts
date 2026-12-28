@@ -378,6 +378,13 @@ export async function prepareSignedTemporaryDownload(
   if (entity.status === FILE_STATUS.TRASHED) {
     throw new BadRequestAppException('files.error.inTrashCannotDownload');
   }
+  // File bị giữ lại chờ quét hoặc cách ly thì link đã phát trước đó cũng hết dùng được
+  if (entity.status === FILE_STATUS.PENDING_SCAN) {
+    throw new ForbiddenAppException('files.error.filePendingScan');
+  }
+  if (entity.status === FILE_STATUS.QUARANTINED) {
+    throw new ForbiddenAppException('files.error.fileInQuarantine');
+  }
 
   const exists = await ctx.storage.exists(entity.storageKey);
   if (!exists) {

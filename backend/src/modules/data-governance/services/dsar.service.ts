@@ -54,6 +54,9 @@ import type {
 } from '../types/data-governance.types.js';
 import { LegalHoldService } from './legal-hold.service.js';
 
+/** Bản ghi luật bắt buộc giữ làm bằng chứng: vẫn báo trong kết quả, nhưng không tính là còn sót */
+const LEGAL_PROOF_REASON_CODES = ['IMMUTABLE_AUDIT_OBLIGATION', 'CONSENT_PROOF_RETENTION'];
+
 interface StoredExportPayload {
   readonly requestCode: string;
   readonly subjectUserId: number;
@@ -447,6 +450,18 @@ export class DsarService {
     return this.executeApprovedErasure(id, dto, actor, false);
   }
 
+  /** Xóa bản chép dữ liệu cá nhân mà các lần xem và xuất dữ liệu trước của người này còn giữ */
+  private async removeStoredDataCopies(subjectUserId: number): Promise<void> {
+    const requests = await this.dsarRepo.findDataCopyRequestsBySubject(subjectUserId);
+    for (const request of requests) {
+      if (request.requestType === DSAR_REQUEST_TYPE.ACCESS) request.summaryJson = null;
+      // Hủy token thì link tải cũ hết dùng được, kể cả ở máy chủ khác còn giữ file trong RAM
+      if (request.exportToken) this.exportPayloads.delete(request.exportToken);
+      request.exportToken = null;
+      await this.dsarRepo.saveEntity(request);
+    }
+  }
+
   /** Xóa hoặc ẩn danh dữ liệu cá nhân ở từng module và lưu báo cáo; đang bị tạm giữ pháp lý thì dừng, báo lỗi */
   private async executeApprovedErasure(
     id: number,
@@ -546,7 +561,20 @@ export class DsarService {
         continue;
       }
 
-      if (!contributor.eraseOrAnonymizePersonalData) continue;
+      if (!contributor.eraseOrAnonymizePersonalData) {
+        // Module chưa có cách xóa: báo phần còn giữ lại, không được báo là đã xóa hết
+        const kept = await contributor.collectPersonalData(entity.subjectUserId);
+        if (kept.recordCount > 0) {
+          retainedExceptions.push({
+            moduleName: contributor.moduleName,
+            dataTypeCode: contributor.dataTypeCode,
+            reasonCode: 'ERASURE_NOT_SUPPORTED',
+            reason: 'Module này chưa hỗ trợ tự xóa dữ liệu cá nhân, cần xử lý tay.',
+            retainedCount: kept.recordCount,
+          });
+        }
+        continue;
+      }
 
       const res = await contributor.eraseOrAnonymizePersonalData({
         subjectUserId: entity.subjectUserId,
@@ -570,6 +598,8 @@ export class DsarService {
       }
     }
 
+    await this.removeStoredDataCopies(entity.subjectUserId);
+
     const now = new Date();
     const report: DsarErasureExecutionReport = {
       executedAt: now.toISOString(),
@@ -586,8 +616,10 @@ export class DsarService {
     entity.exceptionsJson = JSON.stringify(retainedExceptions);
     entity.summaryJson = JSON.stringify(report);
     entity.completedAt = now;
-    entity.status =
-      retainedExceptions.length > 0 ? DSAR_STATUS.PARTIALLY_COMPLETED : DSAR_STATUS.COMPLETED;
+    const hasDataLeft = retainedExceptions.some(
+      (exception) => !LEGAL_PROOF_REASON_CODES.includes(exception.reasonCode),
+    );
+    entity.status = hasDataLeft ? DSAR_STATUS.PARTIALLY_COMPLETED : DSAR_STATUS.COMPLETED;
 
     const saved = await this.dsarRepo.saveEntity(entity);
     await this.auditLogService?.record({

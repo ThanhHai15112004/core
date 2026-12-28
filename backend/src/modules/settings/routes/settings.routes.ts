@@ -15,5 +15,6 @@ export const MODULE_STATES_ROUTES = {
   ACTIVE: 'active',
   TOGGLE: ':moduleName/toggle',
   BULK: 'bulk',
+  GROUP_TOGGLE: 'groups/:groupKey/toggle',
   INFRA_TOGGLE: 'infra/:key/toggle',
 } as const;

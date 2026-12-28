@@ -14,7 +14,19 @@ export const uiVi = {
     error: 'Không tải được dữ liệu',
     noSource: 'Chưa có nguồn dữ liệu',
     retry: 'Thử lại',
+    partialError: 'Số 0 hoặc danh sách trống bên dưới có thể do tải lỗi, không phải do chưa có dữ liệu.',
+    forbidden: 'Bạn không có quyền xem phần dữ liệu này',
     offline: 'Mất kết nối tới máy chủ — đang hiển thị dữ liệu gần nhất',
+  },
+  moduleOff: {
+    title: 'Phần này đang tắt',
+    modules: 'Module đang tắt: {{modules}}.',
+    hint: 'Dữ liệu vẫn được giữ nguyên. Người quản trị bật lại ở Quản trị → Cấu hình → Module.',
+    partial: 'Một phần dữ liệu trên trang này không hiện vì có module đang tắt: {{modules}}.',
+  },
+  siteOff: {
+    allTitle: 'Giao diện đang tắt',
+    allHint: 'Trang quản trị và trang giám sát đều không được mở ở bản triển khai này. API vẫn hoạt động bình thường.',
   },
   action: {
     refresh: 'Làm mới',

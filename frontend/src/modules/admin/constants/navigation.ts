@@ -349,6 +349,61 @@ export const ADMIN_PAGES: readonly AdminPageDef[] = [
 
 const PAGE_MAP = new Map<AdminPageId, AdminPageDef>(ADMIN_PAGES.map((p) => [p.id, p]));
 
+/**
+ * Tab nào cần module nào. Khóa là đoạn cuối của đường dẫn, chuỗi rỗng là tab mặc định.
+ * Trang không có ở đây thì các tab cùng ẩn/hiện theo trang.
+ */
+const TAB_MODULES: Partial<Record<AdminPageId, Readonly<Record<string, string>>>> = {
+  roles: { '': 'roles', matrix: 'permissions', scopes: 'roles', privileged: 'privileged-access' },
+  organizations: { '': 'organizations', members: 'organization-members' },
+  access: {
+    '': 'auth',
+    machine: 'machine-identities',
+    sso: 'federated-identity',
+    scim: 'identity-provisioning',
+  },
+  'localization-sequences': {
+    '': 'localization',
+    timezones: 'localization',
+    translations: 'localization',
+    sequences: 'sequences',
+  },
+  'navigation-fields': { '': 'navigation', fields: 'custom-fields', history: 'custom-fields' },
+  workflows: { '': 'workflows', definitions: 'workflows', delegations: 'approvals' },
+  'calendar-templates': { '': 'calendar', templates: 'templates', comments: 'comments' },
+  'data-hub': { '': 'imports', exports: 'exports', reports: 'reports', search: 'search' },
+  notifications: {
+    '': 'notifications',
+    deliveries: 'notification-delivery',
+    suppressions: 'notification-delivery',
+    config: 'notifications',
+  },
+  'providers-payments': {
+    '': 'provider-registry',
+    routing: 'provider-registry',
+    payments: 'payments',
+    reconciliation: 'payments',
+  },
+  webhooks: {
+    '': 'webhooks',
+    deliveries: 'webhooks',
+    'inbound-providers': 'inbound-webhooks',
+    'inbound-events': 'inbound-webhooks',
+  },
+  reliability: {
+    '': 'outbox',
+    idempotency: 'idempotency',
+    reconciliation: 'reconciliation',
+    repairs: 'reconciliation',
+  },
+  governance: {
+    '': 'audit',
+    privacy: 'data-governance',
+    dsar: 'data-governance',
+    compliance: 'compliance',
+  },
+};
+
 export const QUICK_HUB_IDS: readonly AdminPageId[] = [
   'users',
   'settings',
@@ -370,6 +425,26 @@ export function resolveAdminPage(raw: string | null | undefined): AdminPageId {
 
 export function getAdminPageDef(id: AdminPageId): AdminPageDef {
   return PAGE_MAP.get(id) ?? ADMIN_PAGES[0];
+}
+
+/** Tab đang mở theo đường dẫn và module nó cần; `null` nếu tab không có module riêng. */
+export function getAdminTab(pathname: string): { module: string; isDefault: boolean } | null {
+  const [pageId, segment = ''] = pathname.slice(ADMIN_BASE_PATH.length).split('/').filter(Boolean);
+  const tabs = TAB_MODULES[pageId as AdminPageId];
+  if (!tabs) return null;
+  const tabModule = segment ? tabs[segment.toLowerCase()] : undefined;
+  return tabModule ? { module: tabModule, isDefault: false } : { module: tabs['']!, isDefault: true };
+}
+
+/** Đường dẫn tab đầu tiên còn dùng được của một trang; không còn tab nào thì trả `null`. */
+export function findActiveTabPath(
+  pageId: AdminPageId,
+  isActive: (moduleName: string) => boolean,
+): string | null {
+  const activeTab = Object.entries(TAB_MODULES[pageId] ?? {}).find(([, module]) => isActive(module));
+  if (!activeTab) return null;
+  const [segment] = activeTab;
+  return segment ? `${getAdminPagePath(pageId)}/${segment}` : getAdminPagePath(pageId);
 }
 
 export function canAccessAdminPage(

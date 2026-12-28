@@ -659,7 +659,7 @@ export class FilesService implements IFilesPublicService {
   public async purgeExpiredTrash(
     actor?: UserIdentity,
     options?: { readonly skipQueuePublish?: boolean },
-  ): Promise<{ purgedCount: number; purgedIds: number[] }> {
+  ): Promise<{ purgedCount: number; purgedIds: number[]; skippedLegalHoldCount: number }> {
     return purgeExpiredTrashedFiles(this.ctx, actor, options);
   }
 

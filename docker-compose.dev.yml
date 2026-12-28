@@ -126,6 +126,7 @@ services:
 
   # Worker runtime: consumer BullMQ (dùng dist do service backend build)
   worker:
+    profiles: [worker]
     container_name: core-worker-dev
     build:
       context: .
@@ -154,7 +155,7 @@ services:
       - core_dev_net
       - databases_net
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9101/metrics >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9101/health >/dev/null || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -162,6 +163,7 @@ services:
 
   # Scheduler runtime: cron task (dùng dist do service backend build)
   scheduler:
+    profiles: [worker]
     container_name: core-scheduler-dev
     build:
       context: .
@@ -190,13 +192,14 @@ services:
       - core_dev_net
       - databases_net
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9102/metrics >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9102/health >/dev/null || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 30s
 
   frontend:
+    profiles: [frontend]
     container_name: core-frontend-dev
     build:
       context: .
@@ -234,6 +237,7 @@ services:
 
   # Prometheus: scrape /metrics của api/worker/scheduler, nguồn lịch sử cho biểu đồ System Console
   prometheus:
+    profiles: [monitoring]
     container_name: core-prometheus-dev
     image: prom/prometheus:v3.5.0
     command:

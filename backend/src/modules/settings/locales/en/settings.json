@@ -19,6 +19,8 @@
   "featureFlagModuleRequired": "Feature flag must belong to a valid module (<module>.<feature>)",
   "invalidSequenceStatus": "Invalid sequence status",
   "moduleNotFound": "Module '{{module}}' was not found",
+  "moduleNotInstalled": "Module '{{module}}' is not installed. Add it to project.manifest.json and restart",
+  "moduleStateNotSaved": "The database is not connected, so the on/off state cannot be saved. Please try again later",
   "moduleLocked": "Core module '{{module}}' is required and cannot be disabled",
   "moduleHasActiveDependents": "Cannot disable '{{module}}' because active module(s) depend on it: {{dependents}}",
   "moduleMissingDependencies": "Cannot enable '{{module}}' while required dependencies are disabled: {{dependencies}}",

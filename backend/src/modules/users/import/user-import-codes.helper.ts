@@ -1,6 +1,6 @@
 import type { ImportCellIssue, ResolvedImportColumnMatch } from '@packages/kernel/index.js';
 import type { IOrganizationsPublicService } from '@modules/organizations/contracts/index.js';
-import type { IRolesPublicService } from '@modules/roles/contracts/index.js';
+import type { IRolesPublicService, RoleSummary } from '@modules/roles/contracts/index.js';
 import type { BulkImportUserRowInput } from '../requests/users.requests.js';
 
 interface ImportRow {
@@ -11,6 +11,7 @@ interface ImportRow {
 
 /** Id của các vai trò và đơn vị có trong file, tra theo mã. */
 export interface ImportCodeLookup {
+  readonly roles: readonly RoleSummary[];
   readonly roleIds: ReadonlyMap<string, number>;
   readonly organizationIds: ReadonlyMap<string, number>;
 }
@@ -35,6 +36,7 @@ export async function loadImportCodes(
       : [],
   ]);
   return {
+    roles,
     roleIds: mapIdsByCode(roles),
     organizationIds: mapIdsByCode(organizations),
   };

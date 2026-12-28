@@ -127,6 +127,12 @@ export const monitoringEn: typeof monitoringVi = {
     online: 'All Systems Online',
     degraded: 'Degraded Services',
     offline: 'Server Offline',
+    moduleOff: 'System overview is off',
+  },
+  siteOff: {
+    title: 'The monitoring site is off',
+    hint: 'All Monitoring modules are switched off, so there is nothing to show here. Switch them on in Admin → Settings → Modules.',
+    openSwitches: 'Open module switches',
   },
   overview: {
     title: 'System Overview',

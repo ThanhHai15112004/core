@@ -6,6 +6,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { BaseCacheProvider, CacheInvalidationService } from '@packages/cache/index.js';
+import { DatabaseConnectionService } from '@packages/database/index.js';
 import {
   type BuildAuthorizedMenuTreeOptions,
   ConflictAppException,
@@ -39,8 +40,8 @@ import {
 } from '../enum/navigation.enum.js';
 import {
   mapMenuDefinitionToSummary,
-  persistMenuAndDescendantsToDatabaseSafe,
-  persistSingleMenuToDatabaseSafe,
+  persistMenuAndDescendantsToDatabase,
+  persistSingleMenuToDatabase,
   recordMenuAuditLog,
   resolveParentMenuFromRegistry,
   serializeMenuState,
@@ -82,6 +83,9 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     @Optional()
     @Inject(CacheInvalidationService)
     private readonly cacheInvalidation?: CacheInvalidationService | null,
+    @Optional()
+    @Inject(DatabaseConnectionService)
+    private readonly database?: DatabaseConnectionService | null,
   ) {
     this.registry = menuRegistry ?? defaultMenuRegistry;
     this.registry.onMenuChanged(() => {
@@ -95,6 +99,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
   /** Khi khởi động, nghe tin báo menu thay đổi từ máy khác và đồng bộ menu khai báo trong code */
   public async onModuleInit(): Promise<void> {
     this.subscribeToCrossInstanceInvalidation();
+    this.database?.onConnected('menus', async () => this.forgetLoadedMenus());
     try {
       await this.syncManifests();
     } catch {
@@ -116,16 +121,21 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     this.unsubscribeInvalidation = this.cacheInvalidation.subscribe(
       MENU_INVALIDATION_TOPIC,
       async () => {
-        try {
-          this.isHandlingRemoteInvalidation = true;
-          this.registry.invalidateCache({ action: 'INVALIDATE' });
-          this.trackedL2CacheKeys.clear();
-          this.dbHydrated = false;
-        } finally {
-          this.isHandlingRemoteInvalidation = false;
-        }
+        this.forgetLoadedMenus();
       },
     );
+  }
+
+  /** Bỏ bản menu đang giữ trong RAM để lần dùng sau đọc lại từ database */
+  private forgetLoadedMenus(): void {
+    try {
+      this.isHandlingRemoteInvalidation = true;
+      this.registry.invalidateCache({ action: 'INVALIDATE' });
+      this.trackedL2CacheKeys.clear();
+      this.dbHydrated = false;
+    } finally {
+      this.isHandlingRemoteInvalidation = false;
+    }
   }
 
   /** Cập nhật danh sách module đang cài để ẩn, hiện menu tương ứng, đồng thời xóa cache menu */
@@ -269,25 +279,21 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     let menuId = 0;
 
     if (this.menuRepository) {
-      try {
-        const saved = await this.menuRepository.saveEntity({
-          code: validated.code,
-          name: validated.name,
-          status: validated.status,
-          link: validated.link,
-          linkApi: validated.linkApi,
-          type: validated.type,
-          parent: resolvedParent ? resolvedParent.id : null,
-          level,
-          key: validated.key,
-          numOrder: validated.numOrder,
-          icon: validated.icon,
-          position: validated.position,
-        });
-        menuId = saved.id;
-      } catch (err) {
-        if (err instanceof ConflictAppException) throw err;
-      }
+      const saved = await this.menuRepository.saveEntity({
+        code: validated.code,
+        name: validated.name,
+        status: validated.status,
+        link: validated.link,
+        linkApi: validated.linkApi,
+        type: validated.type,
+        parent: resolvedParent ? resolvedParent.id : null,
+        level,
+        key: validated.key,
+        numOrder: validated.numOrder,
+        icon: validated.icon,
+        position: validated.position,
+      });
+      menuId = saved.id;
     }
 
     const registered = this.registry.registerMenu({
@@ -371,6 +377,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     const nextLevel = parentDef ? parentDef.level + 1 : 1;
     const nowIso = new Date().toISOString();
 
+    const menusBefore = this.copyMenus();
     const updated = this.registry.registerMenu({
       ...existing,
       name: validated.name,
@@ -388,7 +395,9 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
       updatedAt: nowIso,
     });
 
-    await persistMenuAndDescendantsToDatabaseSafe(updated.id, this.registry, this.menuRepository);
+    await this.saveOrRestore(menusBefore, () =>
+      persistMenuAndDescendantsToDatabase(updated.id, this.registry, this.menuRepository),
+    );
     await this.clearL2CacheSafe();
     await this.recordAudit({
       action: 'UPDATE',
@@ -424,6 +433,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
           : MENU_STATUS.ACTIVE;
 
     const nowIso = new Date().toISOString();
+    const menusBefore = this.copyMenus();
     const updated = this.registry.registerMenu({
       ...existing,
       status: nextStatus,
@@ -448,7 +458,9 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
       this.registry.invalidateCache({ action: 'TOGGLE', code: updated.code });
     }
 
-    await persistMenuAndDescendantsToDatabaseSafe(updated.id, this.registry, this.menuRepository);
+    await this.saveOrRestore(menusBefore, () =>
+      persistMenuAndDescendantsToDatabase(updated.id, this.registry, this.menuRepository),
+    );
     await this.clearL2CacheSafe();
     await this.recordAudit({
       action: 'TOGGLE',
@@ -475,6 +487,7 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     await this.ensureHydrated();
     const updatedCodes: string[] = [];
     const nowIso = new Date().toISOString();
+    const menusBefore = this.copyMenus();
 
     for (const item of dto.items) {
       const normCode = item.code.trim().toUpperCase();
@@ -516,12 +529,14 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     this.registry.recomputeHierarchyLevels();
     this.registry.invalidateCache({ action: 'REORDER' });
 
-    for (const code of updatedCodes) {
-      const def = this.registry.getMenuByCode(code);
-      if (def) {
-        await persistSingleMenuToDatabaseSafe(def, this.menuRepository);
+    await this.saveOrRestore(menusBefore, async () => {
+      for (const code of updatedCodes) {
+        const def = this.registry.getMenuByCode(code);
+        if (def) {
+          await persistSingleMenuToDatabase(def, this.menuRepository);
+        }
       }
-    }
+    });
 
     await this.clearL2CacheSafe();
     await this.recordAudit({
@@ -537,6 +552,27 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
       .map((c) => this.registry.getMenuByCode(c))
       .filter((m): m is RegisteredMenuDefinition => Boolean(m))
       .map((m) => mapMenuDefinitionToSummary(m));
+  }
+
+  /** Chụp lại các menu trong RAM trước khi sửa, để còn trả về nếu lưu hỏng */
+  private copyMenus(): RegisteredMenuDefinition[] {
+    return this.registry.listMenus().map((menu) => ({ ...menu }));
+  }
+
+  /** Lưu thay đổi menu xuống database; lưu hỏng thì trả menu trong RAM về như trước rồi báo lỗi */
+  private async saveOrRestore(
+    menusBefore: readonly RegisteredMenuDefinition[],
+    save: () => Promise<void>,
+  ): Promise<void> {
+    try {
+      await save();
+    } catch (error) {
+      for (const menu of menusBefore) {
+        this.registry.registerMenu(menu, { silent: true });
+      }
+      this.registry.invalidateCache({ action: 'UPDATE' });
+      throw error;
+    }
   }
 
   /** Xóa mềm một menu và ghi nhật ký kiểm toán; menu còn menu con thì báo lỗi */
@@ -558,13 +594,9 @@ export class MenusService implements INavigationPublicService, OnModuleInit, OnM
     const oldState = serializeMenuState(existing);
 
     if (this.menuRepository) {
-      try {
-        const dbEntity = await this.menuRepository.findByCode(normCode);
-        if (dbEntity) {
-          await this.menuRepository.repository.softDelete(dbEntity.id);
-        }
-      } catch {
-        // Ignore when DB is offline in unit tests
+      const dbEntity = await this.menuRepository.findByCode(normCode);
+      if (dbEntity) {
+        await this.menuRepository.repository.softDelete(dbEntity.id);
       }
     }
 

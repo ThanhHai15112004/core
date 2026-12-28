@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
+import { MONITORING_MODULES, useActiveModules } from '@core/hooks/useActiveModules';
 import { useLocale } from '@core/i18n/index';
 import { Link, useNavigate } from '@core/router';
 import { useTheme } from '@core/theme';
@@ -24,7 +25,9 @@ import {
   type CommandSection,
   type NavGroup,
 } from '@core/ui/layout';
+import { PanelState } from '@core/ui/blocks';
 import { Button, Hint, Popover, PopoverContent, PopoverTrigger } from '@core/ui/primitives';
+import { frontendConfig } from '../../../config/index';
 import { ADMIN_MONITORING_PATH } from '../constants/admin.constants';
 import {
   ADMIN_GROUPS,
@@ -36,6 +39,7 @@ import {
 } from '../constants/navigation';
 import { useAdminAuth } from '../context/admin-auth-context';
 import { adminDashboardApi } from '../services/admin-dashboard.api';
+import { AdminModuleGuard } from './AdminModuleGuard';
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -54,6 +58,10 @@ export const AdminShell: React.FC<AdminShellProps> = ({ activePage, children }) 
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const { user, isSuperAdmin, hasPermission, logout } = useAdminAuth();
+  const { isActive, isAnyActive } = useActiveModules();
+  const hasNotifications = isActive('notifications');
+  const canOpenMonitoring =
+    isSuperAdmin && frontendConfig.enableMonitoring && isAnyActive(MONITORING_MODULES);
 
   const pageDef = getAdminPageDef(activePage);
   const PageIcon = pageDef.icon;
@@ -62,9 +70,14 @@ export const AdminShell: React.FC<AdminShellProps> = ({ activePage, children }) 
     document.title = `${t(`admin.nav.page.${activePage}`)} · ${t('admin.brand.title')}`;
   }, [activePage, t]);
 
-  const { data: notifSnapshot, refetch: refetchNotifications } = useLiveQuery(
+  const {
+    data: notifSnapshot,
+    error: notifError,
+    refetch: refetchNotifications,
+  } = useLiveQuery(
     ['admin', 'notifications'],
     adminDashboardApi.getNotifications,
+    { enabled: hasNotifications },
   );
 
   const { mutate: markAllRead } = useAppMutation({
@@ -75,8 +88,11 @@ export const AdminShell: React.FC<AdminShellProps> = ({ activePage, children }) 
   });
 
   const accessiblePages = useMemo(
-    () => ADMIN_PAGES.filter((p) => canAccessAdminPage(p, isSuperAdmin, hasPermission)),
-    [hasPermission, isSuperAdmin],
+    () =>
+      ADMIN_PAGES.filter(
+        (p) => canAccessAdminPage(p, isSuperAdmin, hasPermission) && isAnyActive(p.modules),
+      ),
+    [hasPermission, isAnyActive, isSuperAdmin],
   );
 
   const navGroups: NavGroup[] = useMemo(
@@ -160,7 +176,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({ activePage, children }) 
           searchPlaceholder={t('admin.shell.searchPlaceholder')}
           footer={(isRail) => (
             <div className="space-y-1.5">
-              {isSuperAdmin && (
+              {canOpenMonitoring && (
                 <Link
                   to={ADMIN_MONITORING_PATH}
                   onClick={onNavigate}
@@ -216,57 +232,66 @@ export const AdminShell: React.FC<AdminShellProps> = ({ activePage, children }) 
               <LocaleToggle />
               <ThemeToggle />
 
-              {/* Notifications Icon Popover */}
-              <Popover>
-                <Hint content={t('admin.shell.notifications')}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="relative"
-                      aria-label={t('admin.shell.notifications')}
-                    >
-                      <Bell />
-                      {unreadCount > 0 && (
-                        <span className="absolute top-1 right-1 size-2 rounded-full bg-crit" />
-                      )}
-                    </Button>
-                  </PopoverTrigger>
-                </Hint>
-                <PopoverContent align="end" className="w-72 p-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-fg">
-                      {t('admin.shell.notifications')}
-                    </span>
-                    {unreadCount > 0 && (
+              {/* Notifications Icon Popover, ẩn khi module thông báo đang tắt */}
+              {hasNotifications && (
+                <Popover>
+                  <Hint content={t('admin.shell.notifications')}>
+                    <PopoverTrigger asChild>
                       <Button
                         variant="ghost"
-                        size="xs"
-                        onClick={() => markAllRead(undefined)}
+                        size="icon-sm"
+                        className="relative"
+                        aria-label={t('admin.shell.notifications')}
                       >
-                        <CheckCheck />
-                        <span>{t('admin.shell.markAllRead')}</span>
+                        <Bell />
+                        {unreadCount > 0 && (
+                          <span className="absolute top-1 right-1 size-2 rounded-full bg-crit" />
+                        )}
                       </Button>
+                    </PopoverTrigger>
+                  </Hint>
+                  <PopoverContent align="end" className="w-72 p-3">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-xs font-semibold text-fg">
+                        {t('admin.shell.notifications')}
+                      </span>
+                      {unreadCount > 0 && (
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => markAllRead(undefined)}
+                        >
+                          <CheckCheck />
+                          <span>{t('admin.shell.markAllRead')}</span>
+                        </Button>
+                      )}
+                    </div>
+                    {!notifSnapshot && notifError ? (
+                      <PanelState
+                        status="error"
+                        error={notifError}
+                        onRetry={() => void refetchNotifications()}
+                        compact
+                      />
+                    ) : (notifSnapshot?.items.length ?? 0) === 0 ? (
+                      <div className="py-6 text-center text-xs text-muted">
+                        {t('admin.shell.noNotifications')}
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-border">
+                        {notifSnapshot?.items.map((item) => (
+                          <div key={String(item.id)} className="py-2">
+                            <div className="truncate text-xs font-medium text-fg">{item.title}</div>
+                            {item.body && (
+                              <div className="mt-0.5 truncate text-2xs text-muted">{item.body}</div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
                     )}
-                  </div>
-                  {(notifSnapshot?.items.length ?? 0) === 0 ? (
-                    <div className="py-6 text-center text-xs text-muted">
-                      {t('admin.shell.noNotifications')}
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-border">
-                      {notifSnapshot?.items.map((item) => (
-                        <div key={String(item.id)} className="py-2">
-                          <div className="truncate text-xs font-medium text-fg">{item.title}</div>
-                          {item.body && (
-                            <div className="mt-0.5 truncate text-2xs text-muted">{item.body}</div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </PopoverContent>
-              </Popover>
+                  </PopoverContent>
+                </Popover>
+              )}
 
               {/* User Account Avatar Popover */}
               <Popover>
@@ -316,7 +341,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({ activePage, children }) 
         />
       }
     >
-      {children}
+      <AdminModuleGuard page={pageDef}>{children}</AdminModuleGuard>
     </AppShell>
   );
 };
