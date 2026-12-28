@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  Textarea,
 } from '@core/ui/primitives';
 import {
   ALL_INCIDENT_SEVERITIES,
@@ -108,7 +109,7 @@ const PolicyFormInner: React.FC<{
         <Button type="button" variant="secondary" disabled={loading} onClick={onCancel}>
           <span>{t('mon.incidents.common.cancel')}</span>
         </Button>
-        <Button type="submit" variant="primary" disabled={loading || name.trim().length < 2}>
+        <Button type="submit" variant="default" disabled={loading || name.trim().length < 2}>
           <span>{t('mon.incidents.governanceTab.policySaveBtn')}</span>
         </Button>
       </DialogFooter>
@@ -269,33 +270,33 @@ const RunbookFormInner: React.FC<{
 
         <label className="flex flex-col gap-1 text-xs text-muted">
           <span>{t('mon.incidents.governanceTab.runbookFields.triageSteps')}</span>
-          <textarea
+          <Textarea
             value={triageRaw}
             onChange={(e) => setTriageRaw(e.target.value)}
             rows={3}
             required
-            className="w-full rounded-md border border-border-strong bg-bg px-2.5 py-2 text-xs text-fg focus-visible:border-focus focus-visible:outline-none"
+            className="text-xs"
           />
         </label>
 
         <label className="flex flex-col gap-1 text-xs text-muted">
           <span>{t('mon.incidents.governanceTab.runbookFields.mitigationSteps')}</span>
-          <textarea
+          <Textarea
             value={mitigationRaw}
             onChange={(e) => setMitigationRaw(e.target.value)}
             rows={3}
             required
-            className="w-full rounded-md border border-border-strong bg-bg px-2.5 py-2 text-xs text-fg focus-visible:border-focus focus-visible:outline-none"
+            className="text-xs"
           />
         </label>
 
         <label className="flex flex-col gap-1 text-xs text-muted">
           <span>{t('mon.incidents.governanceTab.runbookFields.verificationSteps')}</span>
-          <textarea
+          <Textarea
             value={verificationRaw}
             onChange={(e) => setVerificationRaw(e.target.value)}
             rows={2}
-            className="w-full rounded-md border border-border-strong bg-bg px-2.5 py-2 text-xs text-fg focus-visible:border-focus focus-visible:outline-none"
+            className="text-xs"
           />
         </label>
 
@@ -308,7 +309,7 @@ const RunbookFormInner: React.FC<{
         <Button type="button" variant="secondary" disabled={loading} onClick={onCancel}>
           <span>{t('mon.incidents.common.cancel')}</span>
         </Button>
-        <Button type="submit" variant="primary" disabled={!canSubmit}>
+        <Button type="submit" variant="default" disabled={!canSubmit}>
           <span>{t('mon.incidents.common.save')}</span>
         </Button>
       </DialogFooter>
@@ -542,7 +543,7 @@ const OwnerMappingFormInner: React.FC<{
         <Button type="button" variant="secondary" disabled={loading} onClick={onCancel}>
           <span>{t('mon.incidents.common.cancel')}</span>
         </Button>
-        <Button type="submit" variant="primary" disabled={!canSubmit}>
+        <Button type="submit" variant="default" disabled={!canSubmit}>
           <span>{t('mon.incidents.common.save')}</span>
         </Button>
       </DialogFooter>

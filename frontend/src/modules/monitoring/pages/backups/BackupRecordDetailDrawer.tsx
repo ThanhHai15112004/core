@@ -178,7 +178,7 @@ export const BackupRecordDetailDrawer: React.FC<BackupRecordDetailDrawerProps> =
           </Button>
           <Button
             size="xs"
-            variant="primary"
+            variant="default"
             disabled={!canAction}
             onClick={() => onRestore(item)}
           >

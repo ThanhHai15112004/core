@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Copy, Download } from 'lucide-react';
-import { toast } from 'sonner';
 import { useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
-import { Badge, Button, Input } from '@core/ui/primitives';
+import { Badge, Button, Input, toast } from '@core/ui/primitives';
 import { CodeBlock, DetailSheet, PanelState } from '@core/ui/blocks';
 import { RUNTIMES_KEYS, runtimesApi } from '../../services/runtimes.api';
 import type { AutoscalingTarget } from '../../types/runtimes.types';
@@ -108,7 +107,7 @@ export const AutoscalingHpaDrawer: React.FC<AutoscalingHpaDrawerProps> = ({
             <Copy />
             <span>{t('mon.runtimes.hpa.copyYaml')}</span>
           </Button>
-          <Button size="xs" variant="primary" disabled={!data?.yaml} onClick={handleDownload}>
+          <Button size="xs" variant="default" disabled={!data?.yaml} onClick={handleDownload}>
             <Download />
             <span>{t('mon.runtimes.hpa.downloadYaml')}</span>
           </Button>

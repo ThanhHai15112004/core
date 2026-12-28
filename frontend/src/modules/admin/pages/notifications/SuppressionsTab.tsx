@@ -1,6 +1,5 @@
 import React, { useDeferredValue, useMemo, useState } from 'react';
 import { Ban, Mail, Plus, RefreshCw, Search, ShieldOff, Smartphone, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime, formatNumber } from '@core/lib/format';
@@ -14,6 +13,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -189,61 +195,61 @@ export const SuppressionsTab: React.FC = () => {
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-          <table className="w-full table-fixed text-left text-xs">
-            <thead className="border-b border-border bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
-              <tr>
-                <th className="px-4 py-2.5">
+          <Table className="w-full table-fixed text-left text-xs">
+            <TableHeader className="border-b border-border bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
+              <TableRow>
+                <TableHead className="px-4 py-2.5">
                   {t('admin.notifications.suppressions.columns.destination')}
-                </th>
-                <th className="w-24 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-24 px-3 py-2.5">
                   {t('admin.notifications.suppressions.columns.channel')}
-                </th>
-                <th className="w-40 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-40 px-3 py-2.5">
                   {t('admin.notifications.suppressions.columns.reason')}
-                </th>
-                <th className="w-28 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-28 px-3 py-2.5">
                   {t('admin.notifications.suppressions.columns.status')}
-                </th>
-                <th className="w-40 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-40 px-3 py-2.5">
                   {t('admin.notifications.suppressions.columns.suppressedAt')}
-                </th>
-                <th className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
                   {t('admin.notifications.suppressions.columns.actions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {filtered.map((item) => (
-                <tr key={item.id} className="transition-colors hover:bg-surface-subtle/40">
-                  <td className="overflow-hidden px-4 py-3">
+                <TableRow key={item.id} className="transition-colors hover:bg-surface-subtle/40">
+                  <TableCell className="overflow-hidden px-4 py-3">
                     <div className="truncate font-semibold text-fg">{item.destination}</div>
                     {item.errorMessage && (
                       <div className="mt-0.5 truncate text-[11px] text-muted">
                         {item.errorMessage}
                       </div>
                     )}
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
                     <Badge variant="outline" tone="unknown">
                       {t(`admin.notifications.channels.${item.channelName}`)}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
                     <Badge variant="soft" tone="warn">
                       {t(`admin.notifications.suppressionReasons.${item.reasonName}`)}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
                     <Badge variant="soft" tone={item.isActive ? 'crit' : 'unknown'}>
                       {item.isActive
                         ? t('admin.notifications.suppressions.activeBadge')
                         : t('admin.notifications.suppressions.inactiveBadge')}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-3 font-mono text-[11px] text-muted">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 font-mono text-[11px] text-muted">
                     {formatDateTime(item.suppressedAt, locale)}
-                  </td>
-                  <td className="px-4 py-3 text-right">
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-right">
                     {canManage && (
                       <Button
                         type="button"
@@ -256,11 +262,11 @@ export const SuppressionsTab: React.FC = () => {
                         <Trash2 className="size-3.5 text-crit" />
                       </Button>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

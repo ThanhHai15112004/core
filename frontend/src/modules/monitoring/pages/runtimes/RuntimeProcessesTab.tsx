@@ -480,7 +480,7 @@ export const RuntimeProcessesTab: React.FC<RuntimeProcessesTabProps> = ({
                       <span className="inline-flex">
                         <Button
                           size="xs"
-                          variant="danger-outline"
+                          variant="destructive-outline"
                           disabled={!rt.actions.stop.allowed || commandBusy}
                           onClick={() => onRequestStopRuntime(rt)}
                         >

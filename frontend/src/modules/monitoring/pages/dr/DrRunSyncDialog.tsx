@@ -74,7 +74,7 @@ export const DrRunSyncDialog: React.FC<DrRunSyncDialogProps> = ({ open, onOpenCh
             >
               {t('ui.action.cancel')}
             </Button>
-            <Button type="submit" variant="primary" disabled={syncMut.isPending}>
+            <Button type="submit" variant="default" disabled={syncMut.isPending}>
               <Play className="size-3.5" />
               <span>
                 {syncMut.isPending

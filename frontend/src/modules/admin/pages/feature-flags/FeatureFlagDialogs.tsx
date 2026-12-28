@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { History, SlidersHorizontal } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { RelativeTime } from '@core/ui/blocks';
@@ -24,6 +23,8 @@ import {
   SheetDescription,
   SheetTitle,
   Switch,
+  toast,
+  Slider,
 } from '@core/ui/primitives';
 import type { OrganizationUnitItem } from '../../../organizations/types/organizations.types';
 import {
@@ -183,14 +184,7 @@ export const CreateFeatureFlagDialog: React.FC<{
                 </span>
                 <span className="font-mono font-semibold text-primary">{`${rolloutPercentage}%`}</span>
               </div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={rolloutPercentage}
-                onChange={(e) => setRolloutPercentage(Number(e.target.value))}
-                className="w-full accent-primary"
-              />
+              <Slider min={0} max={100} step={1} value={[rolloutPercentage]} onValueChange={(vals) => setRolloutPercentage(vals[0] ?? 0)} />
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -270,7 +264,7 @@ export const CreateFeatureFlagDialog: React.FC<{
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('admin.featureFlags.actions.cancel')}
             </Button>
-            <Button type="submit" variant="primary" disabled={isPending}>
+            <Button type="submit" variant="default" disabled={isPending}>
               {isPending ? t('admin.featureFlags.actions.saving') : t('admin.featureFlags.actions.save')}
             </Button>
           </DialogFooter>
@@ -369,14 +363,7 @@ const EditFeatureFlagForm: React.FC<{
             </span>
             <span className="font-mono font-semibold text-primary">{`${rolloutPercentage}%`}</span>
           </div>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={rolloutPercentage}
-            onChange={(e) => setRolloutPercentage(Number(e.target.value))}
-            className="w-full accent-primary"
-          />
+          <Slider min={0} max={100} step={1} value={[rolloutPercentage]} onValueChange={(vals) => setRolloutPercentage(vals[0] ?? 0)} />
         </div>
 
         <div className="space-y-1">
@@ -488,7 +475,7 @@ const EditFeatureFlagForm: React.FC<{
         <Button type="button" variant="ghost" onClick={onClose}>
           {t('admin.featureFlags.actions.cancel')}
         </Button>
-        <Button type="submit" variant="primary" disabled={isPending}>
+        <Button type="submit" variant="default" disabled={isPending}>
           {isPending ? t('admin.featureFlags.actions.saving') : t('admin.featureFlags.actions.save')}
         </Button>
       </div>

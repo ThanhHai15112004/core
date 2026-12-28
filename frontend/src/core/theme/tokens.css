@@ -124,6 +124,8 @@
   --ui-pastel-sky-fg: #7dd3fc;
   --ui-pastel-amber-bg: rgba(245, 158, 11, 0.16);
   --ui-pastel-amber-fg: #fcd34d;
+  --ui-pastel-orange-bg: rgba(249, 115, 22, 0.16);
+  --ui-pastel-orange-fg: #fdba74;
   --ui-pastel-rose-bg: rgba(244, 63, 94, 0.16);
   --ui-pastel-rose-fg: #fda4af;
   --ui-pastel-violet-bg: rgba(139, 92, 246, 0.18);
@@ -245,6 +247,8 @@
   --ui-pastel-sky-fg: #0369a1;
   --ui-pastel-amber-bg: #fffbeb;
   --ui-pastel-amber-fg: #b45309;
+  --ui-pastel-orange-bg: #fff7ed;
+  --ui-pastel-orange-fg: #ea580c;
   --ui-pastel-rose-bg: #fff1f2;
   --ui-pastel-rose-fg: #be123c;
   --ui-pastel-violet-bg: #f5f3ff;

@@ -25,6 +25,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Checkbox,
 } from '@core/ui/primitives';
 import {
   CopyButton,
@@ -253,13 +254,11 @@ export const JobsExplorerTab: React.FC<JobsExplorerTabProps> = ({
         id: 'select',
         header: () => (
           <div className="flex items-center justify-center">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={allEligibleSelected}
               disabled={!retryEnabled || eligibleVisible.length === 0}
-              onChange={handleToggleAllEligible}
+              onCheckedChange={() => handleToggleAllEligible()}
               aria-label={t('mon.jobs.explorer.selectAllAria')}
-              className="size-3.5 cursor-pointer rounded border-border accent-info-fg disabled:cursor-not-allowed disabled:opacity-40"
             />
           </div>
         ),
@@ -282,13 +281,11 @@ export const JobsExplorerTab: React.FC<JobsExplorerTabProps> = ({
             reason = t('mon.jobs.explorer.selectDisabledMax', { max: bulkMax });
 
           const checkbox = (
-            <input
-              type="checkbox"
+            <Checkbox
               checked={checked}
               disabled={disabled}
-              onChange={() => handleToggleRow(job)}
+              onCheckedChange={() => handleToggleRow(job)}
               aria-label={t('mon.jobs.explorer.selectRowAria', { id: job.id })}
-              className="size-3.5 cursor-pointer rounded border-border accent-info-fg disabled:cursor-not-allowed disabled:opacity-40"
             />
           );
 
@@ -864,7 +861,7 @@ export const JobsExplorerTab: React.FC<JobsExplorerTabProps> = ({
             </Button>
             <Button
               size="sm"
-              variant="primary"
+              variant="default"
               disabled={!retryEnabled}
               onClick={onRequestBulkRetry}
             >

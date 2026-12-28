@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { toast } from 'sonner';
 import { useAppMutation } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import {
@@ -17,6 +16,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
 } from '@core/ui/primitives';
 import { ORG_UNIT_STATUS, ORG_UNIT_TYPE } from '../../../organizations/enum/organizations.enum';
 import type { OrganizationUnitItem } from '../../../organizations/types/organizations.types';
@@ -226,7 +226,7 @@ export const OrgFormDialog: React.FC<OrgFormDialogProps> = ({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('admin.organizations.actions.cancel')}
             </Button>
-            <Button type="submit" variant="primary" disabled={isPending}>
+            <Button type="submit" variant="default" disabled={isPending}>
               {t('admin.organizations.form.submitCreate')}
             </Button>
           </DialogFooter>

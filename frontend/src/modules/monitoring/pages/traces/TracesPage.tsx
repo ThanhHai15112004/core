@@ -246,7 +246,7 @@ export const TracesPage: React.FC = () => {
               placeholder={t('mon.traces.lookup.placeholder')}
               className="max-w-lg flex-1 font-mono"
             />
-            <Button type="submit" size="sm" variant="primary" disabled={!draftId.trim()}>
+            <Button type="submit" size="sm" variant="default" disabled={!draftId.trim()}>
               <Search className="size-3.5" />
               <span>{t('mon.traces.lookup.searchBtn')}</span>
             </Button>

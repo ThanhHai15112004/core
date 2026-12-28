@@ -423,7 +423,7 @@ export const ResilienceServicesTab: React.FC<ResilienceServicesTabProps> = ({
           const btn = (
             <Button
               size="xs"
-              variant={svc.circuit.state === 'OPEN' ? 'danger-outline' : 'secondary'}
+              variant={svc.circuit.state === 'OPEN' ? 'destructive-outline' : 'secondary'}
               disabled={!opsResetEnabled}
               onClick={(e) => {
                 e.stopPropagation();
@@ -575,7 +575,7 @@ export const ResilienceServicesTab: React.FC<ResilienceServicesTabProps> = ({
             opsResetEnabled && (
               <Button
                 size="sm"
-                variant={bannerInfo.tone === 'crit' ? 'danger' : 'secondary'}
+                variant={bannerInfo.tone === 'crit' ? 'destructive' : 'secondary'}
                 onClick={onRequestResetAll}
               >
                 <RotateCcw className="size-3.5" />

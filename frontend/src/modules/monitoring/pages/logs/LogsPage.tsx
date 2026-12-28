@@ -156,7 +156,7 @@ export const LogsPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           <Button
             size="sm"
-            variant={liveTail ? 'primary' : 'secondary'}
+            variant={liveTail ? 'default' : 'secondary'}
             onClick={() => setLiveTail((v) => !v)}
           >
             {liveTail ? (

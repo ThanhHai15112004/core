@@ -11,7 +11,6 @@ import {
   Plus,
   RefreshCw,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -27,6 +26,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import { adminWorkflowsApi } from '../../services/admin-workflows.api';
@@ -226,7 +232,7 @@ export const WorkflowInstancesTab: React.FC = () => {
           <div className="inline-flex rounded-lg border border-border bg-bg p-0.5">
             <Button
               type="button"
-              variant={viewMode === 'table' ? 'primary' : 'ghost'}
+              variant={viewMode === 'table' ? 'default' : 'ghost'}
               size="xs"
               onClick={() => setViewMode('table')}
             >
@@ -235,7 +241,7 @@ export const WorkflowInstancesTab: React.FC = () => {
             </Button>
             <Button
               type="button"
-              variant={viewMode === 'kanban' ? 'primary' : 'ghost'}
+              variant={viewMode === 'kanban' ? 'default' : 'ghost'}
               size="xs"
               onClick={() => setViewMode('kanban')}
             >
@@ -272,7 +278,7 @@ export const WorkflowInstancesTab: React.FC = () => {
           {canExecute && definitions.length > 0 && (
             <Button
               type="button"
-              variant="primary"
+              variant="default"
               size="sm"
               onClick={() => setStartOpen(true)}
             >
@@ -286,45 +292,45 @@ export const WorkflowInstancesTab: React.FC = () => {
       {viewMode === 'table' ? (
         <div className="overflow-hidden rounded-2xl border border-border bg-panel">
           <div className="overflow-x-auto">
-            <table className="w-full table-fixed border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-border bg-bg text-muted">
-                  <th className="px-4 py-2.5">{t('admin.workflows.instances.colInstance')}</th>
-                  <th className="w-40 px-3 py-2.5">{t('admin.workflows.instances.colState')}</th>
-                  <th className="w-40 px-3 py-2.5">{t('admin.workflows.instances.colStatus')}</th>
-                  <th className="w-36 px-3 py-2.5">
+            <Table className="w-full table-fixed border-collapse text-left text-xs">
+              <TableHeader>
+                <TableRow className="border-b border-border bg-bg text-muted">
+                  <TableHead className="px-4 py-2.5">{t('admin.workflows.instances.colInstance')}</TableHead>
+                  <TableHead className="w-40 px-3 py-2.5">{t('admin.workflows.instances.colState')}</TableHead>
+                  <TableHead className="w-40 px-3 py-2.5">{t('admin.workflows.instances.colStatus')}</TableHead>
+                  <TableHead className="w-36 px-3 py-2.5">
                     {t('admin.workflows.instances.colInitiator')}
-                  </th>
-                  <th className="w-28 px-3 py-2.5">{t('admin.workflows.instances.colUpdated')}</th>
-                  <th className="w-24 px-3 py-2.5 text-right">
+                  </TableHead>
+                  <TableHead className="w-28 px-3 py-2.5">{t('admin.workflows.instances.colUpdated')}</TableHead>
+                  <TableHead className="w-24 px-3 py-2.5 text-right">
                     {t('admin.workflows.instances.colActions')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {filteredInstances.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="py-12 text-center text-xs text-muted">
+                  <TableRow>
+                    <TableCell colSpan={6} className="py-12 text-center text-xs text-muted">
                       {t('admin.workflows.instances.empty')}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   filteredInstances.map((item) => (
-                    <tr key={item.id} className="hover:bg-panel-2">
-                      <td className="px-4 py-3">
+                    <TableRow key={item.id} className="hover:bg-panel-2">
+                      <TableCell className="px-4 py-3">
                         <div className="space-y-0.5">
                           <div className="truncate font-medium text-fg">{item.title}</div>
                           <div className="truncate font-mono text-2xs text-muted">
                             {`${item.workflowCode} v${item.workflowVersion} · ${item.entityType} #${item.entityId}`}
                           </div>
                         </div>
-                      </td>
-                      <td className="px-3 py-3">
+                      </TableCell>
+                      <TableCell className="px-3 py-3">
                         <Badge size="xs" tone="info">
                           {item.currentStateName || item.currentStateCode}
                         </Badge>
-                      </td>
-                      <td className="px-3 py-3">
+                      </TableCell>
+                      <TableCell className="px-3 py-3">
                         <div className="flex flex-wrap items-center gap-1">
                           <Badge size="xs" tone={statusTone(item.statusName)}>
                             {t(`admin.workflows.statuses.${item.statusName}`)}
@@ -335,15 +341,15 @@ export const WorkflowInstancesTab: React.FC = () => {
                             </Badge>
                           )}
                         </div>
-                      </td>
-                      <td className="truncate px-3 py-3 text-fg-2">
+                      </TableCell>
+                      <TableCell className="truncate px-3 py-3 text-fg-2">
                         {item.initiatorFullName ||
                           (item.initiatorUserId ? `#${item.initiatorUserId}` : '—')}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap text-muted">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 whitespace-nowrap text-muted">
                         <RelativeTime value={item.updatedAt} />
-                      </td>
-                      <td className="px-3 py-3 text-right">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 text-right">
                         <Hint content={t('admin.workflows.actions.viewDetail')}>
                           <Button
                             type="button"
@@ -355,12 +361,12 @@ export const WorkflowInstancesTab: React.FC = () => {
                             <Eye />
                           </Button>
                         </Hint>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       ) : kanbanColumns.length === 0 ? (

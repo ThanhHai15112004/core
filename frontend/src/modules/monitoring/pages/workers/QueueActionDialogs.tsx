@@ -110,7 +110,7 @@ export const RetryFailedDialog: React.FC<RetryFailedDialogProps> = ({
                 key={preset}
                 type="button"
                 size="xs"
-                variant={parsedCount === preset ? 'primary' : 'secondary'}
+                variant={parsedCount === preset ? 'default' : 'secondary'}
                 onClick={() => setRawCount(String(preset))}
               >
                 <span>
@@ -131,7 +131,7 @@ export const RetryFailedDialog: React.FC<RetryFailedDialogProps> = ({
             {t('ui.action.cancel')}
           </Button>
           <Button
-            variant="primary"
+            variant="default"
             disabled={!isValid || !queueName || loading}
             onClick={() => {
               if (queueName && isValid) {

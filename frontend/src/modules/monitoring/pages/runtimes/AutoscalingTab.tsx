@@ -188,7 +188,7 @@ export const AutoscalingTab: React.FC<AutoscalingTabProps> = ({
           </span>
         </div>
 
-        <Button size="xs" variant="primary" onClick={onOpenSettings}>
+        <Button size="xs" variant="default" onClick={onOpenSettings}>
           <SlidersHorizontal />
           <span>{t('mon.runtimes.common.scalingSettings', { count: 22 })}</span>
         </Button>

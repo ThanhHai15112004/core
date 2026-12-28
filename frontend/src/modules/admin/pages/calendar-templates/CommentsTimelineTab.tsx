@@ -12,7 +12,6 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime, formatNumber } from '@core/lib/format';
@@ -26,6 +25,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -331,7 +331,7 @@ export const CommentsTimelineTab: React.FC = () => {
             <div className="flex items-center gap-2">
               <Button
                 type="button"
-                variant={internalOnly ? 'primary' : 'outline'}
+                variant={internalOnly ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => setInternalOnly((v) => !v)}
               >

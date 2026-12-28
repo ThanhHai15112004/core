@@ -354,7 +354,7 @@ export const DrSyncReconciliationTab: React.FC<DrSyncReconciliationTabProps> = (
         hint={t('mon.dr.syncTab.syncHint')}
         icon={<RefreshCw className="size-4" />}
         actions={
-          <Button size="xs" variant="primary" onClick={onOpenRunSync}>
+          <Button size="xs" variant="default" onClick={onOpenRunSync}>
             <Play className="size-3.5" />
             <span>{t('mon.dr.syncTab.runSyncBtn')}</span>
           </Button>

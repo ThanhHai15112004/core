@@ -269,7 +269,7 @@ export const DrActiveSwitchCard: React.FC<DrActiveSwitchCardProps> = ({
                   <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                     <Button
                       size="xs"
-                      variant={isCompleted ? 'secondary' : 'primary'}
+                      variant={isCompleted ? 'secondary' : 'default'}
                       disabled={stepMut.isPending}
                       onClick={() =>
                         stepMut.mutate({
@@ -352,7 +352,7 @@ export const DrActiveSwitchCard: React.FC<DrActiveSwitchCardProps> = ({
                     />
                     <Button
                       size="xs"
-                      variant="primary"
+                      variant="default"
                       disabled={stepMut.isPending}
                       onClick={() =>
                         stepMut.mutate({
@@ -415,7 +415,7 @@ export const DrActiveSwitchCard: React.FC<DrActiveSwitchCardProps> = ({
               <Button
                 type="button"
                 size="sm"
-                variant="danger"
+                variant="destructive"
                 disabled={abortMut.isPending || completeMut.isPending}
                 onClick={() => setAbortDialogOpen(true)}
               >
@@ -426,7 +426,7 @@ export const DrActiveSwitchCard: React.FC<DrActiveSwitchCardProps> = ({
               <Button
                 type="button"
                 size="sm"
-                variant="primary"
+                variant="default"
                 disabled={completeBlocked || completeMut.isPending}
                 onClick={() => setCompleteConfirmOpen(true)}
               >
@@ -522,7 +522,7 @@ export const DrActiveSwitchCard: React.FC<DrActiveSwitchCardProps> = ({
               >
                 {t('ui.action.cancel')}
               </Button>
-              <Button type="submit" variant="danger" disabled={abortMut.isPending}>
+              <Button type="submit" variant="destructive" disabled={abortMut.isPending}>
                 <XCircle className="size-3.5" />
                 <span>{t('mon.dr.switchTab.abortConfirmBtn')}</span>
               </Button>

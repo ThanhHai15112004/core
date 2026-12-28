@@ -120,7 +120,7 @@ export const WorkersHeaderStrip: React.FC<WorkersHeaderStripProps> = ({
           <span>{t('mon.workers.header.envConfigBtn')}</span>
         </Button>
 
-        <Button size="xs" variant="primary" onClick={onOpenSettings}>
+        <Button size="xs" variant="default" onClick={onOpenSettings}>
           <Settings2 className="size-3.5" />
           <span>{t('mon.workers.header.settingsBtn')}</span>
         </Button>

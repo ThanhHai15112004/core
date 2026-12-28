@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { BellRing, Check, ClipboardCheck, Plus, X } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { RelativeTime } from '@core/ui/blocks';
@@ -18,6 +17,13 @@ import {
   SheetContent,
   SheetDescription,
   SheetTitle,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import { adminRolesApi } from '../../services/admin-roles.api';
@@ -133,40 +139,40 @@ export const PamAlertsReviewsPanel: React.FC<PamAlertsReviewsPanelProps> = ({
         </div>
 
         <div className="overflow-x-auto rounded-2xl border border-border bg-panel">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-bg text-muted">
-                <th className="px-3 py-2.5">{t('admin.roles.pam.alerts.event')}</th>
-                <th className="px-3 py-2.5">{t('admin.roles.pam.alerts.actor')}</th>
-                <th className="px-3 py-2.5">{t('admin.roles.pam.alerts.target')}</th>
-                <th className="px-3 py-2.5">{t('admin.roles.pam.alerts.time')}</th>
-                <th className="px-3 py-2.5 text-right" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="w-full border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-muted">
+                <TableHead className="px-3 py-2.5">{t('admin.roles.pam.alerts.event')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.roles.pam.alerts.actor')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.roles.pam.alerts.target')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.roles.pam.alerts.time')}</TableHead>
+                <TableHead className="px-3 py-2.5 text-right" />
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {alertList.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-8 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={5} className="py-8 text-center text-xs text-muted">
                     {t('admin.roles.pam.alerts.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 alertList.map((a) => (
-                  <tr key={a.id} className="hover:bg-panel-2">
-                    <td className="px-3 py-2.5">
+                  <TableRow key={a.id} className="hover:bg-panel-2">
+                    <TableCell className="px-3 py-2.5">
                       <div className="font-medium text-fg">{a.eventType}</div>
                       <div className="truncate text-2xs text-muted">{a.action}</div>
-                    </td>
-                    <td className="px-3 py-2.5 text-fg-2">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-fg-2">
                       {a.actorUsername || a.actorUserId || '—'}
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-2xs text-fg">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-2xs text-fg">
                       {a.targetCode || '—'}
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-muted">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 whitespace-nowrap text-muted">
                       <RelativeTime value={a.createdAt} />
-                    </td>
-                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-right whitespace-nowrap">
                       {a.acknowledgedAt ? (
                         <span className="rounded-full bg-pastel-mint-bg px-2 py-0.5 text-2xs font-medium text-pastel-mint-fg">
                           {t('admin.roles.pam.alerts.acked')}
@@ -182,12 +188,12 @@ export const PamAlertsReviewsPanel: React.FC<PamAlertsReviewsPanelProps> = ({
                           {t('admin.roles.pam.alerts.ack')}
                         </Button>
                       ) : null}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 
@@ -199,7 +205,7 @@ export const PamAlertsReviewsPanel: React.FC<PamAlertsReviewsPanelProps> = ({
             <span>{t('admin.roles.pam.reviews.title')}</span>
           </div>
           {canManage && (
-            <Button type="button" variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+            <Button type="button" variant="default" size="sm" onClick={() => setCreateOpen(true)}>
               <Plus />
               <span>{t('admin.roles.pam.reviews.createBtn')}</span>
             </Button>
@@ -207,47 +213,47 @@ export const PamAlertsReviewsPanel: React.FC<PamAlertsReviewsPanelProps> = ({
         </div>
 
         <div className="overflow-x-auto rounded-2xl border border-border bg-panel">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-bg text-muted">
-                <th className="px-3 py-2.5">{t('admin.roles.pam.reviews.code')}</th>
-                <th className="px-3 py-2.5">{t('admin.roles.pam.reviews.progress')}</th>
-                <th className="px-3 py-2.5">{t('admin.roles.pam.reviews.due')}</th>
-                <th className="px-3 py-2.5">{t('admin.roles.pam.reviews.status')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="w-full border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-muted">
+                <TableHead className="px-3 py-2.5">{t('admin.roles.pam.reviews.code')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.roles.pam.reviews.progress')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.roles.pam.reviews.due')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.roles.pam.reviews.status')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {reviewList.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="py-8 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={4} className="py-8 text-center text-xs text-muted">
                     {t('admin.roles.pam.reviews.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 reviewList.map((rev) => (
-                  <tr
+                  <TableRow
                     key={rev.id}
                     onClick={() => setSelectedReviewId(rev.id)}
                     className="cursor-pointer hover:bg-panel-2"
                   >
-                    <td className="px-3 py-2.5">
+                    <TableCell className="px-3 py-2.5">
                       <div className="font-semibold text-fg">{rev.title}</div>
                       <div className="font-mono text-2xs text-muted">{rev.reviewCode}</div>
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-2xs tabular-nums text-fg-2">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-2xs tabular-nums text-fg-2">
                       {`${rev.decidedItems}/${rev.totalItems}`}
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-muted">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 whitespace-nowrap text-muted">
                       <RelativeTime value={rev.dueAt} />
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <PamStatusPill statusName={rev.statusName} />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 
@@ -294,7 +300,7 @@ export const PamAlertsReviewsPanel: React.FC<PamAlertsReviewsPanelProps> = ({
               <Button type="button" variant="ghost" onClick={() => setCreateOpen(false)}>
                 {t('admin.roles.actions.cancel')}
               </Button>
-              <Button type="submit" variant="primary" disabled={creatingReview}>
+              <Button type="submit" variant="default" disabled={creatingReview}>
                 {t('admin.roles.pam.reviews.createBtn')}
               </Button>
             </DialogFooter>

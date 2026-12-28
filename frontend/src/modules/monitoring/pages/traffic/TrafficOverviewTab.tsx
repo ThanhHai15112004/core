@@ -336,7 +336,7 @@ export const TrafficOverviewTab: React.FC<TrafficOverviewTabProps> = ({
             <div onClick={(e) => e.stopPropagation()}>
               <Button
                 size="xs"
-                variant={has5xx ? 'danger-outline' : 'ghost'}
+                variant={has5xx ? 'destructive-outline' : 'ghost'}
                 onClick={() => onOpenLogs(ep.route, has5xx ? '5xx' : undefined)}
               >
                 <FileText />

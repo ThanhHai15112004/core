@@ -12,7 +12,6 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime, formatNumber } from '@core/lib/format';
@@ -31,6 +30,13 @@ import {
   SheetDescription,
   SheetTitle,
   Switch,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import { adminReliabilityApi } from '../../services/admin-reliability.api';
@@ -407,33 +413,33 @@ export const OutboxTab: React.FC = () => {
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-xs">
-          <table className="w-full table-fixed border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
-                <th className="w-60 px-4 py-2.5 whitespace-nowrap">
+          <Table className="w-full table-fixed border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
+                <TableHead className="w-60 px-4 py-2.5 whitespace-nowrap">
                   {t('admin.reliability.outbox.table.event')}
-                </th>
-                <th className="w-48 px-3 py-2.5 whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-48 px-3 py-2.5 whitespace-nowrap">
                   {t('admin.reliability.outbox.table.sourceDest')}
-                </th>
-                <th className="w-32 px-3 py-2.5 whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-32 px-3 py-2.5 whitespace-nowrap">
                   {t('admin.reliability.outbox.table.attempts')}
-                </th>
-                <th className="w-32 px-3 py-2.5 whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-32 px-3 py-2.5 whitespace-nowrap">
                   {t('admin.reliability.outbox.table.status')}
-                </th>
-                <th className="w-40 px-3 py-2.5 whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-40 px-3 py-2.5 whitespace-nowrap">
                   {t('admin.reliability.outbox.table.occurredAt')}
-                </th>
-                <th className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
                   {t('admin.reliability.common.actions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {filtered.map((ev) => (
-                <tr key={ev.id} className="hover:bg-surface-subtle/60">
-                  <td className="overflow-hidden px-4 py-2.5">
+                <TableRow key={ev.id} className="hover:bg-surface-subtle/60">
+                  <TableCell className="overflow-hidden px-4 py-2.5">
                     <button
                       type="button"
                       onClick={() => setDetailId(ev.id)}
@@ -444,14 +450,14 @@ export const OutboxTab: React.FC = () => {
                       </div>
                       <div className="truncate font-mono text-[11px] text-muted">{ev.eventId}</div>
                     </button>
-                  </td>
-                  <td className="overflow-hidden px-3 py-2.5">
+                  </TableCell>
+                  <TableCell className="overflow-hidden px-3 py-2.5">
                     <div className="truncate font-medium text-fg">{ev.sourceModule}</div>
                     <div className="truncate font-mono text-[11px] text-muted">
                       {ev.destinationQueue}
                     </div>
-                  </td>
-                  <td className="px-3 py-2.5 font-mono text-[11px]">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 font-mono text-[11px]">
                     <div className="text-fg">
                       {ev.attemptCount} / {ev.maxRetries}
                     </div>
@@ -460,16 +466,16 @@ export const OutboxTab: React.FC = () => {
                         ? t('admin.reliability.common.ms', { value: ev.publishLagMs })
                         : t('admin.reliability.common.none')}
                     </div>
-                  </td>
-                  <td className="px-3 py-2.5">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5">
                     <Badge tone={outboxStatusTone(ev.statusName)} variant="soft">
                       {getOutboxStatusLabel(t, ev.statusName)}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-2.5 font-mono text-[11px] text-muted">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 font-mono text-[11px] text-muted">
                     {formatDateTime(ev.occurredAt, locale)}
-                  </td>
-                  <td className="px-4 py-2.5 text-right">
+                  </TableCell>
+                  <TableCell className="px-4 py-2.5 text-right">
                     <Button
                       size="sm"
                       variant="ghost"
@@ -480,11 +486,11 @@ export const OutboxTab: React.FC = () => {
                     >
                       <Eye className="size-3.5" />
                     </Button>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

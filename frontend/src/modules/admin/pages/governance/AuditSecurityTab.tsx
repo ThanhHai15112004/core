@@ -26,6 +26,12 @@ import {
   SheetContent,
   SheetDescription,
   SheetTitle,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import {
   adminGovernanceApi,
@@ -377,7 +383,7 @@ export const AuditSecurityTab: React.FC = () => {
             />
           ) : (
             <>
-              <table className="w-full table-fixed text-xs">
+              <Table className="w-full table-fixed text-xs">
                 <colgroup>
                   <col className="w-[16%]" />
                   <col className="w-[15%]" />
@@ -387,43 +393,43 @@ export const AuditSecurityTab: React.FC = () => {
                   <col className="w-[11%]" />
                   <col className="w-[8%]" />
                 </colgroup>
-                <thead>
-                  <tr className="border-b border-border bg-surface-subtle text-left text-muted">
-                    <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                <TableHeader>
+                  <TableRow className="border-b border-border bg-surface-subtle text-left text-muted">
+                    <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                       {t('admin.governance.audit.table.timeId')}
-                    </th>
-                    <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                    </TableHead>
+                    <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                       {t('admin.governance.audit.table.actor')}
-                    </th>
-                    <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                    </TableHead>
+                    <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                       {t('admin.governance.audit.table.moduleFeature')}
-                    </th>
-                    <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                    </TableHead>
+                    <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                       {t('admin.governance.audit.table.action')}
-                    </th>
-                    <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                    </TableHead>
+                    <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                       {t('admin.governance.audit.table.resource')}
-                    </th>
-                    <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                    </TableHead>
+                    <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                       {t('admin.governance.audit.table.sourceIp')}
-                    </th>
-                    <th className="whitespace-nowrap px-3 py-2.5 text-right font-medium">
+                    </TableHead>
+                    <TableHead className="whitespace-nowrap px-3 py-2.5 text-right font-medium">
                       {t('admin.governance.common.actions')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border">
                   {logs.map((row) => (
-                    <tr key={row.id} className="hover:bg-surface-subtle/60">
-                      <td className="overflow-hidden px-3 py-2.5">
+                    <TableRow key={row.id} className="hover:bg-surface-subtle/60">
+                      <TableCell className="overflow-hidden px-3 py-2.5">
                         <span className="block truncate font-medium text-fg">
                           {formatDateTime(row.createdAt, locale)}
                         </span>
                         <span className="block truncate font-mono text-[11px] text-muted">
                           {`#${row.id}`}
                         </span>
-                      </td>
-                      <td className="overflow-hidden px-3 py-2.5">
+                      </TableCell>
+                      <TableCell className="overflow-hidden px-3 py-2.5">
                         <span className="block truncate font-medium text-fg">
                           {row.actorDisplayName ??
                             (row.actorUserId ? `User #${row.actorUserId}` : t('admin.governance.common.none'))}
@@ -431,29 +437,29 @@ export const AuditSecurityTab: React.FC = () => {
                         <span className="block truncate text-[11px] text-muted">
                           {row.actorTypeName ?? `Type ${row.actorType}`}
                         </span>
-                      </td>
-                      <td className="overflow-hidden px-3 py-2.5">
+                      </TableCell>
+                      <TableCell className="overflow-hidden px-3 py-2.5">
                         <span className="block truncate font-mono text-fg">{row.module}</span>
                         <span className="block truncate text-[11px] text-muted">{row.feature}</span>
-                      </td>
-                      <td className="overflow-hidden px-3 py-2.5">
+                      </TableCell>
+                      <TableCell className="overflow-hidden px-3 py-2.5">
                         <Badge tone="info" variant="soft" className="max-w-full" title={row.action}>
                           <span className="truncate">{row.action}</span>
                         </Badge>
-                      </td>
-                      <td className="overflow-hidden px-3 py-2.5">
+                      </TableCell>
+                      <TableCell className="overflow-hidden px-3 py-2.5">
                         <span className="block truncate font-mono text-fg">
                           {row.resourceType
                             ? `${row.resourceType}${row.resourceId ? `:${row.resourceId}` : ''}`
                             : t('admin.governance.common.none')}
                         </span>
-                      </td>
-                      <td className="overflow-hidden px-3 py-2.5">
+                      </TableCell>
+                      <TableCell className="overflow-hidden px-3 py-2.5">
                         <span className="block truncate font-mono text-muted">
                           {row.ipAddress ?? t('admin.governance.common.none')}
                         </span>
-                      </td>
-                      <td className="px-3 py-2.5 text-right">
+                      </TableCell>
+                      <TableCell className="px-3 py-2.5 text-right">
                         <Button
                           type="button"
                           variant="ghost"
@@ -464,11 +470,11 @@ export const AuditSecurityTab: React.FC = () => {
                         >
                           <Eye className="size-3.5" />
                         </Button>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-xs text-muted">
                 <span>
@@ -516,7 +522,7 @@ export const AuditSecurityTab: React.FC = () => {
               description={t('admin.governance.audit.emptyDesc')}
             />
           ) : (
-            <table className="w-full table-fixed text-xs">
+            <Table className="w-full table-fixed text-xs">
               <colgroup>
                 <col className="w-[22%]" />
                 <col className="w-[12%]" />
@@ -525,63 +531,63 @@ export const AuditSecurityTab: React.FC = () => {
                 <col className="w-[12%]" />
                 <col className="w-[14%]" />
               </colgroup>
-              <thead>
-                <tr className="border-b border-border bg-surface-subtle text-left text-muted">
-                  <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              <TableHeader>
+                <TableRow className="border-b border-border bg-surface-subtle text-left text-muted">
+                  <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                     {t('admin.governance.audit.table.eventType')}
-                  </th>
-                  <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                  </TableHead>
+                  <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                     {t('admin.governance.audit.table.severity')}
-                  </th>
-                  <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                  </TableHead>
+                  <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                     {t('admin.governance.audit.table.actorTarget')}
-                  </th>
-                  <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                  </TableHead>
+                  <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                     {t('admin.governance.audit.table.moduleFeature')}
-                  </th>
-                  <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                  </TableHead>
+                  <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                     {t('admin.governance.audit.table.sourceIp')}
-                  </th>
-                  <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                  </TableHead>
+                  <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                     {t('admin.governance.audit.table.timeId')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {events.map((ev) => (
-                  <tr key={ev.id} className="hover:bg-surface-subtle/60">
-                    <td className="overflow-hidden px-3 py-2.5">
+                  <TableRow key={ev.id} className="hover:bg-surface-subtle/60">
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <span className="block truncate font-mono font-medium text-fg">
                         {ev.eventType}
                       </span>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <Badge tone={severityTone(ev.severity)} variant="soft">
                         {translateEnumLabel(t, 'severities', ev.severity)}
                       </Badge>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <span className="block truncate text-fg">
                         {ev.actorId ? `Actor #${ev.actorId}` : t('admin.governance.common.none')}
                         {ev.targetUserId ? ` → #${ev.targetUserId}` : ''}
                       </span>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <span className="block truncate font-mono text-fg">{ev.module}</span>
                       <span className="block truncate text-[11px] text-muted">{ev.action}</span>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <span className="block truncate font-mono text-muted">
                         {ev.ipAddress ?? t('admin.governance.common.none')}
                       </span>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5 text-muted">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5 text-muted">
                       <span className="block truncate">{formatDateTime(ev.occurredAt, locale)}</span>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
         </div>
       )}
@@ -596,7 +602,7 @@ export const AuditSecurityTab: React.FC = () => {
               description={t('admin.governance.audit.emptyDesc')}
             />
           ) : (
-            <table className="w-full table-fixed text-xs">
+            <Table className="w-full table-fixed text-xs">
               <colgroup>
                 <col className="w-[20%]" />
                 <col className="w-[13%]" />
@@ -605,53 +611,53 @@ export const AuditSecurityTab: React.FC = () => {
                 <col className="w-[14%]" />
                 <col className="w-[8%]" />
               </colgroup>
-              <thead>
-                <tr className="border-b border-border bg-surface-subtle text-left text-muted">
-                  <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              <TableHeader>
+                <TableRow className="border-b border-border bg-surface-subtle text-left text-muted">
+                  <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                     {t('admin.governance.audit.table.anomalyType')}
-                  </th>
-                  <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                  </TableHead>
+                  <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                     {t('admin.governance.audit.table.severity')}
-                  </th>
-                  <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                  </TableHead>
+                  <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                     {t('admin.governance.audit.table.message')}
-                  </th>
-                  <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                  </TableHead>
+                  <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                     {t('admin.governance.audit.table.sourceIp')}
-                  </th>
-                  <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                  </TableHead>
+                  <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                     {t('admin.governance.audit.table.detectedAt')}
-                  </th>
-                  <th className="whitespace-nowrap px-3 py-2.5 text-right font-medium">
+                  </TableHead>
+                  <TableHead className="whitespace-nowrap px-3 py-2.5 text-right font-medium">
                     {t('admin.governance.common.actions')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {alerts.map((al) => (
-                  <tr key={al.id} className="hover:bg-surface-subtle/60">
-                    <td className="overflow-hidden px-3 py-2.5">
+                  <TableRow key={al.id} className="hover:bg-surface-subtle/60">
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <span className="block truncate font-mono font-medium text-fg">
                         {al.anomalyType}
                       </span>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <Badge tone={severityTone(al.severity)} variant="soft">
                         {translateEnumLabel(t, 'severities', al.severity)}
                       </Badge>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <span className="block truncate text-fg">{al.message}</span>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <span className="block truncate font-mono text-muted">
                         {al.ipAddress ?? t('admin.governance.common.none')}
                       </span>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5 text-muted">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5 text-muted">
                       <span className="block truncate">{formatDateTime(al.detectedAt, locale)}</span>
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-right">
                       <Button
                         type="button"
                         variant="ghost"
@@ -662,11 +668,11 @@ export const AuditSecurityTab: React.FC = () => {
                       >
                         <Eye className="size-3.5" />
                       </Button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
         </div>
       )}

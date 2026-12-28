@@ -14,6 +14,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { adminNavigationFieldsApi } from '../../services/admin-navigation-fields.api';
 import { ALL_FILTER } from './nav-fields-helpers';
@@ -97,56 +103,56 @@ export const CustomFieldsHistoryTab: React.FC = () => {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full table-fixed border-collapse text-left text-xs">
-          <thead>
-            <tr className="border-b border-border bg-bg text-muted">
-              <th className="w-60 px-4 py-2.5">
+        <Table className="w-full table-fixed border-collapse text-left text-xs">
+          <TableHeader>
+            <TableRow className="border-b border-border bg-bg text-muted">
+              <TableHead className="w-60 px-4 py-2.5">
                 {t('admin.navigationFields.history.colField')}
-              </th>
-              <th className="w-36 px-3 py-2.5">
+              </TableHead>
+              <TableHead className="w-36 px-3 py-2.5">
                 {t('admin.navigationFields.history.colAction')}
-              </th>
-              <th className="px-3 py-2.5">
+              </TableHead>
+              <TableHead className="px-3 py-2.5">
                 {t('admin.navigationFields.history.colChanged')}
-              </th>
-              <th className="w-32 px-3 py-2.5">
+              </TableHead>
+              <TableHead className="w-32 px-3 py-2.5">
                 {t('admin.navigationFields.history.colActor')}
-              </th>
-              <th className="w-28 px-3 py-2.5">
+              </TableHead>
+              <TableHead className="w-28 px-3 py-2.5">
                 {t('admin.navigationFields.history.colTime')}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-border">
             {rows.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="py-12 text-center text-xs text-muted">
+              <TableRow>
+                <TableCell colSpan={5} className="py-12 text-center text-xs text-muted">
                   {t('admin.navigationFields.history.empty')}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               rows.map((rec) => (
-                <tr key={rec.id} className="hover:bg-panel-2">
-                  <td className="truncate px-4 py-2.5 font-mono text-2xs font-medium text-fg">
+                <TableRow key={rec.id} className="hover:bg-panel-2">
+                  <TableCell className="truncate px-4 py-2.5 font-mono text-2xs font-medium text-fg">
                     {`${rec.entityCode}.${rec.fieldKey}`}
-                  </td>
-                  <td className="px-3 py-2.5">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5">
                     <Badge size="xs">{rec.actionType}</Badge>
-                  </td>
-                  <td className="truncate px-3 py-2.5 font-mono text-2xs text-muted">
+                  </TableCell>
+                  <TableCell className="truncate px-3 py-2.5 font-mono text-2xs text-muted">
                     {`${rec.changedFields.join(', ') || '—'}${rec.reason ? ` · ${rec.reason}` : ''}`}
-                  </td>
-                  <td className="px-3 py-2.5 text-fg-2">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 text-fg-2">
                     {rec.actorUserId ? `#${rec.actorUserId}` : '—'}
-                  </td>
-                  <td className="px-3 py-2.5 whitespace-nowrap text-muted">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 whitespace-nowrap text-muted">
                     <RelativeTime value={rec.createdAt} />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

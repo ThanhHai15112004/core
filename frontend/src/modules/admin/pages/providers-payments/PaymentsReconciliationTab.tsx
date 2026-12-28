@@ -13,6 +13,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -280,38 +286,38 @@ export const PaymentsReconciliationTab: React.FC = () => {
             />
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-xs">
-              <table className="w-full table-fixed border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
-                    <th className="w-56 px-4 py-2.5 whitespace-nowrap">
+              <Table className="w-full table-fixed border-collapse text-left text-xs">
+                <TableHeader>
+                  <TableRow className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
+                    <TableHead className="w-56 px-4 py-2.5 whitespace-nowrap">
                       {t('admin.providersPayments.reconciliation.runs.codeColumn')}
-                    </th>
-                    <th className="w-44 px-3 py-2.5 whitespace-nowrap">
+                    </TableHead>
+                    <TableHead className="w-44 px-3 py-2.5 whitespace-nowrap">
                       {t('admin.providersPayments.reconciliation.runs.periodColumn')}
-                    </th>
-                    <th className="w-36 px-3 py-2.5 whitespace-nowrap">
+                    </TableHead>
+                    <TableHead className="w-36 px-3 py-2.5 whitespace-nowrap">
                       {t('admin.providersPayments.reconciliation.runs.countsColumn')}
-                    </th>
-                    <th className="w-44 px-3 py-2.5 whitespace-nowrap">
+                    </TableHead>
+                    <TableHead className="w-44 px-3 py-2.5 whitespace-nowrap">
                       {t('admin.providersPayments.reconciliation.runs.amountColumn')}
-                    </th>
-                    <th className="w-28 px-3 py-2.5 whitespace-nowrap">
+                    </TableHead>
+                    <TableHead className="w-28 px-3 py-2.5 whitespace-nowrap">
                       {t('admin.providersPayments.reconciliation.runs.statusColumn')}
-                    </th>
-                    <th className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
+                    </TableHead>
+                    <TableHead className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
                       {t('admin.providersPayments.common.actions')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border">
                   {filteredRuns.map((run) => {
                     const issues =
                       run.mismatchCount +
                       run.missingAtProviderCount +
                       run.missingInternallyCount;
                     return (
-                      <tr key={run.id} className="hover:bg-surface-subtle/60">
-                        <td className="overflow-hidden px-4 py-2.5">
+                      <TableRow key={run.id} className="hover:bg-surface-subtle/60">
+                        <TableCell className="overflow-hidden px-4 py-2.5">
                           <button
                             type="button"
                             onClick={() => setDetailReconcileId(run.id)}
@@ -325,12 +331,12 @@ export const PaymentsReconciliationTab: React.FC = () => {
                               {t(`admin.providersPayments.reconciliationSources.${run.sourceMode}`)}
                             </div>
                           </button>
-                        </td>
-                        <td className="px-3 py-2.5 font-mono text-[11px] text-muted">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 font-mono text-[11px] text-muted">
                           <div>{formatDate(run.periodStart, locale)}</div>
                           <div>{formatDate(run.periodEnd, locale)}</div>
-                        </td>
-                        <td className="px-3 py-2.5 font-mono text-[11px]">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 font-mono text-[11px]">
                           <div className="text-ok">
                             {t('admin.providersPayments.reconciliation.runs.matchedShort', {
                               matched: run.matchedCount,
@@ -341,21 +347,21 @@ export const PaymentsReconciliationTab: React.FC = () => {
                               mismatch: issues,
                             })}
                           </div>
-                        </td>
-                        <td className="overflow-hidden px-3 py-2.5 font-mono text-[11px]">
+                        </TableCell>
+                        <TableCell className="overflow-hidden px-3 py-2.5 font-mono text-[11px]">
                           <div className="truncate text-fg">
                             {formatMinorMoney(run.internalTotalAmount, run.currency)}
                           </div>
                           <div className="truncate text-muted">
                             {formatMinorMoney(run.providerTotalAmount, run.currency)}
                           </div>
-                        </td>
-                        <td className="px-3 py-2.5">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5">
                           <Badge tone={reconciliationRunTone(run.statusName)} variant="soft">
                             {getReconciliationStatusLabel(t, run.statusName)}
                           </Badge>
-                        </td>
-                        <td className="px-4 py-2.5 text-right">
+                        </TableCell>
+                        <TableCell className="px-4 py-2.5 text-right">
                           <Button
                             size="sm"
                             variant="ghost"
@@ -366,12 +372,12 @@ export const PaymentsReconciliationTab: React.FC = () => {
                           >
                             <Eye className="size-3.5" />
                           </Button>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </div>
@@ -399,60 +405,60 @@ export const PaymentsReconciliationTab: React.FC = () => {
             />
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-xs">
-              <table className="w-full table-fixed border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
-                    <th className="w-56 px-4 py-2.5 whitespace-nowrap">
+              <Table className="w-full table-fixed border-collapse text-left text-xs">
+                <TableHeader>
+                  <TableRow className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
+                    <TableHead className="w-56 px-4 py-2.5 whitespace-nowrap">
                       {t('admin.providersPayments.reconciliation.refunds.codeColumn')}
-                    </th>
-                    <th className="w-28 px-3 py-2.5 whitespace-nowrap">
+                    </TableHead>
+                    <TableHead className="w-28 px-3 py-2.5 whitespace-nowrap">
                       {t('admin.providersPayments.reconciliation.refunds.typeColumn')}
-                    </th>
-                    <th className="w-36 px-3 py-2.5 whitespace-nowrap">
+                    </TableHead>
+                    <TableHead className="w-36 px-3 py-2.5 whitespace-nowrap">
                       {t('admin.providersPayments.reconciliation.refunds.amountColumn')}
-                    </th>
-                    <th className="w-32 px-3 py-2.5 whitespace-nowrap">
+                    </TableHead>
+                    <TableHead className="w-32 px-3 py-2.5 whitespace-nowrap">
                       {t('admin.providersPayments.reconciliation.refunds.statusColumn')}
-                    </th>
-                    <th className="w-52 px-4 py-2.5 whitespace-nowrap">
+                    </TableHead>
+                    <TableHead className="w-52 px-4 py-2.5 whitespace-nowrap">
                       {t('admin.providersPayments.reconciliation.refunds.reasonColumn')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border">
                   {filteredRefunds.map((rf) => (
-                    <tr key={rf.id} className="hover:bg-surface-subtle/60">
-                      <td className="overflow-hidden px-4 py-2.5 font-mono">
+                    <TableRow key={rf.id} className="hover:bg-surface-subtle/60">
+                      <TableCell className="overflow-hidden px-4 py-2.5 font-mono">
                         <div className="truncate font-medium text-fg">{rf.refundCode}</div>
                         <div className="truncate text-[11px] text-muted">
                           {rf.paymentCode} · {rf.providerCode}
                         </div>
-                      </td>
-                      <td className="px-3 py-2.5">
+                      </TableCell>
+                      <TableCell className="px-3 py-2.5">
                         <Badge tone="info" variant="outline">
                           {t(`admin.providersPayments.refundTypes.${rf.refundType}`)}
                         </Badge>
-                      </td>
-                      <td className="px-3 py-2.5 font-mono font-medium text-fg">
+                      </TableCell>
+                      <TableCell className="px-3 py-2.5 font-mono font-medium text-fg">
                         {formatMinorMoney(rf.amount, rf.currency)}
-                      </td>
-                      <td className="px-3 py-2.5">
+                      </TableCell>
+                      <TableCell className="px-3 py-2.5">
                         <Badge tone={refundStatusTone(rf.statusName)} variant="soft">
                           {getRefundStatusLabel(t, rf.statusName)}
                         </Badge>
-                      </td>
-                      <td className="overflow-hidden px-4 py-2.5">
+                      </TableCell>
+                      <TableCell className="overflow-hidden px-4 py-2.5">
                         <div className="truncate text-fg">
                           {rf.reason ?? t('admin.providersPayments.common.none')}
                         </div>
                         <div className="font-mono text-[11px] text-muted">
                           {formatDateTime(rf.createdAt, locale)}
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </div>
@@ -480,33 +486,33 @@ export const PaymentsReconciliationTab: React.FC = () => {
             />
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-xs">
-              <table className="w-full table-fixed border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
-                    <th className="w-56 px-4 py-2.5 whitespace-nowrap">
+              <Table className="w-full table-fixed border-collapse text-left text-xs">
+                <TableHeader>
+                  <TableRow className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
+                    <TableHead className="w-56 px-4 py-2.5 whitespace-nowrap">
                       {t('admin.providersPayments.reconciliation.callbacks.uidColumn')}
-                    </th>
-                    <th className="w-36 px-3 py-2.5 whitespace-nowrap">
+                    </TableHead>
+                    <TableHead className="w-36 px-3 py-2.5 whitespace-nowrap">
                       {t('admin.providersPayments.reconciliation.callbacks.gatewayColumn')}
-                    </th>
-                    <th className="w-44 px-3 py-2.5 whitespace-nowrap">
+                    </TableHead>
+                    <TableHead className="w-44 px-3 py-2.5 whitespace-nowrap">
                       {t('admin.providersPayments.reconciliation.callbacks.verificationColumn')}
-                    </th>
-                    <th className="w-36 px-3 py-2.5 whitespace-nowrap">
+                    </TableHead>
+                    <TableHead className="w-36 px-3 py-2.5 whitespace-nowrap">
                       {t('admin.providersPayments.reconciliation.callbacks.amountColumn')}
-                    </th>
-                    <th className="w-40 px-3 py-2.5 whitespace-nowrap">
+                    </TableHead>
+                    <TableHead className="w-40 px-3 py-2.5 whitespace-nowrap">
                       {t('admin.providersPayments.reconciliation.callbacks.timeColumn')}
-                    </th>
-                    <th className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
+                    </TableHead>
+                    <TableHead className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
                       {t('admin.providersPayments.common.actions')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border">
                   {filteredCallbacks.map((cb) => (
-                    <tr key={cb.id} className="hover:bg-surface-subtle/60">
-                      <td className="overflow-hidden px-4 py-2.5 font-mono">
+                    <TableRow key={cb.id} className="hover:bg-surface-subtle/60">
+                      <TableCell className="overflow-hidden px-4 py-2.5 font-mono">
                         <button
                           type="button"
                           onClick={() => setDetailCallback(cb)}
@@ -519,12 +525,12 @@ export const PaymentsReconciliationTab: React.FC = () => {
                             {cb.paymentCode ?? t('admin.providersPayments.common.none')}
                           </div>
                         </button>
-                      </td>
-                      <td className="overflow-hidden px-3 py-2.5 font-mono">
+                      </TableCell>
+                      <TableCell className="overflow-hidden px-3 py-2.5 font-mono">
                         <div className="truncate text-fg">{cb.providerCode}</div>
                         <div className="text-[11px] text-muted">{cb.httpMethod}</div>
-                      </td>
-                      <td className="px-3 py-2.5">
+                      </TableCell>
+                      <TableCell className="px-3 py-2.5">
                         <div className="flex flex-wrap items-center gap-1">
                           <Badge tone={callbackStatusTone(cb.verificationStatusName)} variant="soft">
                             {getCallbackStatusLabel(t, cb.verificationStatusName)}
@@ -535,14 +541,14 @@ export const PaymentsReconciliationTab: React.FC = () => {
                               : t('admin.providersPayments.reconciliation.callbacks.sigInvalid')}
                           </Badge>
                         </div>
-                      </td>
-                      <td className="px-3 py-2.5 font-mono text-fg">
+                      </TableCell>
+                      <TableCell className="px-3 py-2.5 font-mono text-fg">
                         {formatMinorMoney(cb.reportedAmount, cb.reportedCurrency)}
-                      </td>
-                      <td className="px-3 py-2.5 font-mono text-[11px] text-muted">
+                      </TableCell>
+                      <TableCell className="px-3 py-2.5 font-mono text-[11px] text-muted">
                         {formatDateTime(cb.createdAt, locale)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right">
+                      </TableCell>
+                      <TableCell className="px-4 py-2.5 text-right">
                         <Button
                           size="sm"
                           variant="ghost"
@@ -553,11 +559,11 @@ export const PaymentsReconciliationTab: React.FC = () => {
                         >
                           <Eye className="size-3.5" />
                         </Button>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </div>

@@ -1,6 +1,5 @@
 import React, { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { CircleAlert, RotateCcw, Save, SlidersHorizontal } from 'lucide-react';
-import { toast } from 'sonner';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
 import {
@@ -14,6 +13,8 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  toast,
+  Textarea,
 } from '@core/ui/primitives';
 import { CopyButton, PanelState, SearchInput } from '@core/ui/blocks';
 import type {
@@ -156,16 +157,14 @@ const SettingRow = memo<SettingRowProps>(
                 </SelectContent>
               </Select>
             ) : item.valueTypeName === 'JSON' ? (
-              <textarea
+              <Textarea
                 value={currentString}
                 disabled={saving}
                 onChange={(e) => onChange(item, e.target.value)}
                 rows={2}
                 spellCheck={false}
-                className={cn(
-                  'w-full rounded-lg border bg-panel-2 px-3 py-2 font-mono text-sm text-fg transition-colors hover:border-primary/60 focus-visible:border-primary focus-visible:outline-none',
-                  fieldError ? 'border-crit-border' : 'border-border-strong',
-                )}
+                aria-invalid={Boolean(fieldError)}
+              className="font-mono"
               />
             ) : (
               <Input
@@ -570,7 +569,7 @@ export const DynamicSettingsTab: React.FC<DynamicSettingsTabProps> = ({
               </Button>
               <Button
                 size="sm"
-                variant="primary"
+                variant="default"
                 disabled={saving}
                 onClick={() => void handleBulkSubmit()}
               >

@@ -170,7 +170,7 @@ export const DatabaseQueriesTab: React.FC<DatabaseQueriesTabProps> = ({
             <div onClick={(e) => e.stopPropagation()}>
               <Button
                 size="xs"
-                variant="danger-outline"
+                variant="destructive-outline"
                 onClick={() => setCancelTargetId(s.id)}
               >
                 <XCircle className="size-3.5" />

@@ -67,7 +67,7 @@ export const ServiceDetailDrawer: React.FC<ServiceDetailDrawerProps> = ({
   const resetBtn = (
     <Button
       size="xs"
-      variant={circuit.state === 'OPEN' ? 'danger' : 'secondary'}
+      variant={circuit.state === 'OPEN' ? 'destructive' : 'secondary'}
       disabled={!canReset}
       onClick={() => onRequestReset(service.service)}
     >

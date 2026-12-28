@@ -16,6 +16,12 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import {
   CopyButton,
@@ -422,29 +428,29 @@ export const WorkerSettingsDrawer: React.FC<WorkerSettingsDrawerProps> = ({
                 }
               >
                 <div className="overflow-hidden rounded-xl border border-border bg-panel-2/50">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
-                      <tr>
-                        <th className="px-3.5 py-2 font-semibold">
+                  <Table className="w-full text-left text-xs">
+                    <TableHeader className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
+                      <TableRow>
+                        <TableHead className="px-3.5 py-2 font-semibold">
                           {t('mon.workers.settingsDrawer.envColKey')}
-                        </th>
-                        <th className="px-3.5 py-2 text-right font-semibold">
+                        </TableHead>
+                        <TableHead className="px-3.5 py-2 text-right font-semibold">
                           {t('mon.workers.settingsDrawer.envColValue')}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/60">
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody className="divide-y divide-border/60">
                       {items.map((item) => (
-                        <tr key={`${group}-${item.key}`} className="hover:bg-panel/60">
-                          <td className="px-3.5 py-2">
+                        <TableRow key={`${group}-${item.key}`} className="hover:bg-panel/60">
+                          <TableCell className="px-3.5 py-2">
                             <div className="flex items-center gap-1.5">
                               <span className="font-mono text-xs font-medium text-fg">
                                 {item.key}
                               </span>
                               <CopyButton value={item.key} />
                             </div>
-                          </td>
-                          <td className="max-w-60 truncate px-3.5 py-2 text-right font-mono text-xs text-fg-2">
+                          </TableCell>
+                          <TableCell className="max-w-60 truncate px-3.5 py-2 text-right font-mono text-xs text-fg-2">
                             {typeof item.value === 'boolean' ? (
                               <Badge tone={item.value ? 'ok' : 'unknown'} size="xs">
                                 {t(
@@ -460,11 +466,11 @@ export const WorkerSettingsDrawer: React.FC<WorkerSettingsDrawerProps> = ({
                             ) : (
                               String(item.value)
                             )}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </DetailSection>
             ))
@@ -511,7 +517,7 @@ export const WorkerSettingsDrawer: React.FC<WorkerSettingsDrawerProps> = ({
             </Button>
             <Button
               size="xs"
-              variant="primary"
+              variant="default"
               disabled={dirtyCount === 0 || hasValidationErrors || bulkSaveMut.isPending}
               onClick={handleSave}
             >

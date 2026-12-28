@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useContext, useMemo, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react';
 import { cn } from '../../lib/cn';
@@ -7,7 +7,7 @@ import { Link } from '../../router/index';
 import { TONE_CLASS, type Tone } from '../../theme/tone';
 import { Hint } from '../primitives/tooltip';
 import { StatusDot } from '../blocks/StatusDot';
-import { useShell } from './shell-context';
+import { ShellContext } from './shell-context';
 
 export interface NavItem {
   id: string;
@@ -50,6 +50,8 @@ interface SidebarProps {
   /** Bật ô lọc nhanh menu ngay đầu sidebar. */
   searchable?: boolean;
   searchPlaceholder?: string;
+  /** Tuỳ chọn xử lý thu gọn khi dùng Sidebar độc lập bên ngoài AppShell. */
+  onToggleCollapsed?: () => void;
   footer?: (rail: boolean) => React.ReactNode;
 }
 
@@ -64,10 +66,13 @@ export function Sidebar({
   onNavigate,
   searchable,
   searchPlaceholder,
+  onToggleCollapsed,
   footer,
 }: SidebarProps) {
   const { t } = useLocale();
-  const { collapsed, toggleCollapsed } = useShell();
+  const shell = useContext(ShellContext);
+  const collapsed = shell?.collapsed ?? rail;
+  const toggleCollapsed = onToggleCollapsed ?? shell?.toggleCollapsed;
   const [query, setQuery] = useState('');
   const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
@@ -203,7 +208,7 @@ export function Sidebar({
             {brand.subtitle && <span className="truncate text-2xs text-sidebar-muted">{brand.subtitle}</span>}
           </span>
         )}
-        {!rail && (
+        {!rail && toggleCollapsed && (
           <Hint content={t('ui.sidebar.collapse')} side="right">
             <button
               type="button"
@@ -294,7 +299,7 @@ export function Sidebar({
 
       <div className="shrink-0 border-t border-sidebar-border p-2.5">
         {footer?.(rail)}
-        {rail && (
+        {rail && toggleCollapsed && (
           <Hint content={t('ui.sidebar.expand')} side="right">
             <button
               type="button"

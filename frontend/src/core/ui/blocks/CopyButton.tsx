@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '../primitives/toast';
 import { useLocale } from '../../i18n/index';
 import { Button } from '../primitives/button';
 import { Hint } from '../primitives/tooltip';

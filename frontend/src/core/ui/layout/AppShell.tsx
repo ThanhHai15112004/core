@@ -54,7 +54,7 @@ export function AppShell({ sidebar, topbar, children, className }: AppShellProps
       <div className={cn('flex min-h-screen bg-bg text-fg', className)}>
         <aside
           className={cn(
-            'sticky top-0 hidden h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-fg transition-[width] duration-200 md:flex',
+            'sticky top-0 hidden h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-fg transition-[width] duration-[var(--duration-normal)] ease-[var(--ease-standard)] md:flex',
             collapsed ? 'w-16' : 'w-64',
           )}
         >
@@ -62,7 +62,7 @@ export function AppShell({ sidebar, topbar, children, className }: AppShellProps
         </aside>
 
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-          <SheetContent side="left" width="sm" className="w-64 border-sidebar-border bg-sidebar text-sidebar-fg" hideClose aria-describedby={undefined}>
+          <SheetContent side="left" width="sm" className="w-64 border-sidebar-border bg-sidebar text-sidebar-fg" showCloseButton={false} aria-describedby={undefined}>
             <SheetTitle className="sr-only">{t('ui.sidebar.menu')}</SheetTitle>
             {sidebar({ rail: false, onNavigate: closeMobile })}
           </SheetContent>

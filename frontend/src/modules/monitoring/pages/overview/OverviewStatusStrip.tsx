@@ -48,7 +48,7 @@ export const OverviewStatusStrip: React.FC = () => {
       </div>
 
       {health?.actionSection && status !== 'healthy' && (
-        <Button size="sm" variant="primary" className="rounded-lg shadow-sm" onClick={() => navigate(health.actionSection!)}>
+        <Button size="sm" variant="default" className="rounded-lg shadow-sm" onClick={() => navigate(health.actionSection!)}>
           <span>{t('mon.overview.inspectIssue')}</span>
           <ArrowRight />
         </Button>

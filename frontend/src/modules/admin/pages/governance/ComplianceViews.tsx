@@ -10,7 +10,16 @@ import {
 } from 'lucide-react';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime, formatNumber } from '@core/lib/format';
-import { Badge, Button } from '@core/ui/primitives';
+import {
+  Badge,
+  Button,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import type {
   ComplianceCheckHistoryItem,
   ComplianceControlItem,
@@ -105,7 +114,7 @@ export const ControlsView: React.FC<{
           description={t('admin.governance.compliance.emptyDesc')}
         />
       ) : (
-        <table className="w-full table-fixed text-xs">
+        <Table className="w-full table-fixed text-xs">
           <colgroup>
             <col className="w-[28%]" />
             <col className="w-[22%]" />
@@ -114,61 +123,61 @@ export const ControlsView: React.FC<{
             <col className="w-[13%]" />
             <col className="w-[12%]" />
           </colgroup>
-          <thead>
-            <tr className="border-b border-border bg-surface-subtle text-left text-muted">
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+          <TableHeader>
+            <TableRow className="border-b border-border bg-surface-subtle text-left text-muted">
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.controlsTable.codeTitle')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.controlsTable.domainFramework')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.controlsTable.frequency')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.controlsTable.lastResult')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.controlsTable.dueStatus')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 text-right font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 text-right font-medium">
                 {t('admin.governance.common.actions')}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-border">
             {controls.map((c) => (
-              <tr key={c.id} className="hover:bg-surface-subtle/60">
-                <td className="overflow-hidden px-3 py-2.5">
+              <TableRow key={c.id} className="hover:bg-surface-subtle/60">
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate font-medium text-fg">{c.title}</span>
                   <span className="block truncate font-mono text-[11px] text-muted">
                     {c.controlCode}
                   </span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate font-mono text-fg">{c.domain}</span>
                   <span className="block truncate text-[11px] text-muted">
                     {c.frameworkTags.join(', ') || t('admin.governance.common.none')}
                   </span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate text-fg">
                     {translateEnumLabel(t, 'frequencies', c.frequency)}
                   </span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <Badge tone={checkResultTone(c.lastCheckResult)} variant="soft">
                     {c.lastCheckResult
                       ? translateEnumLabel(t, 'checkResults', c.lastCheckResult)
                       : t('admin.governance.common.none')}
                   </Badge>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <Badge tone={dueStatusTone(c.dueStatus)} variant="soft">
                     {translateEnumLabel(t, 'dueStatuses', c.dueStatus)}
                   </Badge>
-                </td>
-                <td className="px-3 py-2.5 text-right">
+                </TableCell>
+                <TableCell className="px-3 py-2.5 text-right">
                   <div className="inline-flex items-center gap-1">
                     {canCheck && (
                       <Button
@@ -198,11 +207,11 @@ export const ControlsView: React.FC<{
                       </Button>
                     )}
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </div>
   );
@@ -220,44 +229,44 @@ export const ChecksView: React.FC<{ checks: ComplianceCheckHistoryItem[] }> = ({
           description={t('admin.governance.compliance.emptyDesc')}
         />
       ) : (
-        <table className="w-full table-fixed text-xs">
+        <Table className="w-full table-fixed text-xs">
           <colgroup>
             <col className="w-[28%]" />
             <col className="w-[18%]" />
             <col className="w-[16%]" />
             <col className="w-[38%]" />
           </colgroup>
-          <thead>
-            <tr className="border-b border-border bg-surface-subtle text-left text-muted">
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+          <TableHeader>
+            <TableRow className="border-b border-border bg-surface-subtle text-left text-muted">
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.checksTable.control')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.checksTable.checkedAt')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.checksTable.result')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.checksTable.findings')}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-border">
             {checks.map((ch) => (
-              <tr key={ch.id} className="hover:bg-surface-subtle/60">
-                <td className="overflow-hidden px-3 py-2.5">
+              <TableRow key={ch.id} className="hover:bg-surface-subtle/60">
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate font-medium text-fg">
                     {ch.controlTitle ?? `Control #${ch.controlId}`}
                   </span>
                   <span className="block truncate font-mono text-[11px] text-muted">
                     {ch.controlCode ?? `#${ch.controlId}`}
                   </span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5 text-muted">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5 text-muted">
                   <span className="block truncate">{formatDateTime(ch.checkedAt, locale)}</span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <div className="flex items-center gap-1.5">
                     <Badge tone={checkResultTone(ch.result)} variant="soft">
                       {translateEnumLabel(t, 'checkResults', ch.result)}
@@ -266,16 +275,16 @@ export const ChecksView: React.FC<{ checks: ComplianceCheckHistoryItem[] }> = ({
                       <span className="font-mono text-muted">{`${ch.score}%`}</span>
                     )}
                   </div>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate text-fg">
                     {ch.findings ?? ch.remediationPlan ?? t('admin.governance.common.none')}
                   </span>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </div>
   );
@@ -297,7 +306,7 @@ export const EvidencesView: React.FC<{
           description={t('admin.governance.compliance.emptyDesc')}
         />
       ) : (
-        <table className="w-full table-fixed text-xs">
+        <Table className="w-full table-fixed text-xs">
           <colgroup>
             <col className="w-[40%]" />
             <col className="w-[14%]" />
@@ -305,50 +314,50 @@ export const EvidencesView: React.FC<{
             <col className="w-[20%]" />
             <col className="w-[10%]" />
           </colgroup>
-          <thead>
-            <tr className="border-b border-border bg-surface-subtle text-left text-muted">
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+          <TableHeader>
+            <TableRow className="border-b border-border bg-surface-subtle text-left text-muted">
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.evidencesTable.titleType')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.evidencesTable.controlId')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.evidencesTable.status')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.evidencesTable.validUntil')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 text-right font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 text-right font-medium">
                 {t('admin.governance.common.actions')}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-border">
             {evidences.map((ev) => (
-              <tr key={ev.id} className="hover:bg-surface-subtle/60">
-                <td className="overflow-hidden px-3 py-2.5">
+              <TableRow key={ev.id} className="hover:bg-surface-subtle/60">
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate font-medium text-fg">{ev.title}</span>
                   <span className="block truncate text-[11px] text-muted">
                     {translateEnumLabel(t, 'evidenceTypes', ev.evidenceType)}
                   </span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5 font-mono text-fg">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5 font-mono text-fg">
                   {`#${ev.controlId}`}
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <Badge tone={evidenceStatusTone(ev.status)} variant="soft">
                     {translateEnumLabel(t, 'evidenceStatuses', ev.status)}
                   </Badge>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5 text-muted">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5 text-muted">
                   <span className="block truncate">
                     {ev.validUntil
                       ? formatDateTime(ev.validUntil, locale)
                       : t('admin.governance.common.none')}
                   </span>
-                </td>
-                <td className="px-3 py-2.5 text-right">
+                </TableCell>
+                <TableCell className="px-3 py-2.5 text-right">
                   {canManage && (
                     <Button
                       type="button"
@@ -361,11 +370,11 @@ export const EvidencesView: React.FC<{
                       <Trash2 className="size-3.5" />
                     </Button>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </div>
   );
@@ -388,7 +397,7 @@ export const VendorsView: React.FC<{
           description={t('admin.governance.compliance.emptyDesc')}
         />
       ) : (
-        <table className="w-full table-fixed text-xs">
+        <Table className="w-full table-fixed text-xs">
           <colgroup>
             <col className="w-[24%]" />
             <col className="w-[12%]" />
@@ -397,48 +406,48 @@ export const VendorsView: React.FC<{
             <col className="w-[14%]" />
             <col className="w-[15%]" />
           </colgroup>
-          <thead>
-            <tr className="border-b border-border bg-surface-subtle text-left text-muted">
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+          <TableHeader>
+            <TableRow className="border-b border-border bg-surface-subtle text-left text-muted">
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.vendorsTable.codeName')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.vendorsTable.category')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.vendorsTable.criticality')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.vendorsTable.safeguards')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.compliance.vendorsTable.dueStatus')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 text-right font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 text-right font-medium">
                 {t('admin.governance.common.actions')}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-border">
             {vendors.map((v) => (
-              <tr key={v.id} className="hover:bg-surface-subtle/60">
-                <td className="overflow-hidden px-3 py-2.5">
+              <TableRow key={v.id} className="hover:bg-surface-subtle/60">
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate font-medium text-fg">{v.name}</span>
                   <span className="block truncate font-mono text-[11px] text-muted">
                     {v.vendorCode}
                   </span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <Badge tone="info" variant="outline">
                     {translateEnumLabel(t, 'vendorCategories', v.category)}
                   </Badge>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <Badge tone={riskLevelTone(v.criticality)} variant="soft">
                     {translateEnumLabel(t, 'severities', v.criticality)}
                   </Badge>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate text-fg">
                     {v.fallbackVendorName ?? t('admin.governance.common.none')}
                   </span>
@@ -449,13 +458,13 @@ export const VendorsView: React.FC<{
                         : t('admin.governance.common.no')
                     }`}
                   </span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <Badge tone={dueStatusTone(v.reviewDueStatus)} variant="soft">
                     {translateEnumLabel(t, 'dueStatuses', v.reviewDueStatus)}
                   </Badge>
-                </td>
-                <td className="px-3 py-2.5 text-right">
+                </TableCell>
+                <TableCell className="px-3 py-2.5 text-right">
                   <div className="inline-flex items-center gap-1">
                     <Button
                       type="button"
@@ -479,11 +488,11 @@ export const VendorsView: React.FC<{
                       </Button>
                     )}
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </div>
   );

@@ -13,6 +13,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { DATA_SCOPE, ROLE_STATUS } from '../../../roles/enum/roles.enum';
 import type { RoleItem } from '../../../roles/types/roles.types';
@@ -201,7 +207,7 @@ export const RolesDirectoryTab: React.FC = () => {
             </Hint>
 
             {canManageRoles && (
-              <Button type="button" variant="primary" size="sm" onClick={openCreateModal}>
+              <Button type="button" variant="default" size="sm" onClick={openCreateModal}>
                 <Plus />
                 <span>{t('admin.roles.actions.create')}</span>
               </Button>
@@ -210,27 +216,27 @@ export const RolesDirectoryTab: React.FC = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left">
-            <thead>
-              <tr className="border-b border-border bg-bg text-xs font-medium text-muted">
-                <th className="px-3 py-2.5">{t('admin.roles.table.role')}</th>
-                <th className="px-3 py-2.5">{t('admin.roles.table.scope')}</th>
-                <th className="px-3 py-2.5 text-center">{t('admin.roles.table.permissions')}</th>
-                <th className="px-3 py-2.5 text-center">{t('admin.roles.table.users')}</th>
-                <th className="px-3 py-2.5">{t('admin.roles.table.status')}</th>
-                <th className="px-3 py-2.5 text-right" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border text-xs">
+          <Table className="w-full border-collapse text-left">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-xs font-medium text-muted">
+                <TableHead className="px-3 py-2.5">{t('admin.roles.table.role')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.roles.table.scope')}</TableHead>
+                <TableHead className="px-3 py-2.5 text-center">{t('admin.roles.table.permissions')}</TableHead>
+                <TableHead className="px-3 py-2.5 text-center">{t('admin.roles.table.users')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.roles.table.status')}</TableHead>
+                <TableHead className="px-3 py-2.5 text-right" />
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border text-xs">
               {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={6} className="py-12 text-center text-xs text-muted">
                     {t('admin.roles.table.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 filtered.map((r) => (
-                  <tr
+                  <TableRow
                     key={r.id}
                     onClick={() => setSelectedRoleId(r.id)}
                     className={cn(
@@ -238,7 +244,7 @@ export const RolesDirectoryTab: React.FC = () => {
                       selectedRoleId === r.id && 'bg-accent-soft',
                     )}
                   >
-                    <td className="px-3 py-3">
+                    <TableCell className="px-3 py-3">
                       <div className="flex items-center gap-2.5">
                         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-panel-2 text-2xs font-semibold text-fg">
                           {getRoleInitials(r.name || r.code)}
@@ -256,26 +262,26 @@ export const RolesDirectoryTab: React.FC = () => {
                           <div className="truncate font-mono text-2xs text-muted">{r.code}</div>
                         </div>
                       </div>
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 whitespace-nowrap">
                       <DataScopePill scope={r.dataScope} />
-                    </td>
-                    <td className="px-3 py-3 text-center whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-center whitespace-nowrap">
                       <span className="inline-flex items-center gap-1 rounded-md bg-bg px-2 py-0.5 text-2xs font-medium text-fg-2 tabular-nums">
                         <KeyRound className="size-3 text-muted" />
                         <span>{formatNumber(r.permissions.length, locale)}</span>
                       </span>
-                    </td>
-                    <td className="px-3 py-3 text-center whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-center whitespace-nowrap">
                       <span className="inline-flex items-center gap-1 rounded-md bg-bg px-2 py-0.5 text-2xs font-medium text-fg-2 tabular-nums">
                         <Users className="size-3 text-muted" />
                         <span>{formatNumber(r.userCount, locale)}</span>
                       </span>
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 whitespace-nowrap">
                       <RoleStatusPill status={r.status} />
-                    </td>
-                    <td className="px-3 py-3 text-right whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
                         {canManageRoles && (
                           <Hint content={t('admin.roles.actions.clone')}>
@@ -308,12 +314,12 @@ export const RolesDirectoryTab: React.FC = () => {
                           </Button>
                         </Hint>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 

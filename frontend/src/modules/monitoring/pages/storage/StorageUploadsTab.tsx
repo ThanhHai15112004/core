@@ -4,7 +4,16 @@ import { useAppMutation, useLiveQuery } from '@core/data';
 import { useFormat } from '@core/hooks/useFormat';
 import { useLocale } from '@core/i18n/index';
 import { NO_VALUE } from '@core/lib/format';
-import { Badge, Button } from '@core/ui/primitives';
+import {
+  Badge,
+  Button,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import {
   AvailableView,
   ConfirmDialog,
@@ -113,7 +122,7 @@ export const StorageUploadsTab: React.FC<StorageUploadsTabProps> = ({
           abortEnabled ? (
             <Button
               size="xs"
-              variant="danger-outline"
+              variant="destructive-outline"
               onClick={() => setAbortTarget(row.original)}
             >
               <XCircle className="size-3.5" />
@@ -268,48 +277,48 @@ export const StorageUploadsTab: React.FC<StorageUploadsTabProps> = ({
                     <p className="text-xs text-muted">{t('mon.storage.uploads.estimateEmpty')}</p>
                   ) : (
                     <div className="overflow-hidden rounded-xl border border-border bg-panel-2/50">
-                      <table className="w-full text-left text-xs">
-                        <thead className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
-                          <tr>
-                            <th className="px-3 py-2 font-semibold">
+                      <Table className="w-full text-left text-xs">
+                        <TableHeader className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
+                          <TableRow>
+                            <TableHead className="px-3 py-2 font-semibold">
                               {t('mon.storage.uploads.colRule')}
-                            </th>
-                            <th className="px-3 py-2 font-semibold">
+                            </TableHead>
+                            <TableHead className="px-3 py-2 font-semibold">
                               {t('mon.storage.uploads.colPrefix')}
-                            </th>
-                            <th className="px-3 py-2 text-right font-semibold">
+                            </TableHead>
+                            <TableHead className="px-3 py-2 text-right font-semibold">
                               {t('mon.storage.uploads.colDays')}
-                            </th>
-                            <th className="px-3 py-2 text-right font-semibold">
+                            </TableHead>
+                            <TableHead className="px-3 py-2 text-right font-semibold">
                               {t('mon.storage.uploads.colEstObjects')}
-                            </th>
-                            <th className="px-3 py-2 text-right font-semibold">
+                            </TableHead>
+                            <TableHead className="px-3 py-2 text-right font-semibold">
                               {t('mon.storage.uploads.colEstBytes')}
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border/60">
+                            </TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody className="divide-y divide-border/60">
                           {lc.estimate.map((e) => (
-                            <tr key={e.rule}>
-                              <td className="px-3 py-2 font-mono font-semibold text-fg">
+                            <TableRow key={e.rule}>
+                              <TableCell className="px-3 py-2 font-mono font-semibold text-fg">
                                 {e.rule}
-                              </td>
-                              <td className="px-3 py-2 font-mono text-2xs text-fg-2">
+                              </TableCell>
+                              <TableCell className="px-3 py-2 font-mono text-2xs text-fg-2">
                                 {e.prefix || '*'}
-                              </td>
-                              <td className="px-3 py-2 text-right font-mono tabular-nums text-fg-2">
+                              </TableCell>
+                              <TableCell className="px-3 py-2 text-right font-mono tabular-nums text-fg-2">
                                 {e.days}
-                              </td>
-                              <td className="px-3 py-2 text-right font-mono tabular-nums text-fg">
+                              </TableCell>
+                              <TableCell className="px-3 py-2 text-right font-mono tabular-nums text-fg">
                                 {f.compact(e.objects)}
-                              </td>
-                              <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-warn-fg">
+                              </TableCell>
+                              <TableCell className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-warn-fg">
                                 {f.bytes(e.bytes)}
-                              </td>
-                            </tr>
+                              </TableCell>
+                            </TableRow>
                           ))}
-                        </tbody>
-                      </table>
+                        </TableBody>
+                      </Table>
                     </div>
                   )}
                 </div>

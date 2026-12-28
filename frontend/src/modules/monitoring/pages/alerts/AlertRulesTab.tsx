@@ -276,7 +276,7 @@ export const AlertRulesTab: React.FC<AlertRulesTabProps> = ({
                 total,
               })}
             </Badge>
-            <Button size="xs" variant="primary" onClick={onCreateRule}>
+            <Button size="xs" variant="default" onClick={onCreateRule}>
               <Plus className="size-3.5" />
               <span>{t('mon.alerts.common.newRule')}</span>
             </Button>

@@ -87,7 +87,7 @@ export const CancelJobDialog: React.FC<CancelJobDialogProps> = ({
             <span>{t('ui.action.cancel')}</span>
           </Button>
           <Button
-            variant="danger"
+            variant="destructive"
             disabled={loading}
             onClick={() => onConfirm(reason.trim() || null)}
           >
@@ -254,7 +254,7 @@ export const BulkRetryResultDialog: React.FC<BulkRetryResultDialogProps> = ({
           />
         </DialogBody>
         <DialogFooter>
-          <Button variant="primary" onClick={() => onOpenChange(false)}>
+          <Button variant="default" onClick={() => onOpenChange(false)}>
             <span>{t('mon.jobs.dialogs.closeBtn')}</span>
           </Button>
         </DialogFooter>

@@ -222,7 +222,7 @@ export const BackupRecordsTab: React.FC<BackupRecordsTabProps> = ({
               </Button>
               <Button
                 size="xs"
-                variant="primary"
+                variant="default"
                 disabled={!canAct}
                 onClick={() => onRestoreRecord(r)}
               >

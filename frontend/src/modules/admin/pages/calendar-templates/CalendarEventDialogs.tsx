@@ -9,7 +9,6 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime, formatNumber } from '@core/lib/format';
@@ -27,6 +26,8 @@ import {
   SheetContent,
   SheetDescription,
   SheetTitle,
+  toast,
+  Textarea,
 } from '@core/ui/primitives';
 import {
   adminCalendarTemplatesApi,
@@ -327,12 +328,12 @@ export const CalendarEventFormSheet: React.FC<{
             <label className="mb-1.5 block text-xs font-medium text-fg">
               {t('admin.calendarTemplates.calendar.fields.description')}
             </label>
-            <textarea
+            <Textarea
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={t('admin.calendarTemplates.calendar.fields.descriptionPlaceholder')}
-              className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-xs text-fg focus:border-primary focus:outline-none"
+              className="text-xs"
             />
           </div>
 

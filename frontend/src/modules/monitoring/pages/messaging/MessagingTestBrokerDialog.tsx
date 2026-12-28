@@ -122,7 +122,7 @@ const MessagingTestBrokerBody: React.FC<{ onClose: () => void }> = ({ onClose })
         </Button>
         <Button
           type="button"
-          variant="primary"
+          variant="default"
           disabled={testMut.isPending}
           onClick={() => testMut.mutate()}
         >

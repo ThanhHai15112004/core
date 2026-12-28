@@ -8,7 +8,6 @@ import {
   RefreshCw,
   Scale,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDate, formatDateTime, formatNumber } from '@core/lib/format';
@@ -28,6 +27,13 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -485,40 +491,40 @@ export const ReconciliationJobsTab: React.FC = () => {
           />
         ) : (
           <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-xs">
-            <table className="w-full table-fixed border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
-                  <th className="w-56 px-4 py-2.5 whitespace-nowrap">
+            <Table className="w-full table-fixed border-collapse text-left text-xs">
+              <TableHeader>
+                <TableRow className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
+                  <TableHead className="w-56 px-4 py-2.5 whitespace-nowrap">
                     {t('admin.reliability.reconciliation.runsTable.runCode')}
-                  </th>
-                  <th className="w-44 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-44 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.reliability.reconciliation.runsTable.adapterMode')}
-                  </th>
-                  <th className="w-36 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-36 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.reliability.reconciliation.runsTable.counts')}
-                  </th>
-                  <th className="w-36 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-36 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.reliability.reconciliation.runsTable.status')}
-                  </th>
-                  <th className="w-44 px-4 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-44 px-4 py-2.5 whitespace-nowrap">
                     {t('admin.reliability.reconciliation.runsTable.startedAt')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {runs.map((run) => (
-                  <tr key={run.id} className="hover:bg-surface-subtle/60">
-                    <td className="overflow-hidden px-4 py-2.5 font-mono">
+                  <TableRow key={run.id} className="hover:bg-surface-subtle/60">
+                    <TableCell className="overflow-hidden px-4 py-2.5 font-mono">
                       <div className="truncate font-medium text-fg">{run.runCode}</div>
                       <div className="truncate text-[11px] text-muted">{run.jobCode}</div>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <div className="truncate font-mono text-fg">{run.adapterCode}</div>
                       <div className="text-[11px] text-muted">
                         {getTriggerModeLabel(t, run.triggerMode)}
                       </div>
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-[11px]">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-[11px]">
                       <div className="text-ok">
                         {t('admin.reliability.reconciliation.matchedCount', {
                           count: run.matchedCount,
@@ -529,22 +535,22 @@ export const ReconciliationJobsTab: React.FC = () => {
                           count: run.discrepancyCount,
                         })}
                       </div>
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <Badge tone={runStatusTone(run.statusName)} variant="soft">
                         {getRunStatusLabel(t, run.statusName)}
                       </Badge>
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-[11px] text-muted">
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5 font-mono text-[11px] text-muted">
                       <div>{formatDateTime(run.startedAt, locale)}</div>
                       <div>
                         {formatDate(run.periodStart, locale)} → {formatDate(run.periodEnd, locale)}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
       </div>

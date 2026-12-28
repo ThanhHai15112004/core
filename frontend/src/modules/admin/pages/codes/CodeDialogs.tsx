@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Download, Upload } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import {
@@ -14,6 +13,7 @@ import {
   DialogTitle,
   Input,
   Switch,
+  toast,
 } from '@core/ui/primitives';
 import type {
   BulkImportCodesResult,
@@ -148,7 +148,7 @@ export const CodeTypeDialog: React.FC<{
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('admin.codes.actions.cancel')}
             </Button>
-            <Button type="submit" variant="primary" disabled={isPending}>
+            <Button type="submit" variant="default" disabled={isPending}>
               {t('admin.codes.actions.save')}
             </Button>
           </DialogFooter>
@@ -346,7 +346,7 @@ export const CodeValueDialog: React.FC<{
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('admin.codes.actions.cancel')}
             </Button>
-            <Button type="submit" variant="primary" disabled={isPending}>
+            <Button type="submit" variant="default" disabled={isPending}>
               {t('admin.codes.actions.save')}
             </Button>
           </DialogFooter>
@@ -467,7 +467,7 @@ export const CodesImportDialog: React.FC<{
           </Button>
           <Button
             type="button"
-            variant="primary"
+            variant="default"
             disabled={!file || isPending}
             onClick={() => runImport(undefined)}
           >

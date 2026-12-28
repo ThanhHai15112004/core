@@ -14,7 +14,6 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -29,6 +28,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -361,26 +367,26 @@ export const FilesLibraryTab: React.FC = () => {
             />
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-              <table className="w-full table-fixed text-left text-xs">
-                <thead className="border-b border-border bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
-                  <tr>
-                    <th className="px-4 py-2.5">{t('admin.files.columns.file')}</th>
-                    <th className="w-24 px-3 py-2.5">{t('admin.files.columns.category')}</th>
-                    <th className="w-24 px-3 py-2.5">{t('admin.files.columns.size')}</th>
-                    <th className="w-24 px-3 py-2.5">{t('admin.files.columns.visibility')}</th>
-                    <th className="w-20 px-3 py-2.5 text-center">
+              <Table className="w-full table-fixed text-left text-xs">
+                <TableHeader className="border-b border-border bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  <TableRow>
+                    <TableHead className="px-4 py-2.5">{t('admin.files.columns.file')}</TableHead>
+                    <TableHead className="w-24 px-3 py-2.5">{t('admin.files.columns.category')}</TableHead>
+                    <TableHead className="w-24 px-3 py-2.5">{t('admin.files.columns.size')}</TableHead>
+                    <TableHead className="w-24 px-3 py-2.5">{t('admin.files.columns.visibility')}</TableHead>
+                    <TableHead className="w-20 px-3 py-2.5 text-center">
                       {t('admin.files.columns.usages')}
-                    </th>
-                    <th className="w-32 px-3 py-2.5">{t('admin.files.columns.status')}</th>
-                    <th className="w-24 px-4 py-2.5 text-right">
+                    </TableHead>
+                    <TableHead className="w-32 px-3 py-2.5">{t('admin.files.columns.status')}</TableHead>
+                    <TableHead className="w-24 px-4 py-2.5 text-right">
                       {t('admin.files.columns.actions')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border">
                   {filteredFiles.map((file) => (
-                    <tr key={file.id} className="transition-colors hover:bg-surface-subtle/40">
-                      <td className="overflow-hidden px-4 py-3">
+                    <TableRow key={file.id} className="transition-colors hover:bg-surface-subtle/40">
+                      <TableCell className="overflow-hidden px-4 py-3">
                         <button
                           type="button"
                           onClick={() => setDetailFileId(file.id)}
@@ -391,29 +397,29 @@ export const FilesLibraryTab: React.FC = () => {
                             {[file.code, file.folderName, file.mimeType].filter(Boolean).join(' · ')}
                           </div>
                         </button>
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 whitespace-nowrap">
                         <Badge variant="outline" tone="unknown">
                           {t(`admin.files.categories.${file.categoryName}`)}
                         </Badge>
-                      </td>
-                      <td className="px-3 py-3 font-mono text-[11px] text-fg whitespace-nowrap">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 font-mono text-[11px] text-fg whitespace-nowrap">
                         {file.sizeFormatted}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 whitespace-nowrap">
                         <Badge variant="soft" tone={fileVisibilityTone(file.visibilityName)}>
                           {t(`admin.files.visibilities.${file.visibilityName}`)}
                         </Badge>
-                      </td>
-                      <td className="px-3 py-3 text-center font-mono text-fg">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 text-center font-mono text-fg">
                         {formatNumber(file.usageCount, locale)}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 whitespace-nowrap">
                         <Badge variant="soft" tone={fileStatusTone(file.statusName)}>
                           {t(`admin.files.statuses.${file.statusName}`)}
                         </Badge>
-                      </td>
-                      <td className="px-4 py-3 text-right">
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-right">
                         <div className="inline-flex items-center justify-end gap-1">
                           <Button
                             type="button"
@@ -438,11 +444,11 @@ export const FilesLibraryTab: React.FC = () => {
                             </Button>
                           )}
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </div>

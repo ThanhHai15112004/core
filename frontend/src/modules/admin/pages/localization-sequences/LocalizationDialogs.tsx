@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { toast } from 'sonner';
 import { useAppMutation } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import {
@@ -18,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  toast,
 } from '@core/ui/primitives';
 import {
   adminLocalizationSequencesApi,
@@ -235,7 +235,7 @@ const LocaleFormBody: React.FC<{
         <Button type="button" variant="ghost" onClick={onClose}>
           {t('admin.localizationSequences.actions.cancel')}
         </Button>
-        <Button type="submit" variant="primary" disabled={isPending}>
+        <Button type="submit" variant="default" disabled={isPending}>
           {isPending
             ? t('admin.localizationSequences.actions.saving')
             : t('admin.localizationSequences.actions.save')}
@@ -391,7 +391,7 @@ const TimezoneFormBody: React.FC<{
         <Button type="button" variant="ghost" onClick={onClose}>
           {t('admin.localizationSequences.actions.cancel')}
         </Button>
-        <Button type="submit" variant="primary" disabled={isPending}>
+        <Button type="submit" variant="default" disabled={isPending}>
           {isPending
             ? t('admin.localizationSequences.actions.saving')
             : t('admin.localizationSequences.actions.save')}
@@ -534,7 +534,7 @@ const UpsertTranslationBody: React.FC<{
         <Button type="button" variant="ghost" onClick={onClose}>
           {t('admin.localizationSequences.actions.cancel')}
         </Button>
-        <Button type="submit" variant="primary" disabled={isPending}>
+        <Button type="submit" variant="default" disabled={isPending}>
           {isPending
             ? t('admin.localizationSequences.actions.saving')
             : t('admin.localizationSequences.actions.save')}

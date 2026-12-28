@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { History } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { RelativeTime } from '@core/ui/blocks';
@@ -24,6 +23,7 @@ import {
   SheetDescription,
   SheetTitle,
   Switch,
+  toast,
 } from '@core/ui/primitives';
 import type { SettingGroupSummary, SystemSettingSummary } from '../../../settings/types/settings.types';
 import { adminSettingsApi } from '../../services/admin-settings.api';
@@ -109,7 +109,7 @@ export const SettingGroupDialog: React.FC<{
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('admin.settings.actions.cancel')}
             </Button>
-            <Button type="submit" variant="primary" disabled={isPending}>
+            <Button type="submit" variant="default" disabled={isPending}>
               {t('admin.settings.actions.save')}
             </Button>
           </DialogFooter>
@@ -261,7 +261,7 @@ export const CreateSettingDialog: React.FC<{
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('admin.settings.actions.cancel')}
             </Button>
-            <Button type="submit" variant="primary" disabled={isPending}>
+            <Button type="submit" variant="default" disabled={isPending}>
               {t('admin.settings.actions.save')}
             </Button>
           </DialogFooter>

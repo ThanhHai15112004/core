@@ -3,7 +3,16 @@ import { CircleAlert, Lock } from 'lucide-react';
 import { useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { NO_VALUE } from '@core/lib/format';
-import { Badge, Hint } from '@core/ui/primitives';
+import {
+  Badge,
+  Hint,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import { CopyButton, DetailSection, DetailSheet, PanelState } from '@core/ui/blocks';
 import { SYSTEM_OPS_KEYS, systemOpsApi } from '../../services/system-ops.api';
 import type { BudgetKey, PerformanceOverviewDto } from '../../types/performance.types';
@@ -102,26 +111,26 @@ export const PerformanceConfigDrawer: React.FC<PerformanceConfigDrawerProps> = (
 
   const renderEnvTable = (specs: readonly EnvVarSpec[]) => (
     <div className="overflow-hidden rounded-xl border border-border bg-panel-2/50">
-      <table className="w-full text-left text-xs">
-        <thead className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
-          <tr>
-            <th className="px-3.5 py-2 font-semibold">
+      <Table className="w-full text-left text-xs">
+        <TableHeader className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
+          <TableRow>
+            <TableHead className="px-3.5 py-2 font-semibold">
               {t('mon.performance.configDrawer.colEnvVar')}
-            </th>
-            <th className="px-3.5 py-2 text-right font-semibold">
+            </TableHead>
+            <TableHead className="px-3.5 py-2 text-right font-semibold">
               {t('mon.performance.configDrawer.colValue')}
-            </th>
-            <th className="px-3.5 py-2 text-right font-semibold">
+            </TableHead>
+            <TableHead className="px-3.5 py-2 text-right font-semibold">
               {t('mon.performance.configDrawer.colSource')}
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/60">
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody className="divide-y divide-border/60">
           {specs.map((spec) => {
             const { displayVal, source } = resolveSpecRow(spec);
             return (
-              <tr key={spec.envVar} className="hover:bg-panel/60">
-                <td className="px-3.5 py-2.5">
+              <TableRow key={spec.envVar} className="hover:bg-panel/60">
+                <TableCell className="px-3.5 py-2.5">
                   <div className="flex items-center gap-1.5">
                     <span className="font-mono text-xs font-semibold text-fg">{spec.envVar}</span>
                     <CopyButton value={spec.envVar} />
@@ -131,11 +140,11 @@ export const PerformanceConfigDrawer: React.FC<PerformanceConfigDrawerProps> = (
                       </span>
                     </Hint>
                   </div>
-                </td>
-                <td className="px-3.5 py-2.5 text-right font-mono font-semibold tabular-nums text-fg">
+                </TableCell>
+                <TableCell className="px-3.5 py-2.5 text-right font-mono font-semibold tabular-nums text-fg">
                   {displayVal}
-                </td>
-                <td className="px-3.5 py-2.5 text-right">
+                </TableCell>
+                <TableCell className="px-3.5 py-2.5 text-right">
                   <Badge tone={source === 'env' ? 'info' : 'unknown'} size="xs">
                     {t(
                       source === 'env'
@@ -143,12 +152,12 @@ export const PerformanceConfigDrawer: React.FC<PerformanceConfigDrawerProps> = (
                         : 'mon.performance.configDrawer.sourceDefault',
                     )}
                   </Badge>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             );
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 
@@ -182,44 +191,44 @@ export const PerformanceConfigDrawer: React.FC<PerformanceConfigDrawerProps> = (
             {perfMap.size > 0 && (
               <DetailSection title={t('mon.performance.configDrawer.groupRules')}>
                 <div className="overflow-hidden rounded-xl border border-border bg-panel-2/50">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
-                      <tr>
-                        <th className="px-3.5 py-2 font-semibold">
+                  <Table className="w-full text-left text-xs">
+                    <TableHeader className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
+                      <TableRow>
+                        <TableHead className="px-3.5 py-2 font-semibold">
                           {t('mon.performance.configDrawer.colRule')}
-                        </th>
-                        <th className="px-3.5 py-2 text-right font-semibold">
+                        </TableHead>
+                        <TableHead className="px-3.5 py-2 text-right font-semibold">
                           {t('mon.performance.configDrawer.colWarn')}
-                        </th>
-                        <th className="px-3.5 py-2 text-right font-semibold">
+                        </TableHead>
+                        <TableHead className="px-3.5 py-2 text-right font-semibold">
                           {t('mon.performance.configDrawer.colCrit')}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/60">
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody className="divide-y divide-border/60">
                       {RULE_KEYS.map((rule) => {
                         const warnVal = perfMap.get(`rules.${rule.key}.warn`)?.value;
                         const critVal = perfMap.get(`rules.${rule.key}.crit`)?.value;
                         return (
-                          <tr key={rule.key} className="hover:bg-panel/60">
-                            <td className="px-3.5 py-2 font-medium text-fg">
+                          <TableRow key={rule.key} className="hover:bg-panel/60">
+                            <TableCell className="px-3.5 py-2 font-medium text-fg">
                               {t(`mon.performance.configDrawer.rules.${rule.key}`)}
-                            </td>
-                            <td className="px-3.5 py-2 text-right font-mono tabular-nums text-warn-fg">
+                            </TableCell>
+                            <TableCell className="px-3.5 py-2 text-right font-mono tabular-nums text-warn-fg">
                               {warnVal !== undefined && warnVal !== null
                                 ? `${warnVal} ${rule.unit}`
                                 : NO_VALUE}
-                            </td>
-                            <td className="px-3.5 py-2 text-right font-mono font-semibold tabular-nums text-crit-fg">
+                            </TableCell>
+                            <TableCell className="px-3.5 py-2 text-right font-mono font-semibold tabular-nums text-crit-fg">
                               {critVal !== undefined && critVal !== null
                                 ? `${critVal} ${rule.unit}`
                                 : NO_VALUE}
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         );
                       })}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </DetailSection>
             )}

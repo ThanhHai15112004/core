@@ -104,7 +104,7 @@ const VerifyDrillBody: React.FC<{
       </DialogBody>
       <DialogFooter>
         {result ? (
-          <Button type="button" variant="primary" onClick={onClose}>
+          <Button type="button" variant="default" onClick={onClose}>
             {t('ui.action.close')}
           </Button>
         ) : (
@@ -112,7 +112,7 @@ const VerifyDrillBody: React.FC<{
             <Button type="button" variant="secondary" onClick={onClose} disabled={verifyMut.isPending}>
               {t('ui.action.cancel')}
             </Button>
-            <Button type="submit" variant="primary" disabled={verifyMut.isPending}>
+            <Button type="submit" variant="default" disabled={verifyMut.isPending}>
               <ShieldCheck className="size-3.5" />
               <span>
                 {verifyMut.isPending

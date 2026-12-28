@@ -103,7 +103,7 @@ const DrRunReconciliationBody: React.FC<{
         <Button type="button" variant="secondary" onClick={onClose} disabled={recMut.isPending}>
           {t('ui.action.cancel')}
         </Button>
-        <Button type="submit" variant="primary" disabled={recMut.isPending}>
+        <Button type="submit" variant="default" disabled={recMut.isPending}>
           <GitCompare className="size-3.5" />
           <span>
             {recMut.isPending

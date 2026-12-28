@@ -87,7 +87,7 @@ export const LogLevelOverridePopover: React.FC<LogLevelOverridePopoverProps> = (
   };
 
   const triggerBtn = (
-    <Button size="sm" variant={activeOverrides.length > 0 ? 'primary' : 'secondary'} disabled={!canChange}>
+    <Button size="sm" variant={activeOverrides.length > 0 ? 'default' : 'secondary'} disabled={!canChange}>
       <Sliders className="size-3.5" />
       <span>{t('mon.logs.toolbar.levelOverrideBtn')}</span>
       {activeOverrides.length > 0 && (
@@ -161,7 +161,7 @@ export const LogLevelOverridePopover: React.FC<LogLevelOverridePopoverProps> = (
                 <Button
                   key={m}
                   size="xs"
-                  variant={durationMin === m ? 'primary' : 'secondary'}
+                  variant={durationMin === m ? 'default' : 'secondary'}
                   onClick={() => setDurationMin(m)}
                 >
                   <span>{t('mon.logs.override.durationMinutes', { min: m })}</span>
@@ -170,7 +170,7 @@ export const LogLevelOverridePopover: React.FC<LogLevelOverridePopoverProps> = (
               {canPermanent && (
                 <Button
                   size="xs"
-                  variant={durationMin === null ? 'primary' : 'secondary'}
+                  variant={durationMin === null ? 'default' : 'secondary'}
                   onClick={() => setDurationMin(null)}
                 >
                   <span>{t('mon.logs.override.durationPermanent')}</span>
@@ -253,7 +253,7 @@ export const LogLevelOverridePopover: React.FC<LogLevelOverridePopoverProps> = (
           <div className="flex justify-end">
             <Button
               size="sm"
-              variant="primary"
+              variant="default"
               disabled={setLevelMut.isPending || (selectedState ? !selectedState.running : false)}
               onClick={() => setLevelMut.mutate()}
             >

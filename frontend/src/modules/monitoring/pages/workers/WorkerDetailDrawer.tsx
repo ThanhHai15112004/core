@@ -3,7 +3,15 @@ import { useLiveQuery } from '@core/data';
 import { useFormat } from '@core/hooks/useFormat';
 import { useLocale } from '@core/i18n/index';
 import { NO_VALUE } from '@core/lib/format';
-import { Badge } from '@core/ui/primitives';
+import {
+  Badge,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import {
   DetailSection,
   DetailSheet,
@@ -134,40 +142,40 @@ export const WorkerDetailDrawer: React.FC<WorkerDetailDrawerProps> = ({
 
           <DetailSection title={t('mon.workers.workerDrawer.sections.distribution')}>
             <div className="overflow-hidden rounded-lg border border-border bg-panel-2/40">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-border bg-panel text-2xs uppercase text-muted">
-                  <tr>
-                    <th className="px-3 py-1.5 font-semibold">
+              <Table className="w-full text-left text-xs">
+                <TableHeader className="border-b border-border bg-panel text-2xs uppercase text-muted">
+                  <TableRow>
+                    <TableHead className="px-3 py-1.5 font-semibold">
                       {t('mon.workers.workerDrawer.distCols.queue')}
-                    </th>
-                    <th className="px-3 py-1.5 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-1.5 text-right font-semibold">
                       {t('mon.workers.workerDrawer.distCols.completed')}
-                    </th>
-                    <th className="px-3 py-1.5 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-1.5 text-right font-semibold">
                       {t('mon.workers.workerDrawer.distCols.failed')}
-                    </th>
-                    <th className="px-3 py-1.5 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-1.5 text-right font-semibold">
                       {t('mon.workers.workerDrawer.distCols.share')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60 font-mono tabular-nums">
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border/60 font-mono tabular-nums">
                   {detail.distribution.map((d) => (
-                    <tr key={d.queue}>
-                      <td className="px-3 py-1.5 font-semibold text-fg">{d.queue}</td>
-                      <td className="px-3 py-1.5 text-right text-ok-fg">
+                    <TableRow key={d.queue}>
+                      <TableCell className="px-3 py-1.5 font-semibold text-fg">{d.queue}</TableCell>
+                      <TableCell className="px-3 py-1.5 text-right text-ok-fg">
                         {f.compact(d.completed)}
-                      </td>
-                      <td className="px-3 py-1.5 text-right text-crit-fg">
+                      </TableCell>
+                      <TableCell className="px-3 py-1.5 text-right text-crit-fg">
                         {f.compact(d.failed)}
-                      </td>
-                      <td className="px-3 py-1.5 text-right text-fg-2">
+                      </TableCell>
+                      <TableCell className="px-3 py-1.5 text-right text-fg-2">
                         {f.percent(d.percent)}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </DetailSection>
 

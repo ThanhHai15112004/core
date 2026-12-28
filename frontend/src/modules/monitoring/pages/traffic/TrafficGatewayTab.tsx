@@ -11,7 +11,15 @@ import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
 import { formatBytes, formatDuration, NO_VALUE } from '@core/lib/format';
 import { type Tone } from '@core/theme';
-import { Badge } from '@core/ui/primitives';
+import {
+  Badge,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import {
   DataTable,
   KeyValueGrid,
@@ -387,36 +395,36 @@ export const TrafficGatewayTab: React.FC<TrafficGatewayTabProps> = ({
           className="xl:col-span-7"
         >
           <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-border text-muted">
-                  <th className="py-2 pr-3 text-left font-medium">
+            <Table className="w-full text-xs">
+              <TableHeader>
+                <TableRow className="border-b border-border text-muted">
+                  <TableHead className="py-2 pr-3 text-left font-medium">
                     {t('mon.traffic.gatewayTab.colParameter')}
-                  </th>
-                  <th className="py-2 pr-3 text-left font-medium">
+                  </TableHead>
+                  <TableHead className="py-2 pr-3 text-left font-medium">
                     {t('mon.traffic.gatewayTab.colEdge')}
-                  </th>
-                  <th className="py-2 pr-3 text-left font-medium">
+                  </TableHead>
+                  <TableHead className="py-2 pr-3 text-left font-medium">
                     {t('mon.traffic.gatewayTab.colBackend')}
-                  </th>
-                  <th className="py-2 text-right font-medium">
+                  </TableHead>
+                  <TableHead className="py-2 text-right font-medium">
                     {t('mon.traffic.gatewayTab.colCheck')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/60">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border/60">
                 {comparisonRows.map((row) => (
-                  <tr key={row.id} className={row.tone === 'crit' ? 'bg-crit-bg/30' : undefined}>
-                    <td className="py-2 pr-3 font-medium text-fg-2">{row.label}</td>
-                    <td className="py-2 pr-3 font-mono tabular-nums text-fg">{row.edge}</td>
-                    <td className="py-2 pr-3 font-mono tabular-nums text-fg">{row.backend}</td>
-                    <td className="py-2 text-right">
+                  <TableRow key={row.id} className={row.tone === 'crit' ? 'bg-crit-bg/30' : undefined}>
+                    <TableCell className="py-2 pr-3 font-medium text-fg-2">{row.label}</TableCell>
+                    <TableCell className="py-2 pr-3 font-mono tabular-nums text-fg">{row.edge}</TableCell>
+                    <TableCell className="py-2 pr-3 font-mono tabular-nums text-fg">{row.backend}</TableCell>
+                    <TableCell className="py-2 text-right">
                       <StatusDot tone={row.tone} size="sm" />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </Panel>
 

@@ -10,7 +10,6 @@ import {
   RefreshCw,
   SlidersHorizontal,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -27,6 +26,13 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -274,7 +280,7 @@ export const CustomFieldsTab: React.FC = () => {
               {canManage && entities.length > 0 && (
                 <Button
                   type="button"
-                  variant="primary"
+                  variant="default"
                   size="sm"
                   onClick={() => {
                     setSelectedField(null);
@@ -290,37 +296,37 @@ export const CustomFieldsTab: React.FC = () => {
 
           <div className="overflow-hidden rounded-2xl border border-border bg-panel">
             <div className="overflow-x-auto">
-              <table className="w-full table-fixed border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border bg-bg text-muted">
-                    <th className="w-52 px-4 py-2.5">
+              <Table className="w-full table-fixed border-collapse text-left text-xs">
+                <TableHeader>
+                  <TableRow className="border-b border-border bg-bg text-muted">
+                    <TableHead className="w-52 px-4 py-2.5">
                       {t('admin.navigationFields.fields.colField')}
-                    </th>
-                    <th className="w-28 px-3 py-2.5">
+                    </TableHead>
+                    <TableHead className="w-28 px-3 py-2.5">
                       {t('admin.navigationFields.fields.colType')}
-                    </th>
-                    <th className="px-3 py-2.5">
+                    </TableHead>
+                    <TableHead className="px-3 py-2.5">
                       {t('admin.navigationFields.fields.colFlags')}
-                    </th>
-                    <th className="w-24 px-3 py-2.5">
+                    </TableHead>
+                    <TableHead className="w-24 px-3 py-2.5">
                       {t('admin.navigationFields.fields.colStatus')}
-                    </th>
-                    <th className="w-28 px-3 py-2.5 text-right">
+                    </TableHead>
+                    <TableHead className="w-28 px-3 py-2.5 text-right">
                       {t('admin.navigationFields.fields.colActions')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border">
                   {filteredDefinitions.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="py-12 text-center text-xs text-muted">
+                    <TableRow>
+                      <TableCell colSpan={5} className="py-12 text-center text-xs text-muted">
                         {t('admin.navigationFields.fields.empty')}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     filteredDefinitions.map((field) => (
-                      <tr key={field.id} className="hover:bg-panel-2">
-                        <td className="px-4 py-3">
+                      <TableRow key={field.id} className="hover:bg-panel-2">
+                        <TableCell className="px-4 py-3">
                           <div className="space-y-0.5">
                             <div className="flex items-center gap-1.5">
                               <span className="truncate font-medium text-fg">{field.name}</span>
@@ -335,13 +341,13 @@ export const CustomFieldsTab: React.FC = () => {
                               <CopyButton value={field.fieldKey} />
                             </div>
                           </div>
-                        </td>
-                        <td className="px-3 py-3">
+                        </TableCell>
+                        <TableCell className="px-3 py-3">
                           <Badge size="xs" tone="info">
                             {field.dataType}
                           </Badge>
-                        </td>
-                        <td className="px-3 py-3">
+                        </TableCell>
+                        <TableCell className="px-3 py-3">
                           <div className="flex flex-wrap items-center gap-1">
                             {field.isRequired && (
                               <Badge size="xs" tone="crit">
@@ -371,8 +377,8 @@ export const CustomFieldsTab: React.FC = () => {
                               </Badge>
                             )}
                           </div>
-                        </td>
-                        <td className="px-3 py-3">
+                        </TableCell>
+                        <TableCell className="px-3 py-3">
                           <Switch
                             checked={field.status === 1}
                             disabled={!canManage || togglingId === field.id}
@@ -383,8 +389,8 @@ export const CustomFieldsTab: React.FC = () => {
                               toggleField({ field, nextStatus: checked ? 1 : 2 })
                             }
                           />
-                        </td>
-                        <td className="px-3 py-3 text-right">
+                        </TableCell>
+                        <TableCell className="px-3 py-3 text-right">
                           <div className="inline-flex items-center gap-1">
                             {canManage && field.dataType === 'SELECT' && (
                               <Hint content={t('admin.navigationFields.actions.manageOptions')}>
@@ -427,12 +433,12 @@ export const CustomFieldsTab: React.FC = () => {
                               </Button>
                             </Hint>
                           </div>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         </div>

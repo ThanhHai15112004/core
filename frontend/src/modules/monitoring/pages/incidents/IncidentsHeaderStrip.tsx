@@ -59,7 +59,7 @@ export const IncidentsHeaderStrip: React.FC<IncidentsHeaderStripProps> = ({
         }
         actions={
           <>
-            <Button size="sm" variant="danger" onClick={onDeclareIncident}>
+            <Button size="sm" variant="destructive" onClick={onDeclareIncident}>
               <Plus className="size-3.5" />
               <span>{t('mon.incidents.header.declareBtn')}</span>
             </Button>

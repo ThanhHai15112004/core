@@ -344,7 +344,7 @@ const BackupPolicyFormBody: React.FC<{
         <Button type="button" variant="secondary" onClick={onClose} disabled={pending}>
           {t('ui.action.cancel')}
         </Button>
-        <Button type="submit" variant="primary" disabled={pending}>
+        <Button type="submit" variant="default" disabled={pending}>
           <Save className="size-3.5" />
           <span>{t('mon.backups.policyForm.saveBtn')}</span>
         </Button>

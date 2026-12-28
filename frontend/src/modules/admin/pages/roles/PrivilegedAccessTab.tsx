@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { BellRing, Clock, Flame, KeyRound, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -20,6 +19,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import { adminRolesApi } from '../../services/admin-roles.api';
@@ -265,7 +265,7 @@ export const PrivilegedAccessTab: React.FC = () => {
               <Button type="button" variant="ghost" onClick={() => setStepUpOpen(false)}>
                 {t('admin.roles.actions.cancel')}
               </Button>
-              <Button type="submit" variant="primary" disabled={verifying}>
+              <Button type="submit" variant="default" disabled={verifying}>
                 {t('admin.roles.pam.stepUpSubmit')}
               </Button>
             </DialogFooter>

@@ -1,12 +1,10 @@
 import '@core/theme/theme.css';
 import React from 'react';
-import { Loader2 } from 'lucide-react';
-import { Toaster } from 'sonner';
 import { DataProvider } from '@core/data';
 import { loadAppDictionary, useLocale } from '@core/i18n/index';
 import { Navigate, Route, Routes, useLocation, useSearchParams } from '@core/router';
-import { ThemeProvider, useTheme } from '@core/theme';
-import { TooltipProvider } from '@core/ui/primitives';
+import { ThemeProvider } from '@core/theme';
+import { Spinner, Toaster, TooltipProvider } from '@core/ui/primitives';
 import {
   MONITORING_BASE_PATH,
   MONITORING_LOGIN_PATH,
@@ -21,11 +19,6 @@ import { MonitoringRouter } from './MonitoringRouter';
 
 // Chữ của trang giám sát phải nạp xong thì app mới hiện
 await loadAppDictionary('mon');
-
-const MonitoringToaster: React.FC = () => {
-  const { theme } = useTheme();
-  return <Toaster theme={theme} position="bottom-right" richColors closeButton />;
-};
 
 function sanitizeMonitoringTarget(candidate: string | null | undefined): string {
   if (!candidate) return MONITORING_BASE_PATH;
@@ -46,7 +39,7 @@ const MonitoringCheckingScreen: React.FC = () => {
   const { t } = useLocale();
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-bg text-fg">
-      <Loader2 className="size-6 animate-spin text-primary-hover" />
+      <Spinner size="lg" className="text-primary-hover" />
       <p className="text-sm text-muted">{t('mon.auth.checkingSession')}</p>
     </div>
   );
@@ -104,7 +97,7 @@ export const MonitoringApp: React.FC = () => (
       <TooltipProvider delayDuration={300}>
         <MonitoringAuthProvider>
           <MonitoringAuthGate />
-          <MonitoringToaster />
+          <Toaster />
         </MonitoringAuthProvider>
       </TooltipProvider>
     </DataProvider>

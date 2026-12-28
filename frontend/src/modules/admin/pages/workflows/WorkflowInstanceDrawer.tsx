@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { ArrowRight, CheckCircle2, Clock, GitBranch, History, RotateCcw, Send, UserCheck, XCircle } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -13,6 +12,7 @@ import {
   SheetContent,
   SheetDescription,
   SheetTitle,
+  toast,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -244,7 +244,7 @@ const DrawerBody: React.FC<{
                         {canExecute && (
                           <Button
                             type="button"
-                            variant={tr.allowed ? 'primary' : 'outline'}
+                            variant={tr.allowed ? 'default' : 'outline'}
                             size="xs"
                             disabled={!tr.allowed || isTransitioning}
                             onClick={() => runTransition(tr.code)}
@@ -350,7 +350,7 @@ const DrawerBody: React.FC<{
                 <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"
-                    variant="primary"
+                    variant="default"
                     size="sm"
                     disabled={isDeciding}
                     onClick={() => handleDecisionClick('APPROVED')}

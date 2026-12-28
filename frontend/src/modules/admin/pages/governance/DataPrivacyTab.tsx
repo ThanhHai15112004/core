@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Play, Plus, RefreshCw, ShieldAlert } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { ConfirmDialog } from '@core/ui/blocks';
-import { Button } from '@core/ui/primitives';
+import { Button, toast } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
   adminGovernanceApi,

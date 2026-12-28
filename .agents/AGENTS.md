@@ -24,4 +24,5 @@
 - Chuẩn Manifest, CLI & ranh giới module: [core-architecture-standards.md](file:///home/thanhhai/Projects/myProjects/CoreProjects/core/.agents/rules/core-architecture-standards.md)
 - Bẫy lỗi cấm kỵ (Pitfalls): [lessons-learned-and-pitfalls.md](file:///home/thanhhai/Projects/myProjects/CoreProjects/core/.agents/rules/lessons-learned-and-pitfalls.md)
 - Chuẩn giao diện `/monitoring`: [monitoring-ui-style.md](file:///home/thanhhai/Projects/myProjects/CoreProjects/core/.agents/rules/monitoring-ui-style.md)
+- Chuẩn 66 Common UI Components, Motion & Performance (`@core/ui`): [ui-common-kit-standards.md](file:///home/thanhhai/Projects/myProjects/CoreProjects/core/.agents/rules/ui-common-kit-standards.md)
 - Lệnh Dev, Test, CLI, Docker: [common-commands.md](file:///home/thanhhai/Projects/myProjects/CoreProjects/core/.agents/common-commands.md)

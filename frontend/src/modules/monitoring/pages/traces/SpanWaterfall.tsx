@@ -188,7 +188,7 @@ export const SpanWaterfall: React.FC<SpanWaterfallProps> = ({ trace, onClose }) 
             trace.failurePoint.logId ? (
               <Button
                 size="xs"
-                variant="danger"
+                variant="destructive"
                 onClick={() => navigate('logs', { q: trace.failurePoint!.logId })}
               >
                 <span>{t('mon.traces.waterfall.viewFailureLogBtn')}</span>

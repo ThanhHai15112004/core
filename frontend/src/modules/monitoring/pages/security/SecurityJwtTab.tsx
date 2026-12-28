@@ -3,7 +3,7 @@ import { Code2, Info, ShieldCheck, Trash2 } from 'lucide-react';
 import { useLocale } from '@core/i18n/index';
 import { NO_VALUE } from '@core/lib/format';
 import { toneOf } from '@core/theme';
-import { Badge, Button } from '@core/ui/primitives';
+import { Badge, Button, Textarea } from '@core/ui/primitives';
 import { JsonView, KeyValueGrid, Panel, StatusDot } from '@core/ui/blocks';
 import type { PackageSummaryDto } from '../../types/system-ops.types';
 
@@ -123,13 +123,13 @@ export const SecurityJwtTab: React.FC<{ securityPkg: PackageSummaryDto | undefin
           </div>
         }
       >
-        <textarea
+        <Textarea
           value={token}
           onChange={(e) => setToken(e.target.value)}
           placeholder={t('mon.security.jwt.placeholder')}
           rows={4}
           spellCheck={false}
-          className="w-full rounded-xl border border-border-strong bg-bg px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-faint focus-visible:border-focus focus-visible:outline-none"
+          className="font-mono text-xs"
         />
 
         {decoded && !decoded.ok && (

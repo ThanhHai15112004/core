@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Play, ShieldCheck, Wrench } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import {
@@ -23,6 +22,7 @@ import {
   SheetDescription,
   SheetTitle,
   Textarea,
+  toast,
 } from '@core/ui/primitives';
 import {
   adminReliabilityApi,

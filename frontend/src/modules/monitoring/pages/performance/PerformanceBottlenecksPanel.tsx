@@ -92,7 +92,7 @@ export const PerformanceBottlenecksPanel: React.FC<PerformanceBottlenecksPanelPr
 
                   <Button
                     size="xs"
-                    variant={isCrit ? 'danger-outline' : 'secondary'}
+                    variant={isCrit ? 'destructive-outline' : 'secondary'}
                     onClick={() => onNavigate(b.target)}
                   >
                     <span>{t('mon.performance.common.jumpToTarget')}</span>

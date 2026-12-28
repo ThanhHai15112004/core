@@ -13,6 +13,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Textarea,
 } from '@core/ui/primitives';
 import { DetailSection, DetailSheet, PanelState } from '@core/ui/blocks';
 import { MONITORING_KEYS } from '../../context/monitoring-context';
@@ -131,52 +132,48 @@ const PostmortemEditorForm: React.FC<{
 
       <label className="flex flex-col gap-1 text-xs font-medium text-muted">
         <span>{t('mon.incidents.postmortem.fields.summary')}</span>
-        <textarea
+        <Textarea
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
           rows={3}
           required
           minLength={5}
           maxLength={4000}
-          className="w-full rounded-md border border-border-strong bg-bg px-2.5 py-2 text-sm text-fg focus-visible:border-focus focus-visible:outline-none"
-        />
+                  />
       </label>
 
       <label className="flex flex-col gap-1 text-xs font-medium text-muted">
         <span>{t('mon.incidents.postmortem.fields.impactSummary')}</span>
-        <textarea
+        <Textarea
           value={impactSummary}
           onChange={(e) => setImpactSummary(e.target.value)}
           rows={2}
           maxLength={4000}
-          className="w-full rounded-md border border-border-strong bg-bg px-2.5 py-2 text-sm text-fg focus-visible:border-focus focus-visible:outline-none"
-        />
+                  />
       </label>
 
       <label className="flex flex-col gap-1 text-xs font-medium text-muted">
         <span>{t('mon.incidents.postmortem.fields.rootCauseAnalysis')}</span>
-        <textarea
+        <Textarea
           value={rootCauseAnalysis}
           onChange={(e) => setRootCauseAnalysis(e.target.value)}
           rows={3}
           required
           minLength={5}
           maxLength={6000}
-          className="w-full rounded-md border border-border-strong bg-bg px-2.5 py-2 text-sm text-fg focus-visible:border-focus focus-visible:outline-none"
-        />
+                  />
       </label>
 
       <label className="flex flex-col gap-1 text-xs font-medium text-muted">
         <span>{t('mon.incidents.postmortem.fields.lessonsLearned')}</span>
-        <textarea
+        <Textarea
           value={lessonsLearned}
           onChange={(e) => setLessonsLearned(e.target.value)}
           rows={3}
           required
           minLength={5}
           maxLength={6000}
-          className="w-full rounded-md border border-border-strong bg-bg px-2.5 py-2 text-sm text-fg focus-visible:border-focus focus-visible:outline-none"
-        />
+                  />
       </label>
 
       <DetailSection
@@ -290,7 +287,7 @@ const PostmortemEditorForm: React.FC<{
       </DetailSection>
 
       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
-        <Button type="submit" size="sm" variant="primary" disabled={!canSave}>
+        <Button type="submit" size="sm" variant="default" disabled={!canSave}>
           <span>{t('mon.incidents.postmortem.saveDraftBtn')}</span>
         </Button>
         {hasSavedPm && !isPublished && (

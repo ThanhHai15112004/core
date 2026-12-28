@@ -201,7 +201,7 @@ export const MessagingDlqRetriesTab: React.FC<MessagingDlqRetriesTabProps> = ({
               </Button>
               <Button
                 size="xs"
-                variant="danger"
+                variant="destructive"
                 disabled={!dlq?.settings.discard}
                 onClick={() =>
                   onRequestDiscard({ id: item.id, queue: item.queue, channel: item.channel })

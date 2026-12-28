@@ -12,6 +12,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import { adminNotificationsApi } from '../../services/admin-notifications.api';
@@ -197,36 +203,36 @@ export const DispatchesTab: React.FC = () => {
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-          <table className="w-full table-fixed text-left text-xs">
-            <thead className="border-b border-border bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
-              <tr>
-                <th className="px-4 py-2.5">
+          <Table className="w-full table-fixed text-left text-xs">
+            <TableHeader className="border-b border-border bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
+              <TableRow>
+                <TableHead className="px-4 py-2.5">
                   {t('admin.notifications.dispatches.columns.notification')}
-                </th>
-                <th className="w-28 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-28 px-3 py-2.5">
                   {t('admin.notifications.dispatches.columns.category')}
-                </th>
-                <th className="w-24 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-24 px-3 py-2.5">
                   {t('admin.notifications.dispatches.columns.priority')}
-                </th>
-                <th className="w-28 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-28 px-3 py-2.5">
                   {t('admin.notifications.dispatches.columns.target')}
-                </th>
-                <th className="w-32 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-32 px-3 py-2.5">
                   {t('admin.notifications.dispatches.columns.channels')}
-                </th>
-                <th className="w-24 px-3 py-2.5 text-center">
+                </TableHead>
+                <TableHead className="w-24 px-3 py-2.5 text-center">
                   {t('admin.notifications.dispatches.columns.readRate')}
-                </th>
-                <th className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
                   {t('admin.notifications.dispatches.columns.actions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {filtered.map((d) => (
-                <tr key={d.id} className="transition-colors hover:bg-surface-subtle/40">
-                  <td className="overflow-hidden px-4 py-3">
+                <TableRow key={d.id} className="transition-colors hover:bg-surface-subtle/40">
+                  <TableCell className="overflow-hidden px-4 py-3">
                     <button
                       type="button"
                       onClick={() => setDetailId(d.id)}
@@ -237,22 +243,22 @@ export const DispatchesTab: React.FC = () => {
                         {`${d.code} · ${formatDateTime(d.dispatchedAt, locale)}`}
                       </div>
                     </button>
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
                     <Badge variant="outline" tone="unknown">
                       {d.categoryLabel ||
                         t(`admin.notifications.categories.${d.categoryName}`)}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
                     <Badge variant="soft" tone={priorityTone(d.priorityName)}>
                       {t(`admin.notifications.priorities.${d.priorityName}`)}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-3 text-[11px] text-muted whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 text-[11px] text-muted whitespace-nowrap">
                     {t(`admin.notifications.targets.${d.targetTypeName}`)}
-                  </td>
-                  <td className="px-3 py-3">
+                  </TableCell>
+                  <TableCell className="px-3 py-3">
                     <div className="flex flex-wrap gap-1">
                       {d.channels.slice(0, 2).map((ch) => (
                         <Badge key={ch} variant="soft" tone="info">
@@ -260,11 +266,11 @@ export const DispatchesTab: React.FC = () => {
                         </Badge>
                       ))}
                     </div>
-                  </td>
-                  <td className="px-3 py-3 text-center font-mono text-fg whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 text-center font-mono text-fg whitespace-nowrap">
                     {`${formatNumber(d.readCount, locale)} / ${formatNumber(d.totalDelivered, locale)}`}
-                  </td>
-                  <td className="px-4 py-3 text-right">
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-right">
                     <Button
                       type="button"
                       variant="ghost"
@@ -275,11 +281,11 @@ export const DispatchesTab: React.FC = () => {
                     >
                       <Eye className="size-3.5" />
                     </Button>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

@@ -10,7 +10,6 @@ import {
   Trash2,
   UserCheck,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -29,6 +28,8 @@ import {
   SheetContent,
   SheetDescription,
   SheetTitle,
+  toast,
+  Checkbox,
 } from '@core/ui/primitives';
 import {
   adminFilesApi,
@@ -686,22 +687,12 @@ const FileDetailBody: React.FC<{
 
               <div className="flex flex-wrap items-center gap-4">
                 <label className="flex items-center gap-1.5 text-fg">
-                  <input
-                    type="checkbox"
-                    checked={canViewPerm}
-                    onChange={(e) => setCanViewPerm(e.target.checked)}
-                    className="size-3.5 rounded border-border accent-primary"
-                  />
+                  <Checkbox checked={canViewPerm} onCheckedChange={(v) => setCanViewPerm(Boolean(v))} />
                   <span>{t('admin.files.detail.permissions.canView')}</span>
                 </label>
 
                 <label className="flex items-center gap-1.5 text-fg">
-                  <input
-                    type="checkbox"
-                    checked={canDownloadPerm}
-                    onChange={(e) => setCanDownloadPerm(e.target.checked)}
-                    className="size-3.5 rounded border-border accent-primary"
-                  />
+                  <Checkbox checked={canDownloadPerm} onCheckedChange={(v) => setCanDownloadPerm(Boolean(v))} />
                   <span>{t('admin.files.detail.permissions.canDownload')}</span>
                 </label>
               </div>

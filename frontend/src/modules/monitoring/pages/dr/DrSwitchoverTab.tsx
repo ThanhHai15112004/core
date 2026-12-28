@@ -199,7 +199,7 @@ export const DrSwitchoverTab: React.FC<DrSwitchoverTabProps> = ({
               <div className="flex justify-end">
                 <Button
                   size="sm"
-                  variant="primary"
+                  variant="default"
                   onClick={() => setInitiateDirection('FAILOVER')}
                 >
                   <ArrowLeftRight className="size-3.5" />

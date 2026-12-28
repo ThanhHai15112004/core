@@ -11,7 +11,6 @@ import {
   Trash2,
   Wallet,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime, formatNumber } from '@core/lib/format';
@@ -25,6 +24,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -358,33 +364,33 @@ export const PaymentsGatewaysTransactionsTab: React.FC = () => {
           />
         ) : (
           <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-xs">
-            <table className="w-full table-fixed border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
-                  <th className="w-60 px-4 py-2.5 whitespace-nowrap">
+            <Table className="w-full table-fixed border-collapse text-left text-xs">
+              <TableHeader>
+                <TableRow className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
+                  <TableHead className="w-60 px-4 py-2.5 whitespace-nowrap">
                     {t('admin.providersPayments.payments.transactions.codeColumn')}
-                  </th>
-                  <th className="w-40 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-40 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.providersPayments.payments.transactions.gatewayColumn')}
-                  </th>
-                  <th className="w-40 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-40 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.providersPayments.payments.transactions.amountColumn')}
-                  </th>
-                  <th className="w-32 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-32 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.providersPayments.payments.transactions.statusColumn')}
-                  </th>
-                  <th className="w-40 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-40 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.providersPayments.payments.transactions.timeColumn')}
-                  </th>
-                  <th className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
                     {t('admin.providersPayments.common.actions')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {filteredTxns.map((txn) => (
-                  <tr key={txn.id} className="hover:bg-surface-subtle/60">
-                    <td className="overflow-hidden px-4 py-2.5">
+                  <TableRow key={txn.id} className="hover:bg-surface-subtle/60">
+                    <TableCell className="overflow-hidden px-4 py-2.5">
                       <button
                         type="button"
                         onClick={() => setDrawerTxnId(txn.id)}
@@ -397,14 +403,14 @@ export const PaymentsGatewaysTransactionsTab: React.FC = () => {
                           {txn.merchantOrderRef}
                         </div>
                       </button>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <div className="truncate font-mono text-fg">{txn.providerCode}</div>
                       <div className="truncate text-[11px] text-muted">
                         {txn.driverCode.toUpperCase()}
                       </div>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5 font-mono">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5 font-mono">
                       <div className="truncate font-medium text-fg">
                         {formatMinorMoney(txn.amount, txn.currency)}
                       </div>
@@ -413,16 +419,16 @@ export const PaymentsGatewaysTransactionsTab: React.FC = () => {
                           -{formatMinorMoney(txn.refundedAmount, txn.currency)}
                         </div>
                       )}
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <Badge tone={transactionStatusTone(txn.statusName)} variant="soft">
                         {getTransactionStatusLabel(t, txn.statusName)}
                       </Badge>
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-[11px] text-muted">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-[11px] text-muted">
                       {formatDateTime(txn.createdAt, locale)}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5 text-right">
                       <Button
                         size="sm"
                         variant="ghost"
@@ -433,11 +439,11 @@ export const PaymentsGatewaysTransactionsTab: React.FC = () => {
                       >
                         <Eye className="size-3.5" />
                       </Button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
       </div>

@@ -6,6 +6,14 @@ import { NO_VALUE } from '@core/lib/format';
 import { CopyButton, DetailSection, DetailSheet, MaskedValue, PanelState } from '@core/ui/blocks';
 import { CACHE_OPS_KEYS, cacheOpsApi } from '../../services/cache-ops.api';
 import type { CacheConfigDto } from '../../types/cache-ops.types';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 
 interface CacheConfigDrawerProps {
   open: boolean;
@@ -61,29 +69,29 @@ export const CacheConfigDrawer: React.FC<CacheConfigDrawerProps> = ({
           grouped.map(([group, items]) => (
             <DetailSection key={group} title={group}>
               <div className="overflow-hidden rounded-xl border border-border bg-panel-2/50">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
-                    <tr>
-                      <th className="px-3.5 py-2 font-semibold">
+                <Table className="w-full text-left text-xs">
+                  <TableHeader className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
+                    <TableRow>
+                      <TableHead className="px-3.5 py-2 font-semibold">
                         {t('mon.cache.drawers.config.colKey')}
-                      </th>
-                      <th className="px-3.5 py-2 text-right font-semibold">
+                      </TableHead>
+                      <TableHead className="px-3.5 py-2 text-right font-semibold">
                         {t('mon.cache.drawers.config.colValue')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/60">
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-border/60">
                     {items.map((item) => (
-                      <tr key={item.key} className="hover:bg-panel/60">
-                        <td className="px-3.5 py-2">
+                      <TableRow key={item.key} className="hover:bg-panel/60">
+                        <TableCell className="px-3.5 py-2">
                           <div className="flex items-center gap-1.5">
                             <span className="font-mono text-xs font-medium text-fg">
                               {item.key}
                             </span>
                             <CopyButton value={item.key} />
                           </div>
-                        </td>
-                        <td className="max-w-[240px] truncate px-3.5 py-2 text-right font-mono text-xs text-fg-2">
+                        </TableCell>
+                        <TableCell className="max-w-[240px] truncate px-3.5 py-2 text-right font-mono text-xs text-fg-2">
                           {item.sensitive ? (
                             <MaskedValue />
                           ) : item.value === null ||
@@ -93,11 +101,11 @@ export const CacheConfigDrawer: React.FC<CacheConfigDrawerProps> = ({
                           ) : (
                             String(item.value)
                           )}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </DetailSection>
           ))

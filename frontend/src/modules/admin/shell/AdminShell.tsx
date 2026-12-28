@@ -8,10 +8,10 @@ import {
   Moon,
   Sun,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { MONITORING_MODULES, useActiveModules } from '@core/hooks/useActiveModules';
 import { useLocale } from '@core/i18n/index';
+import { getInitials } from '@core/lib/format';
 import { Link, useNavigate } from '@core/router';
 import { useTheme } from '@core/theme';
 import {
@@ -26,7 +26,7 @@ import {
   type NavGroup,
 } from '@core/ui/layout';
 import { PanelState } from '@core/ui/blocks';
-import { Button, Hint, Popover, PopoverContent, PopoverTrigger } from '@core/ui/primitives';
+import { Avatar, AvatarFallback, Button, Hint, Popover, PopoverContent, PopoverTrigger, toast } from '@core/ui/primitives';
 import { frontendConfig } from '../../../config/index';
 import { ADMIN_MONITORING_PATH } from '../constants/admin.constants';
 import {
@@ -40,13 +40,6 @@ import {
 import { useAdminAuth } from '../context/admin-auth-context';
 import { adminDashboardApi } from '../services/admin-dashboard.api';
 import { AdminModuleGuard } from './AdminModuleGuard';
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'AD';
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
-  return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase();
-}
 
 interface AdminShellProps {
   activePage: AdminPageId;
@@ -188,9 +181,9 @@ export const AdminShell: React.FC<AdminShellProps> = ({ activePage, children }) 
               )}
 
               <div className="flex items-center gap-2.5 rounded-xl border border-sidebar-border bg-sidebar-surface px-2.5 py-1.5">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-2xs font-semibold text-accent-soft-fg">
-                  {getInitials(displayName)}
-                </span>
+                <Avatar size="sm">
+                  <AvatarFallback>{getInitials(displayName, 'AD')}</AvatarFallback>
+                </Avatar>
                 {!isRail && (
                   <span className="min-w-0 flex-1 truncate text-xs font-medium text-sidebar-fg">
                     {displayName}
@@ -302,7 +295,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({ activePage, children }) 
                       className="flex size-7 items-center justify-center rounded-full bg-primary text-2xs font-semibold text-primary-fg transition-opacity hover:opacity-90"
                       aria-label={displayName}
                     >
-                      {getInitials(displayName)}
+                      {getInitials(displayName, 'AD')}
                     </button>
                   </PopoverTrigger>
                 </Hint>

@@ -15,7 +15,6 @@ import {
   Star,
   Trash2,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime, formatNumber } from '@core/lib/format';
@@ -29,6 +28,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -382,35 +388,35 @@ export const ProviderRegistryTab: React.FC = () => {
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-xs">
-          <table className="w-full table-fixed border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
-                <th className="w-64 px-4 py-2.5 whitespace-nowrap">
+          <Table className="w-full table-fixed border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
+                <TableHead className="w-64 px-4 py-2.5 whitespace-nowrap">
                   {t('admin.providersPayments.registry.table.provider')}
-                </th>
-                <th className="w-36 px-3 py-2.5 whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-36 px-3 py-2.5 whitespace-nowrap">
                   {t('admin.providersPayments.registry.table.typeDriver')}
-                </th>
-                <th className="w-36 px-3 py-2.5 whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-36 px-3 py-2.5 whitespace-nowrap">
                   {t('admin.providersPayments.registry.table.rolePriority')}
-                </th>
-                <th className="w-28 px-3 py-2.5 whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-28 px-3 py-2.5 whitespace-nowrap">
                   {t('admin.providersPayments.registry.table.status')}
-                </th>
-                <th className="w-40 px-3 py-2.5 whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-40 px-3 py-2.5 whitespace-nowrap">
                   {t('admin.providersPayments.registry.table.health')}
-                </th>
-                <th className="w-44 px-4 py-2.5 text-right whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-44 px-4 py-2.5 text-right whitespace-nowrap">
                   {t('admin.providersPayments.common.actions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {filtered.map((item) => {
                 const isRowBusy = busyId === item.id;
                 return (
-                  <tr key={item.id} className="transition-colors hover:bg-surface-subtle/60">
-                    <td className="overflow-hidden px-4 py-2.5">
+                  <TableRow key={item.id} className="transition-colors hover:bg-surface-subtle/60">
+                    <TableCell className="overflow-hidden px-4 py-2.5">
                       <button
                         type="button"
                         onClick={() => setDetailProvider(item)}
@@ -423,16 +429,16 @@ export const ProviderRegistryTab: React.FC = () => {
                           {item.providerCode}
                         </div>
                       </button>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <Badge tone="info" variant="soft">
                         {getProviderTypeLabel(t, item.providerType)}
                       </Badge>
                       <div className="mt-1 truncate font-mono text-[11px] text-muted">
                         {item.driverCode}
                       </div>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <div className="flex flex-wrap items-center gap-1">
                         <Badge tone={item.isPrimary ? 'ok' : 'unknown'} variant="outline">
                           {getProviderRoleLabel(t, item.role)}
@@ -449,13 +455,13 @@ export const ProviderRegistryTab: React.FC = () => {
                           ? ` · ${t('admin.providersPayments.registry.badges.fallbackOk')}`
                           : ''}
                       </div>
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <Badge tone={providerStatusTone(item.statusName)} variant="soft">
                         {getProviderStatusLabel(t, item.statusName)}
                       </Badge>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <div className="flex items-center gap-1.5">
                         <Badge tone={healthStatusTone(item.healthStatusName)} variant="soft">
                           {getHealthStatusLabel(t, item.healthStatusName)}
@@ -473,8 +479,8 @@ export const ProviderRegistryTab: React.FC = () => {
                           ? formatDateTime(item.lastHealthCheckAt, locale)
                           : t('admin.providersPayments.common.none')}
                       </div>
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5 text-right">
                       <div className="inline-flex items-center justify-end gap-1">
                         <Button
                           size="sm"
@@ -565,12 +571,12 @@ export const ProviderRegistryTab: React.FC = () => {
                           </Button>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

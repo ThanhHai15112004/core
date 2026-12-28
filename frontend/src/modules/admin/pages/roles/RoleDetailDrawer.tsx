@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Copy, KeyRound, Lock, ShieldCheck, Trash2, Users } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -14,6 +13,8 @@ import {
   SheetDescription,
   SheetTitle,
   Switch,
+  toast,
+  Checkbox,
 } from '@core/ui/primitives';
 import { type DataScopeCode, ROLE_STATUS } from '../../../roles/enum/roles.enum';
 import type { RoleItem } from '../../../roles/types/roles.types';
@@ -317,7 +318,7 @@ export const RoleDetailDrawer: React.FC<RoleDetailDrawerProps> = ({
                       </span>
                     </Hint>
 
-                    <Button type="submit" variant="primary" disabled={savingInfo}>
+                    <Button type="submit" variant="default" disabled={savingInfo}>
                       {t('admin.roles.actions.save')}
                     </Button>
                   </div>
@@ -344,7 +345,7 @@ export const RoleDetailDrawer: React.FC<RoleDetailDrawerProps> = ({
                     {canManageRoles && (
                       <Button
                         type="button"
-                        variant="primary"
+                        variant="default"
                         size="sm"
                         disabled={savingPerms}
                         onClick={() => savePermissions(undefined)}
@@ -403,13 +404,7 @@ export const RoleDetailDrawer: React.FC<RoleDetailDrawerProps> = ({
                                     : 'border-border bg-panel hover:border-border-strong',
                                 )}
                               >
-                                <input
-                                  type="checkbox"
-                                  disabled={!canManageRoles}
-                                  checked={checked}
-                                  onChange={() => togglePermCode(perm.code)}
-                                  className="mt-0.5 size-3.5 accent-primary"
-                                />
+                                <Checkbox disabled={!canManageRoles} checked={checked} onCheckedChange={() => togglePermCode(perm.code)} className="mt-0.5" />
                                 <div className="min-w-0">
                                   <div className="truncate font-medium text-fg">{perm.name}</div>
                                   <div className="truncate font-mono text-2xs text-muted">

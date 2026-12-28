@@ -11,13 +11,12 @@ import {
   Search,
   Settings2,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { OVERVIEW_RANGES } from '../../constants/navigation';
 import { useAppMutation, useLiveQuery, useTimeRange } from '@core/data';
 import { useFormat } from '@core/hooks/useFormat';
 import { useLocale } from '@core/i18n/index';
 import { toneOf } from '@core/theme';
-import { Badge, Button } from '@core/ui/primitives';
+import { Badge, Button, toast } from '@core/ui/primitives';
 import { PageTabs, PanelState, RelativeTime, StatusDot, type PageTab } from '@core/ui/blocks';
 import { useMonitoring } from '../../context/monitoring-context';
 import { DATABASE_OPS_KEYS, databaseOpsApi } from '../../services/database-ops.api';

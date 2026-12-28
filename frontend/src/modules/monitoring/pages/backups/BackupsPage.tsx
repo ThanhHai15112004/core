@@ -199,7 +199,7 @@ export const BackupsPage: React.FC = () => {
             </Button>
             <Button
               size="sm"
-              variant="primary"
+              variant="default"
               onClick={() => {
                 setRunPolicyTarget(null);
                 setRunDialogOpen(true);

@@ -491,7 +491,7 @@ export const ScalingSettingsDrawer: React.FC<ScalingSettingsDrawerProps> = ({
             </Button>
             <Button
               size="xs"
-              variant="primary"
+              variant="default"
               disabled={dirtyCount === 0 || hasValidationErrors || bulkSaveMut.isPending}
               onClick={handleSave}
             >

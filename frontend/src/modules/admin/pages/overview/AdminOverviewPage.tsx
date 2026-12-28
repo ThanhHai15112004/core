@@ -15,11 +15,12 @@ import { useLiveQuery } from '@core/data';
 import { useActiveModules } from '@core/hooks/useActiveModules';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
-import { NO_VALUE, formatBytes, formatNumber, formatPercent } from '@core/lib/format';
+import { NO_VALUE, formatBytes, formatNumber, formatPercent, getInitials } from '@core/lib/format';
 import { Link } from '@core/router';
 import { RelativeTime, UsageBar } from '@core/ui/blocks';
 import { DonutGauge, Sparkline } from '@core/ui/charts';
-import { Button, Hint } from '@core/ui/primitives';
+import { PageContainer } from '@core/ui/layout';
+import { Avatar, AvatarFallback, Button, Hint } from '@core/ui/primitives';
 import {
   canAccessAdminPage,
   getAdminPageDef,
@@ -41,13 +42,6 @@ function getGreetingKey(): 'morning' | 'afternoon' | 'evening' {
   if (hour < 12) return 'morning';
   if (hour < 18) return 'afternoon';
   return 'evening';
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'U';
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
-  return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase();
 }
 
 export const AdminOverviewPage: React.FC = () => {
@@ -100,7 +94,7 @@ export const AdminOverviewPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-5">
+    <PageContainer>
       {/* Compact Greeting + Period Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold tracking-tight text-fg">{greeting}</h2>
@@ -395,9 +389,9 @@ export const AdminOverviewPage: React.FC = () => {
               {data?.recentUsers?.slice(0, 5).map((u) => (
                 <div key={u.id} className="flex items-center justify-between gap-2 py-2">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-panel-2 text-2xs font-semibold text-fg">
-                      {getInitials(u.fullName)}
-                    </span>
+                    <Avatar size="sm">
+                      <AvatarFallback className="bg-panel-2 text-fg">{getInitials(u.fullName)}</AvatarFallback>
+                    </Avatar>
                     <div className="min-w-0">
                       <div className="truncate text-xs font-semibold text-fg">{u.fullName}</div>
                       <div className="truncate text-2xs text-muted">{u.email}</div>
@@ -495,6 +489,6 @@ export const AdminOverviewPage: React.FC = () => {
           );
         })}
       </div>
-    </div>
+    </PageContainer>
   );
 };

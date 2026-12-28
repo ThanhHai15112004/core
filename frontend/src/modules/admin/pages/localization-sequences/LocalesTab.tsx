@@ -10,13 +10,25 @@ import {
   Sparkles,
   Star,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
 import { formatNumber } from '@core/lib/format';
 import { RelativeTime } from '@core/ui/blocks';
-import { Badge, Button, Hint, Input, Switch } from '@core/ui/primitives';
+import {
+  Badge,
+  Button,
+  Hint,
+  Input,
+  Switch,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
   adminLocalizationSequencesApi,
@@ -196,7 +208,7 @@ export const LocalesTab: React.FC = () => {
               </Button>
               <Button
                 type="button"
-                variant="primary"
+                variant="default"
                 size="sm"
                 onClick={() => {
                   setEditingLocale(null);
@@ -213,36 +225,36 @@ export const LocalesTab: React.FC = () => {
 
       <div className="overflow-hidden rounded-2xl border border-border bg-panel">
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-bg text-muted">
-                <th className="px-4 py-2.5">{t('admin.localizationSequences.locales.colLocale')}</th>
-                <th className="px-3 py-2.5">{t('admin.localizationSequences.locales.colFormats')}</th>
-                <th className="px-3 py-2.5">
+          <Table className="w-full border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-muted">
+                <TableHead className="px-4 py-2.5">{t('admin.localizationSequences.locales.colLocale')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.localizationSequences.locales.colFormats')}</TableHead>
+                <TableHead className="px-3 py-2.5">
                   {t('admin.localizationSequences.locales.colDirection')}
-                </th>
-                <th className="px-3 py-2.5">{t('admin.localizationSequences.locales.colStatus')}</th>
-                <th className="px-3 py-2.5">
+                </TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.localizationSequences.locales.colStatus')}</TableHead>
+                <TableHead className="px-3 py-2.5">
                   {t('admin.localizationSequences.locales.colUpdated')}
-                </th>
-                <th className="px-3 py-2.5 text-right">
+                </TableHead>
+                <TableHead className="px-3 py-2.5 text-right">
                   {t('admin.localizationSequences.locales.colActions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={6} className="py-12 text-center text-xs text-muted">
                     {t('admin.localizationSequences.locales.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 filtered.map((item) => {
                   const isBusy = busyCode === item.code;
                   return (
-                    <tr key={item.code} className="hover:bg-panel-2">
-                      <td className="px-4 py-3">
+                    <TableRow key={item.code} className="hover:bg-panel-2">
+                      <TableCell className="px-4 py-3">
                         <div className="space-y-0.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-medium text-fg">{item.nativeName}</span>
@@ -263,14 +275,14 @@ export const LocalesTab: React.FC = () => {
                             {`${item.name} · ${item.bcp47Tag}`}
                           </div>
                         </div>
-                      </td>
-                      <td className="px-3 py-3 font-mono text-2xs text-fg-2">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 font-mono text-2xs text-fg-2">
                         {`${item.dateFormat} · ${item.currencyCode} (${item.numberDecimalSeparator}/${item.numberGroupSeparator})`}
-                      </td>
-                      <td className="px-3 py-3">
+                      </TableCell>
+                      <TableCell className="px-3 py-3">
                         <Badge size="xs">{item.direction.toUpperCase()}</Badge>
-                      </td>
-                      <td className="px-3 py-3">
+                      </TableCell>
+                      <TableCell className="px-3 py-3">
                         <Switch
                           checked={item.status === 1}
                           disabled={!canManage || isBusy || item.isDefault}
@@ -284,11 +296,11 @@ export const LocalesTab: React.FC = () => {
                             })
                           }
                         />
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap text-muted">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 whitespace-nowrap text-muted">
                         <RelativeTime value={item.updatedAt} />
-                      </td>
-                      <td className="px-3 py-3 text-right">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 text-right">
                         {canManage && (
                           <div className="inline-flex items-center gap-1">
                             {!item.isDefault && item.status === 1 && (
@@ -326,13 +338,13 @@ export const LocalesTab: React.FC = () => {
                             </Hint>
                           </div>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 

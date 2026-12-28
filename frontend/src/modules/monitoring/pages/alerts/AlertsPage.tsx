@@ -8,13 +8,12 @@ import {
   Plus,
   Settings2,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery, useTimeRange } from '@core/data';
 import { useFormat } from '@core/hooks/useFormat';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
 import { NO_VALUE } from '@core/lib/format';
-import { Badge, Button } from '@core/ui/primitives';
+import { Badge, Button, toast } from '@core/ui/primitives';
 import { PageTabs, StatusDot, type PageTab } from '@core/ui/blocks';
 import { METRICS_RANGES } from '../../constants/navigation';
 import { METRICS_OPS_KEYS, metricsOpsApi } from '../../services/metrics-ops.api';
@@ -242,7 +241,7 @@ export const AlertsPage: React.FC = () => {
               )}
             </span>
           </Button>
-          <Button size="sm" variant="primary" onClick={openCreateRule}>
+          <Button size="sm" variant="default" onClick={openCreateRule}>
             <Plus className="size-4" />
             <span>{t('mon.alerts.common.newRule')}</span>
           </Button>

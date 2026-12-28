@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { toast } from 'sonner';
 import { useAppMutation } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import {
@@ -18,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  toast,
 } from '@core/ui/primitives';
 import { DATA_SCOPE, type DataScopeCode, ROLE_STATUS } from '../../../roles/enum/roles.enum';
 import type { RoleItem } from '../../../roles/types/roles.types';
@@ -176,7 +176,7 @@ export const RoleFormDialog: React.FC<RoleFormDialogProps> = ({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('admin.roles.actions.cancel')}
             </Button>
-            <Button type="submit" variant="primary" disabled={isPending}>
+            <Button type="submit" variant="default" disabled={isPending}>
               {isClone ? t('admin.roles.form.submitClone') : t('admin.roles.form.submitCreate')}
             </Button>
           </DialogFooter>

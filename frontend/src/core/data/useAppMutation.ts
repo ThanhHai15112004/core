@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { toast } from '../ui/primitives/toast';
 import { useLocale } from '../i18n/index';
 import { errorMessage } from './error-message';
 

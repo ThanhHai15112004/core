@@ -536,7 +536,7 @@ const AlertRuleFormBody: React.FC<{
         <Button type="button" size="sm" variant="secondary" onClick={onClose} disabled={isPending}>
           {t('mon.alerts.common.cancel')}
         </Button>
-        <Button type="submit" size="sm" variant="primary" disabled={isPending}>
+        <Button type="submit" size="sm" variant="default" disabled={isPending}>
           <Save className="size-3.5" />
           <span>{t(isEdit ? 'mon.alerts.common.save' : 'mon.alerts.common.create')}</span>
         </Button>

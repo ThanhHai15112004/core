@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, GitBranch } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import {
@@ -17,6 +16,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
 } from '@core/ui/primitives';
 import type { OrganizationTreeNode } from '../../../organizations/types/organizations.types';
 import { adminOrganizationsApi } from '../../services/admin-organizations.api';
@@ -153,7 +153,7 @@ export const OrgMoveDialog: React.FC<OrgMoveDialogProps> = ({
           </Button>
           <Button
             type="button"
-            variant="primary"
+            variant="default"
             disabled={isPending || !unit}
             onClick={() => runMove(undefined)}
           >

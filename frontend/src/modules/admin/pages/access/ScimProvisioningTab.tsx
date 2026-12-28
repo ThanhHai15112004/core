@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { FolderGit2, History, Info, KeyRound, Link2, Plus, RotateCw, Server, Trash2, Users } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -17,6 +16,13 @@ import {
   DialogTitle,
   Hint,
   Input,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import type { ScimClientItem } from '../../../auth/types/scim-provisioning.types';
 import { useAdminAuth } from '../../context/admin-auth-context';
@@ -186,7 +192,7 @@ export const ScimProvisioningTab: React.FC = () => {
         </div>
 
         {canManage && subTab === 'clients' && (
-          <Button type="button" variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+          <Button type="button" variant="default" size="sm" onClick={() => setCreateOpen(true)}>
             <Plus />
             <span>{t('admin.access.scim.newClientBtn')}</span>
           </Button>
@@ -195,38 +201,38 @@ export const ScimProvisioningTab: React.FC = () => {
 
       {subTab === 'clients' && (
         <div className="overflow-x-auto rounded-2xl border border-border bg-panel">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-bg text-muted">
-                <th className="px-3 py-2.5">{t('admin.access.machine.colCode')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.machine.colPrefix')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.machine.colStatus')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.machine.colLastUsed')}</th>
-                <th className="px-3 py-2.5 text-right" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="w-full border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-muted">
+                <TableHead className="px-3 py-2.5">{t('admin.access.machine.colCode')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.machine.colPrefix')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.machine.colStatus')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.machine.colLastUsed')}</TableHead>
+                <TableHead className="px-3 py-2.5 text-right" />
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {clientList.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-10 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={5} className="py-10 text-center text-xs text-muted">
                     {t('admin.access.common.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 clientList.map((c) => (
-                  <tr key={c.id} className="hover:bg-panel-2">
-                    <td className="px-3 py-2.5">
+                  <TableRow key={c.id} className="hover:bg-panel-2">
+                    <TableCell className="px-3 py-2.5">
                       <div className="font-semibold text-fg">{c.name}</div>
                       <div className="font-mono text-2xs text-muted">{c.code}</div>
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-2xs text-muted">{c.tokenPrefix}</td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-2xs text-muted">{c.tokenPrefix}</TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <AccessStatusPill statusName={c.statusName} />
-                    </td>
-                    <td className="px-3 py-2.5 text-muted">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-muted">
                       {c.lastUsedAt ? <RelativeTime value={c.lastUsedAt} /> : '—'}
-                    </td>
-                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-right whitespace-nowrap">
                       {canManage && (
                         <div className="inline-flex items-center gap-1">
                           <Hint content={t('admin.access.scim.rotateToken')}>
@@ -253,125 +259,125 @@ export const ScimProvisioningTab: React.FC = () => {
                           </Hint>
                         </div>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 
       {subTab === 'links' && (
         <div className="overflow-x-auto rounded-2xl border border-border bg-panel">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-bg text-muted">
-                <th className="px-3 py-2.5">{t('admin.access.scim.colExternalId')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.scim.colUsername')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.machine.colStatus')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="w-full border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-muted">
+                <TableHead className="px-3 py-2.5">{t('admin.access.scim.colExternalId')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.scim.colUsername')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.machine.colStatus')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {linkList.length === 0 ? (
-                <tr>
-                  <td colSpan={3} className="py-10 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={3} className="py-10 text-center text-xs text-muted">
                     {t('admin.access.common.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 linkList.map((l) => (
-                  <tr key={l.id} className="hover:bg-panel-2">
-                    <td className="px-3 py-2.5 font-mono text-2xs text-fg">{l.externalId}</td>
-                    <td className="px-3 py-2.5">
+                  <TableRow key={l.id} className="hover:bg-panel-2">
+                    <TableCell className="px-3 py-2.5 font-mono text-2xs text-fg">{l.externalId}</TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <div className="font-medium text-fg">{l.userFullName || l.scimUsername}</div>
                       <div className="text-2xs text-muted">{l.userEmail ?? ''}</div>
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <AccessStatusPill statusName={l.active ? 'ACTIVE' : 'DISABLED'} />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 
       {subTab === 'groups' && (
         <div className="overflow-x-auto rounded-2xl border border-border bg-panel">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-bg text-muted">
-                <th className="px-3 py-2.5">{t('admin.access.scim.colGroupName')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.scim.colMappedRole')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.machine.colStatus')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="w-full border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-muted">
+                <TableHead className="px-3 py-2.5">{t('admin.access.scim.colGroupName')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.scim.colMappedRole')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.machine.colStatus')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {groupList.length === 0 ? (
-                <tr>
-                  <td colSpan={3} className="py-10 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={3} className="py-10 text-center text-xs text-muted">
                     {t('admin.access.common.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 groupList.map((g) => (
-                  <tr key={g.id} className="hover:bg-panel-2">
-                    <td className="px-3 py-2.5 font-semibold text-fg">{g.displayName}</td>
-                    <td className="px-3 py-2.5 font-mono text-2xs text-fg-2">
+                  <TableRow key={g.id} className="hover:bg-panel-2">
+                    <TableCell className="px-3 py-2.5 font-semibold text-fg">{g.displayName}</TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-2xs text-fg-2">
                       {g.mappedRoleCode || '—'}
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <AccessStatusPill statusName={g.active ? 'ACTIVE' : 'DISABLED'} />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 
       {subTab === 'logs' && (
         <div className="space-y-4">
           <div className="overflow-x-auto rounded-2xl border border-border bg-panel">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-border bg-bg text-muted">
-                  <th className="px-3 py-2.5">{t('admin.access.scim.colOperation')}</th>
-                  <th className="px-3 py-2.5">{t('admin.access.scim.colOutcome')}</th>
-                  <th className="px-3 py-2.5">{t('admin.access.scim.colDuration')}</th>
-                  <th className="px-3 py-2.5">{t('admin.access.policy.colTime')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="w-full border-collapse text-left text-xs">
+              <TableHeader>
+                <TableRow className="border-b border-border bg-bg text-muted">
+                  <TableHead className="px-3 py-2.5">{t('admin.access.scim.colOperation')}</TableHead>
+                  <TableHead className="px-3 py-2.5">{t('admin.access.scim.colOutcome')}</TableHead>
+                  <TableHead className="px-3 py-2.5">{t('admin.access.scim.colDuration')}</TableHead>
+                  <TableHead className="px-3 py-2.5">{t('admin.access.policy.colTime')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {logList.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="py-8 text-center text-xs text-muted">
+                  <TableRow>
+                    <TableCell colSpan={4} className="py-8 text-center text-xs text-muted">
                       {t('admin.access.common.empty')}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   logList.map((log) => (
-                    <tr key={log.id} className="hover:bg-panel-2">
-                      <td className="px-3 py-2.5 font-mono text-2xs text-fg">
+                    <TableRow key={log.id} className="hover:bg-panel-2">
+                      <TableCell className="px-3 py-2.5 font-mono text-2xs text-fg">
                         {`${log.httpMethod} ${log.resourceType}`}
-                      </td>
-                      <td className="px-3 py-2.5">
+                      </TableCell>
+                      <TableCell className="px-3 py-2.5">
                         <AccessStatusPill statusName={log.outcome} />
-                      </td>
-                      <td className="px-3 py-2.5 font-mono text-2xs tabular-nums text-muted">
+                      </TableCell>
+                      <TableCell className="px-3 py-2.5 font-mono text-2xs tabular-nums text-muted">
                         {`${formatNumber(log.durationMs, locale)} ms`}
-                      </td>
-                      <td className="px-3 py-2.5 text-muted">
+                      </TableCell>
+                      <TableCell className="px-3 py-2.5 text-muted">
                         <RelativeTime value={log.createdAt} />
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
 
           <div className="rounded-2xl border border-border bg-panel p-4 text-xs">
@@ -430,7 +436,7 @@ export const ScimProvisioningTab: React.FC = () => {
               <Button type="button" variant="ghost" onClick={() => setCreateOpen(false)}>
                 {t('admin.access.common.cancel')}
               </Button>
-              <Button type="submit" variant="primary" disabled={creating}>
+              <Button type="submit" variant="default" disabled={creating}>
                 {t('admin.access.common.create')}
               </Button>
             </DialogFooter>

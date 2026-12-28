@@ -165,7 +165,7 @@ export const EndpointDetailDrawer: React.FC<EndpointDetailDrawerProps> = ({
             {detail.internal && (
               <Badge size="xs">{t('mon.traffic.common.internalTag')}</Badge>
             )}
-            <Button size="xs" variant="primary" onClick={() => onOpenLogs(detail.route)}>
+            <Button size="xs" variant="default" onClick={() => onOpenLogs(detail.route)}>
               <FileText />
               <span>{t('mon.traffic.common.openRouteLogs')}</span>
               <ArrowUpRight />
@@ -173,7 +173,7 @@ export const EndpointDetailDrawer: React.FC<EndpointDetailDrawerProps> = ({
             {detail.stats.serverErrors > 0 && (
               <Button
                 size="xs"
-                variant="danger-outline"
+                variant="destructive-outline"
                 onClick={() => onOpenLogs(detail.route, '5xx')}
               >
                 <FileText />

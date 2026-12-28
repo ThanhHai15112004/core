@@ -348,7 +348,7 @@ export const DatabaseMigrationsTab: React.FC<DatabaseMigrationsTabProps> = ({ ac
           return (
             <Button
               size="xs"
-              variant="danger-outline"
+              variant="destructive-outline"
               disabled={cancelBackfillMut.isPending}
               onClick={() => cancelBackfillMut.mutate(j.id)}
             >
@@ -405,7 +405,7 @@ export const DatabaseMigrationsTab: React.FC<DatabaseMigrationsTabProps> = ({ ac
             </Button>
             <Button
               size="xs"
-              variant="danger-outline"
+              variant="destructive-outline"
               onClick={() => setDeployOpen(true)}
             >
               <Rocket className="size-3.5" />
@@ -714,7 +714,7 @@ export const DatabaseMigrationsTab: React.FC<DatabaseMigrationsTabProps> = ({ ac
               <Button
                 type="submit"
                 size="sm"
-                variant="danger"
+                variant="destructive"
                 disabled={confirmText !== 'MIGRATE' || deployMut.isPending}
               >
                 {t('mon.database.migrations.deploySubmitBtn')}
@@ -788,7 +788,7 @@ export const DatabaseMigrationsTab: React.FC<DatabaseMigrationsTabProps> = ({ ac
             <Button
               type="button"
               size="sm"
-              variant="primary"
+              variant="default"
               disabled={runBackfillMut.isPending}
               onClick={() => {
                 if (!backfillTarget) return;

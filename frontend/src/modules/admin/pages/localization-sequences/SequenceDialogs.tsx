@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Eye, Hash, History, Play } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { CopyButton, RelativeTime } from '@core/ui/blocks';
@@ -18,6 +17,7 @@ import {
   SheetDescription,
   SheetTitle,
   Switch,
+  toast,
 } from '@core/ui/primitives';
 import type { OrganizationUnitItem } from '../../../organizations/types/organizations.types';
 import {
@@ -396,7 +396,7 @@ const SequenceRuleFormBody: React.FC<{
         <Button type="button" variant="ghost" onClick={onClose}>
           {t('admin.localizationSequences.actions.cancel')}
         </Button>
-        <Button type="submit" variant="primary" disabled={isSaving}>
+        <Button type="submit" variant="default" disabled={isSaving}>
           {isSaving
             ? t('admin.localizationSequences.actions.saving')
             : t('admin.localizationSequences.actions.save')}
@@ -606,7 +606,7 @@ const PreviewGenerateBody: React.FC<{
 
         <Button
           type="button"
-          variant="primary"
+          variant="default"
           size="sm"
           disabled={isGenerating}
           onClick={() => runGenerate(undefined)}

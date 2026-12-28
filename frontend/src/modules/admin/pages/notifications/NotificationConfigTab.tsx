@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Save, Shield, SlidersHorizontal } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
-import { Badge, Button, Input } from '@core/ui/primitives';
+import { Badge, Button, Checkbox, Input, toast } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
   adminNotificationsApi,
@@ -129,17 +128,15 @@ const ConfigFormBody: React.FC<{
                 className="flex items-center justify-between gap-3 py-2 text-xs text-fg"
               >
                 <span>{item.label}</span>
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={Boolean(form[item.key])}
                   disabled={!canManage}
-                  onChange={(e) =>
+                  onCheckedChange={(v) =>
                     setForm((prev) => ({
                       ...prev,
-                      [item.key]: e.target.checked,
+                      [item.key]: Boolean(v),
                     }))
                   }
-                  className="size-4 rounded border-border accent-primary"
                 />
               </label>
             ))}

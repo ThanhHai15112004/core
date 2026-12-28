@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Clock, History, Info, KeyRound, ShieldCheck } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -15,6 +14,13 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import type { MfaMethodType, MfaPolicyType } from '../../../auth/types/auth.types';
 import { useAdminAuth } from '../../context/admin-auth-context';
@@ -313,7 +319,7 @@ export const AuthPolicyTab: React.FC = () => {
 
               {canWriteSettings && (
                 <div className="flex justify-end pt-3">
-                  <Button type="submit" variant="primary" disabled={saving}>
+                  <Button type="submit" variant="default" disabled={saving}>
                     {t('admin.access.common.save')}
                   </Button>
                 </div>
@@ -331,46 +337,46 @@ export const AuthPolicyTab: React.FC = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-bg text-muted">
-                <th className="px-3 py-2.5">{t('admin.access.policy.colIdentifier')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.policy.colEvent')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.policy.colStatus')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.policy.colIp')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.policy.colTime')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="w-full border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-muted">
+                <TableHead className="px-3 py-2.5">{t('admin.access.policy.colIdentifier')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.policy.colEvent')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.policy.colStatus')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.policy.colIp')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.policy.colTime')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {historyRows.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-10 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={5} className="py-10 text-center text-xs text-muted">
                     {t('admin.access.common.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 historyRows.map((item) => (
-                  <tr key={item.id} className="hover:bg-panel-2">
-                    <td className="px-3 py-2.5 font-medium text-fg">
+                  <TableRow key={item.id} className="hover:bg-panel-2">
+                    <TableCell className="px-3 py-2.5 font-medium text-fg">
                       {item.identifier || `#${item.userId ?? '-'}`}
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-2xs text-fg-2">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-2xs text-fg-2">
                       {item.eventTypeName}
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <AccessStatusPill statusName={item.statusName} />
-                    </td>
-                    <td className="px-3 py-2.5 text-2xs text-muted">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-2xs text-muted">
                       {`${item.ipAddress ?? '-'} · ${item.deviceName ?? '-'}`}
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-muted">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 whitespace-nowrap text-muted">
                       <RelativeTime value={item.createdAt} />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
     </div>

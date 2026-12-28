@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { MessageSquarePlus, Pencil } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import {
@@ -13,6 +12,9 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
+  toast,
+  Textarea,
+  Checkbox,
 } from '@core/ui/primitives';
 import {
   adminCalendarTemplatesApi,
@@ -119,23 +121,18 @@ export const CreateCommentDialog: React.FC<{
               <label className="mb-1.5 block text-xs font-medium text-fg">
                 {t('admin.calendarTemplates.comments.fields.content')}
               </label>
-              <textarea
+              <Textarea
                 rows={4}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder={t('admin.calendarTemplates.comments.fields.contentPlaceholder')}
-                className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-xs text-fg focus:border-primary focus:outline-none"
+                className="text-xs"
                 required
               />
             </div>
 
             <label className="flex items-center gap-2 text-xs text-fg">
-              <input
-                type="checkbox"
-                checked={isInternal}
-                onChange={(e) => setIsInternal(e.target.checked)}
-                className="size-3.5 rounded border-border accent-primary"
-              />
+              <Checkbox checked={isInternal} onCheckedChange={(v) => setIsInternal(Boolean(v))} />
               <span>{t('admin.calendarTemplates.comments.fields.isInternal')}</span>
             </label>
           </DialogBody>
@@ -208,11 +205,11 @@ export const EditCommentDialog: React.FC<{
               <label className="mb-1.5 block text-xs font-medium text-fg">
                 {t('admin.calendarTemplates.comments.fields.content')}
               </label>
-              <textarea
+              <Textarea
                 rows={4}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-xs text-fg focus:border-primary focus:outline-none"
+                className="text-xs"
                 required
               />
             </div>

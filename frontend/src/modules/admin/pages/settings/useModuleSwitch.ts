@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { toast } from '@core/ui/primitives';
 import { errorMessage } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import {

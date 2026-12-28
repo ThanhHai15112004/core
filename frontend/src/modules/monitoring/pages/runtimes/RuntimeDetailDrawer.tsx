@@ -545,7 +545,7 @@ export const RuntimeDetailDrawer: React.FC<RuntimeDetailDrawerProps> = ({
               <span className="inline-flex">
                 <Button
                   size="xs"
-                  variant="danger-outline"
+                  variant="destructive-outline"
                   disabled={!activeRuntime.actions.stop.allowed || isBusy}
                   onClick={() => onRequestStopRuntime(activeRuntime)}
                 >

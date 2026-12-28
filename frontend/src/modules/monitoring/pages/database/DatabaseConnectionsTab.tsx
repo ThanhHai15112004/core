@@ -194,7 +194,7 @@ export const DatabaseConnectionsTab: React.FC<DatabaseConnectionsTabProps> = ({
             <div onClick={(e) => e.stopPropagation()}>
               <Button
                 size="xs"
-                variant="danger-outline"
+                variant="destructive-outline"
                 onClick={() => setTerminateId(s.id)}
               >
                 <XCircle className="size-3.5" />

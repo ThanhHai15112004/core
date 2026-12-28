@@ -1,6 +1,5 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Building2, Download, Layers, Plus, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -14,6 +13,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
 } from '@core/ui/primitives';
 import type { OrganizationTreeNode } from '../../../organizations/types/organizations.types';
 import { useAdminAuth } from '../../context/admin-auth-context';
@@ -273,7 +273,7 @@ export const OrganizationsSplitTab: React.FC = () => {
                 </Button>
               </Hint>
 
-              <Button type="button" variant="primary" size="sm" onClick={() => handleOpenCreate(null)}>
+              <Button type="button" variant="default" size="sm" onClick={() => handleOpenCreate(null)}>
                 <Plus />
                 <span>{t('admin.organizations.actions.create')}</span>
               </Button>

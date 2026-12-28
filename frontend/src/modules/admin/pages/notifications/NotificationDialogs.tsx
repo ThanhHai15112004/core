@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Ban, CheckCircle2, Send, Users } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime, formatNumber } from '@core/lib/format';
@@ -25,6 +24,9 @@ import {
   SheetContent,
   SheetDescription,
   SheetTitle,
+  toast,
+  Checkbox,
+  Textarea,
 } from '@core/ui/primitives';
 import {
   adminNotificationsApi,
@@ -216,12 +218,7 @@ export const SendNotificationDialog: React.FC<{
               <div className="flex flex-wrap gap-3 rounded-lg border border-border bg-surface-subtle/40 p-2.5 text-xs">
                 {CHANNEL_OPTIONS.map((ch) => (
                   <label key={ch} className="flex items-center gap-1.5 text-fg">
-                    <input
-                      type="checkbox"
-                      checked={channels.includes(ch)}
-                      onChange={() => toggleChannel(ch)}
-                      className="size-3.5 rounded border-border accent-primary"
-                    />
+                    <Checkbox checked={channels.includes(ch)} onCheckedChange={() => toggleChannel(ch)} />
                     <span>{t(`admin.notifications.channels.${ch}`)}</span>
                   </label>
                 ))}
@@ -244,12 +241,12 @@ export const SendNotificationDialog: React.FC<{
               <label className="mb-1.5 block text-xs font-medium text-fg">
                 {t('admin.notifications.dispatches.sendDialog.contentLabel')}
               </label>
-              <textarea
+              <Textarea
                 rows={4}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder={t('admin.notifications.dispatches.sendDialog.contentPlaceholder')}
-                className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-xs text-fg focus:border-primary focus:outline-none"
+                className="text-xs"
                 required
               />
             </div>

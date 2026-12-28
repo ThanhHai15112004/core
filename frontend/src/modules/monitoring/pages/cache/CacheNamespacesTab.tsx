@@ -129,7 +129,7 @@ export const CacheNamespacesTab: React.FC<CacheNamespacesTabProps> = ({
             <div onClick={(e) => e.stopPropagation()}>
               <Button
                 size="xs"
-                variant="danger-outline"
+                variant="destructive-outline"
                 onClick={() => setClearingNs(row.original)}
               >
                 <Trash2 className="size-3.5" />

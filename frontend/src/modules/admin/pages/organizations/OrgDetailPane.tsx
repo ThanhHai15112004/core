@@ -9,7 +9,6 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -23,6 +22,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
 } from '@core/ui/primitives';
 import { ORG_UNIT_STATUS } from '../../../organizations/enum/organizations.enum';
 import type { OrganizationTreeNode } from '../../../organizations/types/organizations.types';
@@ -415,7 +415,7 @@ export const OrgDetailPane: React.FC<OrgDetailPaneProps> = ({
 
               {canManage && (
                 <div className="flex justify-end pt-1">
-                  <Button type="submit" variant="primary" disabled={saving}>
+                  <Button type="submit" variant="default" disabled={saving}>
                     <GitBranch className="size-3.5" />
                     <span>{t('admin.organizations.actions.save')}</span>
                   </Button>

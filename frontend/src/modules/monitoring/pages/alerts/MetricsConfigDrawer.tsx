@@ -3,7 +3,16 @@ import { CircleAlert, Lock } from 'lucide-react';
 import { useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { NO_VALUE } from '@core/lib/format';
-import { Badge, Hint } from '@core/ui/primitives';
+import {
+  Badge,
+  Hint,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import {
   CopyButton,
   DetailSection,
@@ -81,21 +90,21 @@ export const MetricsConfigDrawer: React.FC<MetricsConfigDrawerProps> = ({
 
   const renderTable = (specs: readonly MetricsEnvSpec[]) => (
     <div className="overflow-hidden rounded-xl border border-border bg-panel-2/50">
-      <table className="w-full text-left text-xs">
-        <thead className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
-          <tr>
-            <th className="px-3.5 py-2 font-semibold">
+      <Table className="w-full text-left text-xs">
+        <TableHeader className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
+          <TableRow>
+            <TableHead className="px-3.5 py-2 font-semibold">
               {t('mon.alerts.configDrawer.colEnvVar')}
-            </th>
-            <th className="px-3.5 py-2 text-right font-semibold">
+            </TableHead>
+            <TableHead className="px-3.5 py-2 text-right font-semibold">
               {t('mon.alerts.configDrawer.colValue')}
-            </th>
-            <th className="px-3.5 py-2 text-right font-semibold">
+            </TableHead>
+            <TableHead className="px-3.5 py-2 text-right font-semibold">
               {t('mon.alerts.configDrawer.colSource')}
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/60">
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody className="divide-y divide-border/60">
           {specs.map((spec) => {
             const remote = metricsMap.get(spec.configKey);
             const source = remote?.source ?? 'default';
@@ -103,8 +112,8 @@ export const MetricsConfigDrawer: React.FC<MetricsConfigDrawerProps> = ({
             const val = remote?.value ?? spec.fallback;
 
             return (
-              <tr key={spec.envVar} className="hover:bg-panel/60">
-                <td className="px-3.5 py-2.5">
+              <TableRow key={spec.envVar} className="hover:bg-panel/60">
+                <TableCell className="px-3.5 py-2.5">
                   <div className="flex items-center gap-1.5">
                     <span className="font-mono text-xs font-semibold text-fg">{spec.envVar}</span>
                     <CopyButton value={spec.envVar} />
@@ -114,15 +123,15 @@ export const MetricsConfigDrawer: React.FC<MetricsConfigDrawerProps> = ({
                       </span>
                     </Hint>
                   </div>
-                </td>
-                <td className="max-w-[220px] truncate px-3.5 py-2.5 text-right font-mono text-xs text-fg">
+                </TableCell>
+                <TableCell className="max-w-[220px] truncate px-3.5 py-2.5 text-right font-mono text-xs text-fg">
                   {isMasked ? (
                     <MaskedValue />
                   ) : (
                     formatItemValue(val, spec.unit)
                   )}
-                </td>
-                <td className="px-3.5 py-2.5 text-right">
+                </TableCell>
+                <TableCell className="px-3.5 py-2.5 text-right">
                   <Badge tone={source === 'env' ? 'info' : 'unknown'} size="xs">
                     {t(
                       source === 'env'
@@ -130,12 +139,12 @@ export const MetricsConfigDrawer: React.FC<MetricsConfigDrawerProps> = ({
                         : 'mon.alerts.configDrawer.sourceDefault',
                     )}
                   </Badge>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             );
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 

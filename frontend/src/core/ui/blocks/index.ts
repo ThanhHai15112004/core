@@ -15,7 +15,21 @@ export { ConfirmDialog } from './ConfirmDialog';
 export { ConfigSheet, ConfigGroups, type ConfigGroup } from './ConfigSheet';
 export { KeyValueGrid, type KeyValueItem } from './KeyValueGrid';
 export { JsonView } from './JsonView';
-export { CodeBlock } from './CodeBlock';
+export { CodeBlock, type CodeBlockProps } from './CodeBlock';
+export * from './attachment';
+export * from './bubble';
+export { Marker, type MarkerProps, type MarkerPastel } from './Marker';
+export { Message, MessageList, type MessageProps, type MessageRole } from './Message';
+export { MessageScroller, type MessageScrollerProps, type MessageScrollerHandle } from './MessageScroller';
+export {
+  Questionnaire,
+  type QuestionnaireProps,
+  type QuestionnaireQuestion,
+  type QuestionnaireOption,
+  type QuestionnaireValue,
+  type QuestionnaireAnswers,
+} from './Questionnaire';
+export { Trace, type TraceProps, type TraceSpan, type TraceStatus } from './Trace';
 export { Truncate } from './Truncate';
 export { CopyButton } from './CopyButton';
 export { RelativeTime } from './RelativeTime';

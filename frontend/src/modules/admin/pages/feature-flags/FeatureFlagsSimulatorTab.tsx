@@ -13,6 +13,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import { adminFeatureFlagsApi } from '../../services/admin-feature-flags.api';
@@ -126,7 +132,7 @@ export const FeatureFlagsSimulatorTab: React.FC = () => {
               <RotateCcw />
               <span>{t('admin.featureFlags.actions.reset')}</span>
             </Button>
-            <Button type="submit" variant="primary" size="sm" disabled={isFetching}>
+            <Button type="submit" variant="default" size="sm" disabled={isFetching}>
               <Play />
               <span>{t('admin.featureFlags.actions.evaluate')}</span>
             </Button>
@@ -241,62 +247,62 @@ export const FeatureFlagsSimulatorTab: React.FC = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-bg text-muted">
-                <th className="px-3 py-2.5">{t('admin.featureFlags.simulator.colKey')}</th>
-                <th className="px-3 py-2.5">{t('admin.featureFlags.simulator.colModule')}</th>
-                <th className="px-3 py-2.5">{t('admin.featureFlags.simulator.colResult')}</th>
-                <th className="px-3 py-2.5">{t('admin.featureFlags.simulator.colReason')}</th>
-                <th className="px-3 py-2.5">{t('admin.featureFlags.simulator.colRollout')}</th>
-                <th className="px-3 py-2.5">{t('admin.featureFlags.simulator.colCache')}</th>
-                <th className="px-3 py-2.5">{t('admin.featureFlags.simulator.colEvaluatedAt')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="w-full border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-muted">
+                <TableHead className="px-3 py-2.5">{t('admin.featureFlags.simulator.colKey')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.featureFlags.simulator.colModule')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.featureFlags.simulator.colResult')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.featureFlags.simulator.colReason')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.featureFlags.simulator.colRollout')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.featureFlags.simulator.colCache')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.featureFlags.simulator.colEvaluatedAt')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {evalList.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={7} className="py-12 text-center text-xs text-muted">
                     {t('admin.featureFlags.simulator.emptyResult')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 evalList.map((item) => (
-                  <tr key={item.key} className="hover:bg-panel-2">
-                    <td className="px-3 py-2.5 font-mono text-2xs font-medium text-fg">
+                  <TableRow key={item.key} className="hover:bg-panel-2">
+                    <TableCell className="px-3 py-2.5 font-mono text-2xs font-medium text-fg">
                       {item.key}
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <Badge>{item.module}</Badge>
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <Badge tone={item.enabled ? 'ok' : undefined}>
                         {item.enabled
                           ? t('admin.featureFlags.simulator.on')
                           : t('admin.featureFlags.simulator.off')}
                       </Badge>
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-2xs text-fg-2">{item.reason}</td>
-                    <td className="px-3 py-2.5 font-mono text-2xs text-muted">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-2xs text-fg-2">{item.reason}</TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-2xs text-muted">
                       {item.userBucket !== null
                         ? `${item.rolloutPercentage}% · ${t('admin.featureFlags.simulator.bucketLabel', { bucket: item.userBucket })}`
                         : `${item.rolloutPercentage}%`}
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <Badge tone={item.fromCache ? 'info' : undefined}>
                         {item.fromCache
                           ? t('admin.featureFlags.simulator.cacheHit')
                           : t('admin.featureFlags.simulator.liveEval')}
                       </Badge>
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-muted">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 whitespace-nowrap text-muted">
                       <RelativeTime value={item.evaluatedAt} />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
     </div>

@@ -4,7 +4,17 @@ import { useAppMutation } from '@core/data';
 import { useFormat } from '@core/hooks/useFormat';
 import { useLocale } from '@core/i18n/index';
 import { NO_VALUE } from '@core/lib/format';
-import { Badge, Button, Input } from '@core/ui/primitives';
+import {
+  Badge,
+  Button,
+  Input,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import {
   CopyButton,
   DetailSection,
@@ -172,33 +182,33 @@ export const AlertEventDetailDrawer: React.FC<AlertEventDetailDrawerProps> = ({
             />
           ) : (
             <div className="overflow-hidden rounded-xl border border-border bg-panel-2/50">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
-                  <tr>
-                    <th className="px-3 py-2 font-semibold">
+              <Table className="w-full text-left text-xs">
+                <TableHeader className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
+                  <TableRow>
+                    <TableHead className="px-3 py-2 font-semibold">
                       {t('mon.alerts.eventDrawer.colChannel')}
-                    </th>
-                    <th className="px-3 py-2 font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-2 font-semibold">
                       {t('mon.alerts.eventDrawer.colStatus')}
-                    </th>
-                    <th className="px-3 py-2 font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-2 font-semibold">
                       {t('mon.alerts.eventDrawer.colTarget')}
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-2 text-right font-semibold">
                       {t('mon.alerts.eventDrawer.colTime')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border/60">
                   {event.deliveryStatus.map((d, idx) => {
                     const dTone = deliveryStatusTone(d.status);
                     return (
                       <React.Fragment key={`${d.channel}-${idx}`}>
-                        <tr>
-                          <td className="px-3 py-2 font-medium text-fg">
+                        <TableRow>
+                          <TableCell className="px-3 py-2 font-medium text-fg">
                             {t(`mon.alerts.channels.${d.channel}`)}
-                          </td>
-                          <td className="px-3 py-2">
+                          </TableCell>
+                          <TableCell className="px-3 py-2">
                             <Badge tone={dTone} size="xs">
                               {d.status === 'sent' ? (
                                 <Check className="size-3" />
@@ -207,26 +217,26 @@ export const AlertEventDetailDrawer: React.FC<AlertEventDetailDrawerProps> = ({
                               ) : null}
                               <span>{t(`mon.alerts.deliveryStatus.${d.status}`)}</span>
                             </Badge>
-                          </td>
-                          <td className="max-w-[180px] truncate px-3 py-2 font-mono text-2xs text-fg-2">
+                          </TableCell>
+                          <TableCell className="max-w-[180px] truncate px-3 py-2 font-mono text-2xs text-fg-2">
                             {d.target ?? NO_VALUE}
-                          </td>
-                          <td className="px-3 py-2 text-right font-mono text-2xs tabular-nums text-muted">
+                          </TableCell>
+                          <TableCell className="px-3 py-2 text-right font-mono text-2xs tabular-nums text-muted">
                             {f.dateTime(d.at, true)}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                         {d.error && (
-                          <tr className="bg-crit-bg/30">
-                            <td colSpan={4} className="px-3 py-1.5 font-mono text-2xs text-crit-fg">
+                          <TableRow className="bg-crit-bg/30">
+                            <TableCell colSpan={4} className="px-3 py-1.5 font-mono text-2xs text-crit-fg">
                               {`${t('mon.alerts.eventDrawer.colError')}: ${d.error}`}
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         )}
                       </React.Fragment>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </DetailSection>
@@ -254,7 +264,7 @@ export const AlertEventDetailDrawer: React.FC<AlertEventDetailDrawerProps> = ({
               )}
               <Button
                 size="xs"
-                variant="primary"
+                variant="default"
                 disabled={isBusy}
                 onClick={() => resolveMut.mutate({ id: event.id, note: note.trim() || undefined })}
               >

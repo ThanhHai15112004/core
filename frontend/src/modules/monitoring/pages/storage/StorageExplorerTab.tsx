@@ -329,7 +329,7 @@ export const StorageExplorerTab: React.FC<StorageExplorerTabProps> = ({
             onChange={(e) => setMinMb(e.target.value)}
             className="h-8 w-24 font-mono text-xs"
           />
-          <Button type="submit" size="xs" variant="primary" disabled={listMut.isPending}>
+          <Button type="submit" size="xs" variant="default" disabled={listMut.isPending}>
             <RefreshCw className={listMut.isPending ? 'size-3.5 animate-spin' : 'size-3.5'} />
             <span>{t('mon.storage.explorer.scanBtn')}</span>
           </Button>

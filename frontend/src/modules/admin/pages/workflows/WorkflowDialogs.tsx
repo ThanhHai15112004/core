@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { GitBranch, Play, UserCheck } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import {
@@ -22,6 +21,7 @@ import {
   SheetContent,
   SheetDescription,
   SheetTitle,
+  toast,
 } from '@core/ui/primitives';
 import type { OrganizationUnitItem } from '../../../organizations/types/organizations.types';
 import {
@@ -165,7 +165,7 @@ export const StartWorkflowInstanceDialog: React.FC<{
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('admin.workflows.actions.cancel')}
             </Button>
-            <Button type="submit" variant="primary" disabled={isPending}>
+            <Button type="submit" variant="default" disabled={isPending}>
               {isPending
                 ? t('admin.workflows.actions.saving')
                 : t('admin.workflows.actions.startInstance')}
@@ -379,7 +379,7 @@ const DefinitionFormBody: React.FC<{
         <Button type="button" variant="ghost" onClick={onClose}>
           {t('admin.workflows.actions.cancel')}
         </Button>
-        <Button type="submit" variant="primary" disabled={isPending}>
+        <Button type="submit" variant="default" disabled={isPending}>
           {isPending ? t('admin.workflows.actions.saving') : t('admin.workflows.actions.save')}
         </Button>
       </div>
@@ -605,7 +605,7 @@ export const CreateDelegationDialog: React.FC<{
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('admin.workflows.actions.cancel')}
             </Button>
-            <Button type="submit" variant="primary" disabled={isPending}>
+            <Button type="submit" variant="default" disabled={isPending}>
               {isPending
                 ? t('admin.workflows.actions.saving')
                 : t('admin.workflows.actions.save')}

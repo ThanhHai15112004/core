@@ -138,7 +138,7 @@ const RunBackupBody: React.FC<{
         <Button type="button" variant="secondary" onClick={onClose} disabled={runMut.isPending}>
           {t('ui.action.cancel')}
         </Button>
-        <Button type="submit" variant="primary" disabled={runMut.isPending}>
+        <Button type="submit" variant="default" disabled={runMut.isPending}>
           <Play className="size-3.5" />
           <span>
             {runMut.isPending

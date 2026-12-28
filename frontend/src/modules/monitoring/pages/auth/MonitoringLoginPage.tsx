@@ -9,7 +9,6 @@ import {
   Eye,
   EyeOff,
   KeyRound,
-  Loader2,
   Lock,
   Server,
   ShieldCheck,
@@ -23,7 +22,7 @@ import { cn } from '@core/lib/cn';
 import { TONE_CLASS, type Tone } from '@core/theme';
 import { StatusDot } from '@core/ui/blocks';
 import { LocaleToggle, ThemeToggle } from '@core/ui/layout';
-import { Badge, Button, Input } from '@core/ui/primitives';
+import { Badge, Button, Input, Spinner } from '@core/ui/primitives';
 import { useMonitoringAuth } from '../../context/monitoring-auth-context';
 import { monitoringApi } from '../../services/monitoring.api';
 import type { MonitoringMfaChallenge, MonitoringMfaMethod } from '../../types/monitoring-auth.types';
@@ -340,12 +339,12 @@ export const MonitoringLoginPage: React.FC = () => {
 
                 <Button
                   type="submit"
-                  variant="primary"
-                  size="md"
+                  variant="default"
+                  size="default"
                   className="mt-1 h-10 w-full text-sm font-semibold"
                   disabled={submitting}
                 >
-                  {submitting ? <Loader2 className="animate-spin" /> : <ArrowRight />}
+                  {submitting ? <Spinner size="sm" /> : <ArrowRight />}
                   <span>{submitting ? t('mon.auth.submitting') : t('mon.auth.submit')}</span>
                 </Button>
               </form>
@@ -387,7 +386,7 @@ export const MonitoringLoginPage: React.FC = () => {
                           key={method}
                           type="button"
                           size="xs"
-                          variant={mfaMethod === method ? 'primary' : 'outline'}
+                          variant={mfaMethod === method ? 'default' : 'outline'}
                           onClick={() => setMfaMethod(method)}
                         >
                           {mfaMethodLabel(method)}
@@ -418,7 +417,7 @@ export const MonitoringLoginPage: React.FC = () => {
                   <Button
                     type="button"
                     variant="outline"
-                    size="md"
+                    size="default"
                     className="h-10"
                     onClick={handleBackFromMfa}
                     disabled={submitting}
@@ -428,12 +427,12 @@ export const MonitoringLoginPage: React.FC = () => {
                   </Button>
                   <Button
                     type="submit"
-                    variant="primary"
-                    size="md"
+                    variant="default"
+                    size="default"
                     className="h-10 flex-1 text-sm font-semibold"
                     disabled={submitting}
                   >
-                    {submitting ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
+                    {submitting ? <Spinner size="sm" /> : <ShieldCheck />}
                     <span>{t('mon.auth.mfaVerify')}</span>
                   </Button>
                 </div>

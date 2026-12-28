@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Activity, KeyRound, RotateCcw, Send, Webhook } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime } from '@core/lib/format';
@@ -26,6 +25,7 @@ import {
   SheetDescription,
   SheetTitle,
   Textarea,
+  toast,
 } from '@core/ui/primitives';
 import {
   adminWebhooksApi,

@@ -381,7 +381,7 @@ export const GovernanceTab: React.FC = () => {
         actions={
           <Button
             size="xs"
-            variant="primary"
+            variant="default"
             onClick={() => {
               setEditingRunbook(null);
               setRunbookModalOpen(true);
@@ -414,7 +414,7 @@ export const GovernanceTab: React.FC = () => {
         actions={
           <Button
             size="xs"
-            variant="primary"
+            variant="default"
             onClick={() => {
               setEditingOwner(null);
               setOwnerModalOpen(true);

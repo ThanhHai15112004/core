@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { ArrowDown, ArrowUp, History, ListChecks, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { RelativeTime } from '@core/ui/blocks';
@@ -26,6 +25,7 @@ import {
   SheetDescription,
   SheetTitle,
   Switch,
+  toast,
 } from '@core/ui/primitives';
 import {
   adminNavigationFieldsApi,
@@ -345,7 +345,7 @@ const CustomFieldFormBody: React.FC<{
         <Button type="button" variant="ghost" onClick={onClose}>
           {t('admin.navigationFields.actions.cancel')}
         </Button>
-        <Button type="submit" variant="primary" disabled={isPending}>
+        <Button type="submit" variant="default" disabled={isPending}>
           {isPending
             ? t('admin.navigationFields.actions.saving')
             : t('admin.navigationFields.actions.save')}
@@ -585,7 +585,7 @@ const OptionsDialogBody: React.FC<{
         <Button type="button" variant="ghost" onClick={onClose}>
           {t('admin.navigationFields.actions.cancel')}
         </Button>
-        <Button type="submit" variant="primary" disabled={isPending}>
+        <Button type="submit" variant="default" disabled={isPending}>
           {isPending
             ? t('admin.navigationFields.actions.saving')
             : t('admin.navigationFields.actions.save')}

@@ -9,12 +9,22 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime, formatNumber } from '@core/lib/format';
 import { ConfirmDialog } from '@core/ui/blocks';
-import { Badge, Button, Input } from '@core/ui/primitives';
+import {
+  Badge,
+  Button,
+  Input,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
   adminFilesApi,
@@ -210,41 +220,41 @@ export const FilesTrashTab: React.FC = () => {
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-          <table className="w-full table-fixed text-left text-xs">
-            <thead className="border-b border-border bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
-              <tr>
-                <th className="px-4 py-2.5">{t('admin.files.columns.file')}</th>
-                <th className="w-24 px-3 py-2.5">{t('admin.files.columns.category')}</th>
-                <th className="w-24 px-3 py-2.5">{t('admin.files.columns.size')}</th>
-                <th className="w-40 px-3 py-2.5">{t('admin.files.columns.trashedAt')}</th>
-                <th className="w-40 px-3 py-2.5">{t('admin.files.columns.purgeAfterAt')}</th>
-                <th className="w-28 px-4 py-2.5 text-right">{t('admin.files.columns.actions')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="w-full table-fixed text-left text-xs">
+            <TableHeader className="border-b border-border bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
+              <TableRow>
+                <TableHead className="px-4 py-2.5">{t('admin.files.columns.file')}</TableHead>
+                <TableHead className="w-24 px-3 py-2.5">{t('admin.files.columns.category')}</TableHead>
+                <TableHead className="w-24 px-3 py-2.5">{t('admin.files.columns.size')}</TableHead>
+                <TableHead className="w-40 px-3 py-2.5">{t('admin.files.columns.trashedAt')}</TableHead>
+                <TableHead className="w-40 px-3 py-2.5">{t('admin.files.columns.purgeAfterAt')}</TableHead>
+                <TableHead className="w-28 px-4 py-2.5 text-right">{t('admin.files.columns.actions')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {filtered.map((file) => (
-                <tr key={file.id} className="transition-colors hover:bg-surface-subtle/40">
-                  <td className="overflow-hidden px-4 py-3">
+                <TableRow key={file.id} className="transition-colors hover:bg-surface-subtle/40">
+                  <TableCell className="overflow-hidden px-4 py-3">
                     <div className="truncate font-semibold text-fg">{file.displayName}</div>
                     <div className="mt-0.5 truncate font-mono text-[11px] text-muted">
                       {[file.code, file.mimeType].filter(Boolean).join(' · ')}
                     </div>
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
                     <Badge variant="outline" tone="unknown">
                       {t(`admin.files.categories.${file.categoryName}`)}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-3 font-mono text-[11px] text-fg whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 font-mono text-[11px] text-fg whitespace-nowrap">
                     {file.sizeFormatted}
-                  </td>
-                  <td className="px-3 py-3 font-mono text-[11px] text-muted">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 font-mono text-[11px] text-muted">
                     {file.trashedAt ? formatDateTime(file.trashedAt, locale) : '—'}
-                  </td>
-                  <td className="px-3 py-3 font-mono text-[11px] text-muted">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 font-mono text-[11px] text-muted">
                     {file.purgeAfterAt ? formatDateTime(file.purgeAfterAt, locale) : '—'}
-                  </td>
-                  <td className="px-4 py-3 text-right">
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-right">
                     <div className="inline-flex items-center justify-end gap-1">
                       {canDelete && (
                         <>
@@ -272,11 +282,11 @@ export const FilesTrashTab: React.FC = () => {
                         </>
                       )}
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

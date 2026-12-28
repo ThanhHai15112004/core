@@ -10,7 +10,6 @@ import {
   UserCheck,
   XCircle,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime, formatNumber } from '@core/lib/format';
@@ -35,6 +34,13 @@ import {
   SheetDescription,
   SheetTitle,
   Textarea,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -262,7 +268,7 @@ export const DsarTab: React.FC = () => {
             description={t('admin.governance.dsar.emptyDesc')}
           />
         ) : (
-          <table className="w-full table-fixed text-xs">
+          <Table className="w-full table-fixed text-xs">
             <colgroup>
               <col className="w-[18%]" />
               <col className="w-[14%]" />
@@ -272,65 +278,65 @@ export const DsarTab: React.FC = () => {
               <col className="w-[14%]" />
               <col className="w-[12%]" />
             </colgroup>
-            <thead>
-              <tr className="border-b border-border bg-surface-subtle text-left text-muted">
-                <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-surface-subtle text-left text-muted">
+                <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                   {t('admin.governance.dsar.table.code')}
-                </th>
-                <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                </TableHead>
+                <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                   {t('admin.governance.dsar.table.type')}
-                </th>
-                <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                </TableHead>
+                <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                   {t('admin.governance.dsar.table.subjectUser')}
-                </th>
-                <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                </TableHead>
+                <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                   {t('admin.governance.dsar.table.status')}
-                </th>
-                <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                </TableHead>
+                <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                   {t('admin.governance.dsar.table.dueAt')}
-                </th>
-                <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+                </TableHead>
+                <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                   {t('admin.governance.dsar.table.createdAt')}
-                </th>
-                <th className="whitespace-nowrap px-3 py-2.5 text-right font-medium">
+                </TableHead>
+                <TableHead className="whitespace-nowrap px-3 py-2.5 text-right font-medium">
                   {t('admin.governance.common.actions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {requests.map((item) => {
                 const token = extractDsarDownloadToken(item.downloadUrl);
                 const awaitingApproval =
                   item.status === 2 || item.statusName === 'PENDING_APPROVAL';
                 return (
-                  <tr key={item.id} className="hover:bg-surface-subtle/60">
-                    <td className="overflow-hidden px-3 py-2.5">
+                  <TableRow key={item.id} className="hover:bg-surface-subtle/60">
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <span className="block truncate font-mono font-medium text-fg">
                         {item.requestCode}
                       </span>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <Badge tone="info" variant="outline">
                         {translateEnumLabel(t, 'dsarTypes', item.requestType)}
                       </Badge>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5 font-mono text-fg">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5 font-mono text-fg">
                       {`#${item.subjectUserId}`}
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <Badge tone={dsarStatusTone(item.status, item.statusName)} variant="soft">
                         {translateEnumLabel(t, 'dsarStatuses', item.statusName)}
                       </Badge>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5 text-muted">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5 text-muted">
                       <span className="block truncate">{formatDateTime(item.dueAt, locale)}</span>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5 text-muted">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5 text-muted">
                       <span className="block truncate">
                         {formatDateTime(item.createdAt, locale)}
                       </span>
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-right">
                       <div className="inline-flex items-center gap-1">
                         {token && (
                           <Button
@@ -383,12 +389,12 @@ export const DsarTab: React.FC = () => {
                           <Eye className="size-3.5" />
                         </Button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
       </div>
 
@@ -521,7 +527,7 @@ export const DsarTab: React.FC = () => {
               {t('admin.governance.common.cancel')}
             </Button>
             <Button
-              variant="danger"
+              variant="destructive"
               disabled={rejecting || decisionComment.trim().length < 3}
               onClick={() => rejectDsar()}
             >

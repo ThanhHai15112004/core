@@ -12,7 +12,6 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -27,6 +26,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import type {
   CodeTypeSummaryItem,
@@ -318,7 +324,7 @@ export const AdminCodesHubPage: React.FC = () => {
 
               <Button
                 type="button"
-                variant="primary"
+                variant="default"
                 size="sm"
                 onClick={() => {
                   setEditingType(null);
@@ -422,7 +428,7 @@ export const AdminCodesHubPage: React.FC = () => {
                     {activeType.allowCustomValues && (
                       <Button
                         type="button"
-                        variant="primary"
+                        variant="default"
                         size="sm"
                         onClick={() => {
                           setEditingValue(null);
@@ -444,39 +450,39 @@ export const AdminCodesHubPage: React.FC = () => {
               )}
 
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-border bg-bg text-muted">
-                      <th className="px-3 py-2.5">{t('admin.codes.values.colNumeric')}</th>
-                      <th className="px-3 py-2.5">{t('admin.codes.values.colCode')}</th>
-                      <th className="px-3 py-2.5">{t('admin.codes.values.colLabels')}</th>
-                      <th className="px-3 py-2.5 text-center">{t('admin.codes.values.colOrder')}</th>
-                      <th className="px-3 py-2.5">{t('admin.codes.values.colStatus')}</th>
-                      <th className="px-3 py-2.5 text-right" />
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
+                <Table className="w-full border-collapse text-left text-xs">
+                  <TableHeader>
+                    <TableRow className="border-b border-border bg-bg text-muted">
+                      <TableHead className="px-3 py-2.5">{t('admin.codes.values.colNumeric')}</TableHead>
+                      <TableHead className="px-3 py-2.5">{t('admin.codes.values.colCode')}</TableHead>
+                      <TableHead className="px-3 py-2.5">{t('admin.codes.values.colLabels')}</TableHead>
+                      <TableHead className="px-3 py-2.5 text-center">{t('admin.codes.values.colOrder')}</TableHead>
+                      <TableHead className="px-3 py-2.5">{t('admin.codes.values.colStatus')}</TableHead>
+                      <TableHead className="px-3 py-2.5 text-right" />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-border">
                     {valuesList.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="py-10 text-center text-xs text-muted">
+                      <TableRow>
+                        <TableCell colSpan={6} className="py-10 text-center text-xs text-muted">
                           {t('admin.codes.values.empty')}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ) : (
                       valuesList.map((val) => (
-                        <tr key={`${val.typeCode}-${val.numericCode}`} className="hover:bg-panel-2">
-                          <td className="px-3 py-2.5 font-mono font-semibold text-fg tabular-nums">
+                        <TableRow key={`${val.typeCode}-${val.numericCode}`} className="hover:bg-panel-2">
+                          <TableCell className="px-3 py-2.5 font-mono font-semibold text-fg tabular-nums">
                             {val.numericCode}
-                          </td>
-                          <td className="px-3 py-2.5">
+                          </TableCell>
+                          <TableCell className="px-3 py-2.5">
                             <div className="font-mono font-medium text-fg">{val.code}</div>
                             {val.behaviorCode && (
                               <div className="font-mono text-2xs text-muted">
                                 {val.behaviorCode}
                               </div>
                             )}
-                          </td>
-                          <td className="px-3 py-2.5">
+                          </TableCell>
+                          <TableCell className="px-3 py-2.5">
                             <div className="flex items-center gap-1.5">
                               <span className="font-medium text-fg">{val.label || val.name}</span>
                               {val.isDefault && (
@@ -488,11 +494,11 @@ export const AdminCodesHubPage: React.FC = () => {
                             <div className="truncate text-2xs text-muted">
                               {`${val.labels?.vi ?? val.name} · ${val.labels?.en ?? val.name}`}
                             </div>
-                          </td>
-                          <td className="px-3 py-2.5 text-center font-mono tabular-nums text-fg-2">
+                          </TableCell>
+                          <TableCell className="px-3 py-2.5 text-center font-mono tabular-nums text-fg-2">
                             {val.sortOrder}
-                          </td>
-                          <td className="px-3 py-2.5">
+                          </TableCell>
+                          <TableCell className="px-3 py-2.5">
                             <span
                               className={cn(
                                 'inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium',
@@ -505,8 +511,8 @@ export const AdminCodesHubPage: React.FC = () => {
                                 ? t('admin.codes.values.active')
                                 : t('admin.codes.values.inactive')}
                             </span>
-                          </td>
-                          <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                          </TableCell>
+                          <TableCell className="px-3 py-2.5 text-right whitespace-nowrap">
                             <div className="inline-flex items-center gap-1">
                               <Hint content={t('admin.codes.actions.checkUsage')}>
                                 <Button
@@ -551,12 +557,12 @@ export const AdminCodesHubPage: React.FC = () => {
                                 </>
                               )}
                             </div>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))
                     )}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </>
           )}

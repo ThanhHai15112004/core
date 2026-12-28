@@ -64,7 +64,7 @@ export const NamespaceDetailDrawer: React.FC<NamespaceDetailDrawerProps> = ({
           ns && (
             <Button
               size="xs"
-              variant="danger-outline"
+              variant="destructive-outline"
               onClick={() => setConfirmClear(true)}
             >
               <Trash2 className="size-3.5" />

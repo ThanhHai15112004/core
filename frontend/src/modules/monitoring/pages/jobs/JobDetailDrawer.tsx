@@ -66,7 +66,7 @@ interface JobDetailDrawerProps {
 const ActionButtonWithReason: React.FC<{
   state: ActionStateDto;
   busy: boolean;
-  variant: 'primary' | 'secondary' | 'danger';
+  variant: 'default' | 'secondary' | 'destructive';
   icon: React.ReactNode;
   label: string;
   onClick: () => void;
@@ -863,7 +863,7 @@ export const JobDetailDrawer: React.FC<JobDetailDrawerProps> = ({
             <ActionButtonWithReason
               state={detail.actions.retry}
               busy={retrying}
-              variant="primary"
+              variant="default"
               icon={<RotateCw className="size-3.5" />}
               label={t('mon.jobs.drawer.actions.retry')}
               onClick={() => onRetry(detail)}
@@ -886,7 +886,7 @@ export const JobDetailDrawer: React.FC<JobDetailDrawerProps> = ({
             <ActionButtonWithReason
               state={detail.actions.remove}
               busy={removing}
-              variant="danger"
+              variant="destructive"
               icon={<Trash2 className="size-3.5" />}
               label={t('mon.jobs.drawer.actions.remove')}
               onClick={() =>

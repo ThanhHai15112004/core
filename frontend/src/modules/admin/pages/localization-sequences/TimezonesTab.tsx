@@ -1,6 +1,5 @@
 import React, { useDeferredValue, useMemo, useState } from 'react';
 import { Pencil, Plus, RefreshCw, Star } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -16,6 +15,13 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -138,7 +144,7 @@ export const TimezonesTab: React.FC = () => {
           {canManage && (
             <Button
               type="button"
-              variant="primary"
+              variant="default"
               size="sm"
               onClick={() => {
                 setEditingTz(null);
@@ -154,39 +160,39 @@ export const TimezonesTab: React.FC = () => {
 
       <div className="overflow-hidden rounded-2xl border border-border bg-panel">
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-bg text-muted">
-                <th className="px-4 py-2.5">
+          <Table className="w-full border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-muted">
+                <TableHead className="px-4 py-2.5">
                   {t('admin.localizationSequences.timezones.colTimezone')}
-                </th>
-                <th className="px-3 py-2.5">
+                </TableHead>
+                <TableHead className="px-3 py-2.5">
                   {t('admin.localizationSequences.timezones.colOffset')}
-                </th>
-                <th className="px-3 py-2.5">
+                </TableHead>
+                <TableHead className="px-3 py-2.5">
                   {t('admin.localizationSequences.timezones.colRegion')}
-                </th>
-                <th className="px-3 py-2.5">
+                </TableHead>
+                <TableHead className="px-3 py-2.5">
                   {t('admin.localizationSequences.timezones.colStatus')}
-                </th>
-                <th className="px-3 py-2.5 text-right">
+                </TableHead>
+                <TableHead className="px-3 py-2.5 text-right">
                   {t('admin.localizationSequences.timezones.colActions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-12 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={5} className="py-12 text-center text-xs text-muted">
                     {t('admin.localizationSequences.timezones.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 filtered.map((tz) => {
                   const isBusy = busyCode === tz.code;
                   return (
-                    <tr key={tz.code} className="hover:bg-panel-2">
-                      <td className="px-4 py-3">
+                    <TableRow key={tz.code} className="hover:bg-panel-2">
+                      <TableCell className="px-4 py-3">
                         <div className="space-y-0.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-medium text-fg">{tz.name}</span>
@@ -207,16 +213,16 @@ export const TimezonesTab: React.FC = () => {
                             <CopyButton value={tz.code} />
                           </div>
                         </div>
-                      </td>
-                      <td className="px-3 py-3">
+                      </TableCell>
+                      <TableCell className="px-3 py-3">
                         <Badge size="xs" tone="info">
                           {`UTC ${tz.utcOffset}`}
                         </Badge>
-                      </td>
-                      <td className="px-3 py-3">
+                      </TableCell>
+                      <TableCell className="px-3 py-3">
                         <Badge size="xs">{tz.region}</Badge>
-                      </td>
-                      <td className="px-3 py-3">
+                      </TableCell>
+                      <TableCell className="px-3 py-3">
                         <Switch
                           checked={tz.status === 1}
                           disabled={!canManage || isBusy || tz.isDefault}
@@ -230,8 +236,8 @@ export const TimezonesTab: React.FC = () => {
                             })
                           }
                         />
-                      </td>
-                      <td className="px-3 py-3 text-right">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 text-right">
                         {canManage && (
                           <div className="inline-flex items-center gap-1">
                             {!tz.isDefault && tz.status === 1 && (
@@ -269,13 +275,13 @@ export const TimezonesTab: React.FC = () => {
                             </Hint>
                           </div>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 

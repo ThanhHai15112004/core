@@ -54,7 +54,7 @@ export const ResilienceHeaderStrip: React.FC<ResilienceHeaderStripProps> = ({
   const resetAllButton = (
     <Button
       size="sm"
-      variant={totals.openCircuits > 0 ? 'danger' : 'secondary'}
+      variant={totals.openCircuits > 0 ? 'destructive' : 'secondary'}
       disabled={!canResetAll}
       onClick={onResetAll}
     >

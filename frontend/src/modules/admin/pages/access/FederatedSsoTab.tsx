@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Activity, Globe, Info, Link2, Plus, Radar, ShieldCheck, Trash2, Unlink, Zap } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatNumber } from '@core/lib/format';
@@ -22,6 +21,13 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import type { FederatedIdentityItem, FederatedProviderItem } from '../../../auth/types/federated-identity.types';
 import { useAdminAuth } from '../../context/admin-auth-context';
@@ -274,7 +280,7 @@ export const FederatedSsoTab: React.FC = () => {
                 {t('admin.access.sso.providersTitle')}
               </div>
               {canManageSso && (
-                <Button type="button" variant="primary" size="sm" onClick={() => openUpsertModal()}>
+                <Button type="button" variant="default" size="sm" onClick={() => openUpsertModal()}>
                   <Plus />
                   <span>{t('admin.access.sso.upsertBtn')}</span>
                 </Button>
@@ -282,40 +288,40 @@ export const FederatedSsoTab: React.FC = () => {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border bg-bg text-muted">
-                    <th className="px-3 py-2.5">{t('admin.access.sso.colProvider')}</th>
-                    <th className="px-3 py-2.5">{t('admin.access.sso.colDriver')}</th>
-                    <th className="px-3 py-2.5">{t('admin.access.sso.colClientId')}</th>
-                    <th className="px-3 py-2.5">{t('admin.access.sso.colStatus')}</th>
-                    <th className="px-3 py-2.5 text-right" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+              <Table className="w-full border-collapse text-left text-xs">
+                <TableHeader>
+                  <TableRow className="border-b border-border bg-bg text-muted">
+                    <TableHead className="px-3 py-2.5">{t('admin.access.sso.colProvider')}</TableHead>
+                    <TableHead className="px-3 py-2.5">{t('admin.access.sso.colDriver')}</TableHead>
+                    <TableHead className="px-3 py-2.5">{t('admin.access.sso.colClientId')}</TableHead>
+                    <TableHead className="px-3 py-2.5">{t('admin.access.sso.colStatus')}</TableHead>
+                    <TableHead className="px-3 py-2.5 text-right" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border">
                   {providerList.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="py-8 text-center text-xs text-muted">
+                    <TableRow>
+                      <TableCell colSpan={5} className="py-8 text-center text-xs text-muted">
                         {t('admin.access.common.empty')}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     providerList.map((prov) => (
-                      <tr key={prov.id} className="hover:bg-panel-2">
-                        <td className="px-3 py-2.5">
+                      <TableRow key={prov.id} className="hover:bg-panel-2">
+                        <TableCell className="px-3 py-2.5">
                           <div className="font-semibold text-fg">{prov.displayName}</div>
                           <div className="font-mono text-2xs text-muted">{prov.providerCode}</div>
-                        </td>
-                        <td className="px-3 py-2.5 font-mono text-2xs text-fg-2">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 font-mono text-2xs text-fg-2">
                           {prov.driverCode}
-                        </td>
-                        <td className="max-w-44 truncate px-3 py-2.5 font-mono text-2xs text-muted">
+                        </TableCell>
+                        <TableCell className="max-w-44 truncate px-3 py-2.5 font-mono text-2xs text-muted">
                           {prov.clientId || '—'}
-                        </td>
-                        <td className="px-3 py-2.5">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5">
                           <AccessStatusPill statusName={prov.statusName} />
-                        </td>
-                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 text-right whitespace-nowrap">
                           {canManageSso && (
                             <div className="inline-flex items-center gap-1">
                               <Hint content={t('admin.access.sso.testBtn')}>
@@ -362,12 +368,12 @@ export const FederatedSsoTab: React.FC = () => {
                               </Hint>
                             </div>
                           )}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
 
@@ -377,42 +383,42 @@ export const FederatedSsoTab: React.FC = () => {
               {t('admin.access.sso.eventsTitle')}
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border bg-bg text-muted">
-                    <th className="px-3 py-2.5">{t('admin.access.sso.colProvider')}</th>
-                    <th className="px-3 py-2.5">{t('admin.access.policy.colEvent')}</th>
-                    <th className="px-3 py-2.5">{t('admin.access.policy.colStatus')}</th>
-                    <th className="px-3 py-2.5">{t('admin.access.policy.colTime')}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+              <Table className="w-full border-collapse text-left text-xs">
+                <TableHeader>
+                  <TableRow className="border-b border-border bg-bg text-muted">
+                    <TableHead className="px-3 py-2.5">{t('admin.access.sso.colProvider')}</TableHead>
+                    <TableHead className="px-3 py-2.5">{t('admin.access.policy.colEvent')}</TableHead>
+                    <TableHead className="px-3 py-2.5">{t('admin.access.policy.colStatus')}</TableHead>
+                    <TableHead className="px-3 py-2.5">{t('admin.access.policy.colTime')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border">
                   {eventList.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="py-8 text-center text-xs text-muted">
+                    <TableRow>
+                      <TableCell colSpan={4} className="py-8 text-center text-xs text-muted">
                         {t('admin.access.common.empty')}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     eventList.map((ev) => (
-                      <tr key={ev.id} className="hover:bg-panel-2">
-                        <td className="px-3 py-2.5 font-mono text-2xs font-medium text-fg">
+                      <TableRow key={ev.id} className="hover:bg-panel-2">
+                        <TableCell className="px-3 py-2.5 font-mono text-2xs font-medium text-fg">
                           {ev.providerCode}
-                        </td>
-                        <td className="px-3 py-2.5 text-2xs text-fg-2">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 text-2xs text-fg-2">
                           {`${ev.flowType} · ${ev.stage}`}
-                        </td>
-                        <td className="px-3 py-2.5">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5">
                           <AccessStatusPill statusName={ev.outcome} />
-                        </td>
-                        <td className="px-3 py-2.5 text-muted">
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 text-muted">
                           <RelativeTime value={ev.occurredAt} />
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         </>
@@ -503,7 +509,7 @@ export const FederatedSsoTab: React.FC = () => {
               <Button type="button" variant="ghost" onClick={() => setUpsertOpen(false)}>
                 {t('admin.access.common.cancel')}
               </Button>
-              <Button type="submit" variant="primary" disabled={savingProvider}>
+              <Button type="submit" variant="default" disabled={savingProvider}>
                 {t('admin.access.common.save')}
               </Button>
             </DialogFooter>

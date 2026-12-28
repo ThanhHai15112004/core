@@ -85,7 +85,7 @@ export const SessionDetailDrawer: React.FC<SessionDetailDrawerProps> = ({
               {s.state !== 'idle' && (
                 <Button
                   size="xs"
-                  variant="danger-outline"
+                  variant="destructive-outline"
                   onClick={() => setConfirmMode('cancel')}
                 >
                   <XCircle className="size-3.5" />
@@ -94,7 +94,7 @@ export const SessionDetailDrawer: React.FC<SessionDetailDrawerProps> = ({
               )}
               <Button
                 size="xs"
-                variant="danger-outline"
+                variant="destructive-outline"
                 onClick={() => setConfirmMode('terminate')}
               >
                 <XCircle className="size-3.5" />

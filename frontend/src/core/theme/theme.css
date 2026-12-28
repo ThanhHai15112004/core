@@ -51,13 +51,313 @@
   --radius-xl: 16px;
   --radius-full: 9999px;
 
+  /* Motion tokens — GPU-composited (transform/opacity), nhất quán toàn hệ thống */
+  --duration-instant: 100ms;
+  --duration-fast: 150ms;
+  --duration-normal: 200ms;
+  --duration-slow: 280ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.22, 1.15, 0.36, 1);
+  --ease-spring-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+
   --animate-shimmer: ui-shimmer 1.4s ease-in-out infinite;
+  --animate-fade-in: ui-fade-in var(--duration-fast) var(--ease-enter) both;
+  --animate-fade-out: ui-fade-out 120ms var(--ease-exit) both;
+  --animate-zoom-in: ui-zoom-in 180ms var(--ease-enter) both;
+  --animate-zoom-out: ui-zoom-out 130ms var(--ease-exit) both;
+  --animate-dialog-in: ui-dialog-in 200ms var(--ease-enter) both;
+  --animate-dialog-out: ui-dialog-out 140ms var(--ease-exit) both;
+  --animate-alert-dialog-in: ui-alert-dialog-in 260ms var(--ease-spring) both;
+  --animate-alert-dialog-out: ui-alert-dialog-out 150ms var(--ease-exit) both;
+  --animate-icon-pop: ui-icon-pop 340ms var(--ease-spring) 60ms both;
+  --animate-progress-indeterminate: ui-progress-indeterminate 1.2s var(--ease-standard) infinite;
+  --animate-slide-in-right: ui-slide-in-right var(--duration-slow) var(--ease-enter) both;
+  --animate-slide-out-right: ui-slide-out-right 180ms var(--ease-exit) both;
+  --animate-slide-in-left: ui-slide-in-left var(--duration-slow) var(--ease-enter) both;
+  --animate-slide-out-left: ui-slide-out-left 180ms var(--ease-exit) both;
+  --animate-slide-in-top: ui-slide-in-top var(--duration-slow) var(--ease-enter) both;
+  --animate-slide-out-top: ui-slide-out-top 180ms var(--ease-exit) both;
+  --animate-slide-in-bottom: ui-slide-in-bottom var(--duration-slow) var(--ease-enter) both;
+  --animate-slide-out-bottom: ui-slide-out-bottom 180ms var(--ease-exit) both;
+  --animate-accordion-down: ui-accordion-down 300ms var(--ease-spring-smooth) both;
+  --animate-accordion-up: ui-accordion-up 200ms var(--ease-exit) both;
+  --animate-accordion-content-in: ui-accordion-content-in 260ms var(--ease-spring-smooth) 50ms both;
+  --animate-collapsible-down: ui-collapsible-down 240ms var(--ease-spring-smooth) both;
+  --animate-collapsible-up: ui-collapsible-up 170ms var(--ease-exit) both;
+  --animate-caret-blink: ui-caret-blink 1.2s ease-out infinite;
+  --animate-enter-up: ui-enter-up var(--duration-normal) var(--ease-enter) both;
+  --animate-plane-bob: ui-plane-bob 0.85s ease-in-out infinite alternate;
+  --animate-check-draw: ui-check-draw 220ms var(--ease-spring-smooth) both;
+  --animate-dash-draw: ui-dash-draw 180ms var(--ease-spring-smooth) both;
+
   @keyframes ui-shimmer {
     0% {
       background-position: -200% 0;
     }
     100% {
       background-position: 200% 0;
+    }
+  }
+  @keyframes ui-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes ui-fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes ui-zoom-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes ui-zoom-out {
+    from {
+      opacity: 1;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  @keyframes ui-dialog-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -48%) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  }
+  @keyframes ui-dialog-out {
+    from {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: translate(-50%, -48%) scale(0.96);
+    }
+  }
+  @keyframes ui-alert-dialog-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, calc(-50% + 10px)) scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  }
+  @keyframes ui-alert-dialog-out {
+    from {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: translate(-50%, calc(-50% + 6px)) scale(0.96);
+    }
+  }
+  @keyframes ui-icon-pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.75);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes ui-progress-indeterminate {
+    0% {
+      transform: translateX(-100%) scaleX(0.35);
+    }
+    50% {
+      transform: translateX(60%) scaleX(0.55);
+    }
+    100% {
+      transform: translateX(220%) scaleX(0.35);
+    }
+  }
+  @keyframes ui-slide-in-right {
+    from {
+      transform: translate3d(100%, 0, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  @keyframes ui-slide-out-right {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(100%, 0, 0);
+    }
+  }
+  @keyframes ui-slide-in-left {
+    from {
+      transform: translate3d(-100%, 0, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  @keyframes ui-slide-out-left {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-100%, 0, 0);
+    }
+  }
+  @keyframes ui-slide-in-top {
+    from {
+      transform: translate3d(0, -100%, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  @keyframes ui-slide-out-top {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(0, -100%, 0);
+    }
+  }
+  @keyframes ui-slide-in-bottom {
+    from {
+      transform: translate3d(0, 100%, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  @keyframes ui-slide-out-bottom {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(0, 100%, 0);
+    }
+  }
+  @keyframes ui-accordion-down {
+    from {
+      height: 0;
+      opacity: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+      opacity: 1;
+    }
+  }
+  @keyframes ui-accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+      opacity: 1;
+    }
+    to {
+      height: 0;
+      opacity: 0;
+    }
+  }
+  @keyframes ui-accordion-content-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, -8px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  @keyframes ui-collapsible-down {
+    from {
+      height: 0;
+      opacity: 0;
+    }
+    to {
+      height: var(--radix-collapsible-content-height);
+      opacity: 1;
+    }
+  }
+  @keyframes ui-collapsible-up {
+    from {
+      height: var(--radix-collapsible-content-height);
+      opacity: 1;
+    }
+    to {
+      height: 0;
+      opacity: 0;
+    }
+  }
+  @keyframes ui-caret-blink {
+    0%,
+    70%,
+    100% {
+      opacity: 1;
+    }
+    20%,
+    50% {
+      opacity: 0;
+    }
+  }
+  @keyframes ui-enter-up {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 6px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  @keyframes ui-plane-bob {
+    from {
+      transform: translate3d(0, -1.5px, 0);
+    }
+    to {
+      transform: translate3d(0, 1.5px, 0);
+    }
+  }
+  @keyframes ui-check-draw {
+    from {
+      stroke-dashoffset: 24;
+      opacity: 0.4;
+    }
+    to {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+  }
+  @keyframes ui-dash-draw {
+    from {
+      stroke-dashoffset: 14;
+      opacity: 0.4;
+    }
+    to {
+      stroke-dashoffset: 0;
+      opacity: 1;
     }
   }
 }
@@ -109,6 +409,8 @@
   --color-pastel-sky-fg: var(--ui-pastel-sky-fg);
   --color-pastel-amber-bg: var(--ui-pastel-amber-bg);
   --color-pastel-amber-fg: var(--ui-pastel-amber-fg);
+  --color-pastel-orange-bg: var(--ui-pastel-orange-bg);
+  --color-pastel-orange-fg: var(--ui-pastel-orange-fg);
   --color-pastel-rose-bg: var(--ui-pastel-rose-bg);
   --color-pastel-rose-fg: var(--ui-pastel-rose-fg);
   --color-pastel-violet-bg: var(--ui-pastel-violet-bg);
@@ -256,5 +558,28 @@
     html[data-theme] *:hover {
       scrollbar-color: var(--ui-scrollbar-thumb-hover) transparent;
     }
+  }
+
+  /* Tôn trọng cài đặt giảm chuyển động của hệ điều hành */
+  @media (prefers-reduced-motion: reduce) {
+    html[data-theme],
+    html[data-theme] *,
+    html[data-theme] *::before,
+    html[data-theme] *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .ui-card-spotlight {
+    background: radial-gradient(
+      320px circle at var(--card-x, 50%) var(--card-y, 50%),
+      color-mix(in srgb, var(--ui-primary) 9%, transparent),
+      transparent 72%
+    );
   }
 }

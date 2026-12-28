@@ -126,7 +126,7 @@ export const ReportProjectDialog: React.FC<ReportProjectDialogProps> = ({ open, 
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={mutation.isPending}>
               {t('ui.action.cancel')}
             </Button>
-            <Button type="submit" variant="primary" disabled={!canSubmit}>
+            <Button type="submit" variant="default" disabled={!canSubmit}>
               {t('mon.releases.upgrades.reportSubmit')}
             </Button>
           </DialogFooter>

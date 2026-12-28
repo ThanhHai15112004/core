@@ -136,7 +136,7 @@ const MessageDetailBody: React.FC<{
         {detail.status === 'retrying' && (
           <Button
             size="xs"
-            variant="primary"
+            variant="default"
             disabled={!detail.settings.retry || retryMut.isPending}
             onClick={() => retryMut.mutate(detail)}
           >
@@ -148,7 +148,7 @@ const MessageDetailBody: React.FC<{
           <>
             <Button
               size="xs"
-              variant="primary"
+              variant="default"
               disabled={!detail.settings.replay}
               onClick={() =>
                 onRequestReplay(
@@ -163,7 +163,7 @@ const MessageDetailBody: React.FC<{
             </Button>
             <Button
               size="xs"
-              variant="danger"
+              variant="destructive"
               disabled={!detail.settings.discard}
               onClick={() =>
                 onRequestDiscard({ id: detail.id, queue: detail.queue, channel: detail.channel })

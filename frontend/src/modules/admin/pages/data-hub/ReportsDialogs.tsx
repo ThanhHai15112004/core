@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { CalendarClock, Download, Play } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatNumber } from '@core/lib/format';
@@ -20,6 +19,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Checkbox,
 } from '@core/ui/primitives';
 import {
   adminDataHubApi,
@@ -98,22 +99,12 @@ export const RunReportDialog: React.FC<{
 
           <div className="space-y-2 rounded-lg border border-border bg-surface-subtle/40 p-3 text-xs">
             <label className="flex items-center gap-2 text-fg">
-              <input
-                type="checkbox"
-                checked={forceRefresh}
-                onChange={(e) => setForceRefresh(e.target.checked)}
-                className="size-3.5 rounded border-border accent-primary"
-              />
+              <Checkbox checked={forceRefresh} onCheckedChange={(v) => setForceRefresh(Boolean(v))} />
               <span>{t('admin.dataHub.reports.runDialog.forceRefresh')}</span>
             </label>
             {report.supportsReadReplica && (
               <label className="flex items-center gap-2 text-fg">
-                <input
-                  type="checkbox"
-                  checked={preferReplica}
-                  onChange={(e) => setPreferReplica(e.target.checked)}
-                  className="size-3.5 rounded border-border accent-primary"
-                />
+                <Checkbox checked={preferReplica} onCheckedChange={(v) => setPreferReplica(Boolean(v))} />
                 <span>{t('admin.dataHub.reports.runDialog.preferReplica')}</span>
               </label>
             )}

@@ -67,4 +67,4 @@ Mọi màn hình trong `/admin/*` phải áp dụng đúng 1 trong 5 mẫu bố 
 npm --prefix frontend run typecheck && npm --prefix frontend run lint && npm --prefix frontend test
 ```
 
-100% chuỗi hiển thị phải qua `useLocale().t(...)` đối xứng `vi` và `en`, vượt qua `scripts/check-hardcode.mjs` với 0 vi phạm.
+100% chuỗi hiển thị phải qua `useLocale().t(...)` đối xứng `vi` và `en`, vượt qua `scripts/check-hardcode.mjs` và `scripts/check-ui-conventions.mjs` với 0 vi phạm. Toàn bộ component cơ bản phải dùng từ `@core/ui` (xem catalog sống tại `/_kit` trong môi trường dev và quy chuẩn tại `.agents/rules/ui-common-kit-standards.md`).

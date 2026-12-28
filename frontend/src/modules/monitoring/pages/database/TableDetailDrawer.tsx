@@ -3,7 +3,15 @@ import { useLiveQuery } from '@core/data';
 import { useFormat } from '@core/hooks/useFormat';
 import { useLocale } from '@core/i18n/index';
 import { NO_VALUE } from '@core/lib/format';
-import { Badge } from '@core/ui/primitives';
+import {
+  Badge,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import { DetailSection, DetailSheet, KeyValueGrid, PanelState } from '@core/ui/blocks';
 import { DATABASE_OPS_KEYS, databaseOpsApi } from '../../services/database-ops.api';
 
@@ -74,27 +82,27 @@ export const TableDetailDrawer: React.FC<TableDetailDrawerProps> = ({
             })}
           >
             <div className="overflow-hidden rounded-xl border border-border bg-panel-2/50">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
-                  <tr>
-                    <th className="px-3 py-2 font-semibold">
+              <Table className="w-full text-left text-xs">
+                <TableHeader className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
+                  <TableRow>
+                    <TableHead className="px-3 py-2 font-semibold">
                       {t('mon.database.drawers.table.colName')}
-                    </th>
-                    <th className="px-3 py-2 font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-2 font-semibold">
                       {t('mon.database.drawers.table.colColumns')}
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-2 text-right font-semibold">
                       {t('mon.database.drawers.table.colScans')}
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-2 text-right font-semibold">
                       {t('mon.database.drawers.table.colSize')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border/60">
                   {detail.indexes.map((ix) => (
-                    <tr key={ix.name}>
-                      <td className="px-3 py-2">
+                    <TableRow key={ix.name}>
+                      <TableCell className="px-3 py-2">
                         <div className="flex flex-wrap items-center gap-1.5 font-mono text-fg">
                           <span>{ix.name}</span>
                           {ix.primary && <Badge tone="info" size="xs">{'PK'}</Badge>}
@@ -105,20 +113,20 @@ export const TableDetailDrawer: React.FC<TableDetailDrawerProps> = ({
                             </Badge>
                           )}
                         </div>
-                      </td>
-                      <td className="px-3 py-2 font-mono text-2xs text-fg-2">
+                      </TableCell>
+                      <TableCell className="px-3 py-2 font-mono text-2xs text-fg-2">
                         {ix.columns.join(', ')}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums text-fg-2">
+                      </TableCell>
+                      <TableCell className="px-3 py-2 text-right font-mono tabular-nums text-fg-2">
                         {ix.scans !== null ? f.compact(ix.scans) : NO_VALUE}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums text-muted">
+                      </TableCell>
+                      <TableCell className="px-3 py-2 text-right font-mono tabular-nums text-muted">
                         {f.bytes(ix.sizeBytes)}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </DetailSection>
 
@@ -128,32 +136,32 @@ export const TableDetailDrawer: React.FC<TableDetailDrawerProps> = ({
             })}
           >
             <div className="overflow-hidden rounded-xl border border-border bg-panel-2/50">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
-                  <tr>
-                    <th className="px-3 py-2 font-semibold">
+              <Table className="w-full text-left text-xs">
+                <TableHeader className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
+                  <TableRow>
+                    <TableHead className="px-3 py-2 font-semibold">
                       {t('mon.database.drawers.table.colName')}
-                    </th>
-                    <th className="px-3 py-2 font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-2 font-semibold">
                       {t('mon.database.drawers.table.colType')}
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-2 text-right font-semibold">
                       {t('mon.database.drawers.table.colNullable')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border/60">
                   {detail.columns.map((col) => (
-                    <tr key={col.name}>
-                      <td className="px-3 py-2 font-mono font-medium text-fg">{col.name}</td>
-                      <td className="px-3 py-2 font-mono text-2xs text-fg-2">{col.type}</td>
-                      <td className="px-3 py-2 text-right text-xs text-muted">
+                    <TableRow key={col.name}>
+                      <TableCell className="px-3 py-2 font-mono font-medium text-fg">{col.name}</TableCell>
+                      <TableCell className="px-3 py-2 font-mono text-2xs text-fg-2">{col.type}</TableCell>
+                      <TableCell className="px-3 py-2 text-right text-xs text-muted">
                         {t(col.nullable ? 'mon.database.common.yes' : 'mon.database.common.no')}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </DetailSection>
         </div>

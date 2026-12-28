@@ -381,7 +381,7 @@ export const DatabaseOverviewTab: React.FC<DatabaseOverviewTabProps> = ({
                       </div>
                       <Button
                         size="xs"
-                        variant={isCrit ? 'danger-outline' : 'secondary'}
+                        variant={isCrit ? 'destructive-outline' : 'secondary'}
                         onClick={() => onSelectTab(resolveTabId(a.tab))}
                       >
                         <span>{t('mon.database.overview.openTabBtn')}</span>

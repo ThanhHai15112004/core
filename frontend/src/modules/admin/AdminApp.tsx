@@ -1,7 +1,5 @@
 import '@core/theme/theme.css';
 import React from 'react';
-import { Loader2 } from 'lucide-react';
-import { Toaster } from 'sonner';
 import { DataProvider } from '@core/data';
 import { loadAppDictionary, useLocale } from '@core/i18n/index';
 import { Navigate, Route, Routes, useLocation, useSearchParams } from '@core/router';
@@ -9,9 +7,8 @@ import {
   DEFAULT_ADMIN_ACCENT,
   DEFAULT_ADMIN_THEME,
   ThemeProvider,
-  useTheme,
 } from '@core/theme';
-import { TooltipProvider } from '@core/ui/primitives';
+import { Spinner, Toaster, TooltipProvider } from '@core/ui/primitives';
 import {
   ADMIN_BASE_PATH,
   ADMIN_LOGIN_PATH,
@@ -24,11 +21,6 @@ import { AdminRouter } from './AdminRouter';
 
 // Chữ của trang admin phải nạp xong thì app mới hiện
 await loadAppDictionary('admin');
-
-const AdminToaster: React.FC = () => {
-  const { theme } = useTheme();
-  return <Toaster theme={theme} position="bottom-right" richColors closeButton />;
-};
 
 function sanitizeAdminTarget(candidate: string | null | undefined): string {
   if (!candidate) return ADMIN_BASE_PATH;
@@ -49,7 +41,7 @@ const AdminCheckingScreen: React.FC = () => {
   const { t } = useLocale();
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-bg text-fg">
-      <Loader2 className="size-6 animate-spin text-primary" />
+      <Spinner size="lg" className="text-primary" />
       <p className="text-sm text-muted">{t('admin.shell.checkingSession')}</p>
     </div>
   );
@@ -105,7 +97,7 @@ export const AdminApp: React.FC = () => (
       <TooltipProvider delayDuration={300}>
         <AdminAuthProvider>
           <AdminAuthGate />
-          <AdminToaster />
+          <Toaster />
         </AdminAuthProvider>
       </TooltipProvider>
     </DataProvider>

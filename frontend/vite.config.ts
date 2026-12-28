@@ -54,8 +54,13 @@ export default defineConfig({
             },
             {
               name: 'vendor-radix',
-              test: /node_modules[\\/](radix-ui|@radix-ui|cmdk|sonner|@floating-ui)[\\/]/,
+              test: /node_modules[\\/](radix-ui|@radix-ui|cmdk|sonner|@floating-ui|vaul)[\\/]/,
               priority: 25,
+            },
+            {
+              name: 'vendor-ui-widgets',
+              test: /node_modules[\\/](react-day-picker|date-fns|embla-carousel|react-resizable-panels|input-otp)[\\/]/,
+              priority: 22,
             },
             {
               name: 'vendor-icons',
@@ -79,6 +84,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    setupFiles: ['./src/test-setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
   },
 });

@@ -1,6 +1,5 @@
 import React, { useDeferredValue, useMemo, useState } from 'react';
 import { AlertTriangle, Check, KeyRound, Minus, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -14,6 +13,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import { adminRolesApi } from '../../services/admin-roles.api';
@@ -189,7 +195,7 @@ export const PermissionsMatrixTab: React.FC = () => {
 
             <Button
               type="button"
-              variant={orphansOnly ? 'primary' : 'outline'}
+              variant={orphansOnly ? 'default' : 'outline'}
               size="sm"
               className="h-8 text-xs"
               onClick={() => setOrphansOnly((prev) => !prev)}
@@ -214,7 +220,7 @@ export const PermissionsMatrixTab: React.FC = () => {
             {canSyncPerms && (
               <Button
                 type="button"
-                variant="primary"
+                variant="default"
                 size="sm"
                 disabled={syncing}
                 onClick={() => runSync(undefined)}
@@ -229,38 +235,38 @@ export const PermissionsMatrixTab: React.FC = () => {
         </div>
 
         <div className="max-h-[600px] overflow-auto">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead className="sticky top-0 z-20 bg-bg">
-              <tr className="border-b border-border text-muted">
-                <th className="sticky left-0 z-30 min-w-64 border-r border-border bg-bg px-3 py-2.5 font-semibold">
+          <Table className="w-full border-collapse text-left text-xs">
+            <TableHeader className="sticky top-0 z-20 bg-bg">
+              <TableRow className="border-b border-border text-muted">
+                <TableHead className="sticky left-0 z-30 min-w-64 border-r border-border bg-bg px-3 py-2.5 font-semibold">
                   {t('admin.roles.matrix.permissionCol')}
-                </th>
+                </TableHead>
                 {rolesList.map((role) => (
-                  <th
+                  <TableHead
                     key={role.id}
                     className="min-w-24 px-2 py-2.5 text-center font-medium whitespace-nowrap"
                   >
                     <Hint content={role.code}>
                       <div className="mx-auto max-w-24 truncate text-fg">{role.name}</div>
                     </Hint>
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {rows.length === 0 ? (
-                <tr>
-                  <td
+                <TableRow>
+                  <TableCell
                     colSpan={Math.max(rolesList.length + 1, 2)}
                     className="py-12 text-center text-xs text-muted"
                   >
                     {t('admin.roles.matrix.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 rows.map((row) => (
-                  <tr key={row.permissionId} className="hover:bg-panel-2/60">
-                    <td className="sticky left-0 z-10 border-r border-border bg-panel px-3 py-2.5">
+                  <TableRow key={row.permissionId} className="hover:bg-panel-2/60">
+                    <TableCell className="sticky left-0 z-10 border-r border-border bg-panel px-3 py-2.5">
                       <div className="flex items-center gap-1.5">
                         <span className="font-mono text-2xs font-medium text-fg">{row.code}</span>
                         {row.isOrphaned && (
@@ -272,11 +278,11 @@ export const PermissionsMatrixTab: React.FC = () => {
                       <div className="truncate text-2xs text-muted">
                         {`${row.module} · ${row.name}`}
                       </div>
-                    </td>
+                    </TableCell>
                     {rolesList.map((role) => {
                       const granted = row.grantedRoleIds.includes(role.id);
                       return (
-                        <td key={role.id} className="px-2 py-2 text-center">
+                        <TableCell key={role.id} className="px-2 py-2 text-center">
                           <button
                             type="button"
                             disabled={!canManageRoles || updatingPerm}
@@ -295,14 +301,14 @@ export const PermissionsMatrixTab: React.FC = () => {
                           >
                             {granted ? <Check className="size-3.5" /> : <Minus className="size-3" />}
                           </button>
-                        </td>
+                        </TableCell>
                       );
                     })}
-                  </tr>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
     </div>

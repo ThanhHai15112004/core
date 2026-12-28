@@ -1,11 +1,20 @@
 import React, { useMemo, useState } from 'react';
 import { History, Laptop, LogOut, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
 import { RelativeTime } from '@core/ui/blocks';
-import { Button, Hint } from '@core/ui/primitives';
+import {
+  Button,
+  Hint,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import { adminUsersApi } from '../../services/admin-users.api';
 
 type HistoryFilter = 'ALL' | 'SUCCESS' | 'FAILED';
@@ -148,28 +157,28 @@ export const SessionsActivityTab: React.FC = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left">
-            <thead>
-              <tr className="border-b border-border bg-bg text-xs font-medium text-muted">
-                <th className="px-4 py-2.5">{t('admin.users.sessions.event')}</th>
-                <th className="px-4 py-2.5">{t('admin.users.table.status')}</th>
-                <th className="px-4 py-2.5">{t('admin.users.sessions.ip')}</th>
-                <th className="px-4 py-2.5">{t('admin.users.sessions.device')}</th>
-                <th className="px-4 py-2.5 text-right">{t('admin.users.sessions.time')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border text-xs">
+          <Table className="w-full border-collapse text-left">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-xs font-medium text-muted">
+                <TableHead className="px-4 py-2.5">{t('admin.users.sessions.event')}</TableHead>
+                <TableHead className="px-4 py-2.5">{t('admin.users.table.status')}</TableHead>
+                <TableHead className="px-4 py-2.5">{t('admin.users.sessions.ip')}</TableHead>
+                <TableHead className="px-4 py-2.5">{t('admin.users.sessions.device')}</TableHead>
+                <TableHead className="px-4 py-2.5 text-right">{t('admin.users.sessions.time')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border text-xs">
               {filteredHistory.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-10 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={5} className="py-10 text-center text-xs text-muted">
                     {t('admin.users.sessions.noHistory')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 filteredHistory.map((item) => (
-                  <tr key={item.id}>
-                    <td className="px-4 py-2.5 font-medium text-fg">{item.eventTypeName}</td>
-                    <td className="px-4 py-2.5">
+                  <TableRow key={item.id}>
+                    <TableCell className="px-4 py-2.5 font-medium text-fg">{item.eventTypeName}</TableCell>
+                    <TableCell className="px-4 py-2.5">
                       <span
                         className={cn(
                           'rounded-full px-2 py-0.5 text-2xs font-medium',
@@ -180,21 +189,21 @@ export const SessionsActivityTab: React.FC = () => {
                       >
                         {item.statusName}
                       </span>
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-2xs text-muted">
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5 font-mono text-2xs text-muted">
                       {item.ipAddress ?? '-'}
-                    </td>
-                    <td className="max-w-52 truncate px-4 py-2.5 text-muted">
+                    </TableCell>
+                    <TableCell className="max-w-52 truncate px-4 py-2.5 text-muted">
                       {item.deviceName || item.userAgent || '-'}
-                    </td>
-                    <td className="px-4 py-2.5 text-right text-muted">
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5 text-right text-muted">
                       <RelativeTime value={item.createdAt} />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
     </div>

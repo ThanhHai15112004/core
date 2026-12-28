@@ -2,7 +2,16 @@ import React from 'react';
 import { CheckCircle2, Database, EyeOff, FileLock2, Unlock } from 'lucide-react';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime, formatNumber } from '@core/lib/format';
-import { Badge, Button } from '@core/ui/primitives';
+import {
+  Badge,
+  Button,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import type {
   ConsentDefinitionItem,
   DataClassificationItem,
@@ -107,7 +116,7 @@ export const ClassificationsView: React.FC<{ classifications: DataClassification
           description={t('admin.governance.privacy.emptyDesc')}
         />
       ) : (
-        <table className="w-full table-fixed text-xs">
+        <Table className="w-full table-fixed text-xs">
           <colgroup>
             <col className="w-[20%]" />
             <col className="w-[23%]" />
@@ -116,71 +125,71 @@ export const ClassificationsView: React.FC<{ classifications: DataClassification
             <col className="w-[18%]" />
             <col className="w-[16%]" />
           </colgroup>
-          <thead>
-            <tr className="border-b border-border bg-surface-subtle text-left text-muted">
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+          <TableHeader>
+            <TableRow className="border-b border-border bg-surface-subtle text-left text-muted">
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.classificationsTable.code')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.classificationsTable.nameModule')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.classificationsTable.level')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.classificationsTable.pii')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.classificationsTable.retention')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.classificationsTable.legalBasis')}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-border">
             {classifications.map((c) => (
-              <tr key={c.id} className="hover:bg-surface-subtle/60">
-                <td className="overflow-hidden px-3 py-2.5">
+              <TableRow key={c.id} className="hover:bg-surface-subtle/60">
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate font-mono font-medium text-fg">
                     {c.dataTypeCode}
                   </span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate font-medium text-fg">{c.displayName}</span>
                   <span className="block truncate font-mono text-[11px] text-muted">
                     {c.moduleName}
                   </span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <Badge tone={classificationTone(c.classificationLevel)} variant="soft">
                     {translateEnumLabel(t, 'classifications', c.classificationLevel)}
                   </Badge>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <Badge tone={c.containsPii ? 'warn' : 'unknown'} variant="outline">
                     {c.containsPii
                       ? t('admin.governance.common.yes')
                       : t('admin.governance.common.no')}
                   </Badge>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate text-fg">
                     {t('admin.governance.common.daysCount', { count: c.retentionDays })}
                   </span>
                   <span className="block truncate text-[11px] text-muted">
                     {translateEnumLabel(t, 'retentionActions', c.retentionAction)}
                   </span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate text-muted">
                     {c.legalBasis ?? t('admin.governance.common.none')}
                   </span>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </div>
   );
@@ -200,7 +209,7 @@ export const SensitiveFieldsView: React.FC<{ sensitiveFields: SensitiveFieldItem
           description={t('admin.governance.privacy.emptyDesc')}
         />
       ) : (
-        <table className="w-full table-fixed text-xs">
+        <Table className="w-full table-fixed text-xs">
           <colgroup>
             <col className="w-[24%]" />
             <col className="w-[18%]" />
@@ -209,50 +218,50 @@ export const SensitiveFieldsView: React.FC<{ sensitiveFields: SensitiveFieldItem
             <col className="w-[14%]" />
             <col className="w-[16%]" />
           </colgroup>
-          <thead>
-            <tr className="border-b border-border bg-surface-subtle text-left text-muted">
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+          <TableHeader>
+            <TableRow className="border-b border-border bg-surface-subtle text-left text-muted">
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.sensitiveTable.resourceField')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.sensitiveTable.name')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.sensitiveTable.level')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.sensitiveTable.strategy')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.sensitiveTable.flags')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.sensitiveTable.permission')}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-border">
             {sensitiveFields.map((sf) => (
-              <tr key={sf.id} className="hover:bg-surface-subtle/60">
-                <td className="overflow-hidden px-3 py-2.5">
+              <TableRow key={sf.id} className="hover:bg-surface-subtle/60">
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate font-mono font-medium text-fg">
                     {`${sf.resourceType}.${sf.fieldPath}`}
                   </span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate text-fg">{sf.displayName}</span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <Badge tone={classificationTone(sf.classificationLevel)} variant="soft">
                     {translateEnumLabel(t, 'classifications', sf.classificationLevel)}
                   </Badge>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate text-fg">
                     {translateEnumLabel(t, 'maskStrategies', sf.maskStrategy)}
                   </span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate font-mono text-[11px] text-fg">
                     {`${sf.redactInLog ? t('admin.governance.common.yes') : t('admin.governance.common.no')} / ${
                       sf.maskInExport
@@ -260,16 +269,16 @@ export const SensitiveFieldsView: React.FC<{ sensitiveFields: SensitiveFieldItem
                         : t('admin.governance.common.no')
                     }`}
                   </span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate font-mono text-muted">
                     {sf.requiredPermission ?? t('admin.governance.common.none')}
                   </span>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </div>
   );
@@ -289,7 +298,7 @@ export const ConsentDefinitionsView: React.FC<{ consentDefs: ConsentDefinitionIt
           description={t('admin.governance.privacy.emptyDesc')}
         />
       ) : (
-        <table className="w-full table-fixed text-xs">
+        <Table className="w-full table-fixed text-xs">
           <colgroup>
             <col className="w-[24%]" />
             <col className="w-[30%]" />
@@ -297,60 +306,60 @@ export const ConsentDefinitionsView: React.FC<{ consentDefs: ConsentDefinitionIt
             <col className="w-[14%]" />
             <col className="w-[16%]" />
           </colgroup>
-          <thead>
-            <tr className="border-b border-border bg-surface-subtle text-left text-muted">
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+          <TableHeader>
+            <TableRow className="border-b border-border bg-surface-subtle text-left text-muted">
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.consentsTable.purposeVersion')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.consentsTable.title')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.consentsTable.level')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.consentsTable.mandatory')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.consentsTable.validity')}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-border">
             {consentDefs.map((cd) => (
-              <tr key={cd.id} className="hover:bg-surface-subtle/60">
-                <td className="overflow-hidden px-3 py-2.5">
+              <TableRow key={cd.id} className="hover:bg-surface-subtle/60">
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate font-mono font-medium text-fg">
                     {cd.purposeCode}
                   </span>
                   <span className="block truncate text-[11px] text-muted">{cd.policyVersion}</span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate font-medium text-fg">{cd.title}</span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <Badge tone={classificationTone(cd.classificationLevel)} variant="soft">
                     {translateEnumLabel(t, 'classifications', cd.classificationLevel)}
                   </Badge>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <Badge tone={cd.isMandatory ? 'warn' : 'unknown'} variant="outline">
                     {cd.isMandatory
                       ? t('admin.governance.common.yes')
                       : t('admin.governance.common.no')}
                   </Badge>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5 text-muted">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5 text-muted">
                   <span className="block truncate">
                     {cd.validityDays
                       ? t('admin.governance.common.daysCount', { count: cd.validityDays })
                       : t('admin.governance.common.none')}
                   </span>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </div>
   );
@@ -363,7 +372,7 @@ export const ConsentRecordsView: React.FC<{ consentRecords: UserConsentItem[] }>
   const { t, locale } = useLocale();
   return (
     <div className="overflow-x-auto rounded-bento border border-border bg-panel shadow-sm">
-      <table className="w-full table-fixed text-xs">
+      <Table className="w-full table-fixed text-xs">
         <colgroup>
           <col className="w-[14%]" />
           <col className="w-[28%]" />
@@ -371,35 +380,35 @@ export const ConsentRecordsView: React.FC<{ consentRecords: UserConsentItem[] }>
           <col className="w-[20%]" />
           <col className="w-[20%]" />
         </colgroup>
-        <thead>
-          <tr className="border-b border-border bg-surface-subtle text-left text-muted">
-            <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+        <TableHeader>
+          <TableRow className="border-b border-border bg-surface-subtle text-left text-muted">
+            <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
               {t('admin.governance.privacy.consentsTable.user')}
-            </th>
-            <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+            </TableHead>
+            <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
               {t('admin.governance.privacy.consentsTable.purposeVersion')}
-            </th>
-            <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+            </TableHead>
+            <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
               {t('admin.governance.privacy.consentsTable.status')}
-            </th>
-            <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+            </TableHead>
+            <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
               {t('admin.governance.privacy.consentsTable.grantedAt')}
-            </th>
-            <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+            </TableHead>
+            <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
               {t('admin.governance.privacy.consentsTable.validity')}
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody className="divide-y divide-border">
           {consentRecords.map((rec) => (
-            <tr key={rec.id} className="hover:bg-surface-subtle/60">
-              <td className="overflow-hidden px-3 py-2.5 font-mono text-fg">{`#${rec.userId}`}</td>
-              <td className="overflow-hidden px-3 py-2.5">
+            <TableRow key={rec.id} className="hover:bg-surface-subtle/60">
+              <TableCell className="overflow-hidden px-3 py-2.5 font-mono text-fg">{`#${rec.userId}`}</TableCell>
+              <TableCell className="overflow-hidden px-3 py-2.5">
                 <span className="block truncate font-mono text-fg">
                   {`${rec.purposeCode} (${rec.policyVersion})`}
                 </span>
-              </td>
-              <td className="overflow-hidden px-3 py-2.5">
+              </TableCell>
+              <TableCell className="overflow-hidden px-3 py-2.5">
                 <Badge
                   tone={
                     rec.consentStatus === 'GRANTED'
@@ -412,21 +421,21 @@ export const ConsentRecordsView: React.FC<{ consentRecords: UserConsentItem[] }>
                 >
                   {translateEnumLabel(t, 'consentStatuses', rec.consentStatus)}
                 </Badge>
-              </td>
-              <td className="overflow-hidden px-3 py-2.5 text-muted">
+              </TableCell>
+              <TableCell className="overflow-hidden px-3 py-2.5 text-muted">
                 <span className="block truncate">{formatDateTime(rec.grantedAt, locale)}</span>
-              </td>
-              <td className="overflow-hidden px-3 py-2.5 text-muted">
+              </TableCell>
+              <TableCell className="overflow-hidden px-3 py-2.5 text-muted">
                 <span className="block truncate">
                   {rec.expiresAt
                     ? formatDateTime(rec.expiresAt, locale)
                     : t('admin.governance.common.none')}
                 </span>
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 };
@@ -447,7 +456,7 @@ export const LegalHoldsView: React.FC<{
           description={t('admin.governance.privacy.emptyDesc')}
         />
       ) : (
-        <table className="w-full table-fixed text-xs">
+        <Table className="w-full table-fixed text-xs">
           <colgroup>
             <col className="w-[26%]" />
             <col className="w-[14%]" />
@@ -456,43 +465,43 @@ export const LegalHoldsView: React.FC<{
             <col className="w-[16%]" />
             <col className="w-[10%]" />
           </colgroup>
-          <thead>
-            <tr className="border-b border-border bg-surface-subtle text-left text-muted">
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+          <TableHeader>
+            <TableRow className="border-b border-border bg-surface-subtle text-left text-muted">
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.holdsTable.codeTitle')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.holdsTable.scope')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.holdsTable.target')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.holdsTable.status')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 font-medium">
                 {t('admin.governance.privacy.holdsTable.period')}
-              </th>
-              <th className="whitespace-nowrap px-3 py-2.5 text-right font-medium">
+              </TableHead>
+              <TableHead className="whitespace-nowrap px-3 py-2.5 text-right font-medium">
                 {t('admin.governance.common.actions')}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-border">
             {holds.map((h) => (
-              <tr key={h.id} className="hover:bg-surface-subtle/60">
-                <td className="overflow-hidden px-3 py-2.5">
+              <TableRow key={h.id} className="hover:bg-surface-subtle/60">
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate font-medium text-fg">{h.title}</span>
                   <span className="block truncate font-mono text-[11px] text-muted">
                     {h.holdCode}
                   </span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <Badge tone="info" variant="outline">
                     {translateEnumLabel(t, 'holdScopes', h.scopeType)}
                   </Badge>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <span className="block truncate font-mono text-fg">
                     {h.targetUserId
                       ? `User #${h.targetUserId}`
@@ -500,16 +509,16 @@ export const LegalHoldsView: React.FC<{
                         (h.resourceType ? `${h.resourceType}:${h.resourceId ?? ''}` : '') ||
                         t('admin.governance.common.none')}
                   </span>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5">
                   <Badge tone={legalHoldStatusTone(h.holdStatus, h.holdStatusName)} variant="soft">
                     {translateEnumLabel(t, 'holdStatuses', h.holdStatusName)}
                   </Badge>
-                </td>
-                <td className="overflow-hidden px-3 py-2.5 text-muted">
+                </TableCell>
+                <TableCell className="overflow-hidden px-3 py-2.5 text-muted">
                   <span className="block truncate">{formatDateTime(h.startsAt, locale)}</span>
-                </td>
-                <td className="px-3 py-2.5 text-right">
+                </TableCell>
+                <TableCell className="px-3 py-2.5 text-right">
                   {canHoldManage && h.holdStatus === 1 && (
                     <Button
                       type="button"
@@ -522,11 +531,11 @@ export const LegalHoldsView: React.FC<{
                       <span>{t('admin.governance.privacy.actions.releaseHold')}</span>
                     </Button>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </div>
   );

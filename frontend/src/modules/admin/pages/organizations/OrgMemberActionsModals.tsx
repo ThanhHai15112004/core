@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Building2, History, Users } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { RelativeTime } from '@core/ui/blocks';
@@ -24,6 +23,7 @@ import {
   SheetDescription,
   SheetTitle,
   Switch,
+  toast,
 } from '@core/ui/primitives';
 import type { OrganizationUnitItem } from '../../../organizations/types/organizations.types';
 import {
@@ -153,7 +153,7 @@ export const TransferMemberDialog: React.FC<{
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('admin.organizations.actions.cancel')}
             </Button>
-            <Button type="submit" variant="primary" disabled={isPending || !toUnitId}>
+            <Button type="submit" variant="default" disabled={isPending || !toUnitId}>
               {t('admin.organizations.members.transferBtn')}
             </Button>
           </DialogFooter>
@@ -283,7 +283,7 @@ export const UpdateManagersDialog: React.FC<{
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('admin.organizations.actions.cancel')}
             </Button>
-            <Button type="submit" variant="primary" disabled={isPending}>
+            <Button type="submit" variant="default" disabled={isPending}>
               {t('admin.organizations.actions.save')}
             </Button>
           </DialogFooter>

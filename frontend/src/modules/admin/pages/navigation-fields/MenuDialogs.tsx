@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Navigation } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import {
@@ -16,6 +15,7 @@ import {
   SheetDescription,
   SheetTitle,
   Switch,
+  toast,
 } from '@core/ui/primitives';
 import {
   adminNavigationFieldsApi,
@@ -287,7 +287,7 @@ const MenuFormBody: React.FC<{
         <Button type="button" variant="ghost" onClick={onClose}>
           {t('admin.navigationFields.actions.cancel')}
         </Button>
-        <Button type="submit" variant="primary" disabled={isPending}>
+        <Button type="submit" variant="default" disabled={isPending}>
           {isPending
             ? t('admin.navigationFields.actions.saving')
             : t('admin.navigationFields.actions.save')}

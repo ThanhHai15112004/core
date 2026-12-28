@@ -8,13 +8,12 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { OVERVIEW_RANGES } from '../../constants/navigation';
 import { useAppMutation, useLiveQuery, useTimeRange } from '@core/data';
 import { useFormat } from '@core/hooks/useFormat';
 import { useLocale } from '@core/i18n/index';
 import { toneOf } from '@core/theme';
-import { Badge, Button, Hint } from '@core/ui/primitives';
+import { Badge, Button, Hint, toast } from '@core/ui/primitives';
 import { PageTabs, PanelState, StatusDot, type PageTab } from '@core/ui/blocks';
 import { useMonitoring } from '../../context/monitoring-context';
 import { CACHE_OPS_KEYS, cacheOpsApi } from '../../services/cache-ops.api';
@@ -159,14 +158,14 @@ export const CachePage: React.FC = () => {
           </Button>
 
           {flushEnabled ? (
-            <Button size="xs" variant="danger-outline" onClick={() => setFlushOpen(true)}>
+            <Button size="xs" variant="destructive-outline" onClick={() => setFlushOpen(true)}>
               <Trash2 className="size-3.5" />
               <span>{t('mon.cache.common.flushBtn')}</span>
             </Button>
           ) : (
             <Hint content={t('mon.cache.common.flushDisabledHint')}>
               <span>
-                <Button size="xs" variant="danger-outline" disabled>
+                <Button size="xs" variant="destructive-outline" disabled>
                   <Trash2 className="size-3.5" />
                   <span>{t('mon.cache.common.flushBtn')}</span>
                 </Button>

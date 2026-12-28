@@ -9,13 +9,24 @@ import {
   Plus,
   RefreshCw,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
 import { formatNumber } from '@core/lib/format';
 import { CopyButton } from '@core/ui/blocks';
-import { Badge, Button, Hint, Input } from '@core/ui/primitives';
+import {
+  Badge,
+  Button,
+  Hint,
+  Input,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
   adminWorkflowsApi,
@@ -164,7 +175,7 @@ export const WorkflowDefinitionsTab: React.FC = () => {
                 <Hint content={t('admin.workflows.actions.createDefinition')}>
                   <Button
                     type="button"
-                    variant="primary"
+                    variant="default"
                     size="icon-xs"
                     aria-label={t('admin.workflows.actions.createDefinition')}
                     onClick={() => {
@@ -327,31 +338,31 @@ export const WorkflowDefinitionsTab: React.FC = () => {
                   })}
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full table-fixed border-collapse text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-border bg-bg text-muted">
-                        <th className="w-56 px-4 py-2.5">
+                  <Table className="w-full table-fixed border-collapse text-left text-xs">
+                    <TableHeader>
+                      <TableRow className="border-b border-border bg-bg text-muted">
+                        <TableHead className="w-56 px-4 py-2.5">
                           {t('admin.workflows.definitions.colTransition')}
-                        </th>
-                        <th className="w-60 px-3 py-2.5">
+                        </TableHead>
+                        <TableHead className="w-60 px-3 py-2.5">
                           {t('admin.workflows.definitions.colFlow')}
-                        </th>
-                        <th className="px-3 py-2.5">
+                        </TableHead>
+                        <TableHead className="px-3 py-2.5">
                           {t('admin.workflows.definitions.colConditions')}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody className="divide-y divide-border">
                       {activeDef.transitions.map((tr) => (
-                        <tr key={tr.code} className="hover:bg-panel-2">
-                          <td className="px-4 py-2.5">
+                        <TableRow key={tr.code} className="hover:bg-panel-2">
+                          <TableCell className="px-4 py-2.5">
                             <div className="truncate font-medium text-fg">{tr.name}</div>
                             <div className="truncate font-mono text-2xs text-muted">{tr.code}</div>
-                          </td>
-                          <td className="px-3 py-2.5 font-mono text-2xs text-fg-2">
+                          </TableCell>
+                          <TableCell className="px-3 py-2.5 font-mono text-2xs text-fg-2">
                             {`${tr.fromStateCode} → ${tr.toStateCode}`}
-                          </td>
-                          <td className="px-3 py-2.5">
+                          </TableCell>
+                          <TableCell className="px-3 py-2.5">
                             <div className="flex flex-wrap items-center gap-1">
                               {tr.conditions.allowedRoleCodes?.map((role) => (
                                 <Badge key={role} size="xs" tone="info">
@@ -366,11 +377,11 @@ export const WorkflowDefinitionsTab: React.FC = () => {
                                 </Badge>
                               )}
                             </div>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             </>

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Eye, Layers, Plus } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatNumber } from '@core/lib/format';
@@ -20,6 +19,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Textarea,
+  Checkbox,
 } from '@core/ui/primitives';
 import {
   adminCalendarTemplatesApi,
@@ -240,12 +242,12 @@ export const CreateTemplateDialog: React.FC<{
               <label className="mb-1.5 block text-xs font-medium text-fg">
                 {t('admin.calendarTemplates.templates.fields.bodyTemplate')}
               </label>
-              <textarea
+              <Textarea
                 rows={5}
                 value={bodyTemplate}
                 onChange={(e) => setBodyTemplate(e.target.value)}
                 placeholder={t('admin.calendarTemplates.templates.fields.bodyPlaceholder')}
-                className="w-full rounded-lg border border-border bg-bg px-3 py-2 font-mono text-xs text-fg focus:border-primary focus:outline-none"
+                className="font-mono text-xs"
                 required
               />
             </div>
@@ -262,12 +264,7 @@ export const CreateTemplateDialog: React.FC<{
             </div>
 
             <label className="flex items-center gap-2 text-xs text-fg">
-              <input
-                type="checkbox"
-                checked={autoPublish}
-                onChange={(e) => setAutoPublish(e.target.checked)}
-                className="size-3.5 rounded border-border accent-primary"
-              />
+              <Checkbox checked={autoPublish} onCheckedChange={(v) => setAutoPublish(Boolean(v))} />
               <span>{t('admin.calendarTemplates.templates.fields.autoPublish')}</span>
             </label>
           </DialogBody>
@@ -358,11 +355,11 @@ export const TemplateVersionDialog: React.FC<{
               <label className="mb-1.5 block text-xs font-medium text-fg">
                 {t('admin.calendarTemplates.templates.fields.bodyTemplate')}
               </label>
-              <textarea
+              <Textarea
                 rows={6}
                 value={bodyTemplate}
                 onChange={(e) => setBodyTemplate(e.target.value)}
-                className="w-full rounded-lg border border-border bg-bg px-3 py-2 font-mono text-xs text-fg focus:border-primary focus:outline-none"
+                className="font-mono text-xs"
                 required
               />
             </div>
@@ -390,12 +387,7 @@ export const TemplateVersionDialog: React.FC<{
             </div>
 
             <label className="flex items-center gap-2 text-xs text-fg">
-              <input
-                type="checkbox"
-                checked={autoPublish}
-                onChange={(e) => setAutoPublish(e.target.checked)}
-                className="size-3.5 rounded border-border accent-primary"
-              />
+              <Checkbox checked={autoPublish} onCheckedChange={(v) => setAutoPublish(Boolean(v))} />
               <span>{t('admin.calendarTemplates.templates.fields.autoPublish')}</span>
             </label>
           </DialogBody>
@@ -473,14 +465,14 @@ export const TemplatePreviewDialog: React.FC<{
             <label className="mb-1.5 block text-xs font-medium text-fg">
               {t('admin.calendarTemplates.templates.previewDialog.variablesJson')}
             </label>
-            <textarea
+            <Textarea
               rows={5}
               value={variablesJson}
               onChange={(e) => {
                 setVariablesJson(e.target.value);
                 setJsonError(null);
               }}
-              className="w-full rounded-lg border border-border bg-bg px-3 py-2 font-mono text-xs text-fg focus:border-primary focus:outline-none"
+              className="font-mono text-xs"
             />
             {jsonError && <p className="mt-1 text-xs text-crit">{jsonError}</p>}
           </div>

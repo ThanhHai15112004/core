@@ -350,7 +350,7 @@ const DrProfileFormBody: React.FC<{
         <Button type="button" variant="secondary" onClick={onClose} disabled={updateMut.isPending}>
           {t('ui.action.cancel')}
         </Button>
-        <Button type="submit" variant="primary" disabled={updateMut.isPending}>
+        <Button type="submit" variant="default" disabled={updateMut.isPending}>
           <Save className="size-3.5" />
           <span>{t('mon.dr.profileForm.saveBtn')}</span>
         </Button>

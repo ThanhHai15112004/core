@@ -8,12 +8,11 @@ import {
   Clock,
   Play,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { errorMessage, errorStatus, useAppMutation, useLiveQuery, useTimeRange } from '@core/data';
 import { useFormat } from '@core/hooks/useFormat';
 import { useLocale } from '@core/i18n/index';
 import { NO_VALUE } from '@core/lib/format';
-import { Button } from '@core/ui/primitives';
+import { Button, toast } from '@core/ui/primitives';
 import {
   PageHeader,
   PageTabs,
@@ -299,7 +298,7 @@ export const SchedulerPage: React.FC = () => {
           title={t('mon.scheduler.banner.missedTitle', { count: missed.length })}
           description={t('mon.scheduler.banner.missedDesc')}
           actions={
-            <Button size="sm" variant="danger" onClick={() => setActiveTab('executions')}>
+            <Button size="sm" variant="destructive" onClick={() => setActiveTab('executions')}>
               <span>{t('mon.scheduler.banner.missedAction')}</span>
             </Button>
           }

@@ -15,6 +15,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -158,7 +164,7 @@ export const TranslationsTab: React.FC = () => {
           {canManage && (
             <Button
               type="button"
-              variant="primary"
+              variant="default"
               size="sm"
               onClick={() => {
                 setEditingItem(null);
@@ -174,60 +180,60 @@ export const TranslationsTab: React.FC = () => {
 
       <div className="overflow-hidden rounded-2xl border border-border bg-panel">
         <div className="overflow-x-auto">
-          <table className="w-full table-fixed border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-bg text-muted">
-                <th className="w-20 px-4 py-2.5">
+          <Table className="w-full table-fixed border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-muted">
+                <TableHead className="w-20 px-4 py-2.5">
                   {t('admin.localizationSequences.translations.colLocale')}
-                </th>
-                <th className="w-28 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-28 px-3 py-2.5">
                   {t('admin.localizationSequences.translations.colNamespace')}
-                </th>
-                <th className="w-60 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-60 px-3 py-2.5">
                   {t('admin.localizationSequences.translations.colKey')}
-                </th>
-                <th className="px-3 py-2.5">
+                </TableHead>
+                <TableHead className="px-3 py-2.5">
                   {t('admin.localizationSequences.translations.colValue')}
-                </th>
-                <th className="w-28 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-28 px-3 py-2.5">
                   {t('admin.localizationSequences.translations.colUpdated')}
-                </th>
-                <th className="w-16 px-3 py-2.5 text-right">
+                </TableHead>
+                <TableHead className="w-16 px-3 py-2.5 text-right">
                   {t('admin.localizationSequences.translations.colActions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {pageItems.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={6} className="py-12 text-center text-xs text-muted">
                     {t('admin.localizationSequences.translations.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 pageItems.map((item) => (
-                  <tr key={`${item.id}-${item.locale}-${item.key}`} className="hover:bg-panel-2">
-                    <td className="px-4 py-2.5">
+                  <TableRow key={`${item.id}-${item.locale}-${item.key}`} className="hover:bg-panel-2">
+                    <TableCell className="px-4 py-2.5">
                       <Badge size="xs" tone="info">
                         {item.locale}
                       </Badge>
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <Badge size="xs" className="max-w-full truncate">
                         {item.namespace}
                       </Badge>
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <div className="flex items-center gap-1 font-mono text-2xs font-medium text-fg">
                         <span className="truncate">{item.key}</span>
                         <CopyButton value={item.key} />
                       </div>
-                    </td>
-                    <td className="truncate px-3 py-2.5 text-fg-2">{item.value}</td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-muted">
+                    </TableCell>
+                    <TableCell className="truncate px-3 py-2.5 text-fg-2">{item.value}</TableCell>
+                    <TableCell className="px-3 py-2.5 whitespace-nowrap text-muted">
                       <RelativeTime value={item.updatedAt} />
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-right">
                       {canManage && (
                         <Hint content={t('admin.localizationSequences.actions.edit')}>
                           <Button
@@ -244,12 +250,12 @@ export const TranslationsTab: React.FC = () => {
                           </Button>
                         </Hint>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
 
         {filtered.length > PAGE_SIZE && (

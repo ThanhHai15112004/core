@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { KeyRound, Lock, ShieldCheck, Sparkles } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
-import { Button, Hint, Input, Switch } from '@core/ui/primitives';
+import { Button, Hint, Input, Switch, toast, NativeSelect } from '@core/ui/primitives';
 import type { MfaMethodType, MfaPolicyType } from '../../../auth/types/auth.types';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -157,20 +156,20 @@ export const CredentialsPolicyTab: React.FC = () => {
 
               <div className="space-y-1">
                 <label className="text-muted">{t('admin.users.credentials.hashAlgorithm')}</label>
-                <select
+                <NativeSelect
                   disabled={!canEdit}
                   value={draft.passwordHashAlgorithm}
                   onChange={(e) =>
                     patchDraft('passwordHashAlgorithm', e.target.value as PasswordHashAlgorithm)
                   }
-                  className="h-9 w-full rounded-lg border border-border-strong bg-panel-2 px-3 text-xs text-fg outline-none"
+                  className="text-xs"
                 >
                   {draft.availablePasswordHashAlgorithms.map((alg) => (
                     <option key={alg} value={alg}>
                       {alg}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
 
               <div className="divide-y divide-border rounded-xl border border-border bg-bg px-3.5">
@@ -239,38 +238,38 @@ export const CredentialsPolicyTab: React.FC = () => {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <label className="text-muted">{t('admin.users.credentials.mfaPolicy')}</label>
-                  <select
+                  <NativeSelect
                     disabled={!canEdit}
                     value={draft.mfaPolicy}
                     onChange={(e) => patchDraft('mfaPolicy', e.target.value as MfaPolicyType)}
-                    className="h-9 w-full rounded-lg border border-border-strong bg-panel-2 px-3 text-xs text-fg outline-none"
+                    className="text-xs"
                   >
                     {(['OPTIONAL', 'REQUIRED_FOR_ADMINS', 'REQUIRED_FOR_ALL'] as const).map((p) => (
                       <option key={p} value={p}>
                         {t(`admin.users.credentials.mfaPolicies.${p}`)}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </div>
 
                 <div className="space-y-1">
                   <label className="text-muted">
                     {t('admin.users.credentials.dbEncryptionAlg')}
                   </label>
-                  <select
+                  <NativeSelect
                     disabled={!canEdit}
                     value={draft.dbEncryptionAlgorithm}
                     onChange={(e) =>
                       patchDraft('dbEncryptionAlgorithm', e.target.value as DbEncryptionAlgorithm)
                     }
-                    className="h-9 w-full rounded-lg border border-border-strong bg-panel-2 px-3 text-xs text-fg outline-none"
+                    className="text-xs"
                   >
                     {draft.availableDbEncryptionAlgorithms.map((alg) => (
                       <option key={alg} value={alg}>
                         {alg}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </div>
               </div>
 
@@ -325,7 +324,7 @@ export const CredentialsPolicyTab: React.FC = () => {
                 {t('admin.users.actions.reset')}
               </Button>
               <Button
-                variant="primary"
+                variant="default"
                 size="sm"
                 disabled={saving}
                 onClick={() => savePolicy(undefined)}
@@ -379,7 +378,7 @@ export const CredentialsPolicyTab: React.FC = () => {
               </Button>
             </Hint>
           </div>
-          <Button type="submit" variant="primary" disabled={changingPwd}>
+          <Button type="submit" variant="default" disabled={changingPwd}>
             {t('admin.users.credentials.confirmChange')}
           </Button>
         </div>

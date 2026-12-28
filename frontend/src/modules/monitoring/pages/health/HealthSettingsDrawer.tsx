@@ -287,7 +287,7 @@ export const HealthSettingsDrawer: React.FC<HealthSettingsDrawerProps> = ({
               </Button>
               <Button
                 size="xs"
-                variant="primary"
+                variant="default"
                 disabled={dirtyCount === 0 || hasValidationErrors || bulkSaveMut.isPending}
                 onClick={handleSave}
               >

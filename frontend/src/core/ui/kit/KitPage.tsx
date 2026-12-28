@@ -1,138 +1,270 @@
-import { useState } from 'react';
-import { Activity } from 'lucide-react';
-import { createColumnHelper } from '@tanstack/react-table';
-import { formatDuration, formatPercent, formatRate } from '../../lib/format';
-import { Badge, Button } from '../primitives';
+import { useMemo, useState } from 'react';
+import { ArrowRight, Layers, Search, Sparkles, X } from 'lucide-react';
+import { cn } from '../../lib/cn';
 import {
-  ActivityFeed,
-  AlertList,
-  ConfirmDialog,
-  DataTable,
-  DetailSection,
-  DetailSheet,
-  JsonView,
-  KeyValueGrid,
-  LevelBadge,
-  PageHeader,
-  Panel,
-  PanelGrid,
-  PanelState,
-  StatGrid,
-  StatTile,
-  StatusBanner,
-  Truncate,
-  UsageBar,
-} from '../blocks';
-import { BarList, Gantt, Heatmap, StackedBarChart, TimeSeriesChart } from '../charts';
-import { KIT_ALERTS, KIT_FEED, KIT_GANTT, KIT_HEAT, KIT_KINDS, KIT_LEVELS, KIT_NOW, KIT_OK, KIT_ROWS, KIT_SERIES, KIT_TEXT as T } from './kit.fixtures';
+  Badge,
+  Button,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  ScrollArea,
+} from '../primitives';
+import {
+  filterKitCatalog,
+  KIT_CATALOG,
+  KIT_CATEGORIES,
+  type KitCategory,
+  type KitScopeFilter,
+} from './kit.catalog';
+import { KitBatchA } from './KitBatchA';
+import { KitBatchB } from './KitBatchB';
+import { KitBatchC } from './KitBatchC';
 
-type Row = (typeof KIT_ROWS)[number];
-const col = createColumnHelper<Row>();
-const columns = [
-  col.accessor('route', { header: T.table.route, meta: { truncate: true, mono: true } }),
-  col.accessor('rps', { header: T.table.rps, cell: (c) => formatRate(c.getValue(), 'en'), meta: { align: 'right', mono: true, width: '90px' } }),
-  col.accessor('p95', { header: T.table.p95, cell: (c) => formatDuration(c.getValue()), meta: { align: 'right', mono: true, width: '90px' } }),
-  col.accessor('errors', { header: T.table.errors, cell: (c) => formatPercent(c.getValue()), meta: { align: 'right', mono: true, width: '90px' } }),
-];
-const MIN = 60_000;
+const CORE_COUNT = KIT_CATALOG.filter((i) => i.scope === 'core').length;
+const EXTRAS_COUNT = KIT_CATALOG.filter((i) => i.scope === 'extras').length;
+const POLISHED_COUNT = KIT_CATALOG.filter((i) => i.polished).length;
 
-/** Trang duyệt bộ UI dùng chung (chỉ bật ở dev: `/system-console/_kit`). */
+/** Trang Showcase toàn bộ 66 component `@core/ui`, tách rõ Core UI Kit (58) và AI & Extras (8). */
 export function KitPage() {
-  const [confirm, setConfirm] = useState(false);
-  const [sheet, setSheet] = useState(false);
-  const [active, setActive] = useState<string | null>(null);
+  const [scope, setScope] = useState<KitScopeFilter>('core');
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<KitCategory | 'All'>('All');
+
+  const scopeItems = useMemo(
+    () => (scope === 'all' ? KIT_CATALOG : KIT_CATALOG.filter((i) => i.scope === scope)),
+    [scope],
+  );
+
+  const availableCategories = useMemo(
+    () => KIT_CATEGORIES.filter((cat) => scopeItems.some((item) => item.category === cat)),
+    [scopeItems],
+  );
+
+  const visibleItems = useMemo(
+    () => filterKitCatalog(KIT_CATALOG, { query, scope, category }),
+    [query, scope, category],
+  );
+
+  // Kiểm tra nếu từ khoá khớp với tab bên kia để gợi ý chuyển nhanh 1 bấm
+  const otherScope: KitScopeFilter | null = scope === 'core' ? 'extras' : scope === 'extras' ? 'core' : null;
+  const otherScopeMatches = useMemo(() => {
+    if (!query.trim() || !otherScope) return [];
+    return filterKitCatalog(KIT_CATALOG, { query, scope: otherScope, category: 'All' });
+  }, [query, otherScope]);
+
+  const visibleIds = useMemo(() => new Set(visibleItems.map((i) => i.id)), [visibleItems]);
+
+  const handleScopeChange = (next: KitScopeFilter) => {
+    setScope(next);
+    setCategory('All');
+  };
+
+  const jumpTo = (id: string) => {
+    const el = document.getElementById(`kit-${id}`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const scopeTabs: { id: KitScopeFilter; label: string; count: number; icon?: typeof Layers }[] = [
+    { id: 'core', label: 'Core UI Kit', count: CORE_COUNT, icon: Layers },
+    { id: 'extras', label: 'AI & Extras', count: EXTRAS_COUNT, icon: Sparkles },
+    { id: 'all', label: 'Tất cả', count: KIT_CATALOG.length },
+  ];
+
   return (
-    <div>
-      <PageHeader title={T.title} icon={Activity} description={T.description} status={{ tone: 'warn', label: 'warn' }} onSettings={() => setSheet(true)} actions={<Button size="sm" variant="primary" onClick={() => setConfirm(true)}>{T.confirm.open}</Button>} />
-      <StatusBanner tone="warn" title={KIT_ALERTS[0].title} reasons={KIT_ALERTS.map((a) => ({ text: a.title, onClick: () => undefined }))} meta="v1.4.2" />
-
-      <StatGrid columns={4}>
-        <StatTile label={T.stat.requests} value="42.1" unit="/s" delta={{ text: '+12%', direction: 'up', good: null }} trend={KIT_SERIES[1].points.map((p) => p.v)} hint={T.stat.hint} sub={T.stat.sub} onClick={() => undefined} />
-        <StatTile label={T.stat.p95} value="940" unit="ms" tone="warn" delta={{ text: '+38%', direction: 'up', good: false }} trend={KIT_SERIES[0].points.map((p) => p.v)} />
-        <StatTile label={T.stat.errors} value="5.1" unit="%" tone="crit" delta={{ text: '-2%', direction: 'down', good: true }} />
-        <StatTile label={T.stat.cpu} value="—" loading />
-      </StatGrid>
-
-      <PanelGrid layout="2-1">
-        <Panel title={T.chart.latency} hint={T.stat.hint} expandable>
-          <TimeSeriesChart
-            series={KIT_SERIES}
-            format={(v) => formatDuration(v)}
-            thresholds={[{ value: 400, label: 'SLO 400 ms', tone: 'crit' }]}
-            markers={[{ t: KIT_NOW - 30 * MIN, label: 'deploy', tone: 'info' }]}
-            bands={[{ from: KIT_NOW - 22 * MIN, to: KIT_NOW - 18 * MIN, tone: 'warn' }]}
-            legend
-            ariaLabel={T.chart.latency}
-          />
-        </Panel>
-        <Panel title={T.chart.bars}>
-          <BarList items={KIT_ROWS.map((r) => ({ id: r.id, label: r.route, value: r.p95, display: formatDuration(r.p95), tone: r.p95 > 800 ? 'crit' : undefined, onClick: () => undefined }))} />
-        </Panel>
-      </PanelGrid>
-
-      <PanelGrid>
-        <Panel title={T.chart.levels}>
-          <StackedBarChart series={KIT_LEVELS} format={(v) => String(v ?? 0)} height="sm" ariaLabel={T.chart.levels} onTimeClick={() => undefined} />
-        </Panel>
-        <Panel title={T.chart.heat}>
-          <Heatmap xLabels={KIT_HEAT.x} yLabels={KIT_HEAT.y} cells={KIT_HEAT.cells} format={(v) => String(v)} height="sm" ariaLabel={T.chart.heat} />
-        </Panel>
-      </PanelGrid>
-
-      <Panel title={T.chart.gantt} className="mb-4">
-        <Gantt rows={KIT_GANTT.rows} items={KIT_GANTT.items} xRange={{ from: KIT_NOW - 60 * MIN, to: KIT_NOW }} ariaLabel={T.chart.gantt} />
-      </Panel>
-
-      <Panel title={T.sections.table} flush className="mb-4">
-        <DataTable data={KIT_ROWS} columns={columns} getRowId={(r) => r.id} onRowClick={(r) => setActive(r.id)} activeRowId={active} rowTone={(r) => (r.errors > 1 ? 'crit' : undefined)} initialSorting={[{ id: 'p95', desc: true }]} />
-      </Panel>
-
-      <PanelGrid>
-        <Panel title={T.sections.alerts}>
-          <AlertList items={KIT_ALERTS} okChecks={KIT_OK} />
-        </Panel>
-        <Panel title={T.sections.alerts}>
-          <ActivityFeed items={KIT_FEED} kinds={KIT_KINDS} />
-        </Panel>
-      </PanelGrid>
-
-      <PanelGrid>
-        <Panel title={T.sections.misc} bodyClassName="flex flex-col gap-3">
-          <div className="flex flex-wrap gap-2">
-            <Badge tone="ok">ok</Badge>
-            <Badge tone="warn">warn</Badge>
-            <Badge tone="crit">crit</Badge>
-            <Badge tone="info" variant="outline">info</Badge>
-            <Badge>neutral</Badge>
-            {(['fatal', 'error', 'warn', 'info', 'debug'] as const).map((l) => (
-              <LevelBadge key={l} level={l} />
+    <div className="flex items-start gap-6">
+      {/* Left Sticky Jump-to-Component Sidebar */}
+      <aside className="sticky top-20 hidden w-56 shrink-0 rounded-bento border border-border bg-panel shadow-sm lg:block">
+        <div className="flex items-center justify-between border-b border-border px-3 py-2.5">
+          <span className="text-xs font-semibold text-fg">
+            {scope === 'core' ? 'Core UI Kit' : scope === 'extras' ? 'AI & Extras' : 'Mục lục UI'}
+          </span>
+          <Badge variant="soft" size="xs" className="font-mono tabular-nums">
+            {visibleItems.length}/{scopeItems.length}
+          </Badge>
+        </div>
+        <ScrollArea className="h-[calc(100vh-9.5rem)]">
+          <nav aria-label="Component index" className="flex flex-col gap-0.5 p-2">
+            {visibleItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => jumpTo(item.id)}
+                className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-fg-2 transition-colors hover:bg-panel-2 hover:text-fg"
+              >
+                <span className="w-6 shrink-0 font-mono text-2xs tabular-nums text-muted">#{item.num}</span>
+                <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                {item.polished && (
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 shrink-0 rounded-full bg-ok"
+                  />
+                )}
+              </button>
             ))}
-          </div>
-          <UsageBar label="CPU" percent={34} thresholds={{ warn: 70, crit: 90 }} />
-          <UsageBar label="RAM" percent={82} thresholds={{ warn: 70, crit: 90 }} />
-          <UsageBar label="Disk" percent={null} />
-          <Truncate text={T.longText} expandable />
-          <JsonView value={{ queue: 'emails', attempts: 3, ok: false, payload: { to: 'user@example.com', ids: [1, 2] }, error: null }} />
-        </Panel>
-        <Panel title={T.sections.states} bodyClassName="grid grid-cols-2 gap-3">
-          <PanelState status="loading" />
-          <PanelState status="error" error={new Error('ECONNREFUSED 127.0.0.1:3005')} onRetry={() => undefined} compact />
-          <PanelState status="empty" compact />
-          <PanelState status="no-source" compact />
-        </Panel>
-      </PanelGrid>
+          </nav>
+        </ScrollArea>
+      </aside>
 
-      <ConfirmDialog open={confirm} onOpenChange={setConfirm} title={T.confirm.title} impact={T.confirm.impact} confirmLabel={T.confirm.confirm} tone="danger" typeToConfirm="session" onConfirm={() => setConfirm(false)} />
-      <DetailSheet
-        open={sheet}
-        onOpenChange={setSheet}
-        title={T.sheet.title}
-        status={{ tone: 'crit', label: 'crit' }}
-        tabs={[
-          { id: 'a', label: 'Overview', content: <DetailSection title="Info"><KeyValueGrid items={[{ label: 'p95', value: '940 ms', mono: true }, { label: 'Owner', value: null }]} /></DetailSection> },
-          { id: 'b', label: 'Payload', content: <JsonView value={{ a: 1 }} /> },
-        ]}
-      />
+      {/* Main Showcase Area */}
+      <div className="min-w-0 flex-1 space-y-5">
+        <div className="flex flex-col gap-3.5 rounded-bento border border-border bg-panel p-4 shadow-sm">
+          {/* Header + Search */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-base font-semibold tracking-tight text-fg">
+                  Common UI Kit Showcase
+                </h1>
+                <Badge pastel="mint" size="xs" className="font-mono tabular-nums">
+                  {POLISHED_COUNT}/{KIT_CATALOG.length} đã tinh chỉnh
+                </Badge>
+              </div>
+              <p className="mt-0.5 text-xs text-muted">
+                Tìm chính xác theo tên (vd. <code className="font-mono text-fg">card</code>, <code className="font-mono text-fg">button</code>) hoặc đúng số (vd. <code className="font-mono text-fg">#16</code>, <code className="font-mono text-fg">15</code>).
+              </p>
+            </div>
+            <InputGroup className="w-full sm:w-72">
+              <InputGroupAddon align="inline-start">
+                <Search />
+              </InputGroupAddon>
+              <InputGroupInput
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Tìm tên component hoặc #số…"
+              />
+              {query && (
+                <InputGroupAddon align="inline-end">
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    aria-label="Clear search"
+                    className="rounded p-0.5 text-muted hover:text-fg"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </InputGroupAddon>
+              )}
+            </InputGroup>
+          </div>
+
+          {/* Scope Tabs: Core UI Kit (58) · AI & Extras (8) · Tất cả (66) */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+            <div
+              role="tablist"
+              aria-label="UI Kit scope"
+              className="inline-flex items-center gap-1 rounded-xl border border-border bg-panel-2/60 p-1"
+            >
+              {scopeTabs.map((tab) => {
+                const active = scope === tab.id;
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => handleScopeChange(tab.id)}
+                    className={cn(
+                      'inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-[background-color,color,box-shadow] duration-[var(--duration-fast)]',
+                      active
+                        ? 'bg-panel text-fg shadow-sm'
+                        : 'text-muted hover:text-fg',
+                    )}
+                  >
+                    {Icon && <Icon className="size-3.5 shrink-0" />}
+                    <span>{tab.label}</span>
+                    <span className="font-mono text-2xs tabular-nums opacity-70">{tab.count}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Category Sub-Filters scoped to active tab */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(['All', ...availableCategories] as const).map((cat) => {
+                const active = category === cat;
+                const count =
+                  cat === 'All'
+                    ? scopeItems.length
+                    : scopeItems.filter((i) => i.category === cat).length;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategory(cat)}
+                    className={cn(
+                      'inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors',
+                      active
+                        ? 'border-primary bg-primary text-primary-fg'
+                        : 'border-border bg-panel-2 text-muted hover:border-border-strong hover:text-fg',
+                    )}
+                  >
+                    <span>{cat}</span>
+                    <span className="font-mono text-2xs tabular-nums opacity-75">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Cross-tab search hint when query matches items in the other tab */}
+        {otherScope && otherScopeMatches.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-info-border/50 bg-info-bg/35 px-4 py-2.5 text-xs text-fg">
+            <span>
+              Tìm thấy <strong className="font-mono">{otherScopeMatches.length}</strong> kết quả khác trong tab{' '}
+              <strong>{otherScope === 'extras' ? 'AI & Extras' : 'Core UI Kit'}</strong> (
+              {otherScopeMatches.map((m) => `#${m.num} ${m.name}`).join(', ')})
+            </span>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => handleScopeChange(otherScope)}
+            >
+              <span>Chuyển tab</span>
+              <ArrowRight />
+            </Button>
+          </div>
+        )}
+
+        {visibleItems.length === 0 ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>Không tìm thấy component trong tab này</EmptyTitle>
+              <EmptyDescription>
+                Thử xóa bộ lọc, chuyển sang tab {otherScope === 'extras' ? 'AI & Extras' : 'Core UI Kit'} hoặc gõ đúng tên / #số (vd. card, #16).
+              </EmptyDescription>
+            </EmptyHeader>
+            <div className="flex flex-wrap justify-center gap-2">
+              {otherScope && otherScopeMatches.length > 0 && (
+                <Button size="sm" onClick={() => handleScopeChange(otherScope)}>
+                  Xem {otherScopeMatches.length} kết quả ở {otherScope === 'extras' ? 'AI & Extras' : 'Core UI Kit'}
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setQuery('');
+                  setCategory('All');
+                }}
+              >
+                Reset Filter
+              </Button>
+            </div>
+          </Empty>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <KitBatchA visibleIds={visibleIds} />
+            <KitBatchB visibleIds={visibleIds} />
+            <KitBatchC visibleIds={visibleIds} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

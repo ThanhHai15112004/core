@@ -427,7 +427,7 @@ export const UpgradesFleetTab: React.FC<UpgradesFleetTabProps> = ({
                     </Button>
                     <Button
                       size="xs"
-                      variant="primary"
+                      variant="default"
                       onClick={() =>
                         setWizardTarget({
                           targetType: u.targetType,

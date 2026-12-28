@@ -10,7 +10,6 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime, formatNumber } from '@core/lib/format';
@@ -31,6 +30,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -264,52 +270,52 @@ export const ImportsTab: React.FC = () => {
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-          <table className="w-full table-fixed text-left text-xs">
-            <thead className="border-b border-border bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
-              <tr>
-                <th className="px-4 py-2.5">{t('admin.dataHub.imports.columns.profileFile')}</th>
-                <th className="w-20 px-3 py-2.5">{t('admin.dataHub.imports.columns.format')}</th>
-                <th className="w-28 px-3 py-2.5">{t('admin.dataHub.imports.columns.strategy')}</th>
-                <th className="w-32 px-3 py-2.5">{t('admin.dataHub.imports.columns.rows')}</th>
-                <th className="w-28 px-3 py-2.5">{t('admin.dataHub.imports.columns.status')}</th>
-                <th className="w-36 px-3 py-2.5">{t('admin.dataHub.imports.columns.time')}</th>
-                <th className="w-24 px-4 py-2.5 text-right">
+          <Table className="w-full table-fixed text-left text-xs">
+            <TableHeader className="border-b border-border bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
+              <TableRow>
+                <TableHead className="px-4 py-2.5">{t('admin.dataHub.imports.columns.profileFile')}</TableHead>
+                <TableHead className="w-20 px-3 py-2.5">{t('admin.dataHub.imports.columns.format')}</TableHead>
+                <TableHead className="w-28 px-3 py-2.5">{t('admin.dataHub.imports.columns.strategy')}</TableHead>
+                <TableHead className="w-32 px-3 py-2.5">{t('admin.dataHub.imports.columns.rows')}</TableHead>
+                <TableHead className="w-28 px-3 py-2.5">{t('admin.dataHub.imports.columns.status')}</TableHead>
+                <TableHead className="w-36 px-3 py-2.5">{t('admin.dataHub.imports.columns.time')}</TableHead>
+                <TableHead className="w-24 px-4 py-2.5 text-right">
                   {t('admin.dataHub.imports.columns.actions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {filtered.map((item) => (
-                <tr key={item.id} className="transition-colors hover:bg-surface-subtle/40">
-                  <td className="overflow-hidden px-4 py-3">
+                <TableRow key={item.id} className="transition-colors hover:bg-surface-subtle/40">
+                  <TableCell className="overflow-hidden px-4 py-3">
                     <div className="truncate font-semibold text-fg">{item.fileName}</div>
                     <div className="mt-0.5 truncate font-mono text-[11px] text-muted">
                       {`${item.profileCode} · ${item.module}`}
                     </div>
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
                     <Badge variant="outline" tone="unknown">
                       {item.format.toUpperCase()}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-3 text-[11px] text-muted whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 text-[11px] text-muted whitespace-nowrap">
                     {t(`admin.dataHub.strategies.${item.duplicateStrategy}`)}
-                  </td>
-                  <td className="px-3 py-3 font-mono text-[11px] text-fg whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 font-mono text-[11px] text-fg whitespace-nowrap">
                     {`${formatNumber(item.totalRows, locale)} / ${formatNumber(
                       item.createdCount + item.updatedCount,
                       locale,
                     )} / ${formatNumber(item.failedCount, locale)}`}
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
                     <Badge variant="soft" tone={jobStatusTone(item.status)}>
                       {t(`admin.dataHub.statuses.${item.status}`)}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-3 font-mono text-[11px] text-muted">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 font-mono text-[11px] text-muted">
                     {formatDateTime(item.startedAt, locale)}
-                  </td>
-                  <td className="px-4 py-3 text-right">
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-right">
                     <div className="inline-flex items-center justify-end gap-1">
                       {item.errors.length > 0 && (
                         <Button
@@ -336,11 +342,11 @@ export const ImportsTab: React.FC = () => {
                         </Button>
                       )}
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

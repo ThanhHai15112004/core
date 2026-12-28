@@ -13,7 +13,7 @@ import { useFormat } from '@core/hooks/useFormat';
 import { useLocale } from '@core/i18n/index';
 import { NO_VALUE } from '@core/lib/format';
 import { cn } from '@core/lib/cn';
-import { Badge, Button } from '@core/ui/primitives';
+import { Badge, Button, Checkbox } from '@core/ui/primitives';
 import {
   DetailSection,
   DetailSheet,
@@ -93,12 +93,7 @@ const RunbookChecklist: React.FC<{ runbook: IncidentRunbookView; incidentId: num
                 isChecked && 'border-ok-border bg-ok-bg/40',
               )}
             >
-              <input
-                type="checkbox"
-                checked={isChecked}
-                onChange={() => toggle(itemKey)}
-                className="mt-0.5 size-3.5 shrink-0 accent-ok-fg"
-              />
+              <Checkbox checked={isChecked} onCheckedChange={() => toggle(itemKey)} className="mt-0.5" />
               <span className={cn('leading-relaxed', isChecked ? 'line-through text-muted' : 'text-fg-2')}>
                 {step}
               </span>
@@ -237,7 +232,7 @@ export const IncidentWarRoomDrawer: React.FC<IncidentWarRoomDrawerProps> = ({
             </Button>
             <Button
               size="xs"
-              variant="primary"
+              variant="default"
               disabled={!canResolve(d.status)}
               onClick={() => onOpenWorkflow(d, 'resolve')}
             >

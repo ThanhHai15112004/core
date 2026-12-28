@@ -508,7 +508,7 @@ export const HealthDependenciesGrid: React.FC<HealthDependenciesGridProps> = ({
                 </span>
                 <Button
                   size="xs"
-                  variant="danger-outline"
+                  variant="destructive-outline"
                   onClick={(e) => {
                     e.stopPropagation();
                     onNavigate('database');

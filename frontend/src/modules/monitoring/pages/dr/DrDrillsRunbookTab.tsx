@@ -207,7 +207,7 @@ export const DrDrillsRunbookTab: React.FC<DrDrillsRunbookTabProps> = ({
                   <RelativeTime value={overview.profile.nextDrillDueAt} />
                 </Badge>
               )}
-              <Button size="xs" variant="primary" onClick={onOpenRunDrill}>
+              <Button size="xs" variant="default" onClick={onOpenRunDrill}>
                 <CheckCircle2 className="size-3.5" />
                 <span>{t('mon.dr.drillsTab.runDrillBtn')}</span>
               </Button>

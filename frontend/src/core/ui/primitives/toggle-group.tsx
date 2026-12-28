@@ -1,22 +1,58 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui';
+import type { VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
+import { toggleVariants } from './variants';
 
-/** Nhóm nút chọn một (segmented control). */
-export function ToggleGroup({ className, ...props }: React.ComponentProps<typeof ToggleGroupPrimitive.Root>) {
+const ToggleGroupContext = createContext<VariantProps<typeof toggleVariants>>({
+  size: 'sm',
+  variant: 'segmented',
+});
+
+export type ToggleGroupProps = React.ComponentProps<typeof ToggleGroupPrimitive.Root> &
+  VariantProps<typeof toggleVariants>;
+
+/** Nhóm nút bật/tắt chọn một hoặc nhiều (`segmented`, `outline`, `default`). */
+export function ToggleGroup({
+  className,
+  variant = 'segmented',
+  size = 'sm',
+  children,
+  ...props
+}: ToggleGroupProps) {
   return (
     <ToggleGroupPrimitive.Root
-      className={cn('inline-flex items-center rounded-md border border-border-strong bg-bg p-0.5', className)}
+      data-slot="toggle-group"
+      data-variant={variant}
+      data-size={size}
+      className={cn(
+        'inline-flex items-center',
+        variant === 'segmented' && 'rounded-md border border-border-strong bg-bg p-0.5',
+        variant !== 'segmented' && 'gap-1',
+        className,
+      )}
       {...props}
-    />
+    >
+      <ToggleGroupContext.Provider value={{ variant, size }}>{children}</ToggleGroupContext.Provider>
+    </ToggleGroupPrimitive.Root>
   );
 }
 
-export function ToggleGroupItem({ className, ...props }: React.ComponentProps<typeof ToggleGroupPrimitive.Item>) {
+export function ToggleGroupItem({
+  className,
+  variant,
+  size,
+  ...props
+}: React.ComponentProps<typeof ToggleGroupPrimitive.Item> & VariantProps<typeof toggleVariants>) {
+  const ctx = useContext(ToggleGroupContext);
   return (
     <ToggleGroupPrimitive.Item
+      data-slot="toggle-group-item"
       className={cn(
-        'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-sm px-2 text-xs font-medium text-muted transition-colors hover:text-fg data-[state=on]:bg-panel-3 data-[state=on]:text-fg disabled:opacity-40 [&_svg]:size-3.5',
+        toggleVariants({
+          variant: variant ?? ctx.variant,
+          size: size ?? ctx.size,
+        }),
         className,
       )}
       {...props}

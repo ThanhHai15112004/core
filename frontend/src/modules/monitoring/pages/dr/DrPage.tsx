@@ -125,7 +125,7 @@ export const DrPage: React.FC = () => {
           actions={
             <Button
               size="xs"
-              variant={overview.activeSwitch.mode === 'LIVE' ? 'danger' : 'primary'}
+              variant={overview.activeSwitch.mode === 'LIVE' ? 'destructive' : 'default'}
               onClick={() => setActiveTab('switchover')}
             >
               <ArrowLeftRight className="size-3.5" />

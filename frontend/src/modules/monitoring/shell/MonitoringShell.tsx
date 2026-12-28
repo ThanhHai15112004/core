@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Activity, Bell, Languages, LogOut, Moon, RefreshCw, Settings, ShieldAlert } from 'lucide-react';
-import { toast } from 'sonner';
 import { MONITORING_MODULES } from '@core/hooks/useActiveModules';
 import { useLocale } from '@core/i18n/index';
+import { getInitials } from '@core/lib/format';
 import { formatDuration } from '@core/lib/format';
 import { Link, Navigate } from '@core/router';
 import { useTheme } from '@core/theme';
 import { useAppMutation, useLive, useTimeRange } from '@core/data';
-import { Badge, Button, Hint, Popover, PopoverContent, PopoverTrigger, Switch } from '@core/ui/primitives';
+import { Badge, Button, Hint, Popover, PopoverContent, PopoverTrigger, Switch, toast } from '@core/ui/primitives';
 import { ModuleOffState, StatusDot } from '@core/ui/blocks';
 import {
   AppShell,
@@ -38,13 +38,6 @@ import { useMonitoringAuth } from '../context/monitoring-auth-context';
 import { useMonitoring } from '../context/monitoring-context';
 import { monitoringApi } from '../services/monitoring.api';
 import { SidebarVitals } from './SidebarVitals';
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'SA';
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
-  return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase();
-}
 
 export const MonitoringShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { t, toggleLocale } = useLocale();

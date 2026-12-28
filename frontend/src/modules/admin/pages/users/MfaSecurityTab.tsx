@@ -9,12 +9,11 @@ import {
   Smartphone,
   Trash2,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
 import { ConfirmDialog, CopyButton, RelativeTime } from '@core/ui/blocks';
-import { Button, Hint, Input } from '@core/ui/primitives';
+import { Button, Hint, Input, toast } from '@core/ui/primitives';
 import { adminUsersApi, type MfaTotpSetupView } from '../../services/admin-users.api';
 
 export const MfaSecurityTab: React.FC = () => {
@@ -177,7 +176,7 @@ export const MfaSecurityTab: React.FC = () => {
             <div className="flex items-center gap-2">
               {!status?.totpEnabled && (
                 <Button
-                  variant="primary"
+                  variant="default"
                   size="sm"
                   disabled={settingUp}
                   onClick={() => setupTotp(undefined)}
@@ -197,7 +196,7 @@ export const MfaSecurityTab: React.FC = () => {
                     <span>{t('admin.users.actions.regenerateCodes')}</span>
                   </Button>
                   <Button
-                    variant="danger-outline"
+                    variant="destructive-outline"
                     size="sm"
                     onClick={() => setDisableOpen(true)}
                   >
@@ -249,7 +248,7 @@ export const MfaSecurityTab: React.FC = () => {
                 />
                 <Button
                   type="submit"
-                  variant="primary"
+                  variant="default"
                   size="sm"
                   disabled={enabling || totpCode.trim().length !== 6}
                 >
@@ -290,7 +289,7 @@ export const MfaSecurityTab: React.FC = () => {
             </div>
             {devices.length > 0 && (
               <Button
-                variant="danger-outline"
+                variant="destructive-outline"
                 size="xs"
                 disabled={revokingAll}
                 onClick={() => revokeAllDevices(undefined)}

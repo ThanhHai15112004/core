@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Download, Upload } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import {
@@ -13,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
   Switch,
+  toast,
 } from '@core/ui/primitives';
 import type { BulkImportOrganizationsResult } from '../../../organizations/types/organizations.types';
 import { adminOrganizationsApi } from '../../services/admin-organizations.api';
@@ -144,7 +144,7 @@ export const OrgImportDialog: React.FC<OrgImportDialogProps> = ({
           </Button>
           <Button
             type="button"
-            variant="primary"
+            variant="default"
             disabled={!file || isPending}
             onClick={() => runImport(undefined)}
           >

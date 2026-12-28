@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
-import { Loader2 } from 'lucide-react';
 import { Navigate, Route, Routes, lazyNamed, useParams } from '@core/router';
+import { Spinner } from '@core/ui/primitives';
 import { ADMIN_BASE_PATH } from './constants/admin.constants';
 import {
   canAccessAdminPage,
@@ -108,7 +108,7 @@ const AdminGovernanceHubPage = lazyNamed(
 
 const AdminRouteFallback: React.FC = () => (
   <div className="flex min-h-[240px] items-center justify-center">
-    <Loader2 className="size-6 animate-spin text-primary" />
+    <Spinner size="lg" className="text-primary" />
   </div>
 );
 

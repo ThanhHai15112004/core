@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { Bot, Eye, KeyRound, Plus, Power, ShieldCheck, ShieldOff } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatNumber } from '@core/lib/format';
@@ -21,6 +20,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import type { ApiClientItem, ServiceAccountItem } from '../../../auth/types/auth.types';
 import { useAdminAuth } from '../../context/admin-auth-context';
@@ -181,7 +187,7 @@ export const MachineIdentitiesTab: React.FC = () => {
             <span>{t('admin.access.machine.saTitle')}</span>
           </div>
           {canUpdate && (
-            <Button type="button" variant="primary" size="sm" onClick={() => setSaModalOpen(true)}>
+            <Button type="button" variant="default" size="sm" onClick={() => setSaModalOpen(true)}>
               <Plus />
               <span>{t('admin.access.machine.newSaBtn')}</span>
             </Button>
@@ -189,40 +195,40 @@ export const MachineIdentitiesTab: React.FC = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-bg text-muted">
-                <th className="px-3 py-2.5">{t('admin.access.machine.colCode')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.machine.colScopes')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.machine.colStatus')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.machine.colLastUsed')}</th>
-                <th className="px-3 py-2.5 text-right" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="w-full border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-muted">
+                <TableHead className="px-3 py-2.5">{t('admin.access.machine.colCode')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.machine.colScopes')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.machine.colStatus')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.machine.colLastUsed')}</TableHead>
+                <TableHead className="px-3 py-2.5 text-right" />
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {accountList.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-8 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={5} className="py-8 text-center text-xs text-muted">
                     {t('admin.access.common.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 accountList.map((sa) => (
-                  <tr key={sa.id} className="hover:bg-panel-2">
-                    <td className="px-3 py-2.5">
+                  <TableRow key={sa.id} className="hover:bg-panel-2">
+                    <TableCell className="px-3 py-2.5">
                       <div className="font-semibold text-fg">{sa.name}</div>
                       <div className="font-mono text-2xs text-muted">{sa.code}</div>
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-2xs text-fg-2">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-2xs text-fg-2">
                       {sa.scopes.join(', ') || '—'}
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <AccessStatusPill statusName={sa.statusName} />
-                    </td>
-                    <td className="px-3 py-2.5 text-muted">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-muted">
                       {sa.lastUsedAt ? <RelativeTime value={sa.lastUsedAt} /> : '—'}
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-right">
                       {canUpdate && (
                         <Hint content={t('admin.access.machine.toggleActive')}>
                           <Button
@@ -236,12 +242,12 @@ export const MachineIdentitiesTab: React.FC = () => {
                           </Button>
                         </Hint>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 
@@ -278,7 +284,7 @@ export const MachineIdentitiesTab: React.FC = () => {
             {canUpdate && accountList.length > 0 && (
               <Button
                 type="button"
-                variant="primary"
+                variant="default"
                 size="sm"
                 onClick={() => {
                   setClientSaId(String(accountList[0].id));
@@ -293,44 +299,44 @@ export const MachineIdentitiesTab: React.FC = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-bg text-muted">
-                <th className="px-3 py-2.5">{t('admin.access.machine.clientName')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.machine.colClientId')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.machine.colPrefix')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.machine.colStatus')}</th>
-                <th className="px-3 py-2.5">{t('admin.access.machine.colLastUsed')}</th>
-                <th className="px-3 py-2.5 text-right" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="w-full border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-muted">
+                <TableHead className="px-3 py-2.5">{t('admin.access.machine.clientName')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.machine.colClientId')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.machine.colPrefix')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.machine.colStatus')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.access.machine.colLastUsed')}</TableHead>
+                <TableHead className="px-3 py-2.5 text-right" />
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {clientList.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={6} className="py-8 text-center text-xs text-muted">
                     {t('admin.access.common.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 clientList.map((c) => (
-                  <tr
+                  <TableRow
                     key={c.id}
                     onClick={() => setSelectedClient(c)}
                     className="cursor-pointer hover:bg-panel-2"
                   >
-                    <td className="px-3 py-2.5">
+                    <TableCell className="px-3 py-2.5">
                       <div className="font-semibold text-fg">{c.name}</div>
                       <div className="text-2xs text-muted">{c.serviceAccountName ?? ''}</div>
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-2xs text-fg-2">{c.clientId}</td>
-                    <td className="px-3 py-2.5 font-mono text-2xs text-muted">{c.secretPrefix}</td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-2xs text-fg-2">{c.clientId}</TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-2xs text-muted">{c.secretPrefix}</TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <AccessStatusPill statusName={c.statusName} />
-                    </td>
-                    <td className="px-3 py-2.5 text-muted">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-muted">
                       {c.lastUsedAt ? <RelativeTime value={c.lastUsedAt} /> : '—'}
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-right">
                       <Hint content={t('admin.access.machine.drawerTitle')}>
                         <Button
                           type="button"
@@ -345,12 +351,12 @@ export const MachineIdentitiesTab: React.FC = () => {
                           <Eye />
                         </Button>
                       </Hint>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 
@@ -392,7 +398,7 @@ export const MachineIdentitiesTab: React.FC = () => {
               <Button type="button" variant="ghost" onClick={() => setSaModalOpen(false)}>
                 {t('admin.access.common.cancel')}
               </Button>
-              <Button type="submit" variant="primary" disabled={creatingSa}>
+              <Button type="submit" variant="default" disabled={creatingSa}>
                 {t('admin.access.common.create')}
               </Button>
             </DialogFooter>
@@ -455,7 +461,7 @@ export const MachineIdentitiesTab: React.FC = () => {
               <Button type="button" variant="ghost" onClick={() => setClientModalOpen(false)}>
                 {t('admin.access.common.cancel')}
               </Button>
-              <Button type="submit" variant="primary" disabled={creatingClient}>
+              <Button type="submit" variant="default" disabled={creatingClient}>
                 {t('admin.access.common.create')}
               </Button>
             </DialogFooter>

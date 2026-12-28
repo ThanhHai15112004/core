@@ -4,7 +4,15 @@ import { useLiveQuery } from '@core/data';
 import { useFormat } from '@core/hooks/useFormat';
 import { useLocale } from '@core/i18n/index';
 import { NO_VALUE } from '@core/lib/format';
-import { Badge } from '@core/ui/primitives';
+import {
+  Badge,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import {
   CodeBlock,
   DetailSection,
@@ -113,27 +121,27 @@ export const QueryDigestDrawer: React.FC<QueryDigestDrawerProps> = ({
               </div>
             ) : explain?.plan?.steps.length ? (
               <div className="overflow-hidden rounded-xl border border-border bg-panel-2/50">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
-                    <tr>
-                      <th className="px-3 py-2 font-semibold">
+                <Table className="w-full text-left text-xs">
+                  <TableHeader className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
+                    <TableRow>
+                      <TableHead className="px-3 py-2 font-semibold">
                         {t('mon.database.drawers.queryDigest.colStep')}
-                      </th>
-                      <th className="px-3 py-2 font-semibold">
+                      </TableHead>
+                      <TableHead className="px-3 py-2 font-semibold">
                         {t('mon.database.drawers.queryDigest.colAccess')}
-                      </th>
-                      <th className="px-3 py-2 text-right font-semibold">
+                      </TableHead>
+                      <TableHead className="px-3 py-2 text-right font-semibold">
                         {t('mon.database.drawers.queryDigest.colRows')}
-                      </th>
-                      <th className="px-3 py-2 text-right font-semibold">
+                      </TableHead>
+                      <TableHead className="px-3 py-2 text-right font-semibold">
                         {t('mon.database.drawers.queryDigest.colFlags')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/60">
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-border/60">
                     {explain.plan.steps.map((step, idx) => (
-                      <tr key={idx}>
-                        <td className="px-3 py-2">
+                      <TableRow key={idx}>
+                        <TableCell className="px-3 py-2">
                           <div
                             className="font-mono text-xs font-medium text-fg"
                             style={{ paddingLeft: `${step.depth * 12}px` }}
@@ -145,18 +153,18 @@ export const QueryDigestDrawer: React.FC<QueryDigestDrawerProps> = ({
                               {step.condition}
                             </div>
                           )}
-                        </td>
-                        <td className="px-3 py-2 font-mono text-2xs text-fg-2">
+                        </TableCell>
+                        <TableCell className="px-3 py-2 font-mono text-2xs text-fg-2">
                           <div>{step.accessType ?? NO_VALUE}</div>
                           {step.key && <div className="text-ok-fg">{step.key}</div>}
-                        </td>
-                        <td className="px-3 py-2 text-right font-mono text-2xs tabular-nums text-fg-2">
+                        </TableCell>
+                        <TableCell className="px-3 py-2 text-right font-mono text-2xs tabular-nums text-fg-2">
                           <div>{step.rows !== null ? f.compact(step.rows) : NO_VALUE}</div>
                           {step.cost !== null && (
                             <div className="text-muted">{f.number(step.cost, 1)}</div>
                           )}
-                        </td>
-                        <td className="px-3 py-2 text-right">
+                        </TableCell>
+                        <TableCell className="px-3 py-2 text-right">
                           <div className="flex flex-wrap justify-end gap-1">
                             {step.flags.map((fl) => (
                               <Badge
@@ -169,11 +177,11 @@ export const QueryDigestDrawer: React.FC<QueryDigestDrawerProps> = ({
                               </Badge>
                             ))}
                           </div>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             ) : (
               <PanelState status="empty" compact message={t('mon.database.common.noData')} />

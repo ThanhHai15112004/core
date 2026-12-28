@@ -138,7 +138,7 @@ export const FlushCacheDialog: React.FC<FlushCacheDialogProps> = ({
           <Button
             type="button"
             size="sm"
-            variant="danger"
+            variant="destructive"
             disabled={!impact || confirmText !== 'FLUSH CACHE' || flushMut.isPending}
             onClick={() => flushMut.mutate()}
           >

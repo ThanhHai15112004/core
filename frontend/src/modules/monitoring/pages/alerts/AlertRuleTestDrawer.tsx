@@ -4,7 +4,16 @@ import { useAppMutation } from '@core/data';
 import { useFormat } from '@core/hooks/useFormat';
 import { useLocale } from '@core/i18n/index';
 import { NO_VALUE } from '@core/lib/format';
-import { Badge, Button } from '@core/ui/primitives';
+import {
+  Badge,
+  Button,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import { DetailSection, DetailSheet, PanelState } from '@core/ui/blocks';
 import { metricsOpsApi } from '../../services/metrics-ops.api';
 import type { AlertRuleView } from '../../types/metrics-ops.types';
@@ -55,7 +64,7 @@ const AlertRuleTestBody: React.FC<{ rule: AlertRuleView }> = ({ rule }) => {
         </Button>
         <Button
           size="xs"
-          variant="primary"
+          variant="default"
           disabled={isBusy}
           onClick={() => dispatchMut.mutate(rule.id)}
         >
@@ -106,27 +115,27 @@ const AlertRuleTestBody: React.FC<{ rule: AlertRuleView }> = ({ rule }) => {
               />
             ) : (
               <div className="overflow-hidden rounded-xl border border-border bg-panel-2/50">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
-                    <tr>
-                      <th className="px-3 py-2 font-semibold">
+                <Table className="w-full text-left text-xs">
+                  <TableHeader className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
+                    <TableRow>
+                      <TableHead className="px-3 py-2 font-semibold">
                         {t('mon.alerts.testDrawer.colValue')}
-                      </th>
-                      <th className="px-3 py-2 font-semibold">
+                      </TableHead>
+                      <TableHead className="px-3 py-2 font-semibold">
                         {t('mon.alerts.testDrawer.colLabels')}
-                      </th>
-                      <th className="px-3 py-2 text-right font-semibold">
+                      </TableHead>
+                      <TableHead className="px-3 py-2 text-right font-semibold">
                         {t('mon.alerts.testDrawer.colResult')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/60">
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-border/60">
                     {result.samples.map((s, idx) => (
-                      <tr key={idx}>
-                        <td className="px-3 py-2 font-mono font-semibold tabular-nums text-fg">
+                      <TableRow key={idx}>
+                        <TableCell className="px-3 py-2 font-mono font-semibold tabular-nums text-fg">
                           {formatAlertMetricValue(s.value, result.metricKey, f)}
-                        </td>
-                        <td className="px-3 py-2">
+                        </TableCell>
+                        <TableCell className="px-3 py-2">
                           <div className="flex flex-wrap gap-1">
                             {Object.entries(s.labels).map(([k, v]) => (
                               <Badge key={k} tone="unknown" size="xs" className="font-mono">
@@ -134,8 +143,8 @@ const AlertRuleTestBody: React.FC<{ rule: AlertRuleView }> = ({ rule }) => {
                               </Badge>
                             ))}
                           </div>
-                        </td>
-                        <td className="px-3 py-2 text-right">
+                        </TableCell>
+                        <TableCell className="px-3 py-2 text-right">
                           <Badge tone={s.breached ? 'crit' : 'ok'} size="xs">
                             {t(
                               s.breached
@@ -143,11 +152,11 @@ const AlertRuleTestBody: React.FC<{ rule: AlertRuleView }> = ({ rule }) => {
                                 : 'mon.alerts.testDrawer.safeBadge',
                             )}
                           </Badge>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             )}
           </DetailSection>

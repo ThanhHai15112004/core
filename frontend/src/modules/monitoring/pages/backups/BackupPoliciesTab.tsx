@@ -361,7 +361,7 @@ export const BackupPoliciesTab: React.FC<BackupPoliciesTabProps> = ({
                   : NO_VALUE}
               </span>
               {canEnableVersioning && (
-                <Button size="xs" variant="primary" onClick={onEnableVersioning}>
+                <Button size="xs" variant="default" onClick={onEnableVersioning}>
                   {t('mon.backups.kpi.enableVersioningBtn')}
                 </Button>
               )}
@@ -406,7 +406,7 @@ export const BackupPoliciesTab: React.FC<BackupPoliciesTabProps> = ({
         title={t('mon.backups.policies.panelTitle')}
         hint={t('mon.backups.policies.panelHint')}
         actions={
-          <Button size="xs" variant="primary" onClick={onCreatePolicy}>
+          <Button size="xs" variant="default" onClick={onCreatePolicy}>
             <Plus className="size-3.5" />
             <span>{t('mon.backups.policies.newBtn')}</span>
           </Button>

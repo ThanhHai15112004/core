@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { FileBarChart2, Play, Plus, RefreshCw } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import {
@@ -12,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  toast,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {

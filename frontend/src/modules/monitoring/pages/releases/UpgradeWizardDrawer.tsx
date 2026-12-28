@@ -236,7 +236,7 @@ export const UpgradeWizardDrawer: React.FC<UpgradeWizardDrawerProps> = ({ target
           preview && (
             <Button
               size="sm"
-              variant="primary"
+              variant="default"
               disabled={!canApply || applyMut.isPending}
               onClick={() => setConfirmOpen(true)}
             >

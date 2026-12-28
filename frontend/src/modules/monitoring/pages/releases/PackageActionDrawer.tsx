@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import { Play, ShieldAlert } from 'lucide-react';
-import { toast } from 'sonner';
 import { useLocale } from '@core/i18n/index';
 import { useAppMutation } from '@core/data';
 import { cn } from '@core/lib/cn';
 import { NO_VALUE } from '@core/lib/format';
 import { toneOf } from '@core/theme';
-import { Badge, Button } from '@core/ui/primitives';
+import { Badge, Button, toast } from '@core/ui/primitives';
 import { ConfirmDialog, DetailSection, DetailSheet, KeyValueGrid } from '@core/ui/blocks';
 import { SYSTEM_OPS_KEYS, systemOpsApi } from '../../services/system-ops.api';
 import { MONITORING_KEYS } from '../../context/monitoring-context';
@@ -120,7 +119,7 @@ export const PackageActionDrawer: React.FC<PackageActionDrawerProps> = ({ pkg, o
                   </div>
                   <Button
                     size="xs"
-                    variant={action.isDanger ? 'danger-outline' : 'secondary'}
+                    variant={action.isDanger ? 'destructive-outline' : 'secondary'}
                     onClick={() => triggerAction(action)}
                     disabled={mutation.isPending}
                     className="shrink-0"

@@ -230,7 +230,7 @@ export const CacheKeysTab: React.FC<CacheKeysTabProps> = ({
             <SelectItem value="lt1m">{t('mon.cache.keys.ttlLt1m')}</SelectItem>
           </SelectContent>
         </Select>
-        <Button type="submit" size="xs" variant="primary" disabled={scanMut.isPending}>
+        <Button type="submit" size="xs" variant="default" disabled={scanMut.isPending}>
           <RefreshCw className={scanMut.isPending ? 'size-3.5 animate-spin' : 'size-3.5'} />
           <span>{t('mon.cache.keys.scanBtn')}</span>
         </Button>

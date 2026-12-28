@@ -320,7 +320,7 @@ export const AlertEventsTab: React.FC<AlertEventsTabProps> = ({ onSelectEvent })
                       )}
                       <Button
                         size="xs"
-                        variant="primary"
+                        variant="default"
                         disabled={isBusy}
                         onClick={() => resolveMut.mutate(ev.id)}
                       >

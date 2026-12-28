@@ -14,7 +14,6 @@ import {
   UserCheck,
   UserX,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -28,6 +27,10 @@ import {
   SheetDescription,
   SheetTitle,
   Switch,
+  toast,
+  NativeSelect,
+  RadioGroup,
+  RadioGroupItem,
 } from '@core/ui/primitives';
 import {
   COMMON_USER_TIMEZONES,
@@ -339,7 +342,7 @@ export const UserDetailDrawer: React.FC<UserDetailDrawerProps> = ({
       ) : (
         <Hint content={t('admin.users.actions.archive')}>
           <Button
-            variant="danger-outline"
+            variant="destructive-outline"
             size="icon-sm"
             onClick={() => setConfirmArchiveOpen(true)}
             aria-label={t('admin.users.actions.archive')}
@@ -467,38 +470,36 @@ export const UserDetailDrawer: React.FC<UserDetailDrawerProps> = ({
                         <label className="text-xs font-medium text-fg-2">
                           {t('admin.users.drawer.locale')}
                         </label>
-                        <select
+                        <NativeSelect
                           value={preferredLocale}
                           onChange={(e) => setPreferredLocale(e.target.value)}
-                          className="h-9 w-full rounded-lg border border-border-strong bg-panel-2 px-3 text-sm text-fg outline-none focus:border-focus"
-                        >
+                                                  >
                           {SUPPORTED_USER_LOCALES.map((loc) => (
                             <option key={loc.code} value={loc.code}>
                               {loc.label}
                             </option>
                           ))}
-                        </select>
+                        </NativeSelect>
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs font-medium text-fg-2">
                           {t('admin.users.drawer.timezone')}
                         </label>
-                        <select
+                        <NativeSelect
                           value={preferredTimezone}
                           onChange={(e) => setPreferredTimezone(e.target.value)}
-                          className="h-9 w-full rounded-lg border border-border-strong bg-panel-2 px-3 text-sm text-fg outline-none focus:border-focus"
-                        >
+                                                  >
                           {COMMON_USER_TIMEZONES.map((tz) => (
                             <option key={tz} value={tz}>
                               {tz}
                             </option>
                           ))}
-                        </select>
+                        </NativeSelect>
                       </div>
                     </div>
 
                     <div className="flex justify-end pt-2">
-                      <Button type="submit" variant="primary" disabled={savingProfile}>
+                      <Button type="submit" variant="default" disabled={savingProfile}>
                         {t('admin.users.actions.save')}
                       </Button>
                     </div>
@@ -514,7 +515,7 @@ export const UserDetailDrawer: React.FC<UserDetailDrawerProps> = ({
                           {t('admin.users.drawer.rolesTitle')}
                         </span>
                         <Button
-                          variant="primary"
+                          variant="default"
                           size="sm"
                           disabled={savingRoles}
                           onClick={() => saveRoles(undefined)}
@@ -557,7 +558,7 @@ export const UserDetailDrawer: React.FC<UserDetailDrawerProps> = ({
                             <span>{t('admin.users.drawer.addUnit')}</span>
                           </Button>
                           <Button
-                            variant="primary"
+                            variant="default"
                             size="xs"
                             disabled={savingOrgs}
                             onClick={() => saveOrgs(undefined)}
@@ -573,7 +574,7 @@ export const UserDetailDrawer: React.FC<UserDetailDrawerProps> = ({
                             key={`${item.organizationUnitId}-${idx}`}
                             className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-panel p-2.5"
                           >
-                            <select
+                            <NativeSelect
                               value={item.organizationUnitId}
                               onChange={(e) => {
                                 const nextId = Number(e.target.value);
@@ -583,14 +584,15 @@ export const UserDetailDrawer: React.FC<UserDetailDrawerProps> = ({
                                   ),
                                 );
                               }}
-                              className="h-8 min-w-40 flex-1 rounded-md border border-border-strong bg-panel-2 px-2 text-xs text-fg outline-none"
+                              size="sm"
+                            className="min-w-40 flex-1"
                             >
                               {organizations.map((org) => (
                                 <option key={org.id} value={org.id}>
                                   {org.name}
                                 </option>
                               ))}
-                            </select>
+                            </NativeSelect>
                             <Input
                               value={item.positionTitle ?? ''}
                               onChange={(e) => {
@@ -604,22 +606,23 @@ export const UserDetailDrawer: React.FC<UserDetailDrawerProps> = ({
                               placeholder={t('admin.users.drawer.positionTitle')}
                               className="h-8 w-36 text-xs"
                             />
-                            <label className="flex items-center gap-1.5 text-xs text-fg-2">
-                              <input
-                                type="radio"
-                                name="primary-org-unit"
-                                checked={Boolean(item.isPrimary)}
-                                onChange={() =>
-                                  setOrgAssignments((prev) =>
-                                    prev.map((row, rIdx) => ({
-                                      ...row,
-                                      isPrimary: rIdx === idx,
-                                    })),
-                                  )
-                                }
-                              />
-                              <span>{t('admin.users.drawer.primaryUnit')}</span>
-                            </label>
+                            <RadioGroup
+                              value={item.isPrimary ? 'primary' : ''}
+                              onValueChange={() =>
+                                setOrgAssignments((prev) =>
+                                  prev.map((row, rIdx) => ({
+                                    ...row,
+                                    isPrimary: rIdx === idx,
+                                  })),
+                                )
+                              }
+                              className="flex items-center"
+                            >
+                              <label className="flex cursor-pointer items-center gap-1.5 text-xs text-fg-2">
+                                <RadioGroupItem value="primary" />
+                                <span>{t('admin.users.drawer.primaryUnit')}</span>
+                              </label>
+                            </RadioGroup>
                             <Button
                               variant="ghost"
                               size="icon-xs"
@@ -710,7 +713,7 @@ export const UserDetailDrawer: React.FC<UserDetailDrawerProps> = ({
                       </div>
 
                       <Button
-                        variant="primary"
+                        variant="default"
                         size="sm"
                         disabled={resettingPwd || (!useSuggestedPwd && manualPassword.length < 6)}
                         onClick={() => resetPassword(undefined)}
@@ -757,7 +760,7 @@ export const UserDetailDrawer: React.FC<UserDetailDrawerProps> = ({
                             placeholder={t('admin.users.drawer.lockReasonPlaceholder')}
                           />
                           <Button
-                            variant="danger"
+                            variant="destructive"
                             size="sm"
                             disabled={locking || lockReason.trim().length < 3}
                             onClick={() => lockAccount(undefined)}
@@ -808,7 +811,7 @@ export const UserDetailDrawer: React.FC<UserDetailDrawerProps> = ({
                         <Switch checked={revokeOnMfaReset} onCheckedChange={setRevokeOnMfaReset} />
                       </div>
                       <Button
-                        variant="danger-outline"
+                        variant="destructive-outline"
                         size="sm"
                         disabled={resettingMfa || mfaReason.trim().length < 3}
                         onClick={() => resetMfa(undefined)}
@@ -826,7 +829,7 @@ export const UserDetailDrawer: React.FC<UserDetailDrawerProps> = ({
                         {t('admin.users.actions.revokeAllSessions')}
                       </span>
                       <Button
-                        variant="danger-outline"
+                        variant="destructive-outline"
                         size="sm"
                         onClick={() => setConfirmRevokeOpen(true)}
                       >

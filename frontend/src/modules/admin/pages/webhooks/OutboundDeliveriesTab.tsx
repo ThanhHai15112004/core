@@ -1,6 +1,5 @@
 import React, { useDeferredValue, useMemo, useState } from 'react';
 import { Activity, CheckCircle2, Clock, Eye, RefreshCw, RotateCcw, Search, XCircle } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime, formatNumber } from '@core/lib/format';
@@ -13,6 +12,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import { adminWebhooksApi } from '../../services/admin-webhooks.api';
@@ -210,36 +216,36 @@ export const OutboundDeliveriesTab: React.FC = () => {
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-xs">
-          <table className="w-full table-fixed border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
-                <th className="w-56 px-4 py-2.5 whitespace-nowrap">
+          <Table className="w-full table-fixed border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
+                <TableHead className="w-56 px-4 py-2.5 whitespace-nowrap">
                   {t('admin.webhooks.deliveries.table.delivery')}
-                </th>
-                <th className="w-48 px-3 py-2.5 whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-48 px-3 py-2.5 whitespace-nowrap">
                   {t('admin.webhooks.deliveries.table.endpoint')}
-                </th>
-                <th className="w-32 px-3 py-2.5 whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-32 px-3 py-2.5 whitespace-nowrap">
                   {t('admin.webhooks.deliveries.table.attempts')}
-                </th>
-                <th className="w-32 px-3 py-2.5 whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-32 px-3 py-2.5 whitespace-nowrap">
                   {t('admin.webhooks.deliveries.table.source')}
-                </th>
-                <th className="w-32 px-3 py-2.5 whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-32 px-3 py-2.5 whitespace-nowrap">
                   {t('admin.webhooks.deliveries.table.status')}
-                </th>
-                <th className="w-40 px-3 py-2.5 whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-40 px-3 py-2.5 whitespace-nowrap">
                   {t('admin.webhooks.deliveries.table.createdAt')}
-                </th>
-                <th className="w-28 px-4 py-2.5 text-right whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-28 px-4 py-2.5 text-right whitespace-nowrap">
                   {t('admin.webhooks.common.actions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {filtered.map((dlv) => (
-                <tr key={dlv.id} className="hover:bg-surface-subtle/60">
-                  <td className="overflow-hidden px-4 py-2.5">
+                <TableRow key={dlv.id} className="hover:bg-surface-subtle/60">
+                  <TableCell className="overflow-hidden px-4 py-2.5">
                     <button
                       type="button"
                       onClick={() => setDetailId(dlv.id)}
@@ -252,8 +258,8 @@ export const OutboundDeliveriesTab: React.FC = () => {
                         {dlv.eventName}
                       </div>
                     </button>
-                  </td>
-                  <td className="overflow-hidden px-3 py-2.5">
+                  </TableCell>
+                  <TableCell className="overflow-hidden px-3 py-2.5">
                     <div className="truncate font-medium text-fg">
                       {dlv.endpointName ?? `#${dlv.endpointId}`}
                     </div>
@@ -262,29 +268,29 @@ export const OutboundDeliveriesTab: React.FC = () => {
                         {dlv.endpointUrl}
                       </div>
                     )}
-                  </td>
-                  <td className="px-3 py-2.5 font-mono text-[11px]">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 font-mono text-[11px]">
                     <div className="text-fg">
                       {dlv.attemptCount} / {dlv.maxAttempts}
                     </div>
                     <div className="text-muted">
                       {dlv.lastHttpStatus ?? t('admin.webhooks.common.none')}
                     </div>
-                  </td>
-                  <td className="px-3 py-2.5">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5">
                     <Badge tone="info" variant="outline">
                       {getTriggerSourceLabel(t, dlv.triggerSource)}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-2.5">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5">
                     <Badge tone={deliveryStatusTone(dlv.statusName)} variant="soft">
                       {getDeliveryStatusLabel(t, dlv.statusName)}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-2.5 font-mono text-[11px] text-muted">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 font-mono text-[11px] text-muted">
                     {formatDateTime(dlv.createdAt, locale)}
-                  </td>
-                  <td className="px-4 py-2.5 text-right">
+                  </TableCell>
+                  <TableCell className="px-4 py-2.5 text-right">
                     <div className="inline-flex items-center justify-end gap-1">
                       <Button
                         size="sm"
@@ -310,11 +316,11 @@ export const OutboundDeliveriesTab: React.FC = () => {
                         </Button>
                       )}
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

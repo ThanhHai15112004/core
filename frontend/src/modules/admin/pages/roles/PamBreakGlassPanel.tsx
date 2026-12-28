@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Flame, Lock, Plus } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatNumber } from '@core/lib/format';
@@ -21,6 +20,13 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import type { BreakGlassAccountItem } from '../../../auth/types/privileged-access.types';
 import { useAdminAuth } from '../../context/admin-auth-context';
@@ -138,7 +144,7 @@ export const PamBreakGlassPanel: React.FC<PamBreakGlassPanelProps> = ({
         </div>
 
         {canManageBg && (
-          <Button type="button" variant="primary" size="sm" onClick={() => setRegisterOpen(true)}>
+          <Button type="button" variant="default" size="sm" onClick={() => setRegisterOpen(true)}>
             <Plus />
             <span>{t('admin.roles.pam.breakGlass.registerBtn')}</span>
           </Button>
@@ -146,47 +152,47 @@ export const PamBreakGlassPanel: React.FC<PamBreakGlassPanelProps> = ({
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-border bg-panel">
-        <table className="w-full border-collapse text-left text-xs">
-          <thead>
-            <tr className="border-b border-border bg-bg text-muted">
-              <th className="px-3 py-2.5">{t('admin.roles.pam.breakGlass.code')}</th>
-              <th className="px-3 py-2.5">{t('admin.roles.pam.breakGlass.account')}</th>
-              <th className="px-3 py-2.5">{t('admin.roles.pam.breakGlass.role')}</th>
-              <th className="px-3 py-2.5">{t('admin.roles.pam.breakGlass.status')}</th>
-              <th className="px-3 py-2.5 text-center">
+        <Table className="w-full border-collapse text-left text-xs">
+          <TableHeader>
+            <TableRow className="border-b border-border bg-bg text-muted">
+              <TableHead className="px-3 py-2.5">{t('admin.roles.pam.breakGlass.code')}</TableHead>
+              <TableHead className="px-3 py-2.5">{t('admin.roles.pam.breakGlass.account')}</TableHead>
+              <TableHead className="px-3 py-2.5">{t('admin.roles.pam.breakGlass.role')}</TableHead>
+              <TableHead className="px-3 py-2.5">{t('admin.roles.pam.breakGlass.status')}</TableHead>
+              <TableHead className="px-3 py-2.5 text-center">
                 {t('admin.roles.pam.breakGlass.activations')}
-              </th>
-              <th className="px-3 py-2.5 text-right" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+              </TableHead>
+              <TableHead className="px-3 py-2.5 text-right" />
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-border">
             {list.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="py-10 text-center text-xs text-muted">
+              <TableRow>
+                <TableCell colSpan={6} className="py-10 text-center text-xs text-muted">
                   {t('admin.roles.pam.breakGlass.empty')}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               list.map((bg) => {
                 const isActive = bg.statusName.toUpperCase() === 'ACTIVE';
                 return (
-                  <tr key={bg.id} className="hover:bg-panel-2">
-                    <td className="px-3 py-2.5">
+                  <TableRow key={bg.id} className="hover:bg-panel-2">
+                    <TableCell className="px-3 py-2.5">
                       <div className="font-semibold text-fg">{bg.label}</div>
                       <div className="font-mono text-2xs text-muted">{bg.code}</div>
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <div className="text-fg-2">{bg.fullName || bg.username || bg.userId}</div>
                       {bg.email && <div className="text-2xs text-muted">{bg.email}</div>}
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-2xs text-fg">{bg.roleCode}</td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-2xs text-fg">{bg.roleCode}</TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <PamStatusPill statusName={bg.statusName} />
-                    </td>
-                    <td className="px-3 py-2.5 text-center font-mono tabular-nums text-fg-2">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-center font-mono tabular-nums text-fg-2">
                       {formatNumber(bg.activationCount, locale)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-right whitespace-nowrap">
                       {canManageBg && (
                         <div className="inline-flex items-center gap-1.5">
                           {!isActive ? (
@@ -206,7 +212,7 @@ export const PamBreakGlassPanel: React.FC<PamBreakGlassPanelProps> = ({
                           ) : (
                             <Button
                               type="button"
-                              variant="danger"
+                              variant="destructive"
                               size="sm"
                               className="h-7 px-2 text-2xs"
                               onClick={() => setSealItem(bg)}
@@ -217,13 +223,13 @@ export const PamBreakGlassPanel: React.FC<PamBreakGlassPanelProps> = ({
                           )}
                         </div>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {/* Register Break-glass Modal */}
@@ -312,7 +318,7 @@ export const PamBreakGlassPanel: React.FC<PamBreakGlassPanelProps> = ({
               <Button type="button" variant="ghost" onClick={() => setRegisterOpen(false)}>
                 {t('admin.roles.actions.cancel')}
               </Button>
-              <Button type="submit" variant="primary" disabled={creating || !selectedUserId}>
+              <Button type="submit" variant="default" disabled={creating || !selectedUserId}>
                 {t('admin.roles.actions.save')}
               </Button>
             </DialogFooter>
@@ -379,7 +385,7 @@ export const PamBreakGlassPanel: React.FC<PamBreakGlassPanelProps> = ({
               <Button type="button" variant="ghost" onClick={() => setActivateItem(null)}>
                 {t('admin.roles.actions.cancel')}
               </Button>
-              <Button type="submit" variant="primary" disabled={activating}>
+              <Button type="submit" variant="default" disabled={activating}>
                 {t('admin.roles.pam.breakGlass.activate')}
               </Button>
             </DialogFooter>

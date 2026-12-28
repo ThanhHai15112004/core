@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { FolderPlus, Sparkles, Upload } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatNumber } from '@core/lib/format';
@@ -19,6 +18,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Checkbox,
 } from '@core/ui/primitives';
 import {
   adminFilesApi,
@@ -288,32 +289,17 @@ export const UploadFileDialog: React.FC<{
 
             <div className="space-y-2 rounded-lg border border-border bg-surface-subtle/40 p-3 text-xs">
               <label className="flex items-center gap-2 text-fg">
-                <input
-                  type="checkbox"
-                  checked={optimizeImage}
-                  onChange={(e) => setOptimizeImage(e.target.checked)}
-                  className="size-3.5 rounded border-border accent-primary"
-                />
+                <Checkbox checked={optimizeImage} onCheckedChange={(v) => setOptimizeImage(Boolean(v))} />
                 <span>{t('admin.files.uploadDialog.optimizeImage')}</span>
               </label>
 
               <label className="flex items-center gap-2 text-fg">
-                <input
-                  type="checkbox"
-                  checked={generateThumbnail}
-                  onChange={(e) => setGenerateThumbnail(e.target.checked)}
-                  className="size-3.5 rounded border-border accent-primary"
-                />
+                <Checkbox checked={generateThumbnail} onCheckedChange={(v) => setGenerateThumbnail(Boolean(v))} />
                 <span>{t('admin.files.uploadDialog.generateThumbnail')}</span>
               </label>
 
               <label className="flex items-center gap-2 text-fg">
-                <input
-                  type="checkbox"
-                  checked={stageForScan}
-                  onChange={(e) => setStageForScan(e.target.checked)}
-                  className="size-3.5 rounded border-border accent-primary"
-                />
+                <Checkbox checked={stageForScan} onCheckedChange={(v) => setStageForScan(Boolean(v))} />
                 <span>{t('admin.files.uploadDialog.stageForScan')}</span>
               </label>
             </div>

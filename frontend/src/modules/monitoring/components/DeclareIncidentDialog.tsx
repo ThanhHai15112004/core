@@ -17,6 +17,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Textarea,
 } from '@core/ui/primitives';
 import { monitoringApi } from '../services/monitoring.api';
 import { INCIDENTS_OPS_KEYS } from '../services/incidents-ops.api';
@@ -124,14 +125,13 @@ export const DeclareIncidentDialog: React.FC<DeclareIncidentDialogProps> = ({ op
 
             <label className="flex flex-col gap-1 text-xs font-medium text-muted">
               {t('mon.incident.descLabel')}
-              <textarea
+              <Textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder={t('mon.incident.descPlaceholder')}
                 rows={3}
                 maxLength={2000}
-                className="w-full rounded-md border border-border-strong bg-bg px-2.5 py-2 text-sm text-fg placeholder:text-faint focus-visible:border-focus focus-visible:outline-none"
-              />
+                              />
             </label>
           </DialogBody>
 
@@ -139,7 +139,7 @@ export const DeclareIncidentDialog: React.FC<DeclareIncidentDialogProps> = ({ op
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={mutation.isPending}>
               {t('ui.action.cancel')}
             </Button>
-            <Button type="submit" variant="danger" disabled={!canSubmit}>
+            <Button type="submit" variant="destructive" disabled={!canSubmit}>
               {t('mon.incident.submit')}
             </Button>
           </DialogFooter>

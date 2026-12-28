@@ -9,7 +9,6 @@ import {
   Search,
   Wrench,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -23,6 +22,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -331,33 +337,33 @@ export const DiscrepanciesRepairsTab: React.FC = () => {
           />
         ) : (
           <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-xs">
-            <table className="w-full table-fixed border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
-                  <th className="w-56 px-4 py-2.5 whitespace-nowrap">
+            <Table className="w-full table-fixed border-collapse text-left text-xs">
+              <TableHeader>
+                <TableRow className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
+                  <TableHead className="w-56 px-4 py-2.5 whitespace-nowrap">
                     {t('admin.reliability.repairs.discrepancies.table.code')}
-                  </th>
-                  <th className="w-40 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-40 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.reliability.repairs.discrepancies.table.typeSeverity')}
-                  </th>
-                  <th className="w-36 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-36 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.reliability.repairs.discrepancies.table.moduleStatus')}
-                  </th>
-                  <th className="w-36 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-36 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.reliability.repairs.discrepancies.table.diff')}
-                  </th>
-                  <th className="w-40 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-40 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.reliability.repairs.discrepancies.table.createdAt')}
-                  </th>
-                  <th className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
                     {t('admin.reliability.common.actions')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {filteredDiscrepancies.map((d) => (
-                  <tr key={d.id} className="hover:bg-surface-subtle/60">
-                    <td className="overflow-hidden px-4 py-2.5 font-mono">
+                  <TableRow key={d.id} className="hover:bg-surface-subtle/60">
+                    <TableCell className="overflow-hidden px-4 py-2.5 font-mono">
                       <button
                         type="button"
                         onClick={() => setDetailDiscrepancy(d)}
@@ -368,16 +374,16 @@ export const DiscrepanciesRepairsTab: React.FC = () => {
                         </div>
                         <div className="truncate text-[11px] text-muted">{d.recordKey}</div>
                       </button>
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <div className="text-fg">
                         {getDiscrepancyTypeLabel(t, d.discrepancyTypeName)}
                       </div>
                       <Badge tone={severityTone(d.severityName)} variant="soft" className="mt-1">
                         {getSeverityLabel(t, d.severityName)}
                       </Badge>
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <div className="font-mono text-[11px] text-muted">{d.targetModule}</div>
                       <Badge
                         tone={discrepancyStatusTone(d.statusName)}
@@ -386,16 +392,16 @@ export const DiscrepanciesRepairsTab: React.FC = () => {
                       >
                         {getDiscrepancyStatusLabel(t, d.statusName)}
                       </Badge>
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-fg">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-fg">
                       {d.amountDiff !== null
                         ? formatNumber(d.amountDiff, locale)
                         : t('admin.reliability.common.none')}
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-[11px] text-muted">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-[11px] text-muted">
                       {formatDateTime(d.createdAt, locale)}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5 text-right">
                       <Button
                         size="sm"
                         variant="ghost"
@@ -406,11 +412,11 @@ export const DiscrepanciesRepairsTab: React.FC = () => {
                       >
                         <Eye className="size-3.5" />
                       </Button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         ))}
 
@@ -425,33 +431,33 @@ export const DiscrepanciesRepairsTab: React.FC = () => {
           />
         ) : (
           <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-xs">
-            <table className="w-full table-fixed border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
-                  <th className="w-56 px-4 py-2.5 whitespace-nowrap">
+            <Table className="w-full table-fixed border-collapse text-left text-xs">
+              <TableHeader>
+                <TableRow className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
+                  <TableHead className="w-56 px-4 py-2.5 whitespace-nowrap">
                     {t('admin.reliability.repairs.repairsPanel.table.code')}
-                  </th>
-                  <th className="w-44 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-44 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.reliability.repairs.repairsPanel.table.target')}
-                  </th>
-                  <th className="w-44 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-44 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.reliability.repairs.repairsPanel.table.modeSensitivity')}
-                  </th>
-                  <th className="w-36 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-36 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.reliability.repairs.repairsPanel.table.status')}
-                  </th>
-                  <th className="w-40 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-40 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.reliability.repairs.repairsPanel.table.createdAt')}
-                  </th>
-                  <th className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
                     {t('admin.reliability.common.actions')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {filteredRepairs.map((rp) => (
-                  <tr key={rp.id} className="hover:bg-surface-subtle/60">
-                    <td className="overflow-hidden px-4 py-2.5 font-mono">
+                  <TableRow key={rp.id} className="hover:bg-surface-subtle/60">
+                    <TableCell className="overflow-hidden px-4 py-2.5 font-mono">
                       <button
                         type="button"
                         onClick={() => setDetailRepairId(rp.id)}
@@ -462,12 +468,12 @@ export const DiscrepanciesRepairsTab: React.FC = () => {
                         </div>
                         <div className="truncate text-[11px] text-muted">{rp.handlerCode}</div>
                       </button>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5 font-mono">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5 font-mono">
                       <div className="truncate text-fg">{rp.targetEntityType}</div>
                       <div className="truncate text-[11px] text-muted">{rp.targetEntityId}</div>
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <div className="text-fg">{getRepairModeLabel(t, rp.actionMode)}</div>
                       <Badge
                         tone={rp.isSensitive ? 'warn' : 'unknown'}
@@ -478,16 +484,16 @@ export const DiscrepanciesRepairsTab: React.FC = () => {
                           ? t('admin.reliability.repairs.repairsPanel.sensitiveBadge')
                           : t('admin.reliability.repairs.repairsPanel.normalBadge')}
                       </Badge>
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <Badge tone={repairStatusTone(rp.statusName)} variant="soft">
                         {getRepairStatusLabel(t, rp.statusName)}
                       </Badge>
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-[11px] text-muted">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-[11px] text-muted">
                       {formatDateTime(rp.createdAt, locale)}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5 text-right">
                       <Button
                         size="sm"
                         variant="ghost"
@@ -498,11 +504,11 @@ export const DiscrepanciesRepairsTab: React.FC = () => {
                       >
                         <Eye className="size-3.5" />
                       </Button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         ))}
 

@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { Globe, Layers, Plus, ShieldCheck } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatNumber } from '@core/lib/format';
@@ -14,6 +13,13 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import { adminRolesApi } from '../../services/admin-roles.api';
@@ -179,7 +185,7 @@ export const DataScopesTab: React.FC = () => {
             <span>{t('admin.roles.scopes.rulesTitle')}</span>
           </div>
           {canManageRoles && (
-            <Button type="button" variant="primary" size="sm" onClick={() => setRuleOpen(true)}>
+            <Button type="button" variant="default" size="sm" onClick={() => setRuleOpen(true)}>
               <Plus />
               <span>{t('admin.roles.scopes.addRule')}</span>
             </Button>
@@ -187,50 +193,50 @@ export const DataScopesTab: React.FC = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-bg text-muted">
-                <th className="px-3 py-2.5">{t('admin.roles.scopes.ruleCode')}</th>
-                <th className="px-3 py-2.5">{t('admin.roles.scopes.ruleName')}</th>
-                <th className="px-3 py-2.5">{t('admin.roles.scopes.ruleResource')}</th>
-                <th className="px-3 py-2.5">{t('admin.roles.scopes.ruleModule')}</th>
-                <th className="px-3 py-2.5 text-right">{t('admin.roles.scopes.rulePriority')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="w-full border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-muted">
+                <TableHead className="px-3 py-2.5">{t('admin.roles.scopes.ruleCode')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.roles.scopes.ruleName')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.roles.scopes.ruleResource')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.roles.scopes.ruleModule')}</TableHead>
+                <TableHead className="px-3 py-2.5 text-right">{t('admin.roles.scopes.rulePriority')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {rulesList.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-10 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={5} className="py-10 text-center text-xs text-muted">
                     {t('admin.roles.scopes.emptyRules')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 rulesList.map((rule) => (
-                  <tr key={rule.code} className="hover:bg-panel-2">
-                    <td className="px-3 py-2.5 font-mono text-2xs font-medium text-fg">
+                  <TableRow key={rule.code} className="hover:bg-panel-2">
+                    <TableCell className="px-3 py-2.5 font-mono text-2xs font-medium text-fg">
                       {rule.code}
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <div className="font-medium text-fg">{rule.name}</div>
                       {rule.description && (
                         <div className="truncate text-2xs text-muted">{rule.description}</div>
                       )}
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-2xs text-fg-2">{rule.resource}</td>
-                    <td className="px-3 py-2.5 text-fg-2">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-2xs text-fg-2">{rule.resource}</TableCell>
+                    <TableCell className="px-3 py-2.5 text-fg-2">
                       <span className="inline-flex items-center gap-1 rounded bg-bg px-2 py-0.5 text-2xs">
                         <Globe className="size-3 text-muted" />
                         <span>{rule.module}</span>
                       </span>
-                    </td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-fg-2">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-right font-mono tabular-nums text-fg-2">
                       {formatNumber(rule.priority, locale)}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 
@@ -318,7 +324,7 @@ export const DataScopesTab: React.FC = () => {
               <Button type="button" variant="ghost" onClick={() => setRuleOpen(false)}>
                 {t('admin.roles.actions.cancel')}
               </Button>
-              <Button type="submit" variant="primary" disabled={savingRule}>
+              <Button type="submit" variant="default" disabled={savingRule}>
                 {t('admin.roles.actions.save')}
               </Button>
             </DialogFooter>

@@ -406,7 +406,7 @@ export const QueuesTab: React.FC<QueuesTabProps> = ({
           const drainBtn = (
             <Button
               size="xs"
-              variant="danger-outline"
+              variant="destructive-outline"
               disabled={!opsDrainEnabled}
               onClick={(e) => {
                 e.stopPropagation();
@@ -730,7 +730,7 @@ export const QueuesTab: React.FC<QueuesTabProps> = ({
           title={t('mon.workers.queuesTab.stalledBannerTitle', { count: stalledCount })}
           description={t('mon.workers.queuesTab.stalledBannerDesc')}
           actions={
-            <Button size="sm" variant="danger" onClick={() => onJumpToTab('failures')}>
+            <Button size="sm" variant="destructive" onClick={() => onJumpToTab('failures')}>
               <span>{t('mon.workers.queuesTab.stalledBannerAction')}</span>
             </Button>
           }

@@ -85,7 +85,7 @@ export const ErrorGroupDetailDrawer: React.FC<ErrorGroupDetailDrawerProps> = ({
           <>
             <Button
               size="xs"
-              variant="primary"
+              variant="default"
               onClick={() => {
                 onOpenChange(false);
                 onFilterInStream(d.fingerprint);

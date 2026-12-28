@@ -301,7 +301,7 @@ export const HealthPage: React.FC = () => {
             <RefreshCw className={cn(isFetchingAny && 'animate-spin')} />
             <span>{t('mon.health.common.recheck')}</span>
           </Button>
-          <Button size="xs" variant="primary" onClick={() => setSettingsOpen(true)}>
+          <Button size="xs" variant="default" onClick={() => setSettingsOpen(true)}>
             <SlidersHorizontal />
             <span>{t('mon.health.common.probeSettings', { count: PROBE_SETTINGS_COUNT })}</span>
           </Button>
@@ -412,7 +412,7 @@ export const HealthPage: React.FC = () => {
                   </div>
                 )}
               </div>
-              <Button size="xs" variant="danger" onClick={() => navigate('database')}>
+              <Button size="xs" variant="destructive" onClick={() => navigate('database')}>
                 <span>{t('mon.health.alerts.tamperedOpenDb')}</span>
                 <ArrowUpRight className="size-3.5" />
               </Button>
@@ -432,7 +432,7 @@ export const HealthPage: React.FC = () => {
                     <li key={idx} className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg">
                       <span className="min-w-0 flex-1">{msg}</span>
                       {targetPage && (
-                        <Button size="xs" variant="danger-outline" onClick={() => navigate(targetPage)}>
+                        <Button size="xs" variant="destructive-outline" onClick={() => navigate(targetPage)}>
                           <span>{t('mon.health.alerts.jumpToModule')}</span>
                           <ArrowUpRight className="size-3" />
                         </Button>

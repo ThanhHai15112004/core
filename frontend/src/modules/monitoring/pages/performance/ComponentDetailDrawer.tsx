@@ -5,7 +5,16 @@ import { useFormat } from '@core/hooks/useFormat';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
 import { TONE_CLASS, toneOf } from '@core/theme';
-import { Badge, Button } from '@core/ui/primitives';
+import {
+  Badge,
+  Button,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import { DetailSection, DetailSheet, PanelState, RelativeTime } from '@core/ui/blocks';
 import { PERFORMANCE_KEYS, performanceApi } from '../../services/performance.api';
 import type { ComponentId } from '../../types/performance.types';
@@ -58,7 +67,7 @@ export const ComponentDetailDrawer: React.FC<ComponentDetailDrawerProps> = ({
         detail && (
           <Button
             size="xs"
-            variant="primary"
+            variant="default"
             onClick={() => {
               onOpenChange(false);
               onNavigate(detail.target);
@@ -93,24 +102,24 @@ export const ComponentDetailDrawer: React.FC<ComponentDetailDrawerProps> = ({
             hint={t('mon.performance.drawer.metricsHint')}
           >
             <div className="overflow-hidden rounded-xl border border-border bg-panel-2/50">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
-                  <tr>
-                    <th className="px-3.5 py-2 font-semibold">
+              <Table className="w-full text-left text-xs">
+                <TableHeader className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
+                  <TableRow>
+                    <TableHead className="px-3.5 py-2 font-semibold">
                       {t('mon.performance.drawer.colMetric')}
-                    </th>
-                    <th className="px-3.5 py-2 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3.5 py-2 text-right font-semibold">
                       {t('mon.performance.drawer.colCurrent')}
-                    </th>
-                    <th className="px-3.5 py-2 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3.5 py-2 text-right font-semibold">
                       {t('mon.performance.drawer.colBaseline')}
-                    </th>
-                    <th className="px-3.5 py-2 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3.5 py-2 text-right font-semibold">
                       {t('mon.performance.drawer.colDelta')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border/60">
                   {detail.metrics.map((m) => {
                     const delta = computeDeltaPercent(m.value, m.baseline);
                     const deltaTone =
@@ -127,15 +136,15 @@ export const ComponentDetailDrawer: React.FC<ComponentDetailDrawerProps> = ({
                               : 'ok';
 
                     return (
-                      <tr key={m.key} className="hover:bg-panel/70">
-                        <td className="px-3.5 py-2.5 font-medium text-fg">{m.label}</td>
-                        <td className="px-3.5 py-2.5 text-right font-mono font-semibold tabular-nums text-fg">
+                      <TableRow key={m.key} className="hover:bg-panel/70">
+                        <TableCell className="px-3.5 py-2.5 font-medium text-fg">{m.label}</TableCell>
+                        <TableCell className="px-3.5 py-2.5 text-right font-mono font-semibold tabular-nums text-fg">
                           {formatUnitValue(m.value, m.unit, f)}
-                        </td>
-                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-muted">
+                        </TableCell>
+                        <TableCell className="px-3.5 py-2.5 text-right font-mono tabular-nums text-muted">
                           {formatUnitValue(m.baseline, m.unit, f)}
-                        </td>
-                        <td className="px-3.5 py-2.5 text-right">
+                        </TableCell>
+                        <TableCell className="px-3.5 py-2.5 text-right">
                           {delta === null ? (
                             <span className="font-mono text-2xs text-faint">—</span>
                           ) : (
@@ -143,12 +152,12 @@ export const ComponentDetailDrawer: React.FC<ComponentDetailDrawerProps> = ({
                               {`${delta > 0 ? '+' : ''}${delta}%`}
                             </Badge>
                           )}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </DetailSection>
 
@@ -206,26 +215,26 @@ export const ComponentDetailDrawer: React.FC<ComponentDetailDrawerProps> = ({
                 />
               ) : (
                 <div className="overflow-hidden rounded-xl border border-border bg-panel-2/50">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
-                      <tr>
-                        <th className="px-3 py-2 font-semibold">
+                  <Table className="w-full text-left text-xs">
+                    <TableHeader className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
+                      <TableRow>
+                        <TableHead className="px-3 py-2 font-semibold">
                           {t('mon.performance.drawer.colMethod')}
-                        </th>
-                        <th className="px-3 py-2 font-semibold">
+                        </TableHead>
+                        <TableHead className="px-3 py-2 font-semibold">
                           {t('mon.performance.drawer.colRoute')}
-                        </th>
-                        <th className="px-3 py-2 text-right font-semibold">
+                        </TableHead>
+                        <TableHead className="px-3 py-2 text-right font-semibold">
                           {t('mon.performance.drawer.colRequests')}
-                        </th>
-                        <th className="px-3 py-2 text-right font-semibold">
+                        </TableHead>
+                        <TableHead className="px-3 py-2 text-right font-semibold">
                           {t('mon.performance.drawer.colP95')}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/60">
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody className="divide-y divide-border/60">
                       {detail.endpoints.map((ep) => (
-                        <tr
+                        <TableRow
                           key={ep.routeId}
                           onClick={() => {
                             onOpenChange(false);
@@ -233,24 +242,24 @@ export const ComponentDetailDrawer: React.FC<ComponentDetailDrawerProps> = ({
                           }}
                           className="cursor-pointer transition-colors hover:bg-panel"
                         >
-                          <td className="px-3 py-2">
+                          <TableCell className="px-3 py-2">
                             <Badge tone="info" size="xs" className="font-mono font-semibold">
                               {ep.method}
                             </Badge>
-                          </td>
-                          <td className="max-w-[260px] truncate px-3 py-2 font-mono text-fg" title={ep.route}>
+                          </TableCell>
+                          <TableCell className="max-w-[260px] truncate px-3 py-2 font-mono text-fg" title={ep.route}>
                             {ep.route}
-                          </td>
-                          <td className="px-3 py-2 text-right font-mono tabular-nums text-fg-2">
+                          </TableCell>
+                          <TableCell className="px-3 py-2 text-right font-mono tabular-nums text-fg-2">
                             {f.compact(ep.requests)}
-                          </td>
-                          <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-warn-fg">
+                          </TableCell>
+                          <TableCell className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-warn-fg">
                             {f.duration(ep.p95Ms)}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               )}
             </DetailSection>

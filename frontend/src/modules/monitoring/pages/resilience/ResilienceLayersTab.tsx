@@ -6,7 +6,16 @@ import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
 import { NO_VALUE } from '@core/lib/format';
 import { TONE_CLASS, type Tone } from '@core/theme';
-import { Badge, Button } from '@core/ui/primitives';
+import {
+  Badge,
+  Button,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import { Panel, PanelGrid, PanelState, RelativeTime } from '@core/ui/blocks';
 import { HTTP_CLIENT_OPS_KEYS, httpClientOpsApi } from '../../services/http-client-ops.api';
 import type { ResilienceLayersSummaryDto } from '../../types/http-client-ops.types';
@@ -180,36 +189,36 @@ export const ResilienceLayersTab: React.FC<ResilienceLayersTabProps> = ({
               </div>
             ) : (
               <div className="overflow-hidden rounded-lg border border-border bg-panel-2/40">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
-                    <tr>
-                      <th className="px-3 py-1.5 font-semibold">
+                <Table className="w-full text-left text-xs">
+                  <TableHeader className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
+                    <TableRow>
+                      <TableHead className="px-3 py-1.5 font-semibold">
                         {t('mon.resilience.layersTab.layers.api.colRoute')}
-                      </th>
-                      <th className="px-3 py-1.5 text-right font-semibold">
+                      </TableHead>
+                      <TableHead className="px-3 py-1.5 text-right font-semibold">
                         {t('mon.resilience.layersTab.layers.api.colTimeout')}
-                      </th>
-                      <th className="px-3 py-1.5 text-right font-semibold">
+                      </TableHead>
+                      <TableHead className="px-3 py-1.5 text-right font-semibold">
                         {t('mon.resilience.layersTab.layers.api.colAt')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/60">
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-border/60">
                     {data.api.recentTimeouts.slice(0, 5).map((item, idx) => (
-                      <tr key={`${item.route}-${item.at}-${idx}`}>
-                        <td className="max-w-52 truncate px-3 py-1.5 font-mono text-fg">
+                      <TableRow key={`${item.route}-${item.at}-${idx}`}>
+                        <TableCell className="max-w-52 truncate px-3 py-1.5 font-mono text-fg">
                           {`${item.method} ${item.route}`}
-                        </td>
-                        <td className="px-3 py-1.5 text-right font-mono tabular-nums text-warn-fg">
+                        </TableCell>
+                        <TableCell className="px-3 py-1.5 text-right font-mono tabular-nums text-warn-fg">
                           {f.duration(item.timeoutMs)}
-                        </td>
-                        <td className="px-3 py-1.5 text-right font-mono text-muted">
+                        </TableCell>
+                        <TableCell className="px-3 py-1.5 text-right font-mono text-muted">
                           <RelativeTime value={item.at} />
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             )}
           </div>
@@ -348,44 +357,44 @@ export const ResilienceLayersTab: React.FC<ResilienceLayersTabProps> = ({
               {t('mon.resilience.layersTab.layers.queue.profilesTitle')}
             </div>
             <div className="overflow-x-auto rounded-lg border border-border bg-panel-2/40">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
-                  <tr>
-                    <th className="px-3 py-1.5 font-semibold">
+              <Table className="w-full text-left text-xs">
+                <TableHeader className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
+                  <TableRow>
+                    <TableHead className="px-3 py-1.5 font-semibold">
                       {t('mon.resilience.layersTab.layers.queue.colQueue')}
-                    </th>
-                    <th className="px-3 py-1.5 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-1.5 text-right font-semibold">
                       {t('mon.resilience.layersTab.layers.queue.colTimeout')}
-                    </th>
-                    <th className="px-3 py-1.5 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-1.5 text-right font-semibold">
                       {t('mon.resilience.layersTab.layers.queue.colAttempts')}
-                    </th>
-                    <th className="px-3 py-1.5 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-1.5 text-right font-semibold">
                       {t('mon.resilience.layersTab.layers.queue.colBackoff')}
-                    </th>
-                    <th className="px-3 py-1.5 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-1.5 text-right font-semibold">
                       {t('mon.resilience.layersTab.layers.queue.colConcurrency')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60 font-mono tabular-nums">
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border/60 font-mono tabular-nums">
                   {data.queue.profiles.map((p) => (
-                    <tr key={p.queue} className="hover:bg-panel/60">
-                      <td className="px-3 py-1.5 font-semibold text-fg">{p.queue}</td>
-                      <td className="px-3 py-1.5 text-right text-fg-2">
+                    <TableRow key={p.queue} className="hover:bg-panel/60">
+                      <TableCell className="px-3 py-1.5 font-semibold text-fg">{p.queue}</TableCell>
+                      <TableCell className="px-3 py-1.5 text-right text-fg-2">
                         {f.duration(p.defaultTimeoutMs)}
-                      </td>
-                      <td className="px-3 py-1.5 text-right text-fg-2">{p.defaultAttempts}</td>
-                      <td className="px-3 py-1.5 text-right text-fg-2">
+                      </TableCell>
+                      <TableCell className="px-3 py-1.5 text-right text-fg-2">{p.defaultAttempts}</TableCell>
+                      <TableCell className="px-3 py-1.5 text-right text-fg-2">
                         {`${p.defaultBackoff} · ${f.duration(p.defaultBackoffDelayMs)}`}
-                      </td>
-                      <td className="px-3 py-1.5 text-right font-semibold text-fg">
+                      </TableCell>
+                      <TableCell className="px-3 py-1.5 text-right font-semibold text-fg">
                         {p.defaultConcurrency}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         </div>

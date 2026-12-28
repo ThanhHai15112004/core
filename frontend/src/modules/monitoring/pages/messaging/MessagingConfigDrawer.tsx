@@ -4,7 +4,15 @@ import { useLiveQuery } from '@core/data';
 import { useFormat } from '@core/hooks/useFormat';
 import { useLocale } from '@core/i18n/index';
 import { NO_VALUE } from '@core/lib/format';
-import { Badge } from '@core/ui/primitives';
+import {
+  Badge,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import {
   AvailableView,
   CopyButton,
@@ -136,29 +144,29 @@ export const MessagingConfigDrawer: React.FC<MessagingConfigDrawerProps> = ({
           grouped.map(([group, items]) => (
             <DetailSection key={group} title={group}>
               <div className="overflow-hidden rounded-xl border border-border bg-panel-2/50">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
-                    <tr>
-                      <th className="px-3.5 py-2 font-semibold">
+                <Table className="w-full text-left text-xs">
+                  <TableHeader className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
+                    <TableRow>
+                      <TableHead className="px-3.5 py-2 font-semibold">
                         {t('mon.messaging.drawers.config.colKey')}
-                      </th>
-                      <th className="px-3.5 py-2 text-right font-semibold">
+                      </TableHead>
+                      <TableHead className="px-3.5 py-2 text-right font-semibold">
                         {t('mon.messaging.drawers.config.colValue')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/60">
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-border/60">
                     {items.map((item) => (
-                      <tr key={item.key} className="hover:bg-panel/60">
-                        <td className="px-3.5 py-2">
+                      <TableRow key={item.key} className="hover:bg-panel/60">
+                        <TableCell className="px-3.5 py-2">
                           <div className="flex items-center gap-1.5">
                             <span className="font-mono text-xs font-medium text-fg">
                               {item.key}
                             </span>
                             <CopyButton value={item.key} />
                           </div>
-                        </td>
-                        <td className="max-w-60 truncate px-3.5 py-2 text-right font-mono text-xs text-fg-2">
+                        </TableCell>
+                        <TableCell className="max-w-60 truncate px-3.5 py-2 text-right font-mono text-xs text-fg-2">
                           {item.sensitive ? (
                             <MaskedValue />
                           ) : item.value === null ||
@@ -168,11 +176,11 @@ export const MessagingConfigDrawer: React.FC<MessagingConfigDrawerProps> = ({
                           ) : (
                             String(item.value)
                           )}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </DetailSection>
           ))

@@ -11,7 +11,6 @@ import {
   Sparkles,
   ToggleRight,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -28,6 +27,13 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -278,7 +284,7 @@ export const FeatureFlagsListTab: React.FC = () => {
               </Button>
               <Button
                 type="button"
-                variant="primary"
+                variant="default"
                 size="sm"
                 onClick={() => setCreateOpen(true)}
               >
@@ -292,26 +298,26 @@ export const FeatureFlagsListTab: React.FC = () => {
 
       <div className="overflow-hidden rounded-2xl border border-border bg-panel">
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-bg text-muted">
-                <th className="px-4 py-2.5">{t('admin.featureFlags.table.colFlag')}</th>
-                <th className="px-3 py-2.5">{t('admin.featureFlags.table.colState')}</th>
-                <th className="px-3 py-2.5">{t('admin.featureFlags.table.colRollout')}</th>
-                <th className="px-3 py-2.5">{t('admin.featureFlags.table.colWindow')}</th>
-                <th className="px-3 py-2.5">{t('admin.featureFlags.table.colUpdated')}</th>
-                <th className="px-3 py-2.5 text-right">
+          <Table className="w-full border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-muted">
+                <TableHead className="px-4 py-2.5">{t('admin.featureFlags.table.colFlag')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.featureFlags.table.colState')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.featureFlags.table.colRollout')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.featureFlags.table.colWindow')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.featureFlags.table.colUpdated')}</TableHead>
+                <TableHead className="px-3 py-2.5 text-right">
                   {t('admin.featureFlags.table.colActions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {filteredFlags.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={6} className="py-12 text-center text-xs text-muted">
                     {t('admin.featureFlags.table.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 filteredFlags.map((flag) => {
                   const scheduleState = resolveScheduleState(flag);
@@ -323,8 +329,8 @@ export const FeatureFlagsListTab: React.FC = () => {
                     !canManage || !flag.isModuleInstalled || togglingKey === flag.key;
 
                   return (
-                    <tr key={flag.key} className="hover:bg-panel-2">
-                      <td className="px-4 py-3">
+                    <TableRow key={flag.key} className="hover:bg-panel-2">
+                      <TableCell className="px-4 py-3">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-medium text-fg">{flag.name}</span>
@@ -355,9 +361,9 @@ export const FeatureFlagsListTab: React.FC = () => {
                             {flag.description}
                           </p>
                         </div>
-                      </td>
+                      </TableCell>
 
-                      <td className="px-3 py-3">
+                      <TableCell className="px-3 py-3">
                         <Switch
                           checked={flag.isEnabled}
                           disabled={toggleDisabled}
@@ -366,9 +372,9 @@ export const FeatureFlagsListTab: React.FC = () => {
                             toggleFlag({ key: flag.key, isEnabled: checked })
                           }
                         />
-                      </td>
+                      </TableCell>
 
-                      <td className="px-3 py-3">
+                      <TableCell className="px-3 py-3">
                         <div className="min-w-44 space-y-1.5">
                           <div className="flex items-center gap-2">
                             <div className="h-1.5 w-24 overflow-hidden rounded-full bg-panel-3">
@@ -417,9 +423,9 @@ export const FeatureFlagsListTab: React.FC = () => {
                             )}
                           </div>
                         </div>
-                      </td>
+                      </TableCell>
 
-                      <td className="px-3 py-3">
+                      <TableCell className="px-3 py-3">
                         <Badge
                           size="xs"
                           tone={
@@ -435,13 +441,13 @@ export const FeatureFlagsListTab: React.FC = () => {
                           <Clock className="size-3" />
                           <span>{t(`admin.featureFlags.schedule.${scheduleState}`)}</span>
                         </Badge>
-                      </td>
+                      </TableCell>
 
-                      <td className="px-3 py-3 whitespace-nowrap text-muted">
+                      <TableCell className="px-3 py-3 whitespace-nowrap text-muted">
                         <RelativeTime value={flag.updatedAt} />
-                      </td>
+                      </TableCell>
 
-                      <td className="px-3 py-3 text-right">
+                      <TableCell className="px-3 py-3 text-right">
                         <div className="inline-flex items-center gap-1">
                           {canManage && (
                             <Hint content={t('admin.featureFlags.actions.edit')}>
@@ -468,13 +474,13 @@ export const FeatureFlagsListTab: React.FC = () => {
                             </Button>
                           </Hint>
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 

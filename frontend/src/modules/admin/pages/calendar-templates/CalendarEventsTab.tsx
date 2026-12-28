@@ -11,7 +11,6 @@ import {
   Repeat,
   Search,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime, formatNumber } from '@core/lib/format';
@@ -24,6 +23,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -298,39 +304,39 @@ export const CalendarEventsTab: React.FC = () => {
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-          <table className="w-full table-fixed text-left text-xs">
-            <thead className="border-b border-border bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
-              <tr>
-                <th className="px-4 py-2.5">
+          <Table className="w-full table-fixed text-left text-xs">
+            <TableHeader className="border-b border-border bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
+              <TableRow>
+                <TableHead className="px-4 py-2.5">
                   {t('admin.calendarTemplates.calendar.columns.event')}
-                </th>
-                <th className="w-24 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-24 px-3 py-2.5">
                   {t('admin.calendarTemplates.calendar.columns.type')}
-                </th>
-                <th className="w-40 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-40 px-3 py-2.5">
                   {t('admin.calendarTemplates.calendar.columns.schedule')}
-                </th>
-                <th className="w-24 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-24 px-3 py-2.5">
                   {t('admin.calendarTemplates.calendar.columns.visibility')}
-                </th>
-                <th className="w-20 px-3 py-2.5 text-center">
+                </TableHead>
+                <TableHead className="w-20 px-3 py-2.5 text-center">
                   {t('admin.calendarTemplates.calendar.columns.participants')}
-                </th>
-                <th className="w-28 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-28 px-3 py-2.5">
                   {t('admin.calendarTemplates.calendar.columns.status')}
-                </th>
-                <th className="w-24 px-4 py-2.5 text-right">
+                </TableHead>
+                <TableHead className="w-24 px-4 py-2.5 text-right">
                   {t('admin.calendarTemplates.calendar.columns.actions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {filtered.map((ev) => (
-                <tr
+                <TableRow
                   key={ev.id}
                   className="transition-colors hover:bg-surface-subtle/40"
                 >
-                  <td className="overflow-hidden px-4 py-3">
+                  <TableCell className="overflow-hidden px-4 py-3">
                     <button
                       type="button"
                       onClick={() => setDetailEventId(ev.id)}
@@ -341,30 +347,30 @@ export const CalendarEventsTab: React.FC = () => {
                         {[ev.code, ev.location, ev.resourceCode].filter(Boolean).join(' · ')}
                       </div>
                     </button>
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
                     <Badge variant="outline" tone="unknown">
                       {t(`admin.calendarTemplates.calendar.types.${ev.eventType}`)}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-3 text-[11px] text-fg">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 text-[11px] text-fg">
                     <div className="font-mono">{formatDateTime(ev.startAt, locale)}</div>
                     <div className="font-mono text-muted">{formatDateTime(ev.endAt, locale)}</div>
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
                     <Badge variant="soft" tone="info">
                       {t(`admin.calendarTemplates.calendar.visibilities.${ev.visibility}`)}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-3 text-center font-mono text-fg">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 text-center font-mono text-fg">
                     {formatNumber(ev.participantCount, locale)}
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
                     <Badge variant="soft" tone={calendarStatusTone(ev.statusName)}>
                       {t(`admin.calendarTemplates.calendar.statuses.${ev.statusName}`)}
                     </Badge>
-                  </td>
-                  <td className="px-4 py-3 text-right">
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-right">
                     <div className="inline-flex items-center justify-end gap-1">
                       <Button
                         type="button"
@@ -392,11 +398,11 @@ export const CalendarEventsTab: React.FC = () => {
                         </Button>
                       )}
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

@@ -309,7 +309,7 @@ export const DrOverviewTab: React.FC<DrOverviewTabProps> = ({
             icon={<Activity className="size-4" />}
           >
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <Button variant="primary" size="sm" onClick={onRunSync} className="justify-start">
+              <Button variant="default" size="sm" onClick={onRunSync} className="justify-start">
                 <Play className="size-3.5" />
                 <span>{t('mon.dr.overviewTab.quickActions.runSync')}</span>
               </Button>

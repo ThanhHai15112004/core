@@ -20,6 +20,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import {
   AlertList,
@@ -336,14 +342,14 @@ export const QueueDetailDrawer: React.FC<QueueDetailDrawerProps> = ({
         ))}
 
       {opsDrainEnabled ? (
-        <Button size="xs" variant="danger-outline" onClick={() => onRequestDrain(queue)}>
+        <Button size="xs" variant="destructive-outline" onClick={() => onRequestDrain(queue)}>
           <Trash2 className="size-3" />
           <span>{t('mon.workers.queuesTab.drainBtn')}</span>
         </Button>
       ) : (
         <Hint content={t('mon.workers.queuesTab.drainDisabledHint')}>
           <span className="inline-flex">
-            <Button size="xs" variant="danger-outline" disabled>
+            <Button size="xs" variant="destructive-outline" disabled>
               <Trash2 className="size-3" />
               <span>{t('mon.workers.queuesTab.drainBtn')}</span>
             </Button>
@@ -495,38 +501,38 @@ export const QueueDetailDrawer: React.FC<QueueDetailDrawerProps> = ({
                 </div>
               ) : (
                 <div className="overflow-hidden rounded-lg border border-border bg-panel-2/40">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-border bg-panel text-2xs uppercase text-muted">
-                      <tr>
-                        <th className="px-3 py-1.5 font-semibold">
+                  <Table className="w-full text-left text-xs">
+                    <TableHeader className="border-b border-border bg-panel text-2xs uppercase text-muted">
+                      <TableRow>
+                        <TableHead className="px-3 py-1.5 font-semibold">
                           {t('mon.workers.queueDrawer.brokerCols.name')}
-                        </th>
-                        <th className="px-3 py-1.5 font-semibold">
+                        </TableHead>
+                        <TableHead className="px-3 py-1.5 font-semibold">
                           {t('mon.workers.queueDrawer.brokerCols.addr')}
-                        </th>
-                        <th className="px-3 py-1.5 text-right font-semibold">
+                        </TableHead>
+                        <TableHead className="px-3 py-1.5 text-right font-semibold">
                           {t('mon.workers.queueDrawer.brokerCols.age')}
-                        </th>
-                        <th className="px-3 py-1.5 text-right font-semibold">
+                        </TableHead>
+                        <TableHead className="px-3 py-1.5 text-right font-semibold">
                           {t('mon.workers.queueDrawer.brokerCols.idle')}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/60 font-mono">
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody className="divide-y divide-border/60 font-mono">
                       {detail.brokerWorkers.map((bw, idx) => (
-                        <tr key={`${bw.addr ?? 'bw'}-${idx}`}>
-                          <td className="px-3 py-1.5 text-fg">{bw.name ?? NO_VALUE}</td>
-                          <td className="px-3 py-1.5 text-fg-2">{bw.addr ?? NO_VALUE}</td>
-                          <td className="px-3 py-1.5 text-right text-muted">
+                        <TableRow key={`${bw.addr ?? 'bw'}-${idx}`}>
+                          <TableCell className="px-3 py-1.5 text-fg">{bw.name ?? NO_VALUE}</TableCell>
+                          <TableCell className="px-3 py-1.5 text-fg-2">{bw.addr ?? NO_VALUE}</TableCell>
+                          <TableCell className="px-3 py-1.5 text-right text-muted">
                             {formatWaitAgeSec(bw.ageSec)}
-                          </td>
-                          <td className="px-3 py-1.5 text-right text-muted">
+                          </TableCell>
+                          <TableCell className="px-3 py-1.5 text-right text-muted">
                             {formatWaitAgeSec(bw.idleSec)}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               )}
             </DetailSection>

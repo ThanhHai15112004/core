@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Pencil, Plus, ShieldAlert, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatNumber } from '@core/lib/format';
@@ -22,6 +21,13 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import type {
   PrivilegedSensitivityLevel,
@@ -145,7 +151,7 @@ export const PamTargetsPanel: React.FC<PamTargetsPanelProps> = ({ stepUpToken, o
           <span>{t('admin.roles.pam.subTabs.targets')}</span>
         </div>
         {canManage && (
-          <Button type="button" variant="primary" size="sm" onClick={openCreate}>
+          <Button type="button" variant="default" size="sm" onClick={openCreate}>
             <Plus />
             <span>{t('admin.roles.pam.targets.add')}</span>
           </Button>
@@ -153,50 +159,50 @@ export const PamTargetsPanel: React.FC<PamTargetsPanelProps> = ({ stepUpToken, o
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-border bg-panel">
-        <table className="w-full border-collapse text-left text-xs">
-          <thead>
-            <tr className="border-b border-border bg-bg text-muted">
-              <th className="px-3 py-2.5">{t('admin.roles.pam.targets.code')}</th>
-              <th className="px-3 py-2.5">{t('admin.roles.pam.targets.type')}</th>
-              <th className="px-3 py-2.5">{t('admin.roles.pam.targets.sensitivity')}</th>
-              <th className="px-3 py-2.5 text-center">{t('admin.roles.pam.targets.mfaStepUp')}</th>
-              <th className="px-3 py-2.5 text-center">{t('admin.roles.pam.targets.approval')}</th>
-              <th className="px-3 py-2.5 text-right">{t('admin.roles.pam.targets.maxMinutes')}</th>
-              <th className="px-3 py-2.5 text-right" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+        <Table className="w-full border-collapse text-left text-xs">
+          <TableHeader>
+            <TableRow className="border-b border-border bg-bg text-muted">
+              <TableHead className="px-3 py-2.5">{t('admin.roles.pam.targets.code')}</TableHead>
+              <TableHead className="px-3 py-2.5">{t('admin.roles.pam.targets.type')}</TableHead>
+              <TableHead className="px-3 py-2.5">{t('admin.roles.pam.targets.sensitivity')}</TableHead>
+              <TableHead className="px-3 py-2.5 text-center">{t('admin.roles.pam.targets.mfaStepUp')}</TableHead>
+              <TableHead className="px-3 py-2.5 text-center">{t('admin.roles.pam.targets.approval')}</TableHead>
+              <TableHead className="px-3 py-2.5 text-right">{t('admin.roles.pam.targets.maxMinutes')}</TableHead>
+              <TableHead className="px-3 py-2.5 text-right" />
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-border">
             {list.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="py-10 text-center text-xs text-muted">
+              <TableRow>
+                <TableCell colSpan={7} className="py-10 text-center text-xs text-muted">
                   {t('admin.roles.pam.targets.empty')}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               list.map((item) => (
-                <tr key={item.id} className="hover:bg-panel-2">
-                  <td className="px-3 py-2.5">
+                <TableRow key={item.id} className="hover:bg-panel-2">
+                  <TableCell className="px-3 py-2.5">
                     <div className="font-semibold text-fg">{item.displayName}</div>
                     <div className="font-mono text-2xs text-muted">{item.targetCode}</div>
-                  </td>
-                  <td className="px-3 py-2.5">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5">
                     <span className="rounded bg-bg px-2 py-0.5 font-mono text-2xs text-fg-2">
                       {item.targetType}
                     </span>
-                  </td>
-                  <td className="px-3 py-2.5">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5">
                     <SensitivityPill level={item.sensitivityLevel} />
-                  </td>
-                  <td className="px-3 py-2.5 text-center font-mono text-2xs text-fg-2">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 text-center font-mono text-2xs text-fg-2">
                     {item.requireMfaStepUp ? '✓' : '—'}
-                  </td>
-                  <td className="px-3 py-2.5 text-center font-mono text-2xs text-fg-2">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 text-center font-mono text-2xs text-fg-2">
                     {item.requireApproval ? '✓' : '—'}
-                  </td>
-                  <td className="px-3 py-2.5 text-right font-mono tabular-nums text-fg-2">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 text-right font-mono tabular-nums text-fg-2">
                     {formatNumber(item.maxGrantMinutes, locale)}
-                  </td>
-                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 text-right whitespace-nowrap">
                     {canManage && (
                       <div className="inline-flex items-center gap-1">
                         <Hint content={t('admin.roles.pam.targets.edit')}>
@@ -223,12 +229,12 @@ export const PamTargetsPanel: React.FC<PamTargetsPanelProps> = ({ stepUpToken, o
                         </Hint>
                       </div>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
@@ -368,7 +374,7 @@ export const PamTargetsPanel: React.FC<PamTargetsPanelProps> = ({ stepUpToken, o
               <Button type="button" variant="ghost" onClick={() => setModalOpen(false)}>
                 {t('admin.roles.actions.cancel')}
               </Button>
-              <Button type="submit" variant="primary" disabled={saving}>
+              <Button type="submit" variant="default" disabled={saving}>
                 {t('admin.roles.actions.save')}
               </Button>
             </DialogFooter>

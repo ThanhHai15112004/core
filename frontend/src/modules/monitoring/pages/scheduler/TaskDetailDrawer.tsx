@@ -197,7 +197,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
             {canRun ? (
               <Button
                 size="xs"
-                variant="primary"
+                variant="default"
                 disabled={runBusy}
                 onClick={() => onRunTask(task)}
               >
@@ -209,7 +209,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
             ) : (
               <Hint content={t('mon.scheduler.actions.runDisabledHint')}>
                 <span className="inline-flex">
-                  <Button size="xs" variant="primary" disabled>
+                  <Button size="xs" variant="default" disabled>
                     <Play className="size-3" />
                     <span>{t('mon.scheduler.actions.runNow')}</span>
                   </Button>

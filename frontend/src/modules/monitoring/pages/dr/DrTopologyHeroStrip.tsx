@@ -129,7 +129,7 @@ export const DrTopologyHeroStrip: React.FC<DrTopologyHeroStripProps> = ({
             <Pencil className="size-3.5" />
             <span>{t('mon.dr.hero.editProfileBtn')}</span>
           </Button>
-          <Button size="sm" variant="primary" onClick={onRunSync}>
+          <Button size="sm" variant="default" onClick={onRunSync}>
             <Play className="size-3.5" />
             <span>{t('mon.dr.hero.runSyncBtn')}</span>
           </Button>

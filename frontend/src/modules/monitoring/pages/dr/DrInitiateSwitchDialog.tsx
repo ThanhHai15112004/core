@@ -195,7 +195,7 @@ const DrInitiateSwitchBody: React.FC<{
         </Button>
         <Button
           type="submit"
-          variant={isLive ? 'danger' : 'primary'}
+          variant={isLive ? 'destructive' : 'default'}
           disabled={initiateMut.isPending || liveBlocked || confirmBlocked}
         >
           <ArrowLeftRight className="size-3.5" />

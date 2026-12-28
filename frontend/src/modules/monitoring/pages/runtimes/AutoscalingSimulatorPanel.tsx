@@ -5,7 +5,7 @@ import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
 import { NO_VALUE } from '@core/lib/format';
 import type { Tone } from '@core/theme';
-import { Badge, Button, Input } from '@core/ui/primitives';
+import { Badge, Button, Input, Slider } from '@core/ui/primitives';
 import { Panel, StatusDot } from '@core/ui/blocks';
 import { runtimesApi } from '../../services/runtimes.api';
 import type {
@@ -360,15 +360,13 @@ const SliderField: React.FC<SliderFieldProps> = ({
         {unit && <span className="text-2xs text-muted">{unit}</span>}
       </div>
     </div>
-    <input
-      type="range"
+    <Slider
       aria-label={label}
       min={min}
       max={max}
       step={step}
-      value={Math.min(max, Math.max(min, value))}
-      onChange={(e) => onChange(Number(e.target.value))}
-      className="h-1.5 w-full cursor-pointer accent-primary"
+      value={[Math.min(max, Math.max(min, value))]}
+      onValueChange={(vals) => onChange(vals[0] ?? min)}
     />
   </div>
 );

@@ -12,7 +12,6 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -29,6 +28,13 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -306,7 +312,7 @@ export const MenusTab: React.FC = () => {
           <div className="inline-flex rounded-lg border border-border bg-bg p-0.5">
             <Button
               type="button"
-              variant={viewMode === 'list' ? 'primary' : 'ghost'}
+              variant={viewMode === 'list' ? 'default' : 'ghost'}
               size="xs"
               onClick={() => setViewMode('list')}
             >
@@ -315,7 +321,7 @@ export const MenusTab: React.FC = () => {
             </Button>
             <Button
               type="button"
-              variant={viewMode === 'tree' ? 'primary' : 'ghost'}
+              variant={viewMode === 'tree' ? 'default' : 'ghost'}
               size="xs"
               onClick={() => setViewMode('tree')}
             >
@@ -365,7 +371,7 @@ export const MenusTab: React.FC = () => {
               </Button>
               <Button
                 type="button"
-                variant="primary"
+                variant="default"
                 size="sm"
                 onClick={() => {
                   setSelectedMenu(null);
@@ -383,40 +389,40 @@ export const MenusTab: React.FC = () => {
       {viewMode === 'list' ? (
         <div className="overflow-hidden rounded-2xl border border-border bg-panel">
           <div className="overflow-x-auto">
-            <table className="w-full table-fixed border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-border bg-bg text-muted">
-                  <th className="w-80 px-4 py-2.5">
+            <Table className="w-full table-fixed border-collapse text-left text-xs">
+              <TableHeader>
+                <TableRow className="border-b border-border bg-bg text-muted">
+                  <TableHead className="w-80 px-4 py-2.5">
                     {t('admin.navigationFields.menus.colMenu')}
-                  </th>
-                  <th className="px-3 py-2.5">
+                  </TableHead>
+                  <TableHead className="px-3 py-2.5">
                     {t('admin.navigationFields.menus.colRouteKey')}
-                  </th>
-                  <th className="w-44 px-3 py-2.5">
+                  </TableHead>
+                  <TableHead className="w-44 px-3 py-2.5">
                     {t('admin.navigationFields.menus.colTypePosition')}
-                  </th>
-                  <th className="w-20 px-3 py-2.5">
+                  </TableHead>
+                  <TableHead className="w-20 px-3 py-2.5">
                     {t('admin.navigationFields.menus.colOrder')}
-                  </th>
-                  <th className="w-20 px-3 py-2.5">
+                  </TableHead>
+                  <TableHead className="w-20 px-3 py-2.5">
                     {t('admin.navigationFields.menus.colStatus')}
-                  </th>
-                  <th className="w-24 px-3 py-2.5 text-right">
+                  </TableHead>
+                  <TableHead className="w-24 px-3 py-2.5 text-right">
                     {t('admin.navigationFields.menus.colActions')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {filteredMenus.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="py-12 text-center text-xs text-muted">
+                  <TableRow>
+                    <TableCell colSpan={6} className="py-12 text-center text-xs text-muted">
                       {t('admin.navigationFields.menus.empty')}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   filteredMenus.map((menu) => (
-                    <tr key={menu.code} className="hover:bg-panel-2">
-                      <td className="px-4 py-3">
+                    <TableRow key={menu.code} className="hover:bg-panel-2">
+                      <TableCell className="px-4 py-3">
                         <div className="space-y-0.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="truncate font-medium text-fg">{menu.name}</span>
@@ -434,25 +440,25 @@ export const MenusTab: React.FC = () => {
                             </div>
                           )}
                         </div>
-                      </td>
-                      <td className="px-3 py-3">
+                      </TableCell>
+                      <TableCell className="px-3 py-3">
                         <div className="space-y-0.5 font-mono text-2xs">
                           <div className="truncate text-fg-2">{menu.link || '—'}</div>
                           {menu.key && <div className="truncate text-muted">{menu.key}</div>}
                         </div>
-                      </td>
-                      <td className="px-3 py-3">
+                      </TableCell>
+                      <TableCell className="px-3 py-3">
                         <div className="flex flex-wrap items-center gap-1">
                           <Badge size="xs" tone={menu.type === 1 ? 'info' : undefined}>
                             {t(`admin.navigationFields.menus.types.${menu.typeName}`)}
                           </Badge>
                           <Badge size="xs">{menu.position}</Badge>
                         </div>
-                      </td>
-                      <td className="px-3 py-3 font-mono text-fg-2 tabular-nums">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 font-mono text-fg-2 tabular-nums">
                         {formatNumber(menu.numOrder, locale)}
-                      </td>
-                      <td className="px-3 py-3">
+                      </TableCell>
+                      <TableCell className="px-3 py-3">
                         <Switch
                           checked={menu.status === 1}
                           disabled={!canManage || togglingCode === menu.code}
@@ -463,8 +469,8 @@ export const MenusTab: React.FC = () => {
                             toggleMenu({ code: menu.code, nextStatus: checked ? 1 : 0 })
                           }
                         />
-                      </td>
-                      <td className="px-3 py-3 text-right">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 text-right">
                         {canManage && (
                           <div className="inline-flex items-center gap-1">
                             <Hint content={t('admin.navigationFields.actions.edit')}>
@@ -494,12 +500,12 @@ export const MenusTab: React.FC = () => {
                             </Hint>
                           </div>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       ) : (

@@ -11,7 +11,6 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -27,6 +26,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -245,7 +251,7 @@ export const SequencesTab: React.FC = () => {
               </Button>
               <Button
                 type="button"
-                variant="primary"
+                variant="default"
                 size="sm"
                 onClick={() => {
                   setSelectedRule(null);
@@ -262,40 +268,40 @@ export const SequencesTab: React.FC = () => {
 
       <div className="overflow-hidden rounded-2xl border border-border bg-panel">
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-bg text-muted">
-                <th className="px-4 py-2.5">
+          <Table className="w-full border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-muted">
+                <TableHead className="px-4 py-2.5">
                   {t('admin.localizationSequences.sequences.colRule')}
-                </th>
-                <th className="px-3 py-2.5">
+                </TableHead>
+                <TableHead className="px-3 py-2.5">
                   {t('admin.localizationSequences.sequences.colSample')}
-                </th>
-                <th className="px-3 py-2.5">
+                </TableHead>
+                <TableHead className="px-3 py-2.5">
                   {t('admin.localizationSequences.sequences.colPolicy')}
-                </th>
-                <th className="px-3 py-2.5">
+                </TableHead>
+                <TableHead className="px-3 py-2.5">
                   {t('admin.localizationSequences.sequences.colCounter')}
-                </th>
-                <th className="px-3 py-2.5">
+                </TableHead>
+                <TableHead className="px-3 py-2.5">
                   {t('admin.localizationSequences.sequences.colUpdated')}
-                </th>
-                <th className="px-3 py-2.5 text-right">
+                </TableHead>
+                <TableHead className="px-3 py-2.5 text-right">
                   {t('admin.localizationSequences.sequences.colActions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={6} className="py-12 text-center text-xs text-muted">
                     {t('admin.localizationSequences.sequences.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 filtered.map((rule) => (
-                  <tr key={rule.key} className="hover:bg-panel-2">
-                    <td className="px-4 py-3">
+                  <TableRow key={rule.key} className="hover:bg-panel-2">
+                    <TableCell className="px-4 py-3">
                       <div className="space-y-0.5">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-medium text-fg">{rule.name}</span>
@@ -316,8 +322,8 @@ export const SequencesTab: React.FC = () => {
                           <CopyButton value={rule.key} />
                         </div>
                       </div>
-                    </td>
-                    <td className="px-3 py-3">
+                    </TableCell>
+                    <TableCell className="px-3 py-3">
                       <div className="space-y-1">
                         <Badge size="xs" tone="info">
                           {rule.samplePreview}
@@ -326,8 +332,8 @@ export const SequencesTab: React.FC = () => {
                           {rule.resolvedTemplate}
                         </div>
                       </div>
-                    </td>
-                    <td className="px-3 py-3">
+                    </TableCell>
+                    <TableCell className="px-3 py-3">
                       <div className="flex flex-wrap items-center gap-1">
                         <Badge size="xs">
                           {t(
@@ -340,17 +346,17 @@ export const SequencesTab: React.FC = () => {
                             : t('admin.localizationSequences.badges.globalScope')}
                         </Badge>
                       </div>
-                    </td>
-                    <td className="px-3 py-3 font-mono text-2xs text-fg-2 tabular-nums">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 font-mono text-2xs text-fg-2 tabular-nums">
                       {t('admin.localizationSequences.sequences.counterSummary', {
                         period: rule.currentPeriodKey,
                         value: formatNumber(rule.currentCounterValue, locale),
                       })}
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap text-muted">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 whitespace-nowrap text-muted">
                       <RelativeTime value={rule.updatedAt} />
-                    </td>
-                    <td className="px-3 py-3 text-right">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-right">
                       <div className="inline-flex items-center gap-1">
                         <Hint content={t('admin.localizationSequences.actions.previewGenerate')}>
                           <Button
@@ -391,12 +397,12 @@ export const SequencesTab: React.FC = () => {
                           </Button>
                         </Hint>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 

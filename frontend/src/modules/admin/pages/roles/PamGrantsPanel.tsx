@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Check, Clock, Plus, RefreshCw, ShieldOff, X } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import {
@@ -19,6 +18,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import type { PrivilegedGrantItem, PrivilegedTargetType } from '../../../auth/types/privileged-access.types';
 import { useAdminAuth } from '../../context/admin-auth-context';
@@ -152,7 +158,7 @@ export const PamGrantsPanel: React.FC<PamGrantsPanelProps> = ({ stepUpToken, onC
             </Button>
           )}
           {canRequest && (
-            <Button type="button" variant="primary" size="sm" onClick={() => setRequestOpen(true)}>
+            <Button type="button" variant="default" size="sm" onClick={() => setRequestOpen(true)}>
               <Plus />
               <span>{t('admin.roles.pam.grants.requestBtn')}</span>
             </Button>
@@ -161,47 +167,47 @@ export const PamGrantsPanel: React.FC<PamGrantsPanelProps> = ({ stepUpToken, onC
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-border bg-panel">
-        <table className="w-full border-collapse text-left text-xs">
-          <thead>
-            <tr className="border-b border-border bg-bg text-muted">
-              <th className="px-3 py-2.5">{t('admin.roles.pam.grants.grantCode')}</th>
-              <th className="px-3 py-2.5">{t('admin.roles.pam.grants.user')}</th>
-              <th className="px-3 py-2.5">{t('admin.roles.pam.grants.target')}</th>
-              <th className="px-3 py-2.5">{t('admin.roles.pam.grants.duration')}</th>
-              <th className="px-3 py-2.5">{t('admin.roles.pam.grants.status')}</th>
-              <th className="px-3 py-2.5 text-right" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+        <Table className="w-full border-collapse text-left text-xs">
+          <TableHeader>
+            <TableRow className="border-b border-border bg-bg text-muted">
+              <TableHead className="px-3 py-2.5">{t('admin.roles.pam.grants.grantCode')}</TableHead>
+              <TableHead className="px-3 py-2.5">{t('admin.roles.pam.grants.user')}</TableHead>
+              <TableHead className="px-3 py-2.5">{t('admin.roles.pam.grants.target')}</TableHead>
+              <TableHead className="px-3 py-2.5">{t('admin.roles.pam.grants.duration')}</TableHead>
+              <TableHead className="px-3 py-2.5">{t('admin.roles.pam.grants.status')}</TableHead>
+              <TableHead className="px-3 py-2.5 text-right" />
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-border">
             {list.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="py-10 text-center text-xs text-muted">
+              <TableRow>
+                <TableCell colSpan={6} className="py-10 text-center text-xs text-muted">
                   {t('admin.roles.pam.grants.empty')}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               list.map((g) => {
                 const statusUpper = g.statusName.toUpperCase();
                 return (
-                  <tr key={g.id} className="hover:bg-panel-2">
-                    <td className="px-3 py-2.5 font-mono text-2xs font-medium text-fg">
+                  <TableRow key={g.id} className="hover:bg-panel-2">
+                    <TableCell className="px-3 py-2.5 font-mono text-2xs font-medium text-fg">
                       {g.grantCode}
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <div className="font-medium text-fg">{g.fullName || g.username || g.userId}</div>
                       {g.ticketRef && <div className="font-mono text-2xs text-muted">{g.ticketRef}</div>}
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <div className="font-mono text-2xs text-fg">{g.targetCode}</div>
                       <div className="truncate text-2xs text-muted">{g.reason}</div>
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-fg-2">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 whitespace-nowrap text-fg-2">
                       {t('admin.roles.pam.grants.minutes', { count: g.durationMinutes })}
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <PamStatusPill statusName={g.statusName} />
-                    </td>
-                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
                         {canApprove && statusUpper === 'PENDING' && (
                           <>
@@ -254,13 +260,13 @@ export const PamGrantsPanel: React.FC<PamGrantsPanelProps> = ({ stepUpToken, onC
                           </Button>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {/* Request Grant Modal */}
@@ -349,7 +355,7 @@ export const PamGrantsPanel: React.FC<PamGrantsPanelProps> = ({ stepUpToken, onC
               <Button type="button" variant="ghost" onClick={() => setRequestOpen(false)}>
                 {t('admin.roles.actions.cancel')}
               </Button>
-              <Button type="submit" variant="primary" disabled={requesting}>
+              <Button type="submit" variant="default" disabled={requesting}>
                 {t('admin.roles.pam.grants.requestBtn')}
               </Button>
             </DialogFooter>
@@ -392,7 +398,7 @@ export const PamGrantsPanel: React.FC<PamGrantsPanelProps> = ({ stepUpToken, onC
               </Button>
               <Button
                 type="submit"
-                variant={decisionModal?.action === 'approve' ? 'primary' : 'danger'}
+                variant={decisionModal?.action === 'approve' ? 'default' : 'destructive'}
                 disabled={deciding}
               >
                 {decisionModal ? t(`admin.roles.pam.grants.${decisionModal.action}`) : ''}

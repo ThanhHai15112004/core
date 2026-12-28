@@ -70,7 +70,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, impact, 
           <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={loading}>
             {t('ui.action.cancel')}
           </Button>
-          <Button variant={tone === 'danger' ? 'danger' : 'primary'} onClick={onConfirm} disabled={blocked || confirmDisabled || loading}>
+          <Button variant={tone === 'danger' ? 'destructive' : 'default'} onClick={onConfirm} disabled={blocked || confirmDisabled || loading}>
             {confirmLabel}
           </Button>
         </DialogFooter>

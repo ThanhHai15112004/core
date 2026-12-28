@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Building2, Download, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { ConfirmDialog } from '@core/ui/blocks';
@@ -25,6 +24,7 @@ import {
   SheetTitle,
   Switch,
   Textarea,
+  toast,
 } from '@core/ui/primitives';
 import {
   adminGovernanceApi,

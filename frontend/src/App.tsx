@@ -7,6 +7,7 @@ import { Navigate, Route, Routes, lazyNamed, useLocation } from './core/router/i
 const AdminApp = lazy(() => import('./modules/admin/AdminApp'));
 const MonitoringApp = lazy(() => import('./modules/monitoring/MonitoringApp'));
 const NoSitePage = lazyNamed(() => import('./core/ui/layout/NoSitePage'), 'NoSitePage');
+const KitRoute = import.meta.env.DEV ? lazy(() => import('./core/ui/kit/KitRoute')) : null;
 
 // Trang quản trị chỉ bỏ được bằng cấu hình triển khai này, không tắt được từ giao diện:
 // màn bật/tắt module nằm trong đó, tắt đi thì không còn đường bật lại.
@@ -58,6 +59,26 @@ function App() {
               </Suspense>
             }
           />
+        )}
+        {KitRoute && (
+          <>
+            <Route
+              path="ui-kit/*"
+              element={
+                <Suspense fallback={null}>
+                  <KitRoute />
+                </Suspense>
+              }
+            />
+            <Route
+              path="_kit/*"
+              element={
+                <Suspense fallback={null}>
+                  <KitRoute />
+                </Suspense>
+              }
+            />
+          </>
         )}
         <Route path="*" element={<Navigate to={HOME_ROUTE} replace />} />
       </Routes>

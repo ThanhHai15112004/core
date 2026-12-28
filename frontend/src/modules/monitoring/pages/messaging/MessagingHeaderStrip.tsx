@@ -123,7 +123,7 @@ export const MessagingHeaderStrip: React.FC<MessagingHeaderStripProps> = ({
           <span>{t('mon.messaging.header.configBtn')}</span>
         </Button>
 
-        <Button size="xs" variant="primary" onClick={onTestBroker}>
+        <Button size="xs" variant="default" onClick={onTestBroker}>
           <Activity className="size-3.5" />
           <span>{t('mon.messaging.header.testBrokerBtn')}</span>
         </Button>

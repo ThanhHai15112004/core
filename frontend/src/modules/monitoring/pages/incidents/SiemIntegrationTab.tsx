@@ -255,7 +255,7 @@ export const SiemIntegrationTab: React.FC = () => {
             {isEditable && (
               <Button
                 size="xs"
-                variant="primary"
+                variant="default"
                 disabled={dirtyItems.length === 0 || saveMut.isPending}
                 onClick={() => saveMut.mutate(dirtyItems)}
               >

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { toast } from '@core/ui/primitives';
 import { useAppMutation } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { MONITORING_KEYS } from '../../context/monitoring-context';

@@ -8,7 +8,6 @@ import {
   KeyRound,
   Minus,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useLocale } from '@core/i18n/index';
 import { NO_VALUE } from '@core/lib/format';
 import { cn } from '@core/lib/cn';
@@ -20,6 +19,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import {
   CodeBlock,
@@ -293,10 +299,10 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
           </div>
         ) : (
           <div className="max-h-[480px] overflow-auto">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead className="sticky top-0 z-10 border-b border-border bg-panel-2 text-xs font-medium text-muted">
-                <tr>
-                  <th className="w-10 px-3.5 py-2.5">
+            <Table className="w-full border-collapse text-left text-xs">
+              <TableHeader className="sticky top-0 z-10 border-b border-border bg-panel-2 text-xs font-medium text-muted">
+                <TableRow>
+                  <TableHead className="w-10 px-3.5 py-2.5">
                     <button
                       type="button"
                       role="checkbox"
@@ -318,19 +324,19 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
                         <Minus className="size-3 stroke-[2.5]" />
                       ) : null}
                     </button>
-                  </th>
-                  <th className="px-2 py-2.5">{t('mon.security.secrets.colKey')}</th>
-                  <th className="w-24 px-2 py-2.5">{t('mon.security.secrets.colDriver')}</th>
-                  <th className="w-28 px-2 py-2.5 text-right">{t('mon.security.secrets.colLength')}</th>
-                  <th className="w-28 px-3.5 py-2.5 text-right">{t('mon.security.secrets.colStatus')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/70">
+                  </TableHead>
+                  <TableHead className="px-2 py-2.5">{t('mon.security.secrets.colKey')}</TableHead>
+                  <TableHead className="w-24 px-2 py-2.5">{t('mon.security.secrets.colDriver')}</TableHead>
+                  <TableHead className="w-28 px-2 py-2.5 text-right">{t('mon.security.secrets.colLength')}</TableHead>
+                  <TableHead className="w-28 px-3.5 py-2.5 text-right">{t('mon.security.secrets.colStatus')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border/70">
                 {filteredRows.map((row) => {
                   const isMissing = !row.present;
                   const checked = selectedSet.has(row.key);
                   return (
-                    <tr
+                    <TableRow
                       key={row.key}
                       onClick={() => toggleRow(row.key)}
                       className={cn(
@@ -338,7 +344,7 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
                         isMissing && 'bg-crit-bg/35 hover:bg-crit-bg/55',
                       )}
                     >
-                      <td className="px-3.5 py-2.5" onClick={(e) => e.stopPropagation()}>
+                      <TableCell className="px-3.5 py-2.5" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
                           role="checkbox"
@@ -354,8 +360,8 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
                         >
                           {checked && <Check className="size-3 stroke-[2.5]" />}
                         </button>
-                      </td>
-                      <td className="px-2 py-2.5">
+                      </TableCell>
+                      <TableCell className="px-2 py-2.5">
                         <div className="flex min-w-0 items-center gap-1.5">
                           <span className="truncate font-mono text-xs font-medium text-fg" title={row.key}>
                             {row.key}
@@ -364,18 +370,18 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
                             <CopyButton value={row.key} />
                           </span>
                         </div>
-                      </td>
-                      <td className="px-2 py-2.5">
+                      </TableCell>
+                      <TableCell className="px-2 py-2.5">
                         <Badge tone="unknown" size="xs" className="font-mono">
                           {row.driver}
                         </Badge>
-                      </td>
-                      <td className="px-2 py-2.5 text-right tabular-nums text-fg-2">
+                      </TableCell>
+                      <TableCell className="px-2 py-2.5 text-right tabular-nums text-fg-2">
                         {row.present && row.length
                           ? t('mon.security.secrets.chars', { count: row.length })
                           : NO_VALUE}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right">
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5 text-right">
                         <Badge
                           tone={row.present ? 'ok' : 'crit'}
                           variant="soft"
@@ -391,12 +397,12 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
                             )}
                           </span>
                         </Badge>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
       </Panel>
@@ -463,7 +469,7 @@ export const SecretsTab: React.FC<SecretsTabProps> = ({
               <CodeBlock code={exportText} maxHeight={260} copy={false} />
 
               <Button
-                variant="primary"
+                variant="default"
                 size="sm"
                 className="w-full"
                 onClick={() => void handleCopyAll()}

@@ -12,6 +12,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -181,24 +187,24 @@ export const OrgMembersDirectoryTab: React.FC = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-bg text-muted">
-                <th className="px-3 py-2.5">{t('admin.organizations.members.colMember')}</th>
-                <th className="px-3 py-2.5">{t('admin.organizations.members.colUnit')}</th>
-                <th className="px-3 py-2.5">{t('admin.organizations.members.colPosition')}</th>
-                <th className="px-3 py-2.5">{t('admin.organizations.members.colStatus')}</th>
-                <th className="px-3 py-2.5">{t('admin.organizations.members.colManager')}</th>
-                <th className="px-3 py-2.5 text-right" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="w-full border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-muted">
+                <TableHead className="px-3 py-2.5">{t('admin.organizations.members.colMember')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.organizations.members.colUnit')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.organizations.members.colPosition')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.organizations.members.colStatus')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.organizations.members.colManager')}</TableHead>
+                <TableHead className="px-3 py-2.5 text-right" />
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {rows.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={6} className="py-12 text-center text-xs text-muted">
                     {t('admin.organizations.members.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 rows.map((m) => {
                   const primary =
@@ -209,15 +215,15 @@ export const OrgMembersDirectoryTab: React.FC = () => {
                     : '—';
 
                   return (
-                    <tr key={m.id} className="hover:bg-panel-2">
-                      <td className="px-3 py-2.5">
+                    <TableRow key={m.id} className="hover:bg-panel-2">
+                      <TableCell className="px-3 py-2.5">
                         <div className="font-semibold text-fg">{m.fullName || m.username}</div>
                         <div className="truncate text-2xs text-muted">{m.email ?? m.username}</div>
-                      </td>
-                      <td className="max-w-48 truncate px-3 py-2.5 text-fg-2">
+                      </TableCell>
+                      <TableCell className="max-w-48 truncate px-3 py-2.5 text-fg-2">
                         {primary?.name ?? '—'}
-                      </td>
-                      <td className="px-3 py-2.5">
+                      </TableCell>
+                      <TableCell className="px-3 py-2.5">
                         <div className="flex flex-wrap items-center gap-1">
                           {primary?.positionTitle && (
                             <span className="rounded-md bg-bg px-2 py-0.5 text-2xs text-fg-2">
@@ -230,14 +236,14 @@ export const OrgMembersDirectoryTab: React.FC = () => {
                             </span>
                           )}
                         </div>
-                      </td>
-                      <td className="px-3 py-2.5">
+                      </TableCell>
+                      <TableCell className="px-3 py-2.5">
                         <span className="rounded-full bg-panel-2 px-2.5 py-0.5 text-2xs font-medium text-fg-2">
                           {m.statusName ?? 'ACTIVE'}
                         </span>
-                      </td>
-                      <td className="px-3 py-2.5 text-fg-2">{managerLabel}</td>
-                      <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                      </TableCell>
+                      <TableCell className="px-3 py-2.5 text-fg-2">{managerLabel}</TableCell>
+                      <TableCell className="px-3 py-2.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
                           {canReadMembers && (
                             <Hint content={t('admin.organizations.members.viewDetail')}>
@@ -279,13 +285,13 @@ export const OrgMembersDirectoryTab: React.FC = () => {
                             </>
                           )}
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 

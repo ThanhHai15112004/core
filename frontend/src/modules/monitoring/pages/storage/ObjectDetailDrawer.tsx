@@ -4,7 +4,18 @@ import { useAppMutation, useLiveQuery } from '@core/data';
 import { useFormat } from '@core/hooks/useFormat';
 import { useLocale } from '@core/i18n/index';
 import { NO_VALUE } from '@core/lib/format';
-import { Badge, Button, Hint, Input } from '@core/ui/primitives';
+import {
+  Badge,
+  Button,
+  Hint,
+  Input,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import {
   CodeBlock,
   ConfirmDialog,
@@ -177,7 +188,7 @@ const ObjectDetailBody: React.FC<{
             {deleteDisabledHint ? (
               <Hint content={deleteDisabledHint}>
                 <span>
-                  <Button size="xs" variant="danger-outline" disabled>
+                  <Button size="xs" variant="destructive-outline" disabled>
                     <Trash2 className="size-3.5" />
                     <span>{t('mon.storage.drawers.objectDetail.deleteBtn')}</span>
                   </Button>
@@ -186,7 +197,7 @@ const ObjectDetailBody: React.FC<{
             ) : (
               <Button
                 size="xs"
-                variant="danger-outline"
+                variant="destructive-outline"
                 onClick={() => openDeleteDialog(null)}
               >
                 <Trash2 className="size-3.5" />
@@ -212,7 +223,7 @@ const ObjectDetailBody: React.FC<{
             {!canSignedUrl ? (
               <Hint content={t('mon.storage.drawers.objectDetail.disabledEnvHint')}>
                 <span>
-                  <Button size="xs" variant="primary" disabled>
+                  <Button size="xs" variant="default" disabled>
                     <Link2 className="size-3.5" />
                     <span>{t('mon.storage.drawers.objectDetail.signedUrlBtn')}</span>
                   </Button>
@@ -221,7 +232,7 @@ const ObjectDetailBody: React.FC<{
             ) : (
               <Button
                 size="xs"
-                variant="primary"
+                variant="default"
                 disabled={signedUrlMut.isPending}
                 onClick={() => signedUrlMut.mutate(Number(ttlSec) || 3600)}
               >
@@ -315,33 +326,33 @@ const ObjectDetailBody: React.FC<{
             />
           ) : (
             <div className="overflow-hidden rounded-xl border border-border bg-panel-2/50">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
-                  <tr>
-                    <th className="px-3 py-2 font-semibold">
+              <Table className="w-full text-left text-xs">
+                <TableHeader className="border-b border-border bg-panel text-2xs uppercase tracking-wide text-muted">
+                  <TableRow>
+                    <TableHead className="px-3 py-2 font-semibold">
                       {t('mon.storage.drawers.objectDetail.colVersionId')}
-                    </th>
-                    <th className="px-3 py-2 font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-2 font-semibold">
                       {t('mon.storage.drawers.objectDetail.colState')}
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-2 text-right font-semibold">
                       {t('mon.storage.overview.colSize')}
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold">
+                    </TableHead>
+                    <TableHead className="px-3 py-2 text-right font-semibold">
                       {t('mon.storage.uploads.colActions')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border/60">
                   {detail.versions.map((v) => (
-                    <tr key={v.versionId}>
-                      <td className="max-w-[160px] truncate px-3 py-2 font-mono text-fg">
+                    <TableRow key={v.versionId}>
+                      <TableCell className="max-w-[160px] truncate px-3 py-2 font-mono text-fg">
                         <div>{v.versionId}</div>
                         {v.lastModified && (
                           <RelativeTime value={v.lastModified} className="text-2xs text-faint" />
                         )}
-                      </td>
-                      <td className="px-3 py-2">
+                      </TableCell>
+                      <TableCell className="px-3 py-2">
                         <div className="flex flex-wrap gap-1">
                           {v.isLatest && (
                             <Badge tone="ok" size="xs">
@@ -354,25 +365,25 @@ const ObjectDetailBody: React.FC<{
                             </Badge>
                           )}
                         </div>
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums text-fg-2">
+                      </TableCell>
+                      <TableCell className="px-3 py-2 text-right font-mono tabular-nums text-fg-2">
                         {f.bytes(v.size)}
-                      </td>
-                      <td className="px-3 py-2 text-right">
+                      </TableCell>
+                      <TableCell className="px-3 py-2 text-right">
                         {canDelete && (
                           <Button
                             size="xs"
-                            variant="danger-outline"
+                            variant="destructive-outline"
                             onClick={() => openDeleteDialog(v.versionId)}
                           >
                             <Trash2 className="size-3.5" />
                           </Button>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </DetailSection>

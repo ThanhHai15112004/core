@@ -194,7 +194,7 @@ export const JobsFailureGroupsTab: React.FC<JobsFailureGroupsTabProps> = ({
           actions={
             <Button
               size="sm"
-              variant="danger"
+              variant="destructive"
               onClick={() => onFilterInExplorer({ status: 'retrying' })}
             >
               <RotateCw className="size-3.5" />

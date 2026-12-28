@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Eye, EyeOff, KeyRound, LayoutGrid, Loader2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, KeyRound, LayoutGrid, ShieldCheck } from 'lucide-react';
 import { useLocale } from '@core/i18n/index';
 import { Link, useNavigate } from '@core/router';
 import { AccentPicker, LocaleToggle, ThemeToggle } from '@core/ui/layout';
-import { Button, Input } from '@core/ui/primitives';
+import { Button, Input, Spinner } from '@core/ui/primitives';
 import type { MfaMethodType } from '../../../auth/types/auth.types';
 import { frontendConfig } from '../../../../config/index';
 import { ROUTES } from '../../../../routes/index';
@@ -132,8 +132,8 @@ export const AdminLoginPage: React.FC<{ redirectTo?: string }> = ({ redirectTo }
               </div>
             </div>
 
-            <Button type="submit" variant="primary" className="w-full" disabled={submitting}>
-              {submitting && <Loader2 className="size-4 animate-spin" />}
+            <Button type="submit" variant="default" className="w-full" disabled={submitting}>
+              {submitting && <Spinner size="sm" />}
               <span>{submitting ? t('admin.auth.signingIn') : t('admin.auth.signIn')}</span>
             </Button>
           </form>
@@ -168,7 +168,7 @@ export const AdminLoginPage: React.FC<{ redirectTo?: string }> = ({ redirectTo }
                 <ArrowLeft className="size-3.5" />
                 <span>{t('admin.auth.backToLogin')}</span>
               </Button>
-              <Button type="submit" variant="primary" className="flex-1" disabled={submitting}>
+              <Button type="submit" variant="default" className="flex-1" disabled={submitting}>
                 <KeyRound className="size-3.5" />
                 <span>{t('admin.auth.verifyMfa')}</span>
               </Button>

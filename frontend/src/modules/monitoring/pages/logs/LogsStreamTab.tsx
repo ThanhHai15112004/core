@@ -626,7 +626,7 @@ export const LogsStreamTab: React.FC<LogsStreamTabProps> = ({
             )}
             <Button
               size="xs"
-              variant={wrapLines ? 'primary' : 'ghost'}
+              variant={wrapLines ? 'default' : 'ghost'}
               onClick={() => setWrapLines((v) => !v)}
             >
               <WrapText className="size-3.5" />
@@ -655,7 +655,7 @@ export const LogsStreamTab: React.FC<LogsStreamTabProps> = ({
           <div className="relative">
             {liveTail && pausedCount > 0 && (
               <div className="sticky top-9 z-20 flex justify-center px-4 pt-2">
-                <Button size="xs" variant="primary" onClick={handleJumpToTop}>
+                <Button size="xs" variant="default" onClick={handleJumpToTop}>
                   <ArrowUp className="size-3.5" />
                   <span>
                     {t('mon.logs.stream.floatingNewLines', { count: pausedCount })}

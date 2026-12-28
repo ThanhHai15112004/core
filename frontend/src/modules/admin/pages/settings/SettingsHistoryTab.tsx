@@ -4,7 +4,17 @@ import { useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
 import { RelativeTime } from '@core/ui/blocks';
-import { Button, Hint, Input } from '@core/ui/primitives';
+import {
+  Button,
+  Hint,
+  Input,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@core/ui/primitives';
 import { adminSettingsApi } from '../../services/admin-settings.api';
 import { formatSettingValuePreview } from './setting-helpers';
 
@@ -60,44 +70,44 @@ export const SettingsHistoryTab: React.FC = () => {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left text-xs">
-          <thead>
-            <tr className="border-b border-border bg-bg text-muted">
-              <th className="px-3 py-2.5">{t('admin.settings.history.colKey')}</th>
-              <th className="px-3 py-2.5">{t('admin.settings.history.colScope')}</th>
-              <th className="px-3 py-2.5">{t('admin.settings.history.colChange')}</th>
-              <th className="px-3 py-2.5">{t('admin.settings.history.colActor')}</th>
-              <th className="px-3 py-2.5">{t('admin.settings.history.colTime')}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+        <Table className="w-full border-collapse text-left text-xs">
+          <TableHeader>
+            <TableRow className="border-b border-border bg-bg text-muted">
+              <TableHead className="px-3 py-2.5">{t('admin.settings.history.colKey')}</TableHead>
+              <TableHead className="px-3 py-2.5">{t('admin.settings.history.colScope')}</TableHead>
+              <TableHead className="px-3 py-2.5">{t('admin.settings.history.colChange')}</TableHead>
+              <TableHead className="px-3 py-2.5">{t('admin.settings.history.colActor')}</TableHead>
+              <TableHead className="px-3 py-2.5">{t('admin.settings.history.colTime')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-border">
             {rows.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="py-12 text-center text-xs text-muted">
+              <TableRow>
+                <TableCell colSpan={5} className="py-12 text-center text-xs text-muted">
                   {t('admin.settings.history.empty')}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               rows.map((rec) => (
-                <tr key={rec.id} className="hover:bg-panel-2">
-                  <td className="px-3 py-2.5 font-mono text-2xs font-medium text-fg">
+                <TableRow key={rec.id} className="hover:bg-panel-2">
+                  <TableCell className="px-3 py-2.5 font-mono text-2xs font-medium text-fg">
                     {rec.settingKey}
-                  </td>
-                  <td className="px-3 py-2.5 font-mono text-2xs text-fg-2">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 font-mono text-2xs text-fg-2">
                     {`${rec.environment}${rec.organizationUnitId ? ` · #${rec.organizationUnitId}` : ''}`}
-                  </td>
-                  <td className="max-w-72 truncate px-3 py-2.5 font-mono text-2xs text-muted">
+                  </TableCell>
+                  <TableCell className="max-w-72 truncate px-3 py-2.5 font-mono text-2xs text-muted">
                     {`${formatSettingValuePreview(rec.oldValue)} → ${formatSettingValuePreview(rec.newValue)}`}
-                  </td>
-                  <td className="px-3 py-2.5 text-fg-2">{rec.actorIdentifier || '—'}</td>
-                  <td className="px-3 py-2.5 whitespace-nowrap text-muted">
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 text-fg-2">{rec.actorIdentifier || '—'}</TableCell>
+                  <TableCell className="px-3 py-2.5 whitespace-nowrap text-muted">
                     <RelativeTime value={rec.createdAt} />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

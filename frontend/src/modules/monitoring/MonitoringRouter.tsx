@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
-import { Loader2 } from 'lucide-react';
 import { Navigate, Route, Routes, useLocation } from '@core/router';
+import { Spinner } from '@core/ui/primitives';
 import { MONITORING_BASE_PATH } from './constants/monitoring.constants';
 import {
   LEGACY_SECTION_ALIAS,
@@ -37,7 +37,7 @@ const {
 
 const MonitoringRouteFallback: React.FC = () => (
   <div className="flex min-h-[260px] items-center justify-center">
-    <Loader2 className="size-6 animate-spin text-primary-hover" />
+    <Spinner size="lg" className="text-primary-hover" />
   </div>
 );
 

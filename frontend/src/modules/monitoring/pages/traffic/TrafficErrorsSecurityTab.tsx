@@ -144,7 +144,7 @@ export const TrafficErrorsSecurityTab: React.FC<TrafficErrorsSecurityTabProps> =
             <div onClick={(e) => e.stopPropagation()}>
               <Button
                 size="xs"
-                variant={item.serverErrors > 0 ? 'danger-outline' : 'secondary'}
+                variant={item.serverErrors > 0 ? 'destructive-outline' : 'secondary'}
                 onClick={() => onOpenLogs(item.route, filter)}
               >
                 <FileText />

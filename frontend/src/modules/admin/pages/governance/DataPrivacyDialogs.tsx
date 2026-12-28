@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { toast } from 'sonner';
 import { useAppMutation } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import {
@@ -18,6 +17,7 @@ import {
   SelectValue,
   Switch,
   Textarea,
+  toast,
 } from '@core/ui/primitives';
 import {
   adminGovernanceApi,

@@ -13,7 +13,6 @@ import {
   Trash2,
   Webhook,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime, formatNumber } from '@core/lib/format';
@@ -27,6 +26,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -243,40 +249,40 @@ export const OutboundEndpointsTab: React.FC = () => {
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-xs">
-          <table className="w-full table-fixed border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
-                <th className="w-64 px-4 py-2.5 whitespace-nowrap">
+          <Table className="w-full table-fixed border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
+                <TableHead className="w-64 px-4 py-2.5 whitespace-nowrap">
                   {t('admin.webhooks.endpoints.table.endpoint')}
-                </th>
-                <th className="w-48 px-3 py-2.5 whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-48 px-3 py-2.5 whitespace-nowrap">
                   {t('admin.webhooks.endpoints.table.events')}
-                </th>
-                <th className="w-32 px-3 py-2.5 whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-32 px-3 py-2.5 whitespace-nowrap">
                   {t('admin.webhooks.endpoints.table.policy')}
-                </th>
-                <th className="w-36 px-3 py-2.5 whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-36 px-3 py-2.5 whitespace-nowrap">
                   {t('admin.webhooks.endpoints.table.status')}
-                </th>
-                <th className="w-40 px-3 py-2.5 whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-40 px-3 py-2.5 whitespace-nowrap">
                   {t('admin.webhooks.endpoints.table.lastSuccess')}
-                </th>
-                <th className="w-40 px-4 py-2.5 text-right whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-40 px-4 py-2.5 text-right whitespace-nowrap">
                   {t('admin.webhooks.common.actions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {filtered.map((ep) => {
                 const isRowBusy = busyId === ep.id;
                 const extraCount = ep.events.length > 2 ? ep.events.length - 2 : 0;
                 return (
-                  <tr key={ep.id} className="hover:bg-surface-subtle/60">
-                    <td className="overflow-hidden px-4 py-2.5">
+                  <TableRow key={ep.id} className="hover:bg-surface-subtle/60">
+                    <TableCell className="overflow-hidden px-4 py-2.5">
                       <div className="truncate font-medium text-fg">{ep.name}</div>
                       <div className="truncate font-mono text-[11px] text-muted">{ep.url}</div>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <div className="flex flex-wrap gap-1">
                         {ep.events.slice(0, 2).map((ev) => (
                           <Badge key={ev} tone="info" variant="outline" className="font-mono text-[11px]">
@@ -289,14 +295,14 @@ export const OutboundEndpointsTab: React.FC = () => {
                           </span>
                         )}
                       </div>
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-[11px] text-muted">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-[11px] text-muted">
                       <div>{t('admin.webhooks.common.ms', { value: ep.timeoutMs })}</div>
                       <div>
                         {ep.maxRetries}x / {ep.failureThreshold}
                       </div>
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <Badge tone={endpointStatusTone(ep.statusName)} variant="soft">
                         {getEndpointStatusLabel(t, ep.statusName)}
                       </Badge>
@@ -307,13 +313,13 @@ export const OutboundEndpointsTab: React.FC = () => {
                           })}
                         </div>
                       )}
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-[11px] text-muted">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 font-mono text-[11px] text-muted">
                       {ep.lastSuccessAt
                         ? formatDateTime(ep.lastSuccessAt, locale)
                         : t('admin.webhooks.common.none')}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5 text-right">
                       <div className="inline-flex items-center justify-end gap-1">
                         {canManage && (
                           <Button
@@ -381,12 +387,12 @@ export const OutboundEndpointsTab: React.FC = () => {
                           </Button>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

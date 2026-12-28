@@ -347,7 +347,7 @@ export const ReadinessPilotTab: React.FC<ReadinessPilotTabProps> = ({
                 ))}
               </SelectContent>
             </Select>
-            <Button size="xs" variant="primary" onClick={() => setCreateOpen(true)}>
+            <Button size="xs" variant="default" onClick={() => setCreateOpen(true)}>
               <Plus />
               <span>{t('mon.releases.readiness.feedbackAddBtn')}</span>
             </Button>
@@ -455,7 +455,7 @@ export const ReadinessPilotTab: React.FC<ReadinessPilotTabProps> = ({
               <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
                 {t('ui.action.cancel')}
               </Button>
-              <Button type="submit" variant="primary" disabled={createMut.isPending}>
+              <Button type="submit" variant="default" disabled={createMut.isPending}>
                 {t('mon.releases.readiness.createSubmit')}
               </Button>
             </DialogFooter>
@@ -549,7 +549,7 @@ export const ReadinessPilotTab: React.FC<ReadinessPilotTabProps> = ({
                   <Textarea value={resolutionNote} onChange={(e) => setResolutionNote(e.target.value)} rows={3} />
                 </label>
                 <div className="flex justify-end">
-                  <Button type="submit" variant="primary" size="sm" disabled={updateMut.isPending}>
+                  <Button type="submit" variant="default" size="sm" disabled={updateMut.isPending}>
                     {t('mon.releases.readiness.updateSubmit')}
                   </Button>
                 </div>

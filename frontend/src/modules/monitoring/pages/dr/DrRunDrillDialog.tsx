@@ -148,7 +148,7 @@ const DrRunDrillBody: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         <Button type="button" variant="secondary" onClick={onClose} disabled={drillMut.isPending}>
           {t('ui.action.cancel')}
         </Button>
-        <Button type="submit" variant="primary" disabled={drillMut.isPending}>
+        <Button type="submit" variant="default" disabled={drillMut.isPending}>
           <CheckCircle2 className="size-3.5" />
           <span>
             {drillMut.isPending

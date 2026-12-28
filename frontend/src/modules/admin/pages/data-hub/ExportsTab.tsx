@@ -9,7 +9,6 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime, formatNumber } from '@core/lib/format';
@@ -23,6 +22,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -290,45 +296,45 @@ export const ExportsTab: React.FC = () => {
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-          <table className="w-full table-fixed text-left text-xs">
-            <thead className="border-b border-border bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
-              <tr>
-                <th className="px-4 py-2.5">{t('admin.dataHub.exports.columns.profileFile')}</th>
-                <th className="w-24 px-3 py-2.5">{t('admin.dataHub.exports.columns.format')}</th>
-                <th className="w-24 px-3 py-2.5">{t('admin.dataHub.exports.columns.rows')}</th>
-                <th className="w-40 px-3 py-2.5">{t('admin.dataHub.exports.columns.expiresAt')}</th>
-                <th className="w-28 px-3 py-2.5">{t('admin.dataHub.exports.columns.status')}</th>
-                <th className="w-24 px-4 py-2.5 text-right">
+          <Table className="w-full table-fixed text-left text-xs">
+            <TableHeader className="border-b border-border bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
+              <TableRow>
+                <TableHead className="px-4 py-2.5">{t('admin.dataHub.exports.columns.profileFile')}</TableHead>
+                <TableHead className="w-24 px-3 py-2.5">{t('admin.dataHub.exports.columns.format')}</TableHead>
+                <TableHead className="w-24 px-3 py-2.5">{t('admin.dataHub.exports.columns.rows')}</TableHead>
+                <TableHead className="w-40 px-3 py-2.5">{t('admin.dataHub.exports.columns.expiresAt')}</TableHead>
+                <TableHead className="w-28 px-3 py-2.5">{t('admin.dataHub.exports.columns.status')}</TableHead>
+                <TableHead className="w-24 px-4 py-2.5 text-right">
                   {t('admin.dataHub.exports.columns.actions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {filtered.map((item) => (
-                <tr key={item.id} className="transition-colors hover:bg-surface-subtle/40">
-                  <td className="overflow-hidden px-4 py-3">
+                <TableRow key={item.id} className="transition-colors hover:bg-surface-subtle/40">
+                  <TableCell className="overflow-hidden px-4 py-3">
                     <div className="truncate font-semibold text-fg">{item.fileName}</div>
                     <div className="mt-0.5 truncate font-mono text-[11px] text-muted">
                       {`${item.profileCode} · ${item.module}`}
                     </div>
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
                     <Badge variant="outline" tone="unknown">
                       {item.format.toUpperCase()}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-3 font-mono text-fg whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 font-mono text-fg whitespace-nowrap">
                     {formatNumber(item.totalExported, locale)}
-                  </td>
-                  <td className="px-3 py-3 font-mono text-[11px] text-muted">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 font-mono text-[11px] text-muted">
                     {item.expiresAt ? formatDateTime(item.expiresAt, locale) : '—'}
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
                     <Badge variant="soft" tone={jobStatusTone(item.status)}>
                       {t(`admin.dataHub.statuses.${item.status}`)}
                     </Badge>
-                  </td>
-                  <td className="px-4 py-3 text-right">
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-right">
                     <div className="inline-flex items-center justify-end gap-1">
                       {item.downloadToken && !item.isExpired && (
                         <Button
@@ -357,11 +363,11 @@ export const ExportsTab: React.FC = () => {
                         </Button>
                       )}
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

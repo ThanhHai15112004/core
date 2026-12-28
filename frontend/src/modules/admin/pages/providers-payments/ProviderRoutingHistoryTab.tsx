@@ -1,6 +1,5 @@
 import React, { useDeferredValue, useMemo, useState } from 'react';
 import { Building2, Compass, History, Pencil, Plus, Search, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime } from '@core/lib/format';
@@ -21,6 +20,13 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -296,52 +302,52 @@ export const ProviderRoutingHistoryTab: React.FC = () => {
           />
         ) : (
           <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-xs">
-            <table className="w-full table-fixed border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
-                  <th className="w-56 px-4 py-2.5 whitespace-nowrap">
+            <Table className="w-full table-fixed border-collapse text-left text-xs">
+              <TableHeader>
+                <TableRow className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
+                  <TableHead className="w-56 px-4 py-2.5 whitespace-nowrap">
                     {t('admin.providersPayments.routing.assignments.unitColumn')}
-                  </th>
-                  <th className="w-28 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-28 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.providersPayments.routing.assignments.typeColumn')}
-                  </th>
-                  <th className="w-44 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-44 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.providersPayments.routing.assignments.primaryColumn')}
-                  </th>
-                  <th className="w-44 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-44 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.providersPayments.routing.assignments.fallbackColumn')}
-                  </th>
-                  <th className="w-24 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-24 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.providersPayments.routing.assignments.enabledColumn')}
-                  </th>
-                  <th className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
                     {t('admin.providersPayments.common.actions')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {filteredAssignments.map((row) => (
-                  <tr key={row.id} className="hover:bg-surface-subtle/60">
-                    <td className="overflow-hidden px-4 py-2.5">
+                  <TableRow key={row.id} className="hover:bg-surface-subtle/60">
+                    <TableCell className="overflow-hidden px-4 py-2.5">
                       <div className="truncate font-medium text-fg">
                         {unitNameMap.get(row.organizationUnitId) ?? `#${row.organizationUnitId}`}
                       </div>
                       {row.notes && <div className="truncate text-[11px] text-muted">{row.notes}</div>}
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <Badge tone="info" variant="soft">
                         {getProviderTypeLabel(t, row.providerType)}
                       </Badge>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <div className="truncate font-medium text-fg">
                         {row.primaryProviderName ?? `#${row.primaryProviderId}`}
                       </div>
                       <div className="truncate font-mono text-[11px] text-muted">
                         {row.primaryProviderCode ?? t('admin.providersPayments.common.none')}
                       </div>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <div className="truncate font-medium text-fg">
                         {row.fallbackProviderName ?? t('admin.providersPayments.common.none')}
                       </div>
@@ -350,15 +356,15 @@ export const ProviderRoutingHistoryTab: React.FC = () => {
                           {row.fallbackProviderCode}
                         </div>
                       )}
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <Badge tone={row.isEnabled ? 'ok' : 'unknown'} variant="soft">
                         {row.isEnabled
                           ? t('admin.providersPayments.common.yes')
                           : t('admin.providersPayments.common.no')}
                       </Badge>
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5 text-right">
                       {canManage && (
                         <div className="inline-flex items-center justify-end gap-1">
                           <Button
@@ -383,11 +389,11 @@ export const ProviderRoutingHistoryTab: React.FC = () => {
                           </Button>
                         </div>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
       </div>
@@ -438,58 +444,58 @@ export const ProviderRoutingHistoryTab: React.FC = () => {
           />
         ) : (
           <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-xs">
-            <table className="w-full table-fixed border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
-                  <th className="w-40 px-4 py-2.5 whitespace-nowrap">
+            <Table className="w-full table-fixed border-collapse text-left text-xs">
+              <TableHeader>
+                <TableRow className="border-b border-border bg-surface-subtle text-[11px] font-semibold tracking-wider text-muted uppercase">
+                  <TableHead className="w-40 px-4 py-2.5 whitespace-nowrap">
                     {t('admin.providersPayments.routing.histories.timeColumn')}
-                  </th>
-                  <th className="w-44 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-44 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.providersPayments.routing.histories.providerColumn')}
-                  </th>
-                  <th className="w-32 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-32 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.providersPayments.routing.histories.actionColumn')}
-                  </th>
-                  <th className="w-52 px-3 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-52 px-3 py-2.5 whitespace-nowrap">
                     {t('admin.providersPayments.routing.histories.actorColumn')}
-                  </th>
-                  <th className="w-48 px-4 py-2.5 whitespace-nowrap">
+                  </TableHead>
+                  <TableHead className="w-48 px-4 py-2.5 whitespace-nowrap">
                     {t('admin.providersPayments.routing.histories.changedFieldsColumn')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {filteredHistories.map((h) => (
-                  <tr key={h.id} className="hover:bg-surface-subtle/60">
-                    <td className="px-4 py-2.5 font-mono text-[11px] text-muted">
+                  <TableRow key={h.id} className="hover:bg-surface-subtle/60">
+                    <TableCell className="px-4 py-2.5 font-mono text-[11px] text-muted">
                       {formatDateTime(h.createdAt, locale)}
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <div className="truncate font-mono text-fg">{h.providerCode}</div>
                       <div className="truncate text-[11px] text-muted">
                         {getProviderTypeLabel(t, h.providerType)}
                       </div>
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5">
                       <Badge tone="info" variant="soft">
                         {getHistoryActionLabel(t, h.action)}
                       </Badge>
-                    </td>
-                    <td className="overflow-hidden px-3 py-2.5">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-3 py-2.5">
                       <div className="truncate font-medium text-fg">
                         {h.actorIdentifier ?? t('admin.providersPayments.common.none')}
                       </div>
                       {h.reason && <div className="truncate text-[11px] text-muted">{h.reason}</div>}
-                    </td>
-                    <td className="overflow-hidden px-4 py-2.5 font-mono text-[11px] text-muted">
+                    </TableCell>
+                    <TableCell className="overflow-hidden px-4 py-2.5 font-mono text-[11px] text-muted">
                       <div className="truncate">
                         {h.changedFields.join(', ') || t('admin.providersPayments.common.none')}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
       </div>

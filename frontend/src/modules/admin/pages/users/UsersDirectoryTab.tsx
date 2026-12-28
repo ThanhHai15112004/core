@@ -11,7 +11,6 @@ import {
   ShieldOff,
   Users,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -26,6 +25,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { USER_STATUS } from '../../../users/enum/users.enum';
 import type {
@@ -330,7 +336,7 @@ export const UsersDirectoryTab: React.FC = () => {
               </Button>
             </Hint>
 
-            <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+            <Button variant="default" size="sm" onClick={() => setCreateOpen(true)}>
               <Plus />
               <span>{t('admin.users.actions.create')}</span>
             </Button>
@@ -339,25 +345,25 @@ export const UsersDirectoryTab: React.FC = () => {
 
         {/* Table */}
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left">
-            <thead>
-              <tr className="border-b border-border bg-bg text-xs font-medium text-muted">
-                <th className="px-3 py-2.5">{t('admin.users.table.user')}</th>
-                <th className="px-3 py-2.5">{t('admin.users.table.unit')}</th>
-                <th className="px-3 py-2.5">{t('admin.users.table.roles')}</th>
-                <th className="px-3 py-2.5">{t('admin.users.table.status')}</th>
-                <th className="px-3 py-2.5 text-center">{t('admin.users.table.mfa')}</th>
-                <th className="px-3 py-2.5">{t('admin.users.table.lastLogin')}</th>
-                <th className="px-3 py-2.5 text-right" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border text-xs">
+          <Table className="w-full border-collapse text-left">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-xs font-medium text-muted">
+                <TableHead className="px-3 py-2.5">{t('admin.users.table.user')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.users.table.unit')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.users.table.roles')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.users.table.status')}</TableHead>
+                <TableHead className="px-3 py-2.5 text-center">{t('admin.users.table.mfa')}</TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.users.table.lastLogin')}</TableHead>
+                <TableHead className="px-3 py-2.5 text-right" />
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border text-xs">
               {rows.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={7} className="py-12 text-center text-xs text-muted">
                     {t('admin.users.table.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 rows.map((u) => {
                   const primaryOrg =
@@ -366,7 +372,7 @@ export const UsersDirectoryTab: React.FC = () => {
                   const extraRoles = u.roles.length > 1 ? ` +${u.roles.length - 1}` : '';
                   const activeRow = selectedUserId === u.id;
                   return (
-                    <tr
+                    <TableRow
                       key={u.id}
                       onClick={() => setSelectedUserId(u.id)}
                       className={cn(
@@ -374,7 +380,7 @@ export const UsersDirectoryTab: React.FC = () => {
                         activeRow && 'bg-accent-soft',
                       )}
                     >
-                      <td className="px-3 py-3">
+                      <TableCell className="px-3 py-3">
                         <div className="flex items-center gap-2.5">
                           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-panel-2 text-2xs font-semibold text-fg">
                             {getUserInitials(u.fullName || u.username)}
@@ -386,11 +392,11 @@ export const UsersDirectoryTab: React.FC = () => {
                             <div className="truncate text-2xs text-muted">{u.email}</div>
                           </div>
                         </div>
-                      </td>
-                      <td className="max-w-44 truncate px-3 py-3 text-fg-2">
+                      </TableCell>
+                      <TableCell className="max-w-44 truncate px-3 py-3 text-fg-2">
                         {primaryOrg?.name ?? '-'}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 whitespace-nowrap">
                         {firstRole ? (
                           <Hint content={u.roles.map((r) => r.name).join(', ')}>
                             <span className="inline-block max-w-28 truncate rounded-md border border-border bg-bg px-2 py-0.5 text-2xs font-medium text-fg-2">
@@ -400,11 +406,11 @@ export const UsersDirectoryTab: React.FC = () => {
                         ) : (
                           <span className="text-muted">-</span>
                         )}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 whitespace-nowrap">
                         <UserStatusPill status={u.status} statusName={u.statusName} />
-                      </td>
-                      <td className="px-3 py-3 text-center">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 text-center">
                         <Hint
                           content={
                             u.mfaEnabled ? t('admin.overview.mfaOn') : t('admin.overview.mfaOff')
@@ -423,11 +429,11 @@ export const UsersDirectoryTab: React.FC = () => {
                             )}
                           </span>
                         </Hint>
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap text-muted">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 whitespace-nowrap text-muted">
                         {u.lastLoginAt ? <RelativeTime value={u.lastLoginAt} /> : '-'}
-                      </td>
-                      <td className="px-3 py-3 text-right whitespace-nowrap">
+                      </TableCell>
+                      <TableCell className="px-3 py-3 text-right whitespace-nowrap">
                         <Hint content={t('admin.users.actions.detail')}>
                           <Button
                             variant="ghost"
@@ -441,13 +447,13 @@ export const UsersDirectoryTab: React.FC = () => {
                             <Pencil />
                           </Button>
                         </Hint>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
 
         {/* Pagination Footer */}

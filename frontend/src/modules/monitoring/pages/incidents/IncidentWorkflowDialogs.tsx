@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
+  Textarea,
 } from '@core/ui/primitives';
 import type { IncidentView } from '../../types/incidents-ops.types';
 
@@ -156,7 +157,7 @@ const DialogFormInner: React.FC<{
         {(mode === 'mitigate' || mode === 'resolve') && (
           <label className="flex flex-col gap-1 text-xs font-medium text-muted">
             <span>{t('mon.incidents.dialogs.mitigationSummaryLabel')}</span>
-            <textarea
+            <Textarea
               value={mitigationSummary}
               onChange={(e) => setMitigationSummary(e.target.value)}
               placeholder={t('mon.incidents.dialogs.mitigationSummaryPlaceholder')}
@@ -164,8 +165,7 @@ const DialogFormInner: React.FC<{
               required
               minLength={3}
               maxLength={4000}
-              className="w-full rounded-md border border-border-strong bg-bg px-2.5 py-2 text-sm text-fg placeholder:text-faint focus-visible:border-focus focus-visible:outline-none"
-            />
+                          />
           </label>
         )}
 
@@ -173,7 +173,7 @@ const DialogFormInner: React.FC<{
           <>
             <label className="flex flex-col gap-1 text-xs font-medium text-muted">
               <span>{t('mon.incidents.dialogs.rootCauseLabel')}</span>
-              <textarea
+              <Textarea
                 value={rootCause}
                 onChange={(e) => setRootCause(e.target.value)}
                 placeholder={t('mon.incidents.dialogs.rootCausePlaceholder')}
@@ -181,8 +181,7 @@ const DialogFormInner: React.FC<{
                 required
                 minLength={3}
                 maxLength={4000}
-                className="w-full rounded-md border border-border-strong bg-bg px-2.5 py-2 text-sm text-fg placeholder:text-faint focus-visible:border-focus focus-visible:outline-none"
-              />
+                              />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-muted">
               <span>{t('mon.incidents.dialogs.resolutionNoteLabel')}</span>
@@ -214,7 +213,7 @@ const DialogFormInner: React.FC<{
         <Button type="button" variant="secondary" disabled={loading} onClick={onCancel}>
           <span>{t('mon.incidents.common.cancel')}</span>
         </Button>
-        <Button type="submit" variant="primary" disabled={!canSubmit}>
+        <Button type="submit" variant="default" disabled={!canSubmit}>
           <span>
             {mode === 'ack'
               ? t('mon.incidents.dialogs.confirmAck')

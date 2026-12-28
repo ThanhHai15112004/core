@@ -303,7 +303,7 @@ const RestoreActionBody: React.FC<{
         </Button>
         <Button
           type="submit"
-          variant={isLiveMode ? 'danger' : 'primary'}
+          variant={isLiveMode ? 'destructive' : 'default'}
           disabled={
             restoreMut.isPending ||
             liveBlockedByEnv ||

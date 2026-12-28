@@ -1,6 +1,5 @@
 import React, { useDeferredValue, useMemo, useState } from 'react';
 import { CheckCircle2, Globe, Plus, RefreshCw, ShieldOff, Trash2, UserCheck } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -16,6 +15,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import {
@@ -186,7 +192,7 @@ export const ApprovalDelegationsTab: React.FC = () => {
           {canDelegate && (
             <Button
               type="button"
-              variant="primary"
+              variant="default"
               size="sm"
               onClick={() => setCreateOpen(true)}
             >
@@ -199,33 +205,33 @@ export const ApprovalDelegationsTab: React.FC = () => {
 
       <div className="overflow-hidden rounded-2xl border border-border bg-panel">
         <div className="overflow-x-auto">
-          <table className="w-full table-fixed border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-bg text-muted">
-                <th className="w-56 px-4 py-2.5">
+          <Table className="w-full table-fixed border-collapse text-left text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-bg text-muted">
+                <TableHead className="w-56 px-4 py-2.5">
                   {t('admin.workflows.delegations.colFromTo')}
-                </th>
-                <th className="w-56 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-56 px-3 py-2.5">
                   {t('admin.workflows.delegations.colWindow')}
-                </th>
-                <th className="px-3 py-2.5">{t('admin.workflows.delegations.colScope')}</th>
-                <th className="w-32 px-3 py-2.5">{t('admin.workflows.delegations.colStatus')}</th>
-                <th className="w-24 px-3 py-2.5 text-right">
+                </TableHead>
+                <TableHead className="px-3 py-2.5">{t('admin.workflows.delegations.colScope')}</TableHead>
+                <TableHead className="w-32 px-3 py-2.5">{t('admin.workflows.delegations.colStatus')}</TableHead>
+                <TableHead className="w-24 px-3 py-2.5 text-right">
                   {t('admin.workflows.delegations.colActions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-12 text-center text-xs text-muted">
+                <TableRow>
+                  <TableCell colSpan={5} className="py-12 text-center text-xs text-muted">
                     {t('admin.workflows.delegations.empty')}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 filtered.map((rule) => (
-                  <tr key={rule.id} className="hover:bg-panel-2">
-                    <td className="px-4 py-3">
+                  <TableRow key={rule.id} className="hover:bg-panel-2">
+                    <TableCell className="px-4 py-3">
                       <div className="font-mono text-xs font-medium text-fg">
                         {t('admin.workflows.delegations.fromToLabel', {
                           from: rule.fromUserId,
@@ -235,11 +241,11 @@ export const ApprovalDelegationsTab: React.FC = () => {
                       {rule.reason && (
                         <div className="mt-0.5 truncate text-2xs text-muted">{rule.reason}</div>
                       )}
-                    </td>
-                    <td className="px-3 py-3 font-mono text-2xs text-fg-2">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 font-mono text-2xs text-fg-2">
                       {`${formatDate(rule.effectiveFrom, locale)} → ${formatDate(rule.effectiveUntil, locale)}`}
-                    </td>
-                    <td className="px-3 py-3">
+                    </TableCell>
+                    <TableCell className="px-3 py-3">
                       {rule.workflowCodes.length === 0 && rule.entityTypes.length === 0 ? (
                         <span className="text-2xs text-muted">
                           {t('admin.workflows.delegations.allScope')}
@@ -258,15 +264,15 @@ export const ApprovalDelegationsTab: React.FC = () => {
                           ))}
                         </div>
                       )}
-                    </td>
-                    <td className="px-3 py-3">
+                    </TableCell>
+                    <TableCell className="px-3 py-3">
                       <Badge size="xs" tone={rule.isActive ? 'ok' : undefined}>
                         {rule.isActive
                           ? t('admin.workflows.delegations.activeBadge')
                           : t('admin.workflows.delegations.inactiveBadge')}
                       </Badge>
-                    </td>
-                    <td className="px-3 py-3 text-right">
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-right">
                       {canDelegate && rule.isActive && (
                         <Hint content={t('admin.workflows.actions.revoke')}>
                           <Button
@@ -280,12 +286,12 @@ export const ApprovalDelegationsTab: React.FC = () => {
                           </Button>
                         </Hint>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 

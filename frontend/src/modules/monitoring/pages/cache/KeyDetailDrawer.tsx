@@ -72,7 +72,7 @@ export const KeyDetailDrawer: React.FC<KeyDetailDrawerProps> = ({
           detail?.actionsEnabled && (
             <Button
               size="xs"
-              variant="danger-outline"
+              variant="destructive-outline"
               onClick={() => setConfirmDelete(true)}
             >
               <Trash2 className="size-3.5" />

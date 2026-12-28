@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Loader2, Sparkles } from 'lucide-react';
-import { toast } from 'sonner';
+import { Sparkles } from 'lucide-react';
 import { useAppMutation } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -15,6 +14,9 @@ import {
   DialogTitle,
   Hint,
   Input,
+  toast,
+  NativeSelect,
+  Spinner,
 } from '@core/ui/primitives';
 import type {
   OrganizationOptionSummary,
@@ -192,18 +194,17 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
               <label className="text-xs font-medium text-fg-2">
                 {t('admin.users.create.primaryUnit')}
               </label>
-              <select
+              <NativeSelect
                 value={primaryOrgId}
                 onChange={(e) => setPrimaryOrgId(e.target.value)}
-                className="h-9 w-full rounded-lg border border-border-strong bg-panel-2 px-3 text-sm text-fg outline-none focus:border-focus"
-              >
+                >
                 <option value="">{t('admin.users.filters.allUnits')}</option>
                 {organizations.map((org) => (
                   <option key={org.id} value={org.id}>
                     {org.name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
 
             {roles.length > 0 && (
@@ -239,8 +240,8 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               {t('admin.users.actions.cancel')}
             </Button>
-            <Button type="submit" variant="primary" disabled={creating}>
-              {creating && <Loader2 className="animate-spin" />}
+            <Button type="submit" variant="default" disabled={creating}>
+              {creating && <Spinner size="xs" />}
               <span>{t('admin.users.create.submit')}</span>
             </Button>
           </DialogFooter>

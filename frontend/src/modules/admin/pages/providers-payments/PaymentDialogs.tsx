@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CreditCard, RotateCcw, Webhook } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime } from '@core/lib/format';
@@ -27,6 +26,7 @@ import {
   SheetTitle,
   Switch,
   Textarea,
+  toast,
 } from '@core/ui/primitives';
 import {
   adminProvidersPaymentsApi,

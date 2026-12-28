@@ -13,7 +13,6 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { cn } from '@core/lib/cn';
@@ -28,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  toast,
 } from '@core/ui/primitives';
 import type { SystemSettingSummary } from '../../../settings/types/settings.types';
 import { useAdminAuth } from '../../context/admin-auth-context';
@@ -320,7 +320,7 @@ export const SettingsEditorTab: React.FC = () => {
               </Button>
               <Button
                 type="button"
-                variant="primary"
+                variant="default"
                 size="sm"
                 onClick={() => setSettingModalOpen(true)}
               >
@@ -351,7 +351,7 @@ export const SettingsEditorTab: React.FC = () => {
             </Button>
             <Button
               type="button"
-              variant="primary"
+              variant="default"
               size="sm"
               disabled={savingBatch}
               onClick={() => saveBatch(undefined)}

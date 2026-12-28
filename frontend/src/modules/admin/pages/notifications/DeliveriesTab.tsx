@@ -8,7 +8,6 @@ import {
   Search,
   XCircle,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAppMutation, useLiveQuery } from '@core/data';
 import { useLocale } from '@core/i18n/index';
 import { formatDateTime, formatNumber } from '@core/lib/format';
@@ -21,6 +20,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  toast,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
 } from '@core/ui/primitives';
 import { useAdminAuth } from '../../context/admin-auth-context';
 import { adminNotificationsApi } from '../../services/admin-notifications.api';
@@ -297,63 +303,63 @@ export const DeliveriesTab: React.FC = () => {
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-          <table className="w-full table-fixed text-left text-xs">
-            <thead className="border-b border-border bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
-              <tr>
-                <th className="px-4 py-2.5">
+          <Table className="w-full table-fixed text-left text-xs">
+            <TableHeader className="border-b border-border bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
+              <TableRow>
+                <TableHead className="px-4 py-2.5">
                   {t('admin.notifications.deliveries.columns.destination')}
-                </th>
-                <th className="w-24 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-24 px-3 py-2.5">
                   {t('admin.notifications.deliveries.columns.channel')}
-                </th>
-                <th className="w-20 px-3 py-2.5 text-center">
+                </TableHead>
+                <TableHead className="w-20 px-3 py-2.5 text-center">
                   {t('admin.notifications.deliveries.columns.attempts')}
-                </th>
-                <th className="w-24 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-24 px-3 py-2.5">
                   {t('admin.notifications.deliveries.columns.cost')}
-                </th>
-                <th className="w-28 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-28 px-3 py-2.5">
                   {t('admin.notifications.deliveries.columns.status')}
-                </th>
-                <th className="w-36 px-3 py-2.5">
+                </TableHead>
+                <TableHead className="w-36 px-3 py-2.5">
                   {t('admin.notifications.deliveries.columns.queuedAt')}
-                </th>
-                <th className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
+                </TableHead>
+                <TableHead className="w-24 px-4 py-2.5 text-right whitespace-nowrap">
                   {t('admin.notifications.deliveries.columns.actions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border">
               {filtered.map((d) => (
-                <tr key={d.id} className="transition-colors hover:bg-surface-subtle/40">
-                  <td className="overflow-hidden px-4 py-3">
+                <TableRow key={d.id} className="transition-colors hover:bg-surface-subtle/40">
+                  <TableCell className="overflow-hidden px-4 py-3">
                     <div className="truncate font-semibold text-fg">{d.destination}</div>
                     <div className="mt-0.5 truncate font-mono text-[11px] text-muted">
                       {[d.providerCode, d.renderedSubject || d.errorMessage]
                         .filter(Boolean)
                         .join(' · ')}
                     </div>
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
                     <Badge variant="outline" tone="unknown">
                       {t(`admin.notifications.channels.${d.channelName}`)}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-3 text-center font-mono text-fg whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 text-center font-mono text-fg whitespace-nowrap">
                     {`${formatNumber(d.attemptCount, locale)} / ${formatNumber(d.maxAttempts, locale)}`}
-                  </td>
-                  <td className="px-3 py-3 font-mono text-[11px] text-fg whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 font-mono text-[11px] text-fg whitespace-nowrap">
                     {`${formatNumber(d.estimatedCost, locale)} ${d.currency}`}
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
                     <Badge variant="soft" tone={deliveryStatusTone(d.statusName)}>
                       {t(`admin.notifications.deliveryStatuses.${d.statusName}`)}
                     </Badge>
-                  </td>
-                  <td className="px-3 py-3 font-mono text-[11px] text-muted">
+                  </TableCell>
+                  <TableCell className="px-3 py-3 font-mono text-[11px] text-muted">
                     {formatDateTime(d.queuedAt, locale)}
-                  </td>
-                  <td className="px-4 py-3 text-right">
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-right">
                     {canSend && d.statusName === 'FAILED' && (
                       <Button
                         type="button"
@@ -367,11 +373,11 @@ export const DeliveriesTab: React.FC = () => {
                         <RotateCcw className="size-3.5 text-primary" />
                       </Button>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>

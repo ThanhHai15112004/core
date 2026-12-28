@@ -218,7 +218,7 @@ export const BackupRestoresTab: React.FC<BackupRestoresTabProps> = ({ onOpenRest
           title={t('mon.backups.restores.historyTitle')}
           hint={t('mon.backups.restores.historyHint')}
           actions={
-            <Button size="xs" variant="primary" onClick={onOpenRestoreDialog}>
+            <Button size="xs" variant="default" onClick={onOpenRestoreDialog}>
               <RotateCcw className="size-3.5" />
               <span>{t('mon.backups.restores.newRestoreBtn')}</span>
             </Button>
