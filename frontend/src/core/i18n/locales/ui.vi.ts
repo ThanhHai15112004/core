@@ -78,6 +78,14 @@ export const uiVi = {
     sortDesc: 'Sắp xếp giảm dần',
     rows: '{{count}} dòng',
     noMatch: 'Không có dòng nào khớp bộ lọc',
+    columns: 'Cột hiển thị',
+    toggleColumns: 'Bật / tắt cột',
+    resetColumns: 'Khôi phục mặc định',
+    searchPlaceholder: 'Tìm kiếm…',
+    selectedCount: 'Đã chọn {{count}} dòng',
+    selectAll: 'Chọn tất cả dòng',
+    selectRow: 'Chọn dòng',
+    rangeOf: 'trên {{total}}',
   },
   confirm: {
     typeToConfirm: 'Gõ {{word}} để xác nhận',
@@ -194,6 +202,12 @@ export const uiVi = {
     today: 'Hôm nay',
     previousMonth: 'Tháng trước',
     nextMonth: 'Tháng sau',
+    presets: 'Chọn nhanh',
+    last7Days: '7 ngày qua',
+    next7Days: '7 ngày tới',
+    last30Days: '30 ngày qua',
+    thisMonth: 'Tháng này',
+    apply: 'Áp dụng',
   },
   breadcrumb: {
     nav: 'Đường dẫn điều hướng',
@@ -356,6 +370,10 @@ export const uiVi = {
   collapsible: {
     showMore: 'Xem thêm',
     showLess: 'Thu gọn',
+  },
+  contextMenu: {
+    visualiseSafeCone: 'Hiển thị vùng nón an toàn',
+    rightClickHint: 'Nhấp chuột phải bất kỳ đâu trong vùng này',
   },
 };
 

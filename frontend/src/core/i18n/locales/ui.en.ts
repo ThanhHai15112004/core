@@ -79,6 +79,14 @@ export const uiEn: UiTranslation = {
     sortDesc: 'Sort descending',
     rows: '{{count}} rows',
     noMatch: 'No rows match the filter',
+    columns: 'Columns',
+    toggleColumns: 'Toggle columns',
+    resetColumns: 'Reset columns',
+    searchPlaceholder: 'Search…',
+    selectedCount: '{{count}} selected',
+    selectAll: 'Select all rows',
+    selectRow: 'Select row',
+    rangeOf: 'of {{total}}',
   },
   confirm: {
     typeToConfirm: 'Type {{word}} to confirm',
@@ -195,6 +203,12 @@ export const uiEn: UiTranslation = {
     today: 'Today',
     previousMonth: 'Previous month',
     nextMonth: 'Next month',
+    presets: 'Quick presets',
+    last7Days: 'Last 7 days',
+    next7Days: 'Next 7 days',
+    last30Days: 'Last 30 days',
+    thisMonth: 'This month',
+    apply: 'Apply',
   },
   breadcrumb: {
     nav: 'Breadcrumb',
@@ -357,5 +371,9 @@ export const uiEn: UiTranslation = {
   collapsible: {
     showMore: 'Show more',
     showLess: 'Show less',
+  },
+  contextMenu: {
+    visualiseSafeCone: 'Visualise Safe Cone',
+    rightClickHint: 'Right-click anywhere in this area',
   },
 };

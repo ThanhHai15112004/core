@@ -815,4 +815,102 @@ describe('@core/ui Common Kit (66 components)', () => {
     fireEvent.click(screen.getByRole('option', { name: /Translate/i }));
     expect(onAction).toHaveBeenCalledTimes(1);
   });
+
+  it('computes Safe Cone geometry accurately and runs SafeConeContextMenu submenu, toggle & async click', async () => {
+    // 1. Safe-triangle math (submenu opening to the right)
+    const rightTri = UI.buildSafeTriangle(
+      { x: 100, y: 150 },
+      { left: 220, top: 100, right: 400, bottom: 260, width: 180, height: 160 },
+      10,
+    );
+    expect(rightTri.side).toBe('right');
+    expect(UI.isPointInTriangle({ x: 160, y: 180 }, rightTri)).toBe(true);
+    expect(UI.isPointInTriangle({ x: 60, y: 150 }, rightTri)).toBe(false);
+
+    // 2. Interactive SafeConeContextMenu lifecycle
+    let resolveDup!: () => void;
+    const onDuplicate = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveDup = resolve;
+        }),
+    );
+    const onConeChange = vi.fn();
+
+    renderWithProviders(
+      <UI.SafeConeContextMenu
+        showSafeConeOption
+        defaultVisualizeSafeCone={false}
+        onVisualizeSafeConeChange={onConeChange}
+        items={[
+          { id: 'undo', label: 'Undo', shortcut: '⌘Z' },
+          { id: 'redo', label: 'Redo', shortcut: '⇧⌘Z', disabled: true },
+          { id: 'dup', label: 'Duplicate', shortcut: '⌘D', onSelect: onDuplicate },
+          {
+            type: 'submenu',
+            id: 'arrange',
+            label: 'Arrange',
+            items: [{ id: 'front', label: 'Bring to Front', shortcut: '⌘]' }],
+          },
+          { id: 'delete', label: 'Delete', variant: 'destructive' },
+        ]}
+      >
+        <div>Right-click target</div>
+      </UI.SafeConeContextMenu>,
+    );
+
+    // Open menu on contextmenu
+    fireEvent.contextMenu(screen.getByText('Right-click target'), { clientX: 80, clientY: 90 });
+    expect(screen.getByRole('menuitem', { name: /Undo/i })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: /Redo/i }).getAttribute('aria-disabled')).toBe('true');
+
+    // Open submenu via click/pointer
+    fireEvent.click(screen.getByRole('menuitem', { name: /Arrange/i }));
+    expect(screen.getByRole('menuitem', { name: /Bring to Front/i })).toBeTruthy();
+
+    // Toggle built-in Visualise Safe Cone keeps menu open
+    const toggleItem = screen.getByRole('menuitemcheckbox');
+    fireEvent.click(toggleItem);
+    expect(onConeChange).toHaveBeenCalledWith(true);
+
+    // Async item enters loading -> done -> closes menu
+    const dupItem = screen.getByRole('menuitem', { name: /Duplicate/i });
+    fireEvent.click(dupItem);
+    expect(onDuplicate).toHaveBeenCalledTimes(1);
+    expect(dupItem.getAttribute('data-busy-phase')).toBe('loading');
+
+    resolveDup();
+    await waitFor(() => {
+      expect(screen.queryByRole('menuitem', { name: /Undo/i })).toBeNull();
+    });
+  });
+
+  it('opens DatePicker pill and DateRangePicker with #12 RangeCalendar presets & summary cleanly', () => {
+    const onDateChange = vi.fn();
+    const onRangeChange = vi.fn();
+    const sampleDate = new Date(2026, 11, 29);
+
+    renderWithProviders(
+      <div>
+        <UI.DatePicker value={sampleDate} onChange={onDateChange} showTodayAction />
+        <UI.DateRangePicker onChange={onRangeChange} showPresets showSummary />
+      </div>,
+    );
+
+    // DatePicker pill shows formatted date & live day number inside glyph
+    const dateTrigger = screen.getByRole('button', { name: /2026/ });
+    fireEvent.click(dateTrigger);
+    expect(screen.getAllByText(/2026/).length).toBeGreaterThanOrEqual(2);
+
+    // Pick another day in floating calendar
+    const day23 = screen.getByRole('button', { name: /23/ });
+    fireEvent.click(day23);
+    expect(onDateChange).toHaveBeenCalledTimes(1);
+
+    // DateRangePicker opens RangeCalendar with quick presets
+    const rangeTrigger = screen.getAllByRole('button').find((b) => b.getAttribute('data-slot') === 'date-range-picker-trigger')!;
+    fireEvent.click(rangeTrigger);
+    fireEvent.click(screen.getByRole('button', { name: /7 ngày qua|Last 7 days/i }));
+    expect(onRangeChange).toHaveBeenCalledTimes(1);
+  });
 });

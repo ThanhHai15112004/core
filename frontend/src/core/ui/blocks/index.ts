@@ -6,7 +6,7 @@ export { Panel, PanelGrid, type PanelProps } from './Panel';
 export { PanelState, type PanelStateProps, type PanelStatus } from './PanelState';
 export { QueryView } from './QueryView';
 export { ModuleOffState } from './ModuleOffState';
-export { DataTable, type DataTableProps, type ColumnDef, type SortingState } from './DataTable';
+export * from './data-table';
 export { AlertList, type AlertItem } from './AlertList';
 export { ActivityFeed, type ActivityItem } from './ActivityFeed';
 export { ComparisonTable, type ComparisonRow } from './ComparisonTable';

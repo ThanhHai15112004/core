@@ -49,6 +49,8 @@
   --radius-lg: 12px;
   --radius-bento: 14px;
   --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
   --radius-full: 9999px;
 
   /* Motion tokens — GPU-composited (transform/opacity), nhất quán toàn hệ thống */
@@ -462,9 +464,11 @@
   --color-code-bg: var(--ui-code-bg);
   --color-code: var(--ui-code-text);
 
+  --shadow-xs: var(--ui-shadow-sm);
   --shadow-sm: var(--ui-shadow-sm);
   --shadow-md: var(--ui-shadow-md);
   --shadow-lg: var(--ui-shadow-lg);
+  --shadow-xl: var(--ui-shadow-lg);
 }
 
 /* Reset + nền tảng trong phạm vi app dùng kit (kể cả nội dung portal của Radix nằm trong body) */
@@ -581,5 +585,14 @@
       color-mix(in srgb, var(--ui-primary) 9%, transparent),
       transparent 72%
     );
+  }
+
+  .ui-dot-grid {
+    background-image: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--ui-border-strong) 72%, transparent) 1px,
+      transparent 1px
+    );
+    background-size: 20px 20px;
   }
 }

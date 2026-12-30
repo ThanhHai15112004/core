@@ -114,8 +114,19 @@ import { KitCard } from './KitCard';
 const byId = (id: string): KitCatalogItem => KIT_CATALOG.find((c) => c.id === id)!;
 
 export function KitBatchB({ visibleIds }: { visibleIds: Set<string> }) {
-  const [date, setDate] = useState<Date | undefined>(new Date());
-  const [range, setRange] = useState<DateRange | undefined>(undefined);
+  const [date, setDate] = useState<Date | undefined>(() => new Date());
+  const [dueDate, setDueDate] = useState<Date | undefined>(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 3);
+    return d;
+  });
+  const [range, setRange] = useState<DateRange | undefined>(() => {
+    const to = new Date();
+    const from = new Date();
+    from.setDate(to.getDate() - 6);
+    return { from, to };
+  });
+  const [bookingRange, setBookingRange] = useState<DateRange | undefined>(undefined);
   const [localDir, setLocalDir] = useState<'ltr' | 'rtl'>('ltr');
   const [menuAuto, setMenuAuto] = useState(true);
   const [otp, setOtp] = useState('482910');
@@ -133,9 +144,111 @@ export function KitBatchB({ visibleIds }: { visibleIds: Set<string> }) {
     <>
       {show('date-picker') && (
         <KitCard item={byId('date-picker')}>
-          <div className="space-y-2.5">
-            <DatePicker value={date} onChange={setDate} />
-            <DateRangePicker value={range} onChange={setRange} />
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            {/* Left: Floating Pill Date Picker (matches 3 reference screenshots) + Split Calendar Field */}
+            <div className="space-y-5 lg:col-span-6">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                    Floating Pill Date Picker (Live Day Icon)
+                  </span>
+                  <Badge pastel="sky" size="xs">
+                    Floating Calendar
+                  </Badge>
+                </div>
+                <div className="flex min-h-28 items-center justify-center rounded-2xl border border-border bg-panel-2/35 p-6">
+                  <DatePicker
+                    value={date}
+                    onChange={setDate}
+                    showTodayAction
+                    onAsyncChange={async (next) => {
+                      await new Promise((r) => window.setTimeout(r, 420));
+                      if (next) toast.success(`Date updated: ${next.toDateString()}`);
+                    }}
+                  />
+                </div>
+                <p className="text-xs text-muted">
+                  Nút viên thuốc nổi kèm icon lịch nhảy đúng số ngày đang chọn; khi chọn ngày khác, hôm nay vẫn giữ chữ đỏ nổi bật. Chọn ngày sẽ hiện hiệu ứng Spinner → dấu tích xanh.
+                </p>
+              </div>
+
+              <div className="space-y-2.5 border-t border-border pt-4">
+                <div className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  Form Field + #12 Split Calendar (Disable Past)
+                </div>
+                <Field>
+                  <FieldLabel>Release Target Date</FieldLabel>
+                  <DatePicker
+                    variant="field"
+                    calendarVariant="default"
+                    disablePast
+                    showTodayAction
+                    value={dueDate}
+                    onChange={setDueDate}
+                    onAsyncChange={async (next) => {
+                      await new Promise((r) => window.setTimeout(r, 450));
+                      if (next) toast.info(`Scheduled release for ${next.toLocaleDateString()}`);
+                    }}
+                  />
+                  <FieldDescription>
+                    Kết hợp trực tiếp giao diện Month | Year và gạch ngang ngày quá khứ từ #12 Calendar.
+                  </FieldDescription>
+                </Field>
+              </div>
+            </div>
+
+            {/* Right: Date Range Picker combining #12 RangeCalendar (2 months + Start/End/Duration summary + Presets) */}
+            <div className="space-y-5 border-t border-border pt-5 lg:col-span-6 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                    Date Range Picker + #12 RangeCalendar
+                  </span>
+                  <Badge pastel="mint" size="xs">
+                    Presets + Summary
+                  </Badge>
+                </div>
+                <div className="flex min-h-28 items-center justify-center rounded-2xl border border-border bg-panel-2/35 p-6">
+                  <DateRangePicker
+                    value={range}
+                    onChange={setRange}
+                    showPresets
+                    showSummary
+                    onAsyncChange={async (next) => {
+                      await new Promise((r) => window.setTimeout(r, 460));
+                      if (next?.from) toast.success('Date range filter applied');
+                    }}
+                  />
+                </div>
+                <p className="text-xs text-muted">
+                  Bấm để mở trọn bộ #12 RangeCalendar 2 tháng song song, thanh tóm tắt Start · End · Duration và các nút chọn nhanh (Hôm nay, 7 ngày qua, 30 ngày qua, Tháng này).
+                </p>
+              </div>
+
+              <div className="space-y-2.5 border-t border-border pt-4">
+                <div className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  Booking Window (Field · Disable Past · Apply Action)
+                </div>
+                <Field>
+                  <FieldLabel>Maintenance Window</FieldLabel>
+                  <DateRangePicker
+                    variant="field"
+                    disablePast
+                    requireApply
+                    showPresets={false}
+                    value={bookingRange}
+                    onChange={setBookingRange}
+                    onAsyncChange={async (next) => {
+                      await new Promise((r) => window.setTimeout(r, 450));
+                      if (next?.from) toast.success('Maintenance window saved');
+                    }}
+                  />
+                  <FieldDescription>
+                    Chế độ xác nhận Apply giúp người dùng rà lại Start · End · Duration trước khi lưu.
+                  </FieldDescription>
+                </Field>
+              </div>
+            </div>
           </div>
         </KitCard>
       )}
